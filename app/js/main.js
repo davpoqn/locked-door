@@ -59,6 +59,7 @@
 
   // 루프
   const prompt = $('prompt');
+  const actBtn = $('btn-act'), actLabel = actBtn && actBtn.querySelector('span');
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   let last = performance.now();
   function frame(now) {
@@ -71,12 +72,15 @@
       eng.draw(now);
       G.Play.tick(dt);
       const n = eng.near;
-      if (n && !frozen) {
+      // 안내는 하나만: 물건 위 이름표가 이미 떠 있으니, 휴대폰에서는 아래 안내 대신 조사 버튼이 빛나고 글자가 바뀐다
+      const verb = (G.Play.cur.metric && G.Space.verb) || '조사';
+      const ready = !!(n && !frozen);
+      if (actBtn) { actBtn.classList.toggle('ready', ready); if (actLabel && actLabel.textContent !== verb) actLabel.textContent = ready ? verb : '조사'; }
+      if (ready && !coarse) {
         const name = n.name || G.Space.nameOf(n);
-        const verb = (G.Play.cur.metric && G.Space.verb) || '조사';
-        prompt.textContent = coarse ? `${verb} 버튼: ${name}` : `E 키로 ${verb}: ${name}`; prompt.hidden = false;
+        prompt.textContent = `E 키로 ${verb}: ${name}`; prompt.hidden = false;
       } else prompt.hidden = true;
-    } else prompt.hidden = true;
+    } else { prompt.hidden = true; if (actBtn) actBtn.classList.remove('ready'); }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

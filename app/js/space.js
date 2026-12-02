@@ -89,25 +89,41 @@ G.Space = (() => {
   }
 
   // 조감 시점의 말: 밝은 원판 + 앞을 가리키는 쐐기 + 작은 모자. 앞 = +z.
+  // 조감의 플레이어: 서재와 같은 탐정 그림(평면 만화풍 종이 인형, 늘 카메라를 본다). 해결한 책만큼 약장도 달린다.
+  const tokenKey = () => `${G.Avatar && G.Avatar.sex ? G.Avatar.sex() : 'm'}:${G.Medal && G.Medal.progress ? G.Medal.progress().key : ''}`;
+  function svgTexture(svgStr) {
+    const cv = document.createElement('canvas'); cv.width = 330; cv.height = 660;
+    const tex = new THREE.CanvasTexture(cv);
+    const img = new Image();
+    img.onload = () => { cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); tex.needsUpdate = true; };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+    return tex;
+  }
   function buildToken() {
-    const T = G.Toon, g = new THREE.Group(), body = new THREE.Group();
-    let cfg = {};
-    try { cfg = G.Avatar ? G.Avatar.load() : {}; } catch (e) { cfg = {}; }
-    const hatC = cfg.topColor ? parseInt(String(cfg.topColor).slice(1), 16) : 0x2b2f3a;
-    body.add(T.cyl(0.25, 0.27, 0.09, 0xefe6cf, 0, 0.045, 0, { seg: 32, t: 0.022 }));
-    const sh = new THREE.Shape();
-    sh.moveTo(0, 0.52); sh.lineTo(-0.16, 0.22); sh.lineTo(0.16, 0.22); sh.closePath();
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false });
-    geo.rotateX(Math.PI / 2); geo.translate(0, 0.065, 0);
-    const wedge = new THREE.Mesh(geo, T.mat(0xe3b55c));
-    wedge.castShadow = true; T.ink(wedge, 0.016, true);
-    body.add(wedge);
-    body.add(T.cyl(0.15, 0.15, 0.022, hatC, 0, 0.1, 0, { seg: 28, t: 0.014 }));     // 모자 챙
-    body.add(T.cyl(0.095, 0.105, 0.11, hatC, 0, 0.165, 0, { seg: 24, t: 0.014 }));  // 모자 몸통
-    body.add(T.cyl(0.107, 0.107, 0.025, 0x1a1c22, 0, 0.125, 0, { seg: 24, ink: false }));   // 띠
-    g.add(body);
-    g.userData.body = body;
+    const g = new THREE.Group(), body = new THREE.Group();
+    const sex = G.Avatar && G.Avatar.sex ? G.Avatar.sex() : 'm';
+    const fig = G.Detective.svg(sex);
+    const front = svgTexture(G.Medal && G.Medal.dress ? G.Medal.dress(fig) : fig), back = svgTexture(G.Detective.backSvg(sex));
+    const mat = new THREE.SpriteMaterial({ map: front, transparent: true, alphaTest: 0.05 });
+    const sp = new THREE.Sprite(mat);
+    const H = 1.75 * 440 / 400;   // 그림 위아래 여백을 넣은 높이(키 1.75 m)
+    sp.scale.set(H / 2, H, 1); sp.center.set(100 / 220, 1 - 424 / 440);   // 발 밑이 기준점
+    sp.renderOrder = 5;
+    body.add(sp); g.add(body);
+    g.userData = { body, sp, mat, front, back, H, side: 'front', flip: 1, key: tokenKey() };
     return g;
+  }
+  // 걷는 방향으로 앞모습·뒷모습, 좌우 뒤집기(조감 카메라 기준)
+  const _cam = new THREE.Vector3();
+  function faceToken(dx, dz) {
+    const u = token.userData; if (!u.sp) return;
+    _cam.copy(camera.position); roomG.worldToLocal(_cam);
+    let fx = token.position.x - _cam.x, fz = token.position.z - _cam.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+    const l = Math.hypot(dx, dz) || 1, mx = dx / l, mz = dz / l;
+    const away = mx * fx + mz * fz, right = mx * -fz + mz * fx;
+    const side = away > 0.45 ? 'back' : 'front';
+    if (side !== u.side) { u.side = side; u.mat.map = side === 'back' ? u.back : u.front; u.mat.needsUpdate = true; }
+    if (Math.abs(right) > 0.3) u.flip = right < 0 ? -1 : 1;
   }
 
   // ---------- 입력: 탭, 휠 확대, 두 손가락 확대, 1인칭 끌어 돌리기 ----------
@@ -206,6 +222,7 @@ G.Space = (() => {
     pivot.updateMatrixWorld(true);   // 소품의 월드 상자(가림 판정)를 이 방의 회전으로 잰다(앞 방 회전이 남아 있으면 가림이 엉뚱한 곳에서 일어난다)
     first = true; lastT = 0;
     zoom = rm.zoom !== undefined ? rm.zoom : (Math.max(W, D) > 8 ? 0.15 : 0.55);
+    if (token.userData.key !== tokenKey()) refreshPlayer();
     token.visible = !fp;
     const T = G.Toon;
 
@@ -1188,13 +1205,12 @@ G.Space = (() => {
     const dx = st.px - lastX, dz = st.py - lastZ, step = Math.hypot(dx, dz);
     token.position.set(st.px, 0, st.py);
     if (step > 1e-4) {
-      const want = Math.atan2(dx, dz);
-      let d = want - token.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
-      token.rotation.y += d * 0.35;
+      faceToken(dx, dz);
       walkT += step * 7.5; walkAmp = Math.min(1, walkAmp + 0.2);
     } else walkAmp *= 0.8;
-    body.position.y = Math.abs(Math.sin(walkT)) * 0.07 * walkAmp;
-    token.scale.setScalar(clamp(camD / 12, 1, 1.6));   // 멀리서 볼 때도 말이 묻히지 않게
+    body.position.y = Math.abs(Math.sin(walkT)) * 0.05 * walkAmp;
+    const k = clamp(camD / 14, 1, 1.3), u = token.userData;   // 멀리서 볼 때도 탐정이 묻히지 않게(조금만 키운다)
+    if (u.sp) { u.sp.scale.set(u.H / 2 * k * u.flip, u.H * k, 1); u.sp.material.rotation = Math.sin(walkT) * 0.04 * walkAmp; } else token.scale.setScalar(k);
     lastX = st.px; lastZ = st.py;
 
     const tanV = Math.tan((camera.fov * Math.PI) / 360), asp = camera.aspect, se = Math.sin(ELEV), ce = Math.cos(ELEV);

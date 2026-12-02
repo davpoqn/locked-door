@@ -17,6 +17,10 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
 body { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+/* 줄바꿈은 어절 단위로(단어 중간에서 끊지 않는다). 짧은 글(이름표·안내)은 줄 길이를 고르게 */
+body { word-break: keep-all; overflow-wrap: anywhere; line-break: strict; }
+button, h1, h2, h3, h4, #obj-label, #prompt, .toast, #toast, .lib-meta, .modal-title { text-wrap: balance; }
+p, dd, li, .fragment, .modal-body { text-wrap: pretty; }
 button { font: inherit; color: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
 
@@ -823,3 +827,19 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 /* 게임 안 공간 지도(창) */
 .modal.map .map-note { margin: 0 0 10px; color: var(--dim); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { #lib-pages.flip-r .text, #lib-pages.flip-r h3, #lib-pages.flip-l .text, #lib-pages.flip-l h3 { animation: none; } }
+
+/* 조사할 수 있는 물건 가까이 가면 조사 버튼이 빛난다(안내 글 대신) */
+.act.ready { box-shadow: 0 4px 0 #0b0d12, 0 0 0 4px rgba(255,211,107,.55), 0 0 24px rgba(255,211,107,.8); animation: actPulse 1.2s ease-in-out infinite; }
+@keyframes actPulse { 50% { box-shadow: 0 4px 0 #0b0d12, 0 0 0 7px rgba(255,211,107,.25), 0 0 30px rgba(255,211,107,.9); } }
+@media (prefers-reduced-motion: reduce) { .act.ready { animation: none; } }
+
+/* 휴대폰을 세워 들었을 때(웹): 가로로 눕혀 달라는 안내 */
+#rotate-hint { display: none; }
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 700px) {
+  #rotate-hint { display: flex; position: fixed; inset: 0; z-index: 200; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center;
+    background: radial-gradient(ellipse at 50% 45%, #2a2016 0%, #0d0a08 65%); color: #f3ead8; }
+  #rotate-hint p { margin: 0; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-weight: 700; font-size: 22px; }
+  #rotate-hint small { color: #a89a82; font-size: 14px; }
+  #rotate-hint .rot-ic { width: 54px; height: 90px; border: 4px solid #e6b04a; border-radius: 12px; animation: rotHint 2.4s ease-in-out infinite; }
+}
+@keyframes rotHint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
