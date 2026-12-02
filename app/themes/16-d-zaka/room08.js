@@ -1,0 +1,88 @@
+// 〈D언덕의 헌책방〉 방 8: 一方口의 뒷골목(路地)과 아이스크림 노점(9월 5일 밤 11시 무렵) — 맞은편 長屋으로 헌책방 뒷문을 찾아 懐中電燈을 받고(선택 2칸), 부엌 진흙(방 5 되돌아가기)과 감시자들로 범인이 드나든 길과 사라진 곳을 정한다(선택 3칸, 3장 끝).
+// 근거: design/puzzles/16-d-zaka.md 「방 8」, design/themes/16-d-zaka.md 「공간 8」·0절 배치도, 원작 上(一方口, アイスクリーム屋, 懐中電燈, 11채 수색, 尺八). 검사: tools/puzzles/16-d-zaka/room08.py
+// 공간 압축: x 는 배치도 site 그대로(26 m), 앞줄 집 깊이 10.6 m를 4 m로 줄였다(路地口 통로 z 5.46~9.4, 큰길 모퉁이 z 9.4~10.6).
+// 되돌아가기(3장 ← 2장): 결론(kobayashi2)은 방 5에서 懐中電燈으로 찾은 doro 가 있어야 나온다.
+(() => {
+  const fence = (cx, w) => ({ model: 'itabei', at: [cx, 5.46], rot: 180, opts: { w }, deco: true });
+  const door = (id, x, name, look) => ({ id, model: 'koshidaka-shoji', at: [x, 5.46], rot: 180, opts: { lit: true }, name, look });
+  G.registerRoom('16-d-zaka', 8, {
+    title: '뒷골목',
+    place: '一方口의 뒷골목',
+    intro: '해가 들지 않는 뒷골목, 발밑이 질척하다. 出口는 동쪽 끝 하나뿐이고, 그 모퉁이에 노점의 カーバイド 불꽃이 흔들린다.',
+    view: 'fp', outdoor: true, stand: [14.2, 4.7], face: 'w',   // QA 11/28: 조감으로는 폭 2 m 골목이 양쪽 지붕(앞줄 용마루 7 m, 뒷줄 4.2 m)에 묻혀 보이지 않았다. 골목 안 1인칭으로 서쪽(판자 담의 문들·小林·진창·長屋)을 본다
+    size: [26, 10.6], cut: 's',
+    floor: '#5a4e40', floorStyle: 'earth',
+    mood: 'night',
+    ambience: ['crowd', 'gaslamp', 'insects'],
+    buildings: [
+      { rect: [0, 0, 16.38, 3.5], h: 3.0, roof: 'gable', axis: 'x', roofH: 1.2, wall: '#6e5a44', roofColor: '#4a4c50' },
+      { rect: [0, 5.6, 21.84, 9.4], h: 5.4, roof: 'gable', axis: 'x', roofH: 1.6, wall: '#6e5a44', roofColor: '#4a4c50' },
+    ],
+    lights: [
+      { at: [24.6, 1.8, 10.0], color: '#fff4d0', power: 1.4, range: 6 },
+      { at: [12.3, 1.2, 4.4], color: '#ffb16e', power: 0.9, range: 3 },
+      { at: [6.8, 1.2, 4.0], color: '#ffd890', power: 0.3, range: 2.5 },
+      { at: [10.5, 1.2, 5.2], color: '#ffd890', power: 0.3, range: 2.5 },
+    ],
+    start: [14.2, 4.7],
+    props: [
+      ...[0, 1, 2, 4, 5].map((k) => ({ model: 'ura-nagaya', at: [1.365 + 2.73 * k, 3.64], rot: 0, opts: { lit: true }, deco: true })),
+      { id: 'nagaya4', model: 'ura-nagaya', at: [9.555, 3.64], rot: 0, opts: { lit: false }, name: '裏長屋', look: '9尺2間 셋집. 장지가 어둡다. 工業学校 학생 둘이 間借り하는 집이라고 小林이 말한다.' },
+      { id: 'benjo', model: 'kyodo-benjo', at: [17.6, 2.2], rot: 0, name: '共同便所', look: '뒷줄 長屋 사람들이 함께 쓰는 便所. 함석 지붕, 반쪽 문.' },
+      { model: 'kyoyo-sen', at: [19.7, 3.1], rot: 0, deco: true },
+      { model: 'gomibako', at: [21.1, 3.2], rot: 0, deco: true },
+      ...Array.from({ length: 13 }, (_, k) => ({ model: 'dobu-ita', at: [0.91 + 1.82 * k, 4.55], rot: 0, deco: true })),
+      fence(1.595, 3.19), fence(3.645, 0.91),
+      { id: 'kido', model: 'ura-kido', at: [4.555, 5.46], rot: 180, name: '나무 木戸', look: '판자 木戸. 바로 서쪽 판벽에 便所 汲取口가 붙어 있고, 틈으로 다시 국물 냄새가 샌다.' },
+      fence(6.14, 2.26), door('d2', 7.7, '腰高障子', '판자 담에 난 腰高障子. 장지 너머로 재봉틀 소리.'), fence(8.615, 0.97),
+      fence(9.55, 0.9), door('d3', 10.465, '腰高障子', '판자 담에 난 腰高障子. 문 앞이 가장 질척하다.'), fence(12.27, 2.75),
+      fence(14.11, 0.92), door('d4', 15.0, '腰高障子', '판자 담에 난 腰高障子. 안에서 시계 소리가 여럿 째깍인다.'), fence(16.36, 1.86),
+      fence(17.93, 1.28), door('d5', 19.0, '腰高障子', '판자 담에 난 腰高障子. 머리 위 지붕에 物干이 걸렸다.'), fence(20.635, 2.41),
+      { id: 'nukarumi', model: 'nukarumi', at: [10.4, 4.65], rot: 0, name: '진창', look: '검은 진흙과 물웅덩이. 두 줄 굽 자국 수십 개가 겹쳐 방향도 제각각이다.' },
+      { model: 'monohoshi-dai', at: [19.6, 7.2], y: 6.45, rot: 0, deco: true },   // QA 11/28: 바닥(밑+0.6)이 용마루 7.0보다 위에 오게
+      { model: 'common:person', at: [19.6, 7.3], y: 7.07, rot: 180,   // QA 11/28: 6.5면 허리까지 지붕에 묻혔다
+        solid: false, deco: true,
+        opts: { top: 'jacket', topColor: '#d9d4c4', bottom: 'pants', bottomColor: '#3a3530', hair: 'short', height: 1.6 } },
+      { model: 'akichi-kakoi', at: [24.8, 7.4], rot: 90, deco: true },
+      { id: 'yatai', model: 'icecream-yatai', at: [24.6, 10.0], rot: -90, opts: { lit: true }, name: 'アイスクリーム屋 노점',
+        look: '路地口를 나간 모퉁이. カーバイド 불꽃 아래 얼음 통과 유리잔.',
+        actions: [{ label: '장수 자리에서 골목을 본다', say: '보이는 건 路地口 통로 끝, 골목이 꺾이는 데까지다. 꺾인 안쪽 골목은 菓子屋 담에 가려 하나도 보이지 않는다.' }] },
+      { id: 'vendor', model: 'common:person', at: [25.4, 10.0], rot: -90, solid: false,
+        opts: { top: 'jacket', topColor: '#d6d0bf', bottom: 'pants', bottomColor: '#8a7a52', hair: 'short', height: 1.62 },
+        name: 'アイスクリーム屋',
+        look: '「クレップシャツ」에 「カーキ色のズボン」, 마흔쯤. "8시 전후요? 들어간 사람도 나온 사람도 없습니다. 손님들은 다 여기서 먹고 온 길로 돌아갔지요."' },
+      { id: 'kobayashi', model: 'common:person', at: [12.1, 4.2], rot: 180, solid: false, if: '!has:doro',
+        opts: { top: 'jacket', topColor: '#151312', bottom: 'pants', bottomColor: '#eeeae0', hair: 'short', hairColor: '#151312', height: 1.64 },
+        name: '小林刑事', look: '「黒いアルパカの上衣に白ズボン」. 켜진 懐中電燈을 들었다. "이 골목은 출구가 하나요. 裏表 11채는 지금 뒤지는 중이오."',
+        lock: {
+          id: 'doors', log: '맞은편 長屋으로 뒷문을 세어 보았다. 헌책방 뒷문은 셋째이고 菓子屋 뒷문은 다섯째다.', type: 'choice', labels: ['헌책방 뒷문', '菓子屋 뒷문'],
+          slotOptions: [['첫째', '둘째', '셋째', '넷째', '다섯째'], ['첫째', '둘째', '셋째', '넷째', '다섯째']],
+          answer: ['셋째', '다섯째'], maxTries: 3, button: '뒷문을 짚는다',
+          prompt: '小林: "남쪽 담에 문이 다섯이오. 서쪽부터 세어 <b>헌책방 뒷문</b>과, 지붕에서 尺八 부는 <b>菓子屋 뒷문</b>은 몇째요? 당신은 부엌에서 내다봤다지."<br><small>칸을 누르면 보기가 바뀐다.</small>',
+          then: { give: 'flashlight', say: '小林이 懐中電燈을 건넨다. "부엌은 전등이 없어 캄캄했지. 진흙이 안까지 들어왔는지 이걸로 다시 보시오."' },
+        } },
+      { id: 'kobayashi2', model: 'common:person', at: [12.1, 4.2], rot: 180, solid: false, if: 'has:doro',
+        opts: { top: 'jacket', topColor: '#151312', bottom: 'pants', bottomColor: '#eeeae0', hair: 'short', hairColor: '#151312', height: 1.64 },
+        name: '小林刑事', look: '진흙 부스러기를 보더니 입을 다문다. "안으로 들어온 자국이라…"',
+        lock: {
+          id: 'roji', log: '뒷골목의 진흙 자국을 읽었다. 들어온 문과 나간 문은 모두 부엌 뒷문이고, 그 뒤 간 곳은 路地 안쪽이다.', type: 'choice', labels: ['들어온 문', '나간 문', '그 뒤 간 곳'],
+          slotOptions: [['가게 쪽', '부엌 뒷문'], ['가게 쪽 障子', '부엌 뒷문', '2층 창', '마당 담'], ['路地口로 큰길', '지붕 위', '路地 안쪽']],
+          answer: ['부엌 뒷문', '부엌 뒷문', '路地 안쪽'], maxTries: 3, button: '小林에게 말한다',
+          prompt: '小林: "범인은 <b>어디로 들어와</b> <b>어디로 나갔고</b>, 그 뒤 <b>어디로</b> 갔소?"<br><small>칸을 누르면 보기가 바뀐다.</small>',
+        } },
+    ],
+    items: {
+      flashlight: { name: '懐中電燈', model: 'kaichu-dento', opts: { lit: true }, look: '小林에게 빌린 켜진 懐中電燈. 둥근 불빛이 진창을 훑는다.' },
+    },
+    solution: '셋째·다섯째 → 부엌 뒷문, 부엌 뒷문, 路地 안쪽. 맞은편 長屋이 서쪽으로 셋 더 있는 문이 셋째, 物干 밑이 다섯째다. 진흙의 이빨 자국이 안을 향했으니 뒷문으로 들어왔고, 障子·담·2층은 막혔다. 路地口는 장수가, 지붕은 菓子屋가 지켰으니 범인은 路地 안쪽에서 사라졌다.',
+    hints: [
+      '문 다섯을 서쪽부터 세어 보세요. 부엌(방 5)에서 내다봤을 때 맞은편에 무엇이 보였는지, 菓子屋 지붕 物干이 어디인지가 열쇠입니다. 懐中電燈을 받으면 부엌에 다시 가 보세요.',
+      '노점 장수의 말과 "장수 자리에서 골목을 본다", 지붕 위 尺八(방 7), 마당과 障子(방 6), 부엌 문지방의 진흙을 함께 보세요.',
+      '문 다섯을 서쪽부터 세고, 맞은편 長屋 문과의 위치 관계와 菓子屋 지붕 物干의 자리로 두 집 뒷문의 순번을 정하세요. 부엌 문지방의 진흙 자국이 어느 쪽을 향했는지로 들어온 문과 나간 문을 가리고, 路地口와 지붕을 지킨 사람이 있는지로 그 뒤 간 곳을 정하세요.',
+    ],
+    fragment: {
+      title: '연기처럼',
+      text: '裏表 長屋 11채를 縁の下에서 天井裏까지 뒤졌지만 수상한 사람은 없었다. 앞은 카페의 내가, 뒤 출구는 노점이, 지붕은 尺八가 지켰다. 범인은 골목 안에서 연기처럼 사라진 셈이다. 새벽 1시가 넘어 우리는 풀려났다. 横町 어귀에서 헤어질 때, 어깨를 흔들며 걷는 明智의 「荒い棒縞」 浴衣가 어둠 속에 또렷이 떠올랐다.',
+    },
+  });
+})();

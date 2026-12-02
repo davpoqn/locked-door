@@ -1,0 +1,56 @@
+// 웹 시험판 묶음 만들기: app/ 를 dist/<대상>/ 으로 복사한다.
+//   node tools/build_web.mjs            → dist/web       (일반 정적 호스팅용. GitHub Pages·Netlify 등)
+//   node tools/build_web.mjs --artifact → dist/artifact  (claude.ai 아티팩트용. 문서 뼈대 태그와 ?v= 쿼리를 뺀다)
+//   node tools/build_web.mjs --app      → mobile/www     (안드로이드 시험 앱. Capacitor 가 이 폴더를 앱에 넣는다)
+// 모두 index.html 에 G.WEBTEST = true 를 넣어, 광고·결제를 흉내 창으로 연다(shop.js).
+// 개발용 파일(props.html, js/gallery.js)은 넣지 않는다.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const src = path.join(root, 'app');
+const artifact = process.argv.includes('--artifact');
+const appBuild = process.argv.includes('--app');
+const out = appBuild ? path.join(root, 'mobile', 'www') : path.join(root, 'dist', artifact ? 'artifact' : 'web');
+const SKIP = new Set(['props.html', 'js/gallery.js']);
+
+fs.rmSync(out, { recursive: true, force: true });
+const files = [];
+(function walk(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, e.name);
+    const rel = path.relative(src, abs).split(path.sep).join('/');
+    if (SKIP.has(rel)) continue;
+    if (e.isDirectory()) walk(abs);
+    else files.push(rel);
+  }
+})(src);
+
+const noQuery = (s) => s.replace(/(\.(?:js|css))\?(?:v=\d+|t=\$\{Date\.now\(\)\})/g, '$1');
+
+for (const rel of files) {
+  const from = path.join(src, rel);
+  const to = path.join(out, rel);
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  if (rel === 'index.html') {
+    let html = fs.readFileSync(from, 'utf8');
+    const flag = '<script>window.G = window.G || {}; G.WEBTEST = true;</script>\n';
+    html = html.replace('<script src="https://cdnjs', flag + '<script src="https://cdnjs');
+    if (artifact) {
+      // 아티팩트는 올릴 때 doctype·html·head·body 뼈대를 씌운다. 우리 것은 빼고 내용만 둔다.
+      html = html.replace(/<!doctype html>\s*/i, '').replace(/<html[^>]*>\s*/i, '').replace(/<\/html>\s*/i, '')
+        .replace(/<head>\s*/i, '').replace(/<\/head>\s*/i, '').replace(/<body>\s*/i, '').replace(/<\/body>\s*/i, '');
+      // <title> 을 맨 위로, 어두운 화면이므로 color-scheme 도 어둡게.
+      const title = html.match(/<title>[^<]*<\/title>\n?/)[0];
+      html = title + '<style>:root { color-scheme: dark; }</style>\n' + html.replace(title, '');
+      html = noQuery(html);
+    }
+    fs.writeFileSync(to, html);
+  } else if (artifact && (rel === 'themes/catalog.js' || rel === 'js/proplib.js')) {
+    fs.writeFileSync(to, noQuery(fs.readFileSync(from, 'utf8')));
+  } else {
+    fs.copyFileSync(from, to);
+  }
+}
+console.log(`${files.length}개 파일 → ${path.relative(root, out)}`);

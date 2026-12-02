@@ -1,0 +1,673 @@
+// 3D 서재: 어두운 서재의 큰 책장. 고른 탐정(평면 그림 종이 인형)이 책장으로 걸어가면 사건 책들이 짜라락 빠져나와
+// 공중에 둥글게 늘어선다. 좌우로 밀어 돌리고, 앞에 온 책을 누르면 책이 펼쳐지며 그 책 색의 블랙홀 회오리가 생기고
+// 탐정이 빨려 들어간다. 번쩍인 뒤 onPick(테마)로 넘긴다(바로 그 사건의 이어할 공간으로 들어간다).
+// 시안: design/prototypes/library-intro.src.html
+//   G.Library3D.show({ walk, focus })  서재를 연다. walk=true 면 걸어 들어오는 장면부터.
+//   G.Library3D.screen(name)            화면이 바뀔 때 Screens 가 알린다(번쩍임 걷기·멈추기).
+//   G.Library3D.refreshHero()           탐정을 바꿨을 때
+//   G.Library3D.onPick = (themeId) => …
+window.G = window.G || {};
+
+G.Library3D = (() => {
+  const $ = (id) => document.getElementById(id);
+  const TAU = Math.PI * 2;
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const wrapA = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+  const ease = {
+    lin: (k) => k,
+    io: (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2),
+    out: (k) => 1 - Math.pow(1 - k, 3),
+    in: (k) => k * k * k,
+    back: (k) => { const c = 1.6; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); },
+  };
+  const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  let renderer, scene, camera, cv, built = false, ready = null, running = false, raf = 0;
+  let list = [];   // 테마(G.Themes.all())
+  const books = [];
+  let phase = 'idle', run = 0, tweens = [], focusIdx = 0;
+  let hero, heroMat, glow, dust, vortex, diskMat, coreMat, pMat, pGeo, pts;
+  const heroTex = { m: {}, f: {} };
+  const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 45, roll: 0, shake: 0 };
+  const base = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 1.2, -1), fov: 45 };
+  let portrait = false;
+
+  // ───────── 그림 도우미 ─────────
+  function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+  function tex(c) { const t = new THREE.CanvasTexture(c); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; }
+  function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+  function loadImg(svg) { return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }); }
+
+  // ───────── 장면 ─────────
+  const INKC = 0x1b1612;
+  let lineMat;
+  const outline = (m) => { m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), lineMat)); return m; };
+  const SH = { x0: -3.0, x1: 3.0, rows: [0.12, 0.62, 1.12, 1.62, 2.12, 2.62, 3.12] };
+
+  function buildRoom() {
+    scene.add(new THREE.HemisphereLight(0xffe2b8, 0x1a120c, 0.5));
+    scene.add(new THREE.AmbientLight(0x3a2a1c, 0.35));
+    const lamp = new THREE.SpotLight(0xffd29a, 1.6, 14, 0.62, 0.7, 1.1);
+    lamp.position.set(0.4, 4.6, 2.4); lamp.target.position.set(0, 1.3, -2.7); scene.add(lamp, lamp.target);
+    const fillL = new THREE.PointLight(0xff9a50, 0.5, 6); fillL.position.set(-2.6, 2.2, 1.2); scene.add(fillL);
+    lineMat = new THREE.LineBasicMaterial({ color: INKC });
+
+    const floorT = tex(canvas(512, 512, (x, w, h) => {
+      x.fillStyle = '#3a271a'; x.fillRect(0, 0, w, h);
+      for (let r = 0; r < 8; r++) {
+        const y = r * 64, off = (r % 2) * 180 + (r * 37) % 90;
+        for (let c = -1; c < 3; c++) { x.fillStyle = `hsl(25, 35%, ${15 + ((r * 7 + c * 13) % 6)}%)`; x.fillRect(off + c * 256 + 2, y + 2, 252, 60); }
+        x.fillStyle = '#1e140d'; x.fillRect(0, y, w, 2);
+        for (let c = -1; c < 3; c++) x.fillRect(off + c * 256, y, 2, 64);
+      }
+    }));
+    floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(5, 5);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshLambertMaterial({ map: floorT }));
+    floor.rotation.x = -Math.PI / 2; floor.position.z = 2; scene.add(floor);
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(1.9, 48), new THREE.MeshLambertMaterial({ map: tex(canvas(256, 256, (x) => {
+      x.fillStyle = '#5a1e1c'; x.fillRect(0, 0, 256, 256);
+      x.strokeStyle = '#c99a52'; x.lineWidth = 5; x.beginPath(); x.arc(128, 128, 116, 0, TAU); x.stroke();
+      x.lineWidth = 2; x.beginPath(); x.arc(128, 128, 100, 0, TAU); x.stroke();
+      x.strokeStyle = 'rgba(201,154,82,.5)';
+      for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; x.beginPath(); x.moveTo(128 + Math.cos(a) * 30, 128 + Math.sin(a) * 30); x.lineTo(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92); x.stroke(); }
+    })) }));
+    rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.005, 0.2); rug.scale.set(1.25, 1, 1); scene.add(rug);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(18, 7), new THREE.MeshLambertMaterial({ color: 0x2a1d16 }));
+    wall.position.set(0, 3.5, -3.05); scene.add(wall);
+
+    const woodM = new THREE.MeshLambertMaterial({ color: 0x5a3a22 }), woodD = new THREE.MeshLambertMaterial({ color: 0x3b2516 });
+    const shelf = new THREE.Group(); scene.add(shelf);
+    shelf.add(new THREE.Mesh(new THREE.BoxGeometry(6.2, 3.3, 0.05), woodD).translateY(1.65).translateZ(-3.0));
+    [-3.06, 3.06].forEach((x) => shelf.add(outline(new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.36, 0.5), woodM)).translateX(x).translateY(1.68).translateZ(-2.78)));
+    SH.rows.forEach((y) => shelf.add(outline(new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.06, 0.5), woodM)).translateY(y).translateZ(-2.78)));
+    shelf.add(outline(new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.16, 0.6), woodM)).translateY(3.3).translateZ(-2.76));
+
+    // 책장을 채운 다른 책들(한 덩어리)
+    const pal = ['#5b2a26', '#2f3b4a', '#4a3a24', '#2d4034', '#6b5536', '#3a2f45', '#7a3f2c', '#283238', '#5d5a4a', '#8a6a3a', '#40252c', '#244040'];
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const items = [];
+    SH.rows.slice(0, 6).forEach((y0, r) => {
+      let x = SH.x0 + 0.03;
+      while (x < SH.x1 - 0.06) {
+        if (r === 2 && x > -1.02 && x < 1.0) { x = 1.0; continue; }   // 사건 책 자리
+        const w = 0.035 + rnd() * 0.05, h = 0.27 + rnd() * 0.16;
+        if (rnd() < 0.06) { x += 0.05 + rnd() * 0.08; continue; }
+        items.push({ x: x + w / 2, y: y0 + 0.03 + h / 2, w, h, lean: rnd() < 0.08 ? (rnd() - 0.5) * 0.3 : 0, c: pal[(rnd() * pal.length) | 0], k: 0.85 + rnd() * 0.3 });
+        x += w + 0.003;
+      }
+    });
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), items.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
+    items.forEach((it, i) => {
+      q.setFromEuler(e.set(0, 0, it.lean));
+      m4.compose(new THREE.Vector3(it.x, it.y, -2.75), q, new THREE.Vector3(it.w, it.h, 0.32));
+      im.setMatrixAt(i, m4); col.set(it.c).multiplyScalar(it.k); im.setColorAt(i, col);
+    });
+    im.instanceColor.needsUpdate = true; shelf.add(im);
+
+    const dotT = tex(canvas(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
+    {
+      const n = 220, pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { pos[i * 3] = (rnd() - 0.5) * 6; pos[i * 3 + 1] = rnd() * 3.2; pos[i * 3 + 2] = -2.4 + rnd() * 4.5; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      dust = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.03, map: dotT, color: 0xffe2a8, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
+      scene.add(dust);
+    }
+    glow = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.9), new THREE.MeshBasicMaterial({ map: dotT, color: 0xffc26a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glow.position.set(0, 1.36, -2.47); scene.add(glow);
+    buildVortex(dotT);
+  }
+
+  // ───────── 책 ─────────
+  const W = 0.46, H = 0.66, D = 0.11, SHELF_S = 0.62;
+  let edgeV, edgeH;
+  function coverCanvas(t, icon) {
+    const c = t.cover, latin = t.script === 'latin';
+    return canvas(512, 736, (x, w, h) => {
+      x.fillStyle = c.bg; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 240; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`; x.fillRect(Math.random() * w, 0, 1 + Math.random() * 2, h); }
+      for (let i = 0; i < 180; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.06})`; x.fillRect(Math.random() * w, 0, 1 + Math.random() * 3, h); }
+      const vg = x.createRadialGradient(w / 2, h / 2, 140, w / 2, h / 2, 470); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.38)'); x.fillStyle = vg; x.fillRect(0, 0, w, h);
+      const sg = x.createLinearGradient(0, 0, 44, 0); sg.addColorStop(0, 'rgba(0,0,0,.5)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = sg; x.fillRect(0, 0, 44, h);
+      x.strokeStyle = hexA(c.accent, 0.65); x.lineWidth = 3; x.strokeRect(36, 36, w - 72, h - 72); x.lineWidth = 1.3; x.strokeRect(48, 48, w - 96, h - 96);
+      const kick = `${(G.COUNTRY && G.COUNTRY[t.country]) || ''} · ${t.year}`;
+      if (latin) {
+        x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+        x.fillStyle = c.accent; x.font = '600 24px "Noto Serif KR", serif'; x.fillText(kick, w / 2, 116);
+        x.fillRect(w / 2 - 60, 140, 120, 1.6);
+        x.fillStyle = c.ink; x.font = '600 56px "Cormorant Garamond", Georgia, serif';
+        const lines = []; let cur = '';
+        t.original.split(' ').forEach((wd) => { const s = cur ? cur + ' ' + wd : wd; if (x.measureText(s).width > 360 && cur) { lines.push(cur); cur = wd; } else cur = s; });
+        lines.push(cur);
+        const y0 = 214 + (3 - lines.length) * 26;
+        lines.forEach((ln, i) => x.fillText(ln, w / 2, y0 + i * 60));
+        x.fillStyle = c.accent; x.fillRect(w / 2 - 60, y0 + (lines.length - 1) * 60 + 30, 120, 1.6);
+        if (icon) x.drawImage(icon, w / 2 - 62, 432, 124, 124);
+        x.fillStyle = c.ink; x.font = 'italic 600 32px "Cormorant Garamond", Georgia, serif'; x.fillText(t.author, w / 2, 648);
+      } else {
+        x.textAlign = 'left'; x.fillStyle = c.accent; x.font = '600 24px "Noto Serif KR", serif'; x.fillText(kick, 76, 108);
+        const chars = [...t.original].filter((ch) => ch !== ' '), n = chars.length;
+        const size = n <= 2 ? 116 : n <= 4 ? 88 : n <= 5 ? 74 : n <= 7 ? 60 : 50;
+        x.textAlign = 'center'; x.textBaseline = 'top'; x.fillStyle = c.ink;
+        x.font = `700 ${size}px "Noto Serif JP", "Noto Serif KR", serif`;
+        chars.forEach((ch, i) => x.fillText(ch, 392, 148 + i * size * 1.03));
+        x.globalAlpha = 0.92; x.font = '700 34px "Noto Serif JP", "Noto Serif KR", serif';
+        [...t.author].filter((ch) => ch !== ' ').forEach((ch, i) => x.fillText(ch, 150, 176 + i * 38));
+        x.globalAlpha = 1;
+        if (icon) x.drawImage(icon, w / 2 - 58, 560, 116, 116);
+      }
+    });
+  }
+  function spineCanvas(t) {
+    const c = t.cover;
+    return canvas(96, 576, (x, w, h) => {
+      x.fillStyle = c.bg; x.fillRect(0, 0, w, h);
+      const sg = x.createLinearGradient(0, 0, w, 0); sg.addColorStop(0, 'rgba(0,0,0,.35)'); sg.addColorStop(0.45, 'rgba(255,255,255,.08)'); sg.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = sg; x.fillRect(0, 0, w, h);
+      x.fillStyle = c.accent; [40, 52, h - 58, h - 46].forEach((y) => x.fillRect(8, y, w - 16, 4));
+      x.fillStyle = c.ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 40px "Noto Serif KR", serif';
+      const chars = [...t.title].filter((ch) => ch !== ' '), step = Math.min(46, 400 / chars.length);
+      const y0 = h / 2 - (chars.length - 1) * step / 2;
+      chars.forEach((ch, i) => x.fillText(ch, w / 2, y0 + i * step));
+    });
+  }
+  // 펼친 첫 장: 들어갈 장 번호와 제목(고를 때 다시 그린다)
+  function drawPage(cvs, head, title) {
+    const x = cvs.getContext('2d'), w = cvs.width, h = cvs.height;
+    x.fillStyle = '#f2e8d2'; x.fillRect(0, 0, w, h);
+    const g = x.createLinearGradient(0, 0, 60, 0); g.addColorStop(0, 'rgba(90,60,30,.28)'); g.addColorStop(1, 'rgba(90,60,30,0)'); x.fillStyle = g; x.fillRect(0, 0, 60, h);
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    if (head) { x.fillStyle = '#8a6a3a'; x.font = '600 18px "Noto Serif KR", serif'; x.fillText(head, w / 2, 86); }
+    if (title) { x.fillStyle = '#2a2016'; x.font = '900 30px "Noto Serif KR", serif'; x.fillText(title, w / 2, 132); }
+    x.fillStyle = 'rgba(42,32,22,.22)';
+    for (let i = 0; i < 15; i++) x.fillRect(52, 186 + i * 22, w - 104 - (i % 5 === 4 ? 90 : (i * 17) % 30), 6);
+  }
+  function endCanvas(t) {
+    const c = t.cover;
+    return canvas(256, 368, (x, w, h) => {
+      x.fillStyle = c.bg; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = hexA(c.accent, 0.35); x.lineWidth = 1.5;
+      for (let yy = -20; yy < h + 20; yy += 24) for (let xx = ((yy / 24) % 2) * 12 - 12; xx < w + 12; xx += 24) { x.beginPath(); x.moveTo(xx, yy - 9); x.lineTo(xx + 9, yy); x.lineTo(xx, yy + 9); x.lineTo(xx - 9, yy); x.closePath(); x.stroke(); }
+    });
+  }
+  function makeBook(t, i, icon) {
+    const g = new THREE.Group();
+    const bg = new THREE.MeshBasicMaterial({ color: t.cover.bg });
+    const page = canvas(384, 552, () => {}); drawPage(page, '', '');
+    const pageT = tex(page);
+    const block = new THREE.Mesh(new THREE.BoxGeometry(W, H, D - 0.012), [
+      new THREE.MeshBasicMaterial({ map: edgeV }), new THREE.MeshBasicMaterial({ map: tex(spineCanvas(t)) }),
+      new THREE.MeshBasicMaterial({ map: edgeH }), new THREE.MeshBasicMaterial({ map: edgeH }),
+      new THREE.MeshBasicMaterial({ map: pageT }), bg,
+    ]);
+    block.position.z = -0.006; outline(block); g.add(block);
+    const pivot = new THREE.Group(); pivot.position.set(-W / 2, 0, D / 2 - 0.006); g.add(pivot);
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(W + 0.008, H + 0.012, 0.012), [bg, bg, bg, bg, new THREE.MeshBasicMaterial({ map: tex(coverCanvas(t, icon)) }), new THREE.MeshBasicMaterial({ map: tex(endCanvas(t)) })]);
+    cover.position.x = W / 2 + 0.004; outline(cover); pivot.add(cover);
+    const n = list.length, x0 = -(n - 1) * 0.095 / 2;
+    g.userData = { t, i, pivot, page, pageT, mode: 'shelf', shelf: { pos: new THREE.Vector3(x0 + i * 0.095, SH.rows[2] + 0.03 + H * SHELF_S / 2, -2.53 - W * SHELF_S / 2 - 0.01), rotY: Math.PI / 2, s: SHELF_S } };
+    g.traverse((m) => { if (m.isMesh) m.userData.book = g; });
+    scene.add(g); books.push(g); putOnShelf(g);
+  }
+  function putOnShelf(g) {
+    const s = g.userData.shelf; g.position.copy(s.pos); g.rotation.set(0, s.rotY, 0); g.scale.setScalar(s.s);
+    g.userData.pivot.rotation.y = 0; g.userData.mode = 'shelf';
+  }
+
+  // 둥근 진열
+  const RING = { c: new THREE.Vector3(0, 1.4, -0.25), R: 1.65, angle: 0, target: 0 };
+  let STEP = TAU / 20;
+  const slot = { pos: new THREE.Vector3(), rotY: 0, s: 1 };
+  function ringSlot(i) {
+    const th = wrapA(i * STEP + RING.angle), boost = Math.pow(Math.max(0, Math.cos(th)), 12);
+    slot.pos.set(RING.c.x + RING.R * Math.sin(th), RING.c.y + boost * 0.06, RING.c.z + RING.R * Math.cos(th));
+    slot.rotY = th; slot.s = 1 + boost * 0.16; return slot;
+  }
+  const frontIndex = () => ((Math.round(-RING.angle / STEP) % list.length) + list.length) % list.length;
+
+  // ───────── 탐정 ─────────
+  const HERO_H = 1.75 * 440 / 400, FEET = { x: 100 / 220, y: 1 - 424 / 440 };
+  const sex = () => (G.Avatar && G.Avatar.sex ? G.Avatar.sex() : 'm');
+  async function heroTexture(svg) { const img = await loadImg(svg); return tex(canvas(440, 880, (x) => { if (img) x.drawImage(img, 0, 0, 440, 880); })); }
+  async function loadHero(s) {
+    if (heroTex[s].front) return;
+    heroTex[s].front = await heroTexture(G.Detective.svg(s));
+    heroTex[s].back = await heroTexture(G.Detective.backSvg(s));
+  }
+  let heroSide = 'back';
+  function heroView(view) {
+    heroSide = view;
+    const t = heroTex[sex()][view]; if (t && heroMat.map !== t) { heroMat.map = t; heroMat.needsUpdate = true; }
+  }
+  function heroReset() { hero.center.set(FEET.x, FEET.y); hero.scale.set(HERO_H / 2, HERO_H, 1); heroMat.rotation = 0; heroMat.opacity = 1; hero.visible = true; hero.position.y = 0; }
+  const HERO_A = new THREE.Vector3(-3.6, 0, 2.6);
+  function heroB() {
+    const asp = camera.aspect > 0.2 ? camera.aspect : 1.6;
+    const hw = Math.tan((base.fov * Math.PI) / 360) * (base.pos.z + 1.55) * asp;
+    return new THREE.Vector3(-clamp(hw - 0.45, 0.9, 2.15), 0, -1.55);
+  }
+
+  // ───────── 소용돌이 ─────────
+  const VS = 2.8, NP = 1400;
+  const parts = { r: new Float32Array(NP), th: new Float32Array(NP), z: new Float32Array(NP) };
+  let pPos, pCol;
+  const scraps = [];
+  const accentC = new THREE.Color();
+  let grow = 0, spin = 1;
+  function buildVortex(dotT) {
+    vortex = new THREE.Group(); vortex.visible = false; scene.add(vortex);
+    const vsh = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+    diskMat = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uG: { value: 0 }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() } },
+      vertexShader: vsh,
+      fragmentShader: `varying vec2 vUv; uniform float uT, uG; uniform vec3 uA, uB;
+        void main(){
+          vec2 p = vUv * 2.0 - 1.0; float g = max(uG, 0.001);
+          float r = length(p) / g; float a = atan(p.y, p.x);
+          float arms = 0.5 + 0.5 * sin(5.0 * a + 8.0 * log(r + 0.04) - uT * 7.0);
+          float fine = 0.5 + 0.5 * sin(13.0 * a + 15.0 * log(r + 0.04) - uT * 11.0);
+          arms = pow(arms, 2.2) * (0.75 + 0.25 * fine);
+          float outer = smoothstep(1.0, 0.18, r);
+          float hot = exp(-pow((r - 0.2) / 0.05, 2.0));
+          vec3 col = mix(uB, uA, arms) * arms * outer * 1.6 + vec3(1.0, 0.93, 0.8) * hot * 1.6;
+          col *= smoothstep(0.1, 0.19, r) + hot;
+          gl_FragColor = vec4(col * min(1.0, uG * 1.5), 1.0);
+        }`,
+      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    const disk = new THREE.Mesh(new THREE.PlaneGeometry(VS, VS), diskMat); disk.renderOrder = 10; vortex.add(disk);
+    coreMat = new THREE.ShaderMaterial({
+      uniforms: { uR: { value: 0 } }, vertexShader: vsh,
+      fragmentShader: 'varying vec2 vUv; uniform float uR; void main(){ float r = length(vUv * 2.0 - 1.0); gl_FragColor = vec4(0.0, 0.0, 0.0, smoothstep(uR, uR * 0.62, r)); }',
+      transparent: true, depthWrite: false, depthTest: false,
+    });
+    const core = new THREE.Mesh(new THREE.PlaneGeometry(VS, VS), coreMat); core.renderOrder = 12; vortex.add(core);
+    pPos = new Float32Array(NP * 3); pCol = new Float32Array(NP * 3);
+    pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+    pMat = new THREE.PointsMaterial({ size: 0.045, map: dotT, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+    pts = new THREE.Points(pGeo, pMat); pts.renderOrder = 11; vortex.add(pts);
+    for (let i = 0; i < NP; i++) spawn(i, false);
+    const scrapT = tex(canvas(64, 88, (x) => { x.fillStyle = '#f2e8d2'; x.fillRect(0, 0, 64, 88); x.fillStyle = 'rgba(42,32,22,.3)'; for (let i = 0; i < 8; i++) x.fillRect(8, 12 + i * 9, 40 + (i * 7) % 12, 3); }));
+    for (let i = 0; i < 46; i++) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.12), new THREE.MeshBasicMaterial({ map: scrapT, side: THREE.DoubleSide, transparent: true, depthTest: false }));
+      m.renderOrder = 13; m.visible = false; vortex.add(m);
+      scraps.push({ m, r: 0, th: 0, z: 0, spin: new THREE.Vector3() });
+    }
+  }
+  function spawn(i, far) { parts.r[i] = far ? 1.1 + Math.random() * 1.4 : 0.2 + Math.random() * 2.3; parts.th[i] = Math.random() * TAU; parts.z[i] = (Math.random() - 0.5) * 0.3; }
+  function respawnScrap(s) { s.r = 1.6 + Math.random() * 2.4; s.th = Math.random() * TAU; s.z = 0.4 + Math.random() * 1.6; s.spin.set(Math.random() * 6 - 3, Math.random() * 6 - 3, Math.random() * 6 - 3); }
+  function setGrow(g) { grow = g; diskMat.uniforms.uG.value = g; coreMat.uniforms.uR.value = 0.19 * g; pMat.opacity = clamp(g * 1.4, 0, 1); }
+  function vortexTick(dt, t) {
+    diskMat.uniforms.uT.value = t;
+    for (let i = 0; i < NP; i++) {
+      let r = parts.r[i];
+      parts.th[i] += dt * spin * 2.2 / (r + 0.18);
+      r -= dt * spin * (0.25 + 0.5 / (r + 0.15));
+      if (r < 0.16) { spawn(i, true); r = parts.r[i]; }
+      parts.r[i] = r;
+      const rr = r * grow * 0.55, th = parts.th[i];
+      pPos[i * 3] = Math.cos(th) * rr; pPos[i * 3 + 1] = Math.sin(th) * rr; pPos[i * 3 + 2] = parts.z[i] * r * 0.4;
+      const hot = clamp(1.2 - r * 0.5, 0.2, 1) * 0.7;
+      pCol[i * 3] = lerp(accentC.r, 1, hot); pCol[i * 3 + 1] = lerp(accentC.g, 0.95, hot); pCol[i * 3 + 2] = lerp(accentC.b, 0.85, hot);
+    }
+    pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+    scraps.forEach((s) => {
+      if (!s.m.visible) return;
+      s.th += dt * spin * 1.8 / (s.r + 0.2); s.r -= dt * spin * (0.35 + 0.6 / (s.r + 0.2)); s.z = Math.max(0, s.z - dt * spin * 0.6);
+      if (s.r < 0.12) respawnScrap(s);
+      s.m.position.set(Math.cos(s.th) * s.r, Math.sin(s.th) * s.r, s.z);
+      s.m.rotation.x += s.spin.x * dt; s.m.rotation.y += s.spin.y * dt; s.m.rotation.z += s.spin.z * dt;
+      s.m.scale.setScalar(0.3 + 0.7 * clamp(s.r / 0.8, 0, 1));
+    });
+  }
+
+  // ───────── 시간 ─────────
+  const SPEED = reduce ? 0.7 : 1;
+  function tween(dur, fn, ez = ease.io) { return new Promise((res) => { tweens.push({ t: 0, dur: Math.max(0.001, dur * SPEED), fn, ez, res }); }); }
+  const wait = (s) => tween(s, () => {}, ease.lin);
+  function stepTweens(dt) {
+    const done = [];
+    tweens.forEach((tw) => { tw.t += dt; const k = Math.min(1, tw.t / tw.dur); tw.fn(tw.ez(k), k); if (k >= 1) done.push(tw); });
+    if (done.length) { tweens = tweens.filter((tw) => !done.includes(tw)); done.forEach((tw) => tw.res()); }
+  }
+  const alive = (id) => id === run;
+
+  // ───────── 글자(아래 이름표) ─────────
+  let shownIdx = -1;
+  function showInfo(on) { const el = $('lib-info'); if (el) el.classList.toggle('off', !on); }
+  function fillInfo(i) {
+    if (i === shownIdx || !list[i]) return; shownIdx = i;
+    const t = list[i], ch = G.Themes.stages(t.id);
+    const state = (G.Screens.stateLine && G.Screens.stateLine(t)) || (t.legacy ? '연습 사건' : '새 사건');
+    $('lib-kick').textContent = `${(G.COUNTRY && G.COUNTRY[t.country]) || ''} · ${t.year} · ${t.authorKo}`;
+    $('lib-name').textContent = t.title;
+    $('lib-sub').innerHTML = `<b>${'★'.repeat(t.diff)}${'☆'.repeat(5 - t.diff)}</b> · ${ch ? `총 ${ch.length}장` : `방 ${t.rooms.length}`} · ${G.UI.esc(state)}${G.Shop && G.Shop.owns(t.id) ? ' · <em>소장</em>' : ''}`;
+  }
+
+  // ───────── 연출 ─────────
+  let walkT = 0, walking = false;
+  async function walkIn(id) {
+    phase = 'walk'; $('lib-skip').hidden = false;
+    heroView('back'); heroReset(); hero.position.copy(HERO_A);
+    const A = HERO_A.clone(), Bp = heroB();
+    walking = true;
+    await tween(3.6, (k) => { hero.position.lerpVectors(A, Bp, k); walkT = k * 26; cam.look.x = lerp(-0.7, base.look.x, k); }, (k) => k * (2 - k) * 0.25 + k * 0.75);
+    if (!alive(id)) return;
+    walking = false; $('lib-skip').hidden = true; heroMat.rotation = 0; hero.position.y = 0;
+    phase = 'arrive';
+    await tween(0.32, (k) => { hero.position.y = Math.sin(k * Math.PI) * 0.1; }, ease.lin);
+    if (!alive(id)) return;
+    await tween(0.55, (k) => { glow.material.opacity = k * 0.85; });
+    if (!alive(id)) return;
+    await booksOut(id, focusIdx);
+  }
+  function skipWalk() {
+    const id = ++run; tweens = []; walking = false; $('lib-skip').hidden = true;
+    heroView('back'); heroReset(); hero.position.copy(heroB()); cam.look.copy(base.look);
+    glow.material.opacity = 0.85;
+    booksOut(id, focusIdx);
+  }
+  async function booksOut(id, focus) {
+    await ready;
+    if (!alive(id)) return;
+    phase = 'out';
+    RING.angle = RING.target = -focus * STEP;
+    const jobs = books.map((bk, i) => wait(i * 0.045).then(() => alive(id) && flyOut(bk, id)));
+    wait(0.5).then(() => { if (alive(id)) tween(0.9, (k) => { glow.material.opacity = 0.85 * (1 - k); }); });
+    await Promise.all(jobs);
+    if (!alive(id)) return;
+    phase = 'ring'; shownIdx = -1; fillInfo(frontIndex()); showInfo(true);
+  }
+  async function flyOut(bk, id) {
+    const s = bk.userData.shelf; bk.userData.mode = 'fly';
+    await tween(0.16, (k) => { bk.position.z = s.pos.z + 0.3 * k; }, ease.out);
+    if (!alive(id)) return;
+    const from = bk.position.clone(), r0 = bk.rotation.y, s0 = bk.scale.x, flip = (bk.userData.i % 2 ? 1 : -1) * 0.7;
+    await tween(0.8, (k) => {
+      const t = ringSlot(bk.userData.i);
+      bk.position.lerpVectors(from, t.pos, k); bk.position.y += Math.sin(k * Math.PI) * 0.55;
+      bk.rotation.y = r0 + wrapA(t.rotY - r0) * k; bk.rotation.x = Math.sin(k * Math.PI) * flip;
+      bk.scale.setScalar(lerp(s0, t.s, k));
+    }, ease.out);
+    if (!alive(id)) return;
+    bk.rotation.x = 0; bk.userData.mode = 'ring';
+  }
+  // 둘러선 상태로 바로(사건 파일에서 돌아올 때)
+  async function ringNow(id, focus) {
+    await ready;
+    if (!alive(id)) return;
+    RING.angle = RING.target = -focus * STEP;
+    books.forEach((bk) => { bk.userData.pivot.rotation.y = 0; bk.rotation.x = 0; bk.userData.mode = 'ring'; });
+    phase = 'ring'; shownIdx = -1; fillInfo(frontIndex()); showInfo(true);
+  }
+  function backToShelf(bk, delay, id) {
+    bk.userData.mode = 'fly';
+    return wait(delay).then(() => {
+      if (!alive(id)) return null;
+      const s = bk.userData.shelf, from = bk.position.clone(), r0 = bk.rotation.y, s0 = bk.scale.x;
+      return tween(0.6, (k) => {
+        bk.position.lerpVectors(from, s.pos, k); bk.position.y += Math.sin(k * Math.PI) * 0.4;
+        bk.rotation.y = r0 + wrapA(s.rotY - r0) * k; bk.scale.setScalar(lerp(s0, s.s, k));
+      }, ease.io).then(() => { if (alive(id)) putOnShelf(bk); });
+    });
+  }
+  // 펼칠 첫 장에 적을 것: 이어할 장(없으면 제1장)
+  function pageText(t) {
+    const st = G.Themes.stages(t.id);
+    if (!st) return ['', t.rooms[0] ? t.rooms[0].title : t.title];
+    const k = Math.max(0, G.Themes.chapterNow(t.id));
+    return [`제 ${k + 1} 장`, (st[k] && st[k].title) || ''];
+  }
+
+  async function choose(i) {
+    if (phase !== 'ring') return;
+    const id = ++run; phase = 'chosen'; showInfo(false);
+    const bk = books[i], t = list[i];
+    const [ph, pt] = pageText(t); drawPage(bk.userData.page, ph, pt); bk.userData.pageT.needsUpdate = true;
+    accentC.set(t.cover.accent);
+    diskMat.uniforms.uA.value.set(t.cover.accent).lerp(new THREE.Color(0xffffff), 0.15);
+    diskMat.uniforms.uB.value.set(t.cover.bg).lerp(new THREE.Color(t.cover.accent), 0.35);
+    books.forEach((o, j) => { if (o !== bk) backToShelf(o, Math.abs(wrapA((j - i) * STEP)) * 0.06, id); });
+    if (G.Sound && G.Sound.sfx) { try { G.Sound.sfx('open'); } catch (e) { /* 소리 없음 */ } }
+    bk.userData.mode = 'fly';
+    const S = portrait ? 1.42 : 1.5, to = new THREE.Vector3(W / 2 * S, portrait ? 1.5 : 1.42, 1.3);
+    const from = bk.position.clone(), r0 = bk.rotation.y, s0 = bk.scale.x;
+    heroView('front');
+    await tween(0.95, (k) => {
+      bk.position.lerpVectors(from, to, k); bk.position.y += Math.sin(k * Math.PI) * 0.15;
+      bk.rotation.y = r0 + wrapA(0 - r0) * k; bk.scale.setScalar(lerp(s0, S, k));
+    }, ease.io);
+    if (!alive(id)) return;
+    await tween(0.85, (k) => { bk.userData.pivot.rotation.y = -Math.PI * 0.93 * k; }, ease.back);
+    if (!alive(id)) return;
+    phase = 'vortex';
+    const c = bk.localToWorld(new THREE.Vector3(-W / 2, 0, D / 2 + 0.03));
+    vortex.position.copy(c); vortex.visible = true; spin = 1; setGrow(0);
+    scraps.forEach((s) => { respawnScrap(s); s.m.visible = false; });
+    await tween(1.1, (k) => setGrow(k * 0.55), ease.out);
+    if (!alive(id)) return;
+    scraps.forEach((s, j) => wait(j * 0.03).then(() => { if (alive(id)) s.m.visible = true; }));
+    const bookAt = bk.position.clone(), camFrom = cam.pos.clone(), lookFrom = cam.look.clone(), fov0 = cam.fov;
+    const camTo = c.clone().add(new THREE.Vector3(0, 0.02, portrait ? 1.0 : 0.85));
+    const pull = pullHero(c, id);
+    await tween(3.0, (k) => {
+      setGrow(0.55 + 0.45 * Math.min(1, k * 1.6)); spin = 1 + k * 2.2;
+      cam.pos.lerpVectors(camFrom, camTo, ease.in(k));
+      cam.look.lerpVectors(lookFrom, c, Math.min(1, k * 1.5));
+      cam.fov = lerp(fov0, reduce ? fov0 : 78, ease.in(k));
+      cam.roll = reduce ? 0 : ease.in(k) * 0.9;
+      cam.shake = reduce ? 0 : k * 0.018;
+      bk.position.set(bookAt.x + (Math.random() - 0.5) * 0.01 * k, bookAt.y + (Math.random() - 0.5) * 0.01 * k, bookAt.z);
+    }, ease.lin);
+    await pull;
+    if (!alive(id)) return;
+    const veil = $('warp-veil');
+    veil.hidden = false; veil.classList.remove('fade');
+    await tween(0.22, (k) => { veil.style.opacity = k; }, ease.in);
+    if (!alive(id)) return;
+    phase = 'warped';
+    clearTimeout(warpGuard);
+    warpGuard = setTimeout(() => { if (phase === 'warped' && running) { liftVeil(); show({ focus: i }); } }, 12000);   // 들어가지 못했으면(방 준비 중 등) 서재로
+    if (api.onPick) api.onPick(t.id);
+  }
+  let warpGuard = 0;
+  function liftVeil() {
+    const veil = $('warp-veil'); if (!veil || veil.hidden) return;
+    veil.classList.add('fade'); veil.style.opacity = 0;
+    setTimeout(() => { if (veil.style.opacity === '0') veil.hidden = true; }, 700);
+  }
+  async function pullHero(c, id) {
+    hero.center.set(0.5, 0.5); hero.position.y += HERO_H * (0.5 - FEET.y);
+    const p0 = hero.position.clone(), z0 = p0.z - c.z;
+    await tween(0.5, (k) => { hero.position.y = p0.y + Math.sin(k * Math.PI * 3) * 0.05 + k * 0.25; heroMat.rotation = Math.sin(k * 20) * 0.08 * k; }, ease.lin);
+    if (!alive(id)) return;
+    const d1 = hero.position.clone().sub(c), r1 = Math.hypot(d1.x, d1.y), th1 = Math.atan2(d1.y, d1.x);
+    await tween(2.4, (k) => {
+      const e = ease.in(k), zk = Math.min(1, k * 2.2);
+      const r = r1 * Math.pow(1 - e, 1.4) * (1 + 0.25 * Math.sin(k * Math.PI) * (1 - zk));
+      const th = th1 + TAU * 2.6 * Math.pow(k, 1.5);
+      const z = lerp(z0, 0.45, ease.out(zk)) * (1 - e) + 0.03;
+      hero.position.set(c.x + Math.cos(th) * r, c.y + Math.sin(th) * r, c.z + z);
+      const sh = Math.pow(1 - e, 0.9) * 0.9 + 0.02;
+      hero.scale.set(HERO_H / 2 * sh * (1 - 0.5 * e), HERO_H * sh * (1 + 0.7 * e), 1);
+      heroMat.rotation = th - Math.PI / 2 + Math.sin(k * 30) * 0.1 * (1 - k);
+      heroMat.opacity = k > 0.88 ? 1 - (k - 0.88) / 0.12 : 1;
+    }, ease.lin);
+    if (alive(id)) hero.visible = false;
+  }
+
+  function resetWorld() {
+    tweens = []; walking = false;
+    books.forEach(putOnShelf);
+    vortex.visible = false; setGrow(0); spin = 1;
+    scraps.forEach((s) => { s.m.visible = false; });
+    heroReset(); heroView('back'); hero.position.copy(heroB());
+    glow.material.opacity = 0;
+    cam.pos.copy(base.pos); cam.look.copy(base.look); cam.fov = base.fov; cam.roll = 0; cam.shake = 0;
+    showInfo(false); $('lib-skip').hidden = true;
+  }
+
+  // ───────── 입력 ─────────
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let drag = null;
+  function bindInput() {
+    cv.addEventListener('pointerdown', (e) => {
+      if (phase === 'walk') { skipWalk(); return; }
+      if (phase !== 'ring') return;
+      drag = { x: e.clientX, a: RING.angle, last: e.clientX, t: performance.now(), moved: false, v: 0 };
+      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+      cv.classList.add('drag');
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 6) drag.moved = true;
+      const now = performance.now(), dt = Math.max(1, now - drag.t);
+      drag.v = (e.clientX - drag.last) / dt; drag.last = e.clientX; drag.t = now;
+      RING.angle = RING.target = drag.a + dx * (portrait ? 0.009 : 0.0055);
+    });
+    const end = (e) => {
+      if (!drag) return;
+      const d = drag; drag = null; cv.classList.remove('drag');
+      if (!d.moved && e && e.type === 'pointerup') {
+        const r = cv.getBoundingClientRect();
+        ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        const hit = ray.intersectObjects(books, true).find((h) => h.object.userData.book);
+        if (hit) {
+          const i = hit.object.userData.book.userData.i;
+          if (i === frontIndex()) choose(i); else RING.target = RING.angle + wrapA(-i * STEP - RING.angle);
+        }
+        return;
+      }
+      RING.target = Math.round((RING.angle + d.v * (portrait ? 0.009 : 0.0055) * 160) / STEP) * STEP;
+    };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    $('lib-prev').onclick = () => { if (phase === 'ring') RING.target += STEP; };
+    $('lib-next').onclick = () => { if (phase === 'ring') RING.target -= STEP; };
+    window.addEventListener('keydown', (e) => {
+      if (!running || (G.UI && G.UI.isOpen && G.UI.isOpen())) return;
+      if (phase === 'walk' && (e.key === ' ' || e.key === 'Enter')) { skipWalk(); return; }
+      if (phase !== 'ring') return;
+      if (e.key === 'ArrowLeft') RING.target += STEP;
+      else if (e.key === 'ArrowRight') RING.target -= STEP;
+      else if (e.key === 'Enter') choose(frontIndex());
+    });
+    window.addEventListener('resize', layout);
+  }
+
+  function layout() {
+    if (!renderer) return;
+    const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+    portrait = camera.aspect < 0.9;
+    base.fov = portrait ? 58 : 45;
+    base.pos.set(0, portrait ? 1.85 : 1.92, portrait ? 4.3 : 4.45);
+    base.look.set(0, portrait ? 0.98 : 1.18, -1);
+    if (!['vortex', 'warped', 'walk'].includes(phase)) { cam.pos.copy(base.pos); cam.look.copy(base.look); cam.fov = base.fov; }
+    if (['arrive', 'out', 'ring', 'idle'].includes(phase) && hero) hero.position.x = heroB().x;
+  }
+
+  // ───────── 매 프레임 ─────────
+  const clock = new THREE.Clock();
+  let T = 0;
+  function update(dt) {
+    T += dt; const t = T;
+    stepTweens(dt);
+    if (walking) { hero.position.y = Math.abs(Math.sin(walkT)) * 0.05; heroMat.rotation = Math.sin(walkT) * 0.05; }
+    if (phase === 'ring' && !drag) { RING.angle += (RING.target - RING.angle) * Math.min(1, dt * 9); fillInfo(frontIndex()); }
+    books.forEach((bk) => {
+      if (bk.userData.mode !== 'ring') return;
+      const s = ringSlot(bk.userData.i);
+      bk.position.copy(s.pos); bk.position.y += Math.sin(t * 1.3 + bk.userData.i) * 0.015;
+      bk.rotation.set(0, s.rotY, 0); bk.scale.setScalar(s.s);
+    });
+    const dp = dust.geometry.attributes.position;
+    for (let i = 0; i < dp.count; i++) { let y = dp.getY(i) + dt * 0.03; if (y > 3.2) y = 0; dp.setY(i, y); dp.setX(i, dp.getX(i) + Math.sin(t * 0.5 + i) * 0.0006); }
+    dp.needsUpdate = true;
+    if (vortex.visible) { vortexTick(dt, t); vortex.quaternion.copy(camera.quaternion); }
+    camera.position.copy(cam.pos);
+    if (cam.shake) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * cam.shake, (Math.random() - 0.5) * cam.shake, 0));
+    camera.up.set(Math.sin(cam.roll), Math.cos(cam.roll), 0);
+    camera.lookAt(cam.look);
+    if (camera.fov !== cam.fov) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+  }
+  function frame() {
+    if (!running) return;
+    raf = requestAnimationFrame(frame);
+    update(Math.min(0.05, clock.getDelta()));
+    renderer.render(scene, camera);
+  }
+
+  // ───────── 준비 ─────────
+  function init() {
+    if (built) return;
+    built = true;
+    cv = $('library-canvas');
+    renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d0a08);
+    scene.fog = new THREE.Fog(0x0d0a08, 7.5, 17);
+    camera = new THREE.PerspectiveCamera(45, 1, 0.05, 60);
+    edgeV = tex(canvas(64, 64, (x) => { x.fillStyle = '#efe4cb'; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(120,96,60,.35)'; for (let i = 0; i < 64; i += 3) x.fillRect(i, 0, 1, 64); }));
+    edgeH = tex(canvas(64, 64, (x) => { x.fillStyle = '#efe4cb'; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(120,96,60,.35)'; for (let i = 0; i < 64; i += 3) x.fillRect(0, i, 64, 1); }));
+    buildRoom();
+    heroMat = new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.04 });
+    hero = new THREE.Sprite(heroMat); hero.renderOrder = 11; scene.add(hero);
+    heroReset();
+    list = G.Themes.all();
+    STEP = TAU / list.length;
+    bindInput();
+    layout();
+    // 표지 글꼴과 문양이 준비되면 책을 만든다
+    ready = (async () => {
+      await loadHero(sex());
+      heroView('back');
+      const fonts = (async () => {
+        if (!document.fonts || !document.fonts.load) return;
+        const cjk = list.filter((t) => t.script !== 'latin').map((t) => t.original + t.author).join('');
+        const ko = list.map((t) => t.title + t.authorKo).join('') + '프랑스미국영국일본한국 ·0123456789제장';
+        await Promise.all([
+          document.fonts.load('600 56px "Cormorant Garamond"', list.map((t) => t.original).join(' ')),
+          document.fonts.load('italic 600 32px "Cormorant Garamond"', list.map((t) => t.author).join(' ')),
+          document.fonts.load('700 60px "Noto Serif JP"', cjk),
+          document.fonts.load('900 40px "Noto Serif KR"', ko),
+          document.fonts.load('600 24px "Noto Serif KR"', ko),
+        ]);
+      })();
+      await Promise.race([fonts.catch(() => {}), new Promise((r) => setTimeout(r, 3500))]);
+      const icons = await Promise.all(list.map((t) => loadImg(G.ICON(t.icon).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" `).replace('stroke="currentColor"', `stroke="${t.cover.accent}"`))));
+      list.forEach((t, i) => makeBook(t, i, icons[i]));
+    })();
+  }
+
+  // ───────── 밖에서 부르는 것 ─────────
+  function show(opts = {}) {
+    init();
+    running = true; cancelAnimationFrame(raf); clock.getDelta(); frame();
+    const id = ++run;
+    resetWorld(); layout();
+    const focusId = opts.focus !== undefined ? opts.focus : null;
+    focusIdx = typeof focusId === 'number' ? focusId : Math.max(0, list.findIndex((t) => t.id === focusId));
+    if (opts.walk) walkIn(id); else { phase = 'idle'; ringNow(id, focusIdx); }
+  }
+  function stop() { running = false; cancelAnimationFrame(raf); ++run; tweens = []; walking = false; }
+  function screen(name) {
+    if (name === 'library') return;
+    if (running) stop();
+    if (phase === 'warped') { phase = 'idle'; clearTimeout(warpGuard); setTimeout(liftVeil, 120); }
+  }
+  async function refreshHero() {
+    if (!built) return;
+    await loadHero(sex());
+    heroView(heroSide);
+  }
+  const api = { show, stop, screen, refreshHero, onPick: null, get phase() { return phase; } };
+  // 점검용: 화면이 가려져 프레임이 느릴 때 시간을 흘린다
+  api._advance = (s) => { for (let i = 0; i < s * 60; i++) update(1 / 60); if (renderer) renderer.render(scene, camera); return phase; };
+  api._choose = (i) => choose(i);
+  api._cam = () => ({ pos: camera.position.toArray(), fov: camera.fov, aspect: camera.aspect, base: base.pos.toArray(), cam: cam.pos.toArray(), hero: hero.position.toArray() });
+  return api;
+})();

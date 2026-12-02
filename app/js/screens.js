@@ -1,0 +1,1081 @@
+// 화면 전환(서재 → 사건 파일 → 방), 공용 창(UI), 방 진행(Play).
+// 방은 두 종류다: 실제 치수 방(G.ROOMS, space.js)과 칸 좌표 연습 사건(G.STAGES, room.js).
+window.G = window.G || {};
+
+// ---------- 공용 창 ----------
+G.UI = (() => {
+  const $ = (id) => document.getElementById(id);
+  let onClose = null;
+  const eng = () => (G.Play && G.Play.engine) || G.R3D;
+
+  function modal({ title, html, actions = [], after, close, focus, cls }) {
+    if (onClose) { const f = onClose; onClose = null; f(); }
+    eng().unfocus();
+    $('modal').className = 'modal' + (focus ? ' observe' : '') + (cls ? ' ' + cls : '');
+    $('modal-title').textContent = title || '';
+    $('modal-body').innerHTML = html || '';
+    $('modal-body').scrollTop = 0;
+    const box = $('modal-actions');
+    box.innerHTML = '';
+    actions.forEach((a) => {
+      const b = document.createElement('button');
+      b.className = 'btn' + (a.primary ? ' primary' : '') + (a.quiet ? ' quiet' : '');
+      b.innerHTML = a.label;
+      b.onclick = () => { if (!a.keep) hide(); if (a.onClick) a.onClick(); };
+      box.appendChild(b);
+    });
+    onClose = close || null;
+    $('modal').hidden = false;
+    G.Input.clear();
+    if (focus) eng().focus(focus);
+    if (after) after($('modal-body'));
+  }
+
+  function hide() {
+    $('modal').hidden = true;
+    $('modal').className = 'modal';
+    eng().unfocus();
+    if (onClose) { const f = onClose; onClose = null; f(); }
+  }
+
+  const isOpen = () => !$('modal').hidden;
+  const blocking = () => isOpen() || !$('memo').hidden || !$('pad').hidden || (G.Inspect && G.Inspect.open) || ($('chapter-card') && !$('chapter-card').hidden);
+
+  let toastTimer = null;
+  function toast(msg, ms = 2400) {
+    const t = $('toast');
+    t.innerHTML = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  return { modal, hide, isOpen, blocking, toast, esc };
+})();
+
+// ---------- 테마 공통 정보(원작 테마 + 연습 사건) ----------
+G.Themes = (() => {
+  const ACT4 = (n, len) => (n <= Math.ceil(len * 0.25) ? '기' : n <= Math.ceil(len * 0.55) ? '승' : n <= Math.ceil(len * 0.8) ? '전' : '결');
+  function get(id) {
+    const c = G.catalog(id);
+    if (c) return c;
+    const t = (G.THEMES || []).find((x) => x.id === id && !x.soon);
+    if (!t) return null;
+    return {
+      id: t.id, title: t.title, original: '13동, 마지막 밤', author: '연습 사건', authorKo: '자체 이야기', year: 2026, country: 'kr', script: 'kr',
+      diff: 2, icon: 'building', cover: { bg: '#232634', ink: '#e8e4da', accent: '#f2b544' }, legacy: true,
+      era: '대정전의 밤, 13동 아파트', hook: t.desc, intro: t.intro, ending: t.ending,
+      rooms: t.stages.map((s) => ({ n: s.n, act: ACT4(s.n, t.stages.length), title: s.title, diff: s.diff })),
+    };
+  }
+  const all = () => [...G.CATALOG, get('apartment13')].filter(Boolean);
+  const roomData = (id, n) => (G.ROOMS[id] && G.ROOMS[id][n]) || (G.STAGES[id] && G.STAGES[id][n]) || null;
+  // 장(스테이지) 묶음: themes/<테마>/index.js 의 G.themeStages. 없는 테마는 null(장 없이 방 하나씩 돈다).
+  const stages = (id) => { const s = G.THEME_STAGES && G.THEME_STAGES[id]; return Array.isArray(s) && s.length ? s : null; };
+  // 방 n 이 든 장의 번호(0부터), 없으면 -1
+  const chapterOf = (id, n) => { const s = stages(id); return s ? s.findIndex((c) => (c.rooms || []).includes(n)) : -1; };
+  // 지금 진행 중인 장(0부터): 저장해 둔 가장 먼 장과 마지막 공간의 장 중 큰 것. 시작 전이면 -1
+  const chapterNow = (id) => {
+    const save = G.Save.theme(id);
+    return Math.max(typeof save.chapter === 'number' ? save.chapter : -1, save.at !== undefined ? chapterOf(id, save.at) : -1);
+  };
+  return { get, all, roomData, stages, chapterOf, chapterNow };
+})();
+
+// ---------- 화면 ----------
+G.Screens = (() => {
+  const $ = (id) => document.getElementById(id);
+  const ALIAS = { themes: 'library', stages: 'case' };
+  let themeId = null, tab = 'rooms', current = 'intro';
+
+  function show(name) {
+    name = ALIAS[name] || name;
+    const prev = current; current = name;
+    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
+    if (G.Library3D) G.Library3D.screen(name);
+    G.Input.clear();
+    if (name !== 'play') { G.Room.stop(); G.Space.stop(); const pn = $('place-name'); if (pn) pn.hidden = true; document.body.classList.remove('view-fp'); }
+    if (name === 'intro') G.Intro3D.start(); else G.Intro3D.stop();
+    if (name !== 'avatar' && G.Customize) G.Customize.close();
+    if (name === 'intro') renderIntro();
+    if (name === 'library') renderLibrary(prev);
+    if (name === 'case') renderCase(themeId);
+  }
+
+  function renderIntro() {
+    const last = G.Save.data.last;
+    $('btn-continue').hidden = !(last && (G.Themes.roomData(last.theme, last.stage) || G.catalog(last.theme)));
+  }
+
+  // ----- 표지 -----
+  function cover(t, big) {
+    const vert = t.script === 'jp' || t.script === 'kr';
+    const style = `--bg:${t.cover.bg};--ink:${t.cover.ink};--ac:${t.cover.accent};--len:${[...t.original].length}`;
+    const kicker = `${G.COUNTRY[t.country] || ''} · ${t.year}`;
+    return `<div class="cover ${vert ? 'vert' : 'latin'}${big ? ' big' : ''}" style="${style}">
+      <div class="cv-in">
+        <span class="cv-kick">${kicker}</span>
+        <div class="cv-title">${G.UI.esc(t.original)}</div>
+        <div class="cv-icon">${G.ICON(t.icon)}</div>
+        <div class="cv-author">${G.UI.esc(t.author)}</div>
+      </div>
+    </div>`;
+  }
+
+  function progress(t) {
+    const save = G.Save.theme(t.id);
+    const done = Object.keys(save.cleared).length;
+    return { done, total: t.rooms.length };
+  }
+  // 이어하기 지점: 마지막으로 있던 공간(없으면 null)
+  function resumeAt(t) {
+    const save = G.Save.theme(t.id);
+    const r = save.at !== undefined ? t.rooms.find((x) => x.n === save.at) : null;
+    return r && (G.Themes.roomData(t.id, r.n) || (G.ROOM_INDEX[t.id] || []).includes(r.n)) ? r : null;
+  }
+  function stateLine(t) {
+    const save = G.Save.theme(t.id);
+    if (t.rooms.length && t.rooms.every((r) => save.cleared[r.n])) return '사건 해결';
+    if (G.Themes.stages(t.id)) { const k = G.Themes.chapterNow(t.id); return k >= 0 ? `${k + 1}장 진행 중` : ''; }
+    const i = save.at !== undefined ? t.rooms.findIndex((r) => r.n === save.at) : -1;
+    return i >= 0 ? `${i + 1}번째 공간 진행 중` : '';
+  }
+  const stars = (n) => '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i>';
+
+  // ----- 서재: 3D 책장(js/library3d.js) -----
+  // 처음 화면에서 "서재로 들어가기"로 오면 탐정이 걸어 들어오는 장면부터, 그 밖에는 책이 둘러선 채로 연다.
+  // 앞에 세울 책: 지금 테마 → 마지막으로 한 테마.
+  function renderLibrary(prev) {
+    if (!renderLibrary.indexed) { renderLibrary.indexed = true; G.loadAllRoomIndexes(() => {}); }
+    const walk = api.walkNext || prev === 'intro';
+    api.walkNext = false;
+    const last = G.Save.data.last;
+    G.Library3D.onPick = enter;
+    G.Library3D.show({ walk, focus: themeId || (last && last.theme) || null });
+  }
+  // 책을 고르면(회오리 연출 뒤) 사건 파일을 거치지 않고 이어할 공간으로 바로 들어간다.
+  // 이어할 곳: 마지막에 있던 공간 → 지금 도전할 공간. 모두 풀었으면 사건 파일(사건의 전모 보기)로.
+  function enter(id) {
+    const t = G.Themes.get(id);
+    if (!t) return show('library');
+    themeId = id; tab = 'rooms';
+    const go = () => {
+      const save = G.Save.theme(id);
+      if (t.rooms.length && t.rooms.every((r) => save.cleared[r.n])) return show('case');
+      const r = resumeAt(t) || t.rooms.find((x) => ['current', 'demo'].includes(roomStatus(t, x)));
+      if (!r) return show('case');
+      G.Play.start(id, r.n);
+    };
+    if (t.legacy) go(); else G.loadRooms(id, go);
+  }
+
+  // ----- 사건 파일 -----
+  function roomStatus(t, r) {
+    const save = G.Save.theme(t.id);
+    const data = G.Themes.roomData(t.id, r.n);
+    if (save.cleared[r.n]) return 'cleared';
+    if (!data) return 'designed';
+    if (data.demo) return 'demo';
+    const idx = t.rooms.indexOf(r);
+    const prevDone = idx === 0 || save.cleared[t.rooms[idx - 1].n];
+    return prevDone ? 'current' : 'locked';
+  }
+
+  function renderCase(id) {
+    const t = G.Themes.get(id);
+    if (!t) return show('library');
+    if (!t.legacy && !renderCase.loaded[id]) { renderCase.loaded[id] = true; G.loadRooms(id, () => { if (G.Screens.themeId === id && $('screen-case').classList.contains('active')) renderCase(id); }); }
+    $('case-title').textContent = t.title;
+    const p = progress(t);
+    $('case-side').innerHTML = `
+      ${cover(t, true)}
+      <h2 class="case-name">${t.title}</h2>
+      <p class="case-orig">${G.UI.esc(t.original)} · ${t.authorKo}, ${t.year}</p>
+      <dl class="case-facts">
+        <dt>무대</dt><dd>${t.era}</dd>
+        <dt>난이도</dt><dd class="diff">${stars(t.diff)}</dd>
+        ${G.Themes.stages(t.id) ? `<dt>장</dt><dd>총 ${G.Themes.stages(t.id).length}장` : `<dt>방</dt><dd>${t.rooms.length}곳`}${stateLine(t) ? ` · ${stateLine(t)}` : ''}</dd>
+        ${spent(t) ? `<dt>들인 시간</dt><dd>${fmtTime(spent(t))}</dd>` : ''}
+      </dl>
+      <p class="case-hook">${t.hook}</p>
+      ${t.legacy ? '' : `<button class="btn wide rec-open" id="btn-case-record">탐정의 기록${G.Shop.has('record:' + t.id) ? '' : ` <small>${G.Shop.won(G.Shop.price('record:' + t.id))}</small>`}</button>`}`;
+    const rb = $('btn-case-record'); if (rb) rb.onclick = () => G.Record.open(t.id);
+    if (G.Shop.owns(t.id)) $('case-side').querySelector('.case-name').insertAdjacentHTML('beforeend', ' <i class="owned-tag">소장</i>');
+    if (!['rooms', 'records', 'about'].includes(tab)) tab = 'rooms';
+    document.querySelectorAll('[data-tab]').forEach((b) => {
+      b.classList.toggle('on', b.dataset.tab === tab);
+      b.onclick = () => { tab = b.dataset.tab; renderCase(id); };
+    });
+    const panel = $('case-panel');
+    if (tab === 'rooms') panel.innerHTML = roomsHtml(t);
+    else if (tab === 'records') panel.innerHTML = fragmentsHtml(t);
+    else panel.innerHTML = aboutHtml(t);
+    panel.querySelectorAll('[data-room]').forEach((b) => {
+      b.onclick = () => {
+        const r = t.rooms.find((x) => x.n === +b.dataset.room);
+        const s = roomStatus(t, r);
+        if (s === 'designed') return G.UI.toast('공간과 소품은 설계를 마쳤고, 퍼즐을 만들고 있는 방입니다.');
+        if (s === 'locked') return G.UI.toast('앞 방을 먼저 열어야 합니다.');
+        G.Play.start(t.id, r.n);
+      };
+    });
+    const end = $('btn-case-ending');
+    if (end) end.onclick = () => showEnding(t.id);
+  }
+
+  renderCase.loaded = {};
+  // 새 방식 테마에서 공간마다 머문 시간의 합(플레이 화면에는 시간을 띄우지 않는다)
+  function spent(t) {
+    if (t.legacy) return 0;
+    const sv = G.Save.theme(t.id);
+    return Object.values(sv.states || {}).reduce((a, s) => a + ((s && s.elapsed) || 0), 0);
+  }
+
+  function roomsHtml(t) {
+    const save = G.Save.theme(t.id);
+    const acts = ['기', '승', '전', '결'];
+    const LABEL = { cleared: '지나옴', current: '도전', locked: '잠김', designed: '준비 중', demo: '시범 · 자유 조사' };
+    const html = acts.map((a) => {
+      const rs = t.rooms.filter((r) => r.act === a);
+      if (!rs.length) return '';
+      return `<section class="act-group"><h4><span>${a}</span>${G.ACTS[a].split(' · ')[1]}</h4><ol>${rs.map((r) => {
+        const s = roomStatus(t, r);
+        const playing = s === 'current' && save.states[r.n] && save.states[r.n].elapsed > 1;
+        const right = `<span class="badge ${s}">${playing ? '이어서' : LABEL[s]}</span>`;
+        return `<li><button class="room-row ${s}" data-room="${r.n}"><span class="rn">${r.n}</span><span class="rt"><b>${s === 'locked' ? '???' : r.title}</b></span>${right}</button></li>`;
+      }).join('')}</ol></section>`;
+    }).join('');
+    const allDone = t.rooms.every((r) => save.cleared[r.n]);
+    const at = resumeAt(t), ai = at ? t.rooms.indexOf(at) : -1;
+    const ak = at ? G.Themes.chapterOf(t.id, at.n) : -1;
+    const resume = at && !allDone ? `<button class="btn primary wide resume" data-room="${at.n}">이어서 하기 · ${ak >= 0 ? `제${ak + 1}장` : `${ai + 1}번째 공간`}, ${G.UI.esc(at.title)}</button>` : '';
+    return resume + mapHtml(t) + html + (allDone ? '<button class="btn primary wide" id="btn-case-ending">사건의 전모 보기</button>' : '');
+  }
+
+  // 공간 지도: 연 곳(지나온 곳, 지금 갈 곳, 들어가 본 곳)만 배치도처럼 이어 그린다. 누르면 그 공간으로 간다.
+  // 아직 공간끼리의 실제 위치 자료가 없어 테마 순서대로 뱀처럼 놓고, 칸 크기만 방 크기를 따른다.
+  // 장(G.themeStages)이 있으면 장마다 묶어 그린다. 아직 하나도 안 연 장은 이름까지 숨기고(스포일러) 남은 장 수만 적는다.
+  function mapHtml(t) {
+    const save = G.Save.theme(t.id), esc = G.UI.esc;
+    const shown = t.rooms.map((r) => { const s = roomStatus(t, r); return s === 'cleared' || s === 'current' || s === 'demo' || !!save.states[r.n]; });
+    if (!shown.includes(true)) return '';
+    const head = '<h4>공간 지도 <small>지나온 곳은 언제든 다시 갈 수 있습니다</small></h4>';
+    const ch = G.Themes.stages(t.id);
+    if (!ch) return `<div class="space-map">${head}${mapSvg(t, t.rooms.map((r, i) => i), shown, t.rooms.length)}</div>`;
+    const groups = ch.map((c, k) => ({ k, c, idx: t.rooms.map((r, i) => ((c.rooms || []).includes(r.n) ? i : -1)).filter((i) => i >= 0) }))
+      .filter((g) => g.idx.some((i) => shown[i]));
+    const left = ch.length - groups.length;
+    return `<div class="space-map">${head}${groups.map((g) => `<section class="map-ch"><h5>제${g.k + 1}장 · ${esc(g.c.title || '')}</h5>${mapSvg(t, g.idx, shown, 0)}</section>`).join('')}${left > 0 ? `<p class="map-more">아직 열리지 않은 장 ${left}</p>` : ''}</div>`;
+  }
+  // idx: 그릴 공간(테마 순서 번호들), shown[i]: 연 곳인가. fit 이 0이면 칸 수를 고정해 장마다 칸 크기가 같게 그린다.
+  function mapSvg(t, idx, shown, fit) {
+    const save = G.Save.theme(t.id), esc = G.UI.esc;
+    const last = idx.map((i) => shown[i]).lastIndexOf(true);
+    if (window.innerWidth < 560) {   // 휴대폰: SVG 대신 세로 타일 목록(누르는 칸 44px 이상, 글자 13px 이상)
+      return '<ol class="map-list">' + idx.filter((i) => shown[i]).map((i) => {
+        const r = t.rooms[i], s = roomStatus(t, r);
+        return `<li><button class="map-tile ${s}${save.at === r.n ? ' here' : ''}" data-room="${r.n}" aria-label="${esc(r.title)}"><span class="mn">${i + 1}</span><span class="mt">${esc(r.title)}</span>${save.at === r.n ? '<em>지금 여기</em>' : ''}</button></li>`;
+      }).join('') + '</ol>';
+    }
+    const MAX = window.innerWidth < 560 ? 3 : 4, CW = 150, CH = 112;   // 휴대폰은 3칸
+    const COLS = Math.max(1, fit ? Math.min(MAX, fit) : MAX);
+    const used = Math.min(COLS, last + 1), off = !fit && last < COLS ? (COLS - used) * CW / 2 : 0;   // 장 묶음의 한 줄짜리는 가운데로
+    const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+    const at = (j) => { const row = Math.floor(j / COLS), c = j % COLS; return { x: off + (row % 2 ? COLS - 1 - c : c) * CW + CW / 2, y: row * CH + CH / 2 }; };
+    let lines = '', tiles = '';
+    for (let j = 0; j <= last; j++) {
+      const i = idx[j];
+      if (!shown[i]) continue;
+      const r = t.rooms[i], p = at(j), d = G.Themes.roomData(t.id, r.n);
+      const [sw, sd] = d && d.size ? d.size : [5, 4];
+      const w = lim(44 + sw * 5, 56, 128), h = lim(32 + sd * 4, 40, 84);
+      if (j < last && shown[idx[j + 1]]) { const q = at(j + 1); lines += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`; }
+      const s = roomStatus(t, r), title = r.title.length > 9 ? r.title.slice(0, 8) + '…' : r.title;
+      tiles += `<g class="map-room ${s}${save.at === r.n ? ' here' : ''}${d && d.outdoor ? ' out' : ''}" data-room="${r.n}" role="button" tabindex="0" aria-label="${esc(r.title)}">
+        <rect x="${p.x - w / 2}" y="${p.y - h / 2}" width="${w}" height="${h}" rx="7"/>
+        <text x="${p.x}" y="${p.y - 3}" class="mn">${i + 1}</text><text x="${p.x}" y="${p.y + 15}" class="mt">${esc(title)}</text></g>`;
+    }
+    const rows = Math.floor(last / COLS) + 1;
+    return `<svg viewBox="0 0 ${COLS * CW} ${rows * CH}" preserveAspectRatio="xMidYMid meet"><g class="map-lines">${lines}</g>${tiles}</svg>`;
+  }
+
+  function fragmentsHtml(t) {
+    const save = G.Save.theme(t.id);
+    const parts = t.rooms.filter((r) => save.cleared[r.n]).map((r) => {
+      const d = G.Themes.roomData(t.id, r.n);
+      const f = d && d.fragment;
+      return f ? `<div class="fragment"><h4>${r.n}. ${f.title}</h4><p>${f.text}</p></div>` : '';
+    }).join('');
+    return parts || '<p class="empty">방을 열 때마다 이야기 조각이 하나씩 쌓입니다.</p>';
+  }
+
+  function aboutHtml(t) {
+    return `<div class="about">
+      <p class="lead">${t.hook}</p>
+      <dl class="case-facts">
+        <dt>원작</dt><dd>${G.UI.esc(t.original)}</dd>
+        <dt>작가</dt><dd>${G.UI.esc(t.author)} (${t.authorKo})</dd>
+        <dt>발표</dt><dd>${t.year}</dd>
+        <dt>무대</dt><dd>${t.era}</dd>
+      </dl>
+      ${t.legacy ? '<p>원작 없이 만든 연습용 사건입니다. 조작과 도구를 익히기 좋습니다.</p>'
+        : '<p>원작은 저작권이 끝난 공개 원문으로 처음부터 끝까지 읽고, 책에 적힌 공간과 물건을 실제 치수로 옮겼습니다. 줄거리는 방을 열 때마다 조금씩 드러납니다.</p>'}
+    </div>`;
+  }
+
+  function showArchive() { const t = G.Themes.get(themeId); G.UI.modal({ title: '기록 보관함', html: fragmentsHtml(t) }); }
+
+  function showEnding(id) {
+    const t = G.Themes.get(id);
+    $('ending-title').textContent = t.title;
+    // 엔딩: 카탈로그 항목의 ending, 없으면 방 데이터 중 ending 이 있는 마지막 방
+    const fromRoom = t.rooms.map((r) => G.Themes.roomData(t.id, r.n)).filter((d) => d && d.ending).pop();
+    const ending = t.ending || (fromRoom && fromRoom.ending) || { title: '사건의 전모', text: '(엔딩은 모든 방이 완성되면 채워집니다.)' };
+    $('ending-body').innerHTML = fragmentsHtml(t) + `<div class="fragment"><h4>${ending.title}</h4><p>${ending.text}</p></div>`;
+    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-ending'));
+  }
+
+  // ----- 설정: 저장 내보내기·불러오기·초기화 -----
+  function settings() {
+    G.UI.modal({
+      title: '설정',
+      html: `<p>진행 기록은 이 브라우저에 저장됩니다. 다른 기기로 옮기려면 아래 글자를 복사해 그 기기의 불러오기 칸에 붙여 넣으세요.</p>
+        <textarea id="save-code" class="code" rows="5" readonly>${G.UI.esc(btoa(unescape(encodeURIComponent(JSON.stringify(G.Save.data)))))}</textarea>
+        <p><b>불러오기</b></p><textarea id="load-code" class="code" rows="3" placeholder="저장 코드를 붙여 넣으세요"></textarea>`,
+      actions: [
+        { label: G.Sound && G.Sound.muted ? '소리 켜기' : '소리 끄기', quiet: true, keep: true, onClick: () => { if (G.Sound) { G.Sound.setMute(!G.Sound.muted); G.UI.toast(G.Sound.muted ? '소리(효과음·환경음)를 껐습니다.' : '소리를 켰습니다.'); settings(); } } },
+        { label: '출처와 저작권', quiet: true, onClick: () => { if (G.Credits) G.Credits.show(); } },
+        { label: '모든 진행 지우기', quiet: true, keep: true, onClick: () => G.UI.modal({ title: '모든 진행 지우기', html: '<p>모든 테마의 진행과 메모가 지워집니다. 되돌릴 수 없습니다. 지울까요?</p>', actions: [
+          { label: '취소', quiet: true, keep: true, onClick: () => settings() },
+          { label: '지우기', primary: true, keep: true, onClick: () => { G.Save.reset(); G.UI.hide(); show('library'); G.UI.toast('진행 기록을 지웠습니다.'); } },
+        ] }) },
+        { label: '복사', keep: true, onClick: () => { const t = $('save-code'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand('copy'); } G.UI.toast('저장 코드를 복사했습니다.'); } },
+        { label: '불러오기', primary: true, keep: true, onClick: () => {
+          try { const d = JSON.parse(decodeURIComponent(escape(atob($('load-code').value.trim())))); G.Save.replace(d); G.UI.hide(); show('library'); G.UI.toast('불러왔습니다.'); }
+          catch (e) { G.UI.toast('저장 코드가 올바르지 않습니다.'); }
+        } },
+      ],
+    });
+  }
+
+  function fmtTime(sec) {
+    sec = Math.floor(sec || 0);
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  const api = { show, renderCase, showArchive, showEnding, settings, fmtTime, cover, stateLine, enter, walkNext: false, set themeId(v) { themeId = v; }, get themeId() { return themeId; } };
+  return api;
+})();
+
+// ---------- 방 진행 ----------
+G.Play = (() => {
+  const $ = (id) => document.getElementById(id);
+  let cur = null, engine = null, saveTimer = 0;
+
+  // 조건식: 'flag', '!flag', '@시각', 'has:물건', '$테마깃발', a&b, a|b
+  // 깃발은 공간(방)마다 따로다. 테마 전체에 걸치는 깃발은 '$'를 붙인다(같은 테마의 어느 방에서나 읽고 켠다).
+  function cond(expr) {
+    if (!cur || !expr) return false;
+    const { st } = cur;
+    return String(expr).split('|').some((any) => any.split('&').every((tok) => {
+      tok = tok.trim();
+      if (!tok) return true;
+      const neg = tok[0] === '!'; if (neg) tok = tok.slice(1);
+      let v;
+      if (tok[0] === '@') v = st.phase === tok.slice(1);
+      else if (tok.startsWith('has:')) v = st.inv.includes(tok.slice(4));
+      else if (tok[0] === '$') v = !!G.Save.theme(cur.themeId).flags[tok.slice(1)];
+      else v = !!st.flags[tok];
+      return neg ? !v : v;
+    }));
+  }
+  const flagBox = (f) => (f[0] === '$' ? [G.Save.theme(cur.themeId).flags, f.slice(1)] : [cur.st.flags, f]);
+  // 자물쇠가 지금 보이는가: lock.if(조건식)가 없으면 늘 보이고, 있으면 그 조건이 참일 때만(조사 화면·결론 자물쇠 고르기)
+  const lockOn = (p) => !!(p && p.lock) && (!p.lock.if || cond(p.lock.if));
+
+  const isRoom = (stage) => !!(stage && stage.size);
+  const itemModel = (it) => (it.model.includes(':') ? it.model : `${cur.themeId}:${it.model}`);
+
+  // 물건 정의: 지금 방의 items, 없으면 같은 테마의 다른 방(가방은 테마에 하나라 다른 방에서 얻은 물건도 들고 다닌다)
+  function item(id) {
+    if (!cur) return null;
+    if (cur.stage.items && cur.stage.items[id]) return cur.stage.items[id];
+    const rooms = (cur.metric ? G.ROOMS : G.STAGES)[cur.themeId] || {};
+    for (const n of Object.keys(rooms)) { const it = rooms[n].items && rooms[n].items[id]; if (it) return it; }
+    return { name: id, icon: '📦', look: '' };
+  }
+  // 조합식: 지금 방 것 먼저, 그다음 같은 테마의 다른 방 것
+  function combos() {
+    const rooms = (cur.metric ? G.ROOMS : G.STAGES)[cur.themeId] || {};
+    return [...(cur.stage.combos || []), ...Object.values(rooms).filter((r) => r !== cur.stage).flatMap((r) => r.combos || [])];
+  }
+
+  // 테마 가방: 방 상태의 st.inv·st.held 를 읽고 쓰면 테마 가방(save.themes[id].bag)을 읽고 쓴다(저장 JSON에는 방 쪽에 안 남는다).
+  // 방에 처음 들어오면 새 방 상태의 startItems 가 여기서 "아직 없으면 넣어 준다"로 합쳐진다. 판 1 저장의 방 가방도 같은 길로 합친다.
+  function linkBag(themeId) {
+    const t = G.Save.theme(themeId);
+    Object.values(t.states).forEach((s) => {
+      if (!s) return;
+      const own = Object.getOwnPropertyDescriptor(s, 'inv');
+      if (own && !('value' in own)) return;   // 이미 이어 둠
+      (s.inv || []).forEach((id) => { if (!t.bag.inv.includes(id)) t.bag.inv.push(id); });
+      if (s.held && !t.bag.held && t.bag.inv.includes(s.held)) t.bag.held = s.held;
+      delete s.inv; delete s.held;
+      ['inv', 'held'].forEach((k) => Object.defineProperty(s, k, { get: () => t.bag[k], set: (v) => { t.bag[k] = v; }, enumerable: false, configurable: true }));
+    });
+    return t;
+  }
+
+  function start(themeId, n) {
+    let stage = G.Themes.roomData(themeId, n);
+    if (!stage && G.catalog(themeId) && !start.tried) {
+      // 방 파일을 아직 안 불러왔으면 불러와서 다시 시도(이어하기 등)
+      start.tried = true;
+      return G.loadRooms(themeId, () => { try { start(themeId, n); } finally { start.tried = false; } });
+    }
+    if (!stage) return G.UI.toast('아직 만들고 있는 방입니다.');
+    const metric = isRoom(stage);
+    // 실제 치수 방은 그 테마(와 빌려 쓰는 테마)의 소품 파일을 먼저 불러온다
+    if (metric && !start.ready) {
+      const need = [...new Set([themeId, ...(stage.props || []).map((p) => p.model).filter((m) => m.includes(':')).map((m) => m.split(':')[0])])];
+      let left = need.length;
+      G.UI.toast('방을 조립하는 중…');
+      need.forEach((id) => G.loadPropTheme(id, () => { if (--left === 0) { start.ready = true; try { start(themeId, n); } finally { start.ready = false; } } }));
+      return;
+    }
+    if (metric) stage.theme = stage.theme || themeId;
+    const st = G.Save.stageState(themeId, n, stage);
+    if (metric) linkBag(themeId);   // 연습 사건(13동)은 예전처럼 방마다 가방
+    cur = { themeId, n, stage, st, metric };
+    engine = metric ? G.Space : G.R3D;
+    G.Screens.themeId = themeId;
+    G.Save.setLast(themeId, n);
+    G.Screens.show('play');
+    $('room').hidden = metric; $('space').hidden = !metric;
+    const meta = G.Themes.get(themeId);
+    const r = meta && meta.rooms.find((x) => x.n === n);
+    $('play-title').textContent = `${n}. ${stage.title || (r && r.title) || ''}`;
+    // 새 방식 공간은 위 가운데의 방 번호·제목·시간 칩을 두지 않는다(장소 이름은 들어올 때만 떴다 사라진다. 들인 시간은 사건 파일에).
+    const hc = document.querySelector('.hud-center'); if (hc) hc.classList.toggle('metric', metric);
+    if (metric) { G.Space.resize(); G.Space.start(stage, st, examine, cond); } else G.Room.start(stage, st, examine);
+    const fp = metric && G.Space.mode === 'fp';
+    const zb = document.querySelector('[data-tool=zoom]'); if (zb) zb.hidden = fp;   // 1인칭은 확대할 것이 없다
+    document.body.classList.toggle('view-fp', fp);   // 1인칭 휴대폰: 방향 패드 대신 밀어서 돌린다
+    refresh();
+    if (!fp && !start.tipped && window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches) {
+      start.tipped = true;
+      setTimeout(() => G.UI.toast('가로로 돌리면 방 전체가 한눈에 보입니다.'), 600);
+    }
+    // 장의 첫 공간에 처음 들어왔으면(테마 첫 시작 포함) "제n장 · 제목" 카드를 장소 이름·소개 글보다 먼저 짧게
+    const save = G.Save.theme(themeId), k = metric ? G.Themes.chapterOf(themeId, n) : -1;
+    if (k >= 0 && k > (typeof save.chapter === 'number' ? save.chapter : -1)) {
+      save.chapter = k; G.Save.persist();
+      chapterCard(themeId, k, () => { if (cur && cur.st === st) begin(); });
+    } else begin();
+    function begin() {
+    if (!st.introShown) {
+      st.introShown = true; G.Save.persist();
+      const coarse = window.matchMedia('(pointer: coarse)').matches;
+      const how = metric ? '' : fp
+        ? (coarse
+          ? '좌우로 밀어 방향을 바꾸고, 물건을 누르면 다가갑니다. 다가간 물건을 한 번 더 누르면 조사합니다. <b>뒤로</b>를 누르면 제자리로 돌아옵니다.'
+          : '<b>← →</b>(또는 A·D)를 누르거나 좌우로 끌어 방향을 바꾸고, 물건을 클릭하면 다가갑니다. 다가간 물건을 한 번 더 클릭하면(또는 <b>E</b>) 조사합니다. <b>↓</b>·Esc로 물러납니다.<br>가방 <b>I</b> · 수첩 <b>M</b> · 펜 <b>P</b>')
+        : (coarse
+          ? '왼쪽 아래 방향 패드로 움직이고, 물건 가까이에서 <b>조사</b>를 누르세요. 물건을 직접 눌러도 됩니다. 두 손가락으로 확대합니다.'
+          : '<b>WASD</b> 또는 방향키로 움직이고, 물건 가까이에서 <b>E</b>(또는 스페이스)로 조사합니다. 물건을 클릭해도 되고, 휠로 확대합니다.<br>가방 <b>I</b> · 수첩 <b>M</b> · 펜 <b>P</b>');
+      G.UI.modal({
+        title: metric ? (stage.place || stage.title || '') : `${n}. ${stage.title || ''}`,
+        html: `${stage.intro ? `<p>${stage.intro}</p>` : ''}${stage.demo ? '<p class="demo-note">시범 방입니다. 퍼즐 없이 물건을 마음껏 조사해 볼 수 있습니다.</p>' : ''}${how ? `<p style="color:var(--dim);font-size:14px">${how}</p>` : ''}`,
+        actions: [{ label: '시작', primary: true }],
+        close: metric ? () => entered() : null,
+      });
+    } else if (metric) setTimeout(entered, 300);
+    }
+  }
+
+  // 장 시작 카드: 화면을 덮고 "제n장 / 제목"을 2~3초 보였다가 걷힌다. 누르면 바로 걷힌다. 걷히면 done().
+  function chapterCard(themeId, k, done) {
+    const el = $('chapter-card'), c = (G.Themes.stages(themeId) || [])[k];
+    if (!el || !c) return done();
+    const pn = $('place-name'); if (pn) { clearTimeout(showPlace.t); pn.hidden = true; pn.classList.remove('show'); }   // 앞 공간의 장소 이름은 걷는다
+    el.innerHTML = `<small>제${k + 1}장</small><b>${G.UI.esc(c.title || '')}</b>`;
+    el.setAttribute('aria-label', `제${k + 1}장 · ${c.title || ''}`);
+    el.hidden = false;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    let over = false;
+    const end = () => { if (over) return; over = true; clearTimeout(chapterCard.t); el.hidden = true; el.classList.remove('show'); el.onclick = null; done(); };
+    el.onclick = end;
+    clearTimeout(chapterCard.t);
+    chapterCard.t = setTimeout(end, 2800);
+  }
+
+  // 공간에 들어온 뒤: 장소 이름. 조작법은 이야기 글과 떼어, 테마에서 그 시점(조감·1인칭)을 처음 만날 때 한 번만 작은 안내로.
+  // 테마를 처음 시작했으면 이어서 수첩 안내(이야기 속 말 두 줄 이내)와 수첩 버튼 반짝임 한 번.
+  function entered() {
+    showPlace();
+    if (!cur || !cur.metric) return;
+    const t = G.Save.theme(cur.themeId), view = G.Space.mode;
+    const live = () => cur && $('screen-play').classList.contains('active');
+    let at = 3600;   // 장소 이름이 사라진 뒤
+    t.how = t.how || {};
+    if (!t.how[view]) {
+      t.how[view] = true; G.Save.persist();
+      const coarse = window.matchMedia('(pointer: coarse)').matches;
+      const how = view === 'fp'
+        ? (coarse ? '좌우로 밀어 둘러보고, 물건을 누르면 다가가고, 한 번 더 누르면 조사합니다.' : '← → 또는 끌어서 둘러보고, 물건을 클릭하면 다가가고, 한 번 더 클릭하면 조사합니다. ↓·Esc는 뒤로.')
+        : (coarse ? '땅을 누르거나 방향 패드로 걷고, 물건을 누르면 가서 조사합니다.' : '땅을 클릭하거나 WASD·방향키로 걷고, 물건을 클릭하거나 E로 조사합니다.');
+      setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, 6000); }, at);
+      at += 6400;
+    }
+    if (t.told) return;
+    t.told = true; G.Save.persist();
+    setTimeout(() => {
+      if (!live()) return;
+      G.UI.toast('수첩부터 펴 두자. 본 것은 내 손으로 적어 두어야 내 것이 된다.', 5200);
+      const b = document.querySelector('[data-tool=memo]');
+      if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); setTimeout(() => b.classList.remove('blink'), 2600); }
+    }, at);
+  }
+
+  // ---------- 장소 이름: 들어올 때 화면 가운데 위에 떴다가 사라진다. 시각이 바뀌면 아래 줄에 작게. ----------
+  function showPlace(sub) {
+    const el = $('place-name');
+    if (!el || !cur || !$('screen-play').classList.contains('active')) return;
+    const name = cur.stage.place || cur.stage.title || '';
+    if (!name && !sub) return;
+    el.innerHTML = `<b>${G.UI.esc(name)}</b>${sub ? `<small>${G.UI.esc(sub)}</small>` : ''}`;
+    el.hidden = false;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(showPlace.t);
+    showPlace.t = setTimeout(() => { el.hidden = true; el.classList.remove('show'); }, 3700);
+  }
+  const phaseLabel = (id) => { const ph = cur && cur.stage.phases && cur.stage.phases.find((x) => x.id === id); return ph ? ph.label : ''; };
+
+  function refresh() {
+    if (!cur) return;
+    const { stage, st } = cur;
+    $('bag-count').textContent = st.inv.length || '';
+    const held = $('held');
+    if (st.held && st.inv.includes(st.held)) {
+      const it = item(st.held);
+      const ic = it.model ? `<img src="${G.Thumb.url(itemModel(it))}" alt="">` : it.icon;
+      held.innerHTML = `<span>손에 든 것</span>${ic}<b>${it.name}</b><button title="내려놓기">✕</button>`;
+      held.hidden = false;
+      held.querySelector('button').onclick = () => { st.held = null; G.Save.persist(); refresh(); };
+    } else held.hidden = true;
+    const ph = $('play-phase');
+    if (cur.metric && stage.phases && stage.phaseHud) {
+      const p = stage.phases.find((x) => x.id === st.phase) || stage.phases[0];
+      ph.hidden = false;
+      ph.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>${p.label}`;
+    } else ph.hidden = true;
+  }
+
+  // 시각 바꾸기(같은 방의 다른 시각)
+  function cyclePhase() {
+    const { stage, st } = cur;
+    const i = stage.phases.findIndex((x) => x.id === st.phase);
+    setPhase(stage.phases[(i + 1) % stage.phases.length].id);
+  }
+  function setPhase(id) {
+    const { stage, st } = cur;
+    st.phase = id;
+    const p = stage.phases.find((x) => x.id === id);
+    const wrap = $('stage-wrap');
+    wrap.classList.remove('phase-flash'); void wrap.offsetWidth; wrap.classList.add('phase-flash');
+    setTimeout(() => G.Space.refresh(), 180);
+    G.Save.persist(); refresh();
+    G.UI.toast(`<b>${p.label}</b> ${p.note || ''}`);
+    showPlace(p.label);
+  }
+
+  // ---------- 실제 치수 방: 조사 ----------
+  const asHtml = (t) => (!t ? '' : /^\s*</.test(t) ? t : `<p>${t}</p>`);
+  const plain = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
+
+  function lookOf(p) {
+    let h = asHtml(typeof p.look === 'function' ? p.look(cur.st) : p.look);
+    (p.looks || []).forEach((l) => { if (!l.if || cond(l.if)) h += asHtml(l.text); });
+    return h || '<p>특별히 눈에 띄는 것은 없다.</p>';
+  }
+
+  function journal(p, html) {
+    const { themeId, n } = cur;
+    const save = G.Save.theme(themeId);
+    save.journal = save.journal || [];
+    const k = `${n}:${p._id}:${cur.st.phase || ''}`;
+    if (save.journal.some((x) => x.k === k)) return;
+    const text = plain(html);
+    if (!text || text === '특별히 눈에 띄는 것은 없다.') return;
+    save.journal.push({ k, n, name: G.Space.nameOf(p) + (cur.st.phase && cur.stage.phases ? ` (${(cur.stage.phases.find((x) => x.id === cur.st.phase) || {}).label})` : ''), text: text.length > 220 ? text.slice(0, 218) + '…' : text, at: Date.now() });
+  }
+
+  function examine(o, say) {
+    if (!cur.metric) return examineLegacy(o);
+    const p = o, { st } = cur;
+    if (st.held && !say) { useItem(p); return; }
+    if (p._clue === false && !say) return poke(p);   // 조사 문구가 없는 장식 소품: 들여다보기 + 반응 멘트
+    if (lockOn(p) && !st.flags[`${p.lock.id}_open`]) {
+      const openLock = () => G.Locks.open({ id: p._id, _id: p._id, name: G.Space.nameOf(p), lock: p.lock });
+      // 묘사가 있는 자물쇠 물건은 먼저 살펴보고, 버튼으로 자물쇠를 연다
+      if (!p.look && !p.looks) return openLock();
+      st.seen[p._id] = true;
+      const look = lookOf(p);
+      journal(p, look);
+      const acts = [{ label: p.lock.button || '자물쇠 풀기', primary: true, onClick: openLock }];
+      (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => acts.push({ label: a.label, onClick: () => act(p, a) }));
+      acts.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
+      G.Save.persist(); refresh();
+      return G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look, actions: acts, focus: p });
+    }
+    st.seen[p._id] = true;
+    const look = lookOf(p);
+    journal(p, look);
+    const actions = [];
+    if (p.take && !st.flags['got_' + p.take]) actions.push({ label: '가져가기', primary: true, onClick: () => take(p) });
+    (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => actions.push({ label: a.label, primary: !!a.primary, onClick: () => act(p, a) }));
+    actions.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
+    G.Save.persist(); refresh();
+    G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look, actions, focus: p });
+  }
+
+  // ---------- 장식 소품: 들여다보기 창 + 반응 멘트(G.Reactions, 없으면 기본 멘트) ----------
+  const DEFAULT_LINE = '특별한 것은 없다.';
+  let pokeSeq = 0;
+  const hash = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+  function react(fn, ...args) {
+    const R = window.G && G.Reactions;
+    if (!R || typeof R[fn] !== 'function') return null;
+    try { return R[fn](...args); } catch (e) { console.warn('반응 멘트 오류:', e); return null; }
+  }
+  // 열기·켜기는 상태 버튼이 맡으므로, 같은 뜻의 행동 버튼은 빼고 그 멘트만 빌려 쓴다
+  const TOGGLE_VERB = { open: /^(open|close|openclose)$|열|닫/, lit: /^(light|lit|switch|on|off|lamp)$|켜|끄/ };
+  // 행동 종류: 반응 라이브러리의 행동 id(맞는 것이 없으면 버튼 이름)로 엔진이 할 일을 고른다. 앞에 있는 것이 먼저.
+  const KINDS = [
+    ['search', /^(search|rummage|dig)$|뒤지/], ['skim', /^(skim|browse|flip|scan)$|훑/], ['move', /^(move|push|shift)$|옮기|옮겨|밀어/],
+    ['under', /^(under|beneath)$|밑/], ['shake', /^shake$|흔들/], ['knock', /^(knock|tap)$|두드/], ['break', /^(break|smash)$|깨|부수/],
+    ['touch', /^(touch|feel)$|만지/], ['talk', /^talk$|말 걸/], ['look', /^(look|zoom|magnify)$|돋보기/],
+  ];
+  const kindOf = (v) => { const k = KINDS.find(([, re]) => re.test(v.id)) || KINDS.find(([, re]) => re.test(v.label)); return k ? k[0] : 'other'; };
+  const SOUND_OF = { search: 'rustle', skim: 'flip', move: 'scrape', under: 'rustle', shake: 'rustle', knock: 'knock', break: 'tap', touch: 'tap', other: 'tap' };
+  const sfx = (n) => { if (n && G.Sound) G.Sound.play(n); };
+  // 깜짝 장면은 테마당 두 번까지만(테마 상태에 센다)
+  function surpriseOf(cat, verbId) {
+    const t = G.Save.theme(cur.themeId);
+    if (!cat || (t.surprises || 0) >= 2) return null;
+    const s = react('surprise', cat, verbId);
+    if (!s || !s.line) return null;
+    t.surprises = (t.surprises || 0) + 1; G.Save.persist();
+    return s;
+  }
+  let skimRun = null;
+
+  // 뒤지기: 그 물건에서 나오는 것(반응 라이브러리 contents). 처음 뒤질 때 한 번 정해 방 저장(st.dig)에 둔다.
+  function digOf(p, cat) {
+    const st = cur.st;
+    st.dig = st.dig || {};
+    const d = (st.dig[p._id] = st.dig[p._id] || {});
+    if (!d.items || !d.items.length) {
+      const c = G.catalog(cur.themeId) || {};
+      const got = cat ? react('contents', cat, { country: c.country, era: c.era, year: c.year, theme: cur.themeId, seed: `${cur.themeId}:${p._id}` }) : null;   // 같은 가구는 늘 같은 내용물
+      d.items = (Array.isArray(got) ? got : []).filter((it) => it && it.name).slice(0, 14).map((it) => ({ name: String(it.name), line: String(it.line || '') }));
+      d.seen = d.seen || [];
+    }
+    return d;
+  }
+
+  function poke(p, said) {
+    const id = p.model.includes(':') ? p.model : `${cur.themeId}:${p.model}`;
+    const def = G.PropLib.get(id);
+    const cat = react('category', id, def);
+    let verbs = cat ? react('verbs', cat) : null;
+    if (!Array.isArray(verbs)) verbs = cat ? [] : [{ id: 'touch', label: '만지기' }];
+    verbs = verbs.filter((v) => v && v.id && v.label);
+    const tg = G.Space.toggles(p), tgVerb = {};
+    Object.keys(tg).forEach((k) => { const v = verbs.find((x) => TOGGLE_VERB[k].test(x.id) || TOGGLE_VERB[k].test(x.label)); if (v) tgVerb[k] = v.id; });
+    verbs = verbs.filter((v) => !Object.values(tgVerb).includes(v.id));
+    const esc = G.UI.esc;
+    const lineOf = (verb) => { const s = cat ? react('line', cat, verb, hash(p._id + verb) + ++pokeSeq) : null; return s ? String(s).trim() : ''; };
+    const html = (t) => `<p class="react-line">${esc(t || DEFAULT_LINE)}</p>`;
+    const say = (t) => G.Inspect.say(html(t));
+    // 꺼낸 것 카드 목록(이미 본 것은 흐리게)
+    const digHtml = (top, d, hi) => `<p class="react-line">${top}</p><div class="dig-list">${d.items.map((it, i) =>
+      `<button class="dig-card${d.seen.includes(i) ? ' seen' : ''}${i === hi ? ' on' : ''}" data-dig="${i}">${esc(it.name)}</button>`).join('')}</div>`;
+    const openItem = (i) => {
+      const d = digOf(p, cat), it = d.items[i];
+      if (!it) return;
+      skimRun = null;
+      if (!d.seen.includes(i)) d.seen.push(i);
+      G.Save.persist();
+      sfx('rustle'); G.Inspect.hand();
+      G.Inspect.say(digHtml(`<b>${esc(it.name)}</b> ${esc(it.line || '별다른 것은 없다.')}`, d, i));
+    };
+    const openDig = (v) => {
+      const d = digOf(p, cat);
+      if (!d.items.length) return say(lineOf(v.id) || '뒤져 보았지만 아무것도 나오지 않았다.');
+      G.Inspect.say(digHtml(esc(lineOf(v.id) || '하나씩 꺼내 본다.'), d));
+    };
+    // 책장: 칸을 빠르게 넘기며 제목만 훑는다. 눈에 띄는 것은 카드를 눌러 펼친다.
+    const runSkim = (v) => {
+      const d = digOf(p, cat);
+      if (!d.items.length) return say((v && lineOf(v.id)) || '꽂힌 것이 없다.');
+      const run = (skimRun = {});
+      let i = 0;
+      const step = () => {
+        if (skimRun !== run || !G.Inspect.open) return;
+        if (i >= d.items.length) { skimRun = null; G.Save.persist(); G.Inspect.say(digHtml('칸을 다 훑었다. 눈에 띄는 것을 눌러 펼쳐 본다.', d)); return; }
+        if (!d.seen.includes(i)) d.seen.push(i);
+        sfx('flip');
+        G.Inspect.say(digHtml(`<b>${esc(d.items[i].name)}</b>`, d, i));
+        i++; setTimeout(step, 420);
+      };
+      step();
+    };
+    const doVerb = (v) => {
+      const kind = kindOf(v);
+      skimRun = null;
+      G.Inspect.hand();
+      // 깜짝 장면(테마당 한두 번): 그 효과를 방에서 보여 주고 멘트를 바꾼다
+      const s = kind === 'skim' ? null : surpriseOf(cat, v.id);
+      if (s && s.line) {
+        if (kind === 'shake') G.Space.shake(p, s.fx || null);
+        else { if (kind === 'move') G.Space.nudge(p); if (s.fx) G.Space.fx(s.fx, p); G.Space.reach(); }
+        sfx('surprise'); sfx({ mouse: 'squeak', bird: 'flap', leaves: 'rustle', bug: 'rustle' }[s.fx]);
+        say(s.line); G.Inspect.fx(s.fx || 'shake'); G.Inspect.peek(1500);
+        return;
+      }
+      sfx(SOUND_OF[kind]);
+      if (kind === 'search') return openDig(v);
+      if (kind === 'skim') return runSkim(v);
+      if (kind === 'move') {
+        const ok = G.Space.nudge(p);
+        say(ok ? lineOf(v.id) || '조금 밀어 보았다. 밑에는 먼지뿐.' : G.Space.canMove(p) ? '더 밀 자리가 없다.' : lineOf(v.id) || '꿈쩍도 하지 않는다.');
+        if (ok) G.Inspect.peek(1000);
+        return;
+      }
+      if (kind === 'under') { const ms = G.Space.under(p, 1500); say(lineOf(v.id)); if (ms) G.Inspect.peek(ms + 150); return; }
+      if (kind === 'shake') { G.Space.shake(p, null); say(lineOf(v.id)); G.Inspect.peek(1300); return; }
+      if (kind === 'break') return say(lineOf(v.id) || '탐정은 증거를 부수지 않는다. …아마도.');   // 아무것도 부수지 않는다
+      say(lineOf(v.id));
+    };
+    const actions = verbs.map((v) => ({ label: v.label, onClick: () => doVerb(v) }));
+    // 책장은 뒤지기만 있어도 "칸 훑어보기"를 붙인다
+    if (!verbs.some((v) => kindOf(v) === 'skim') && verbs.some((v) => kindOf(v) === 'search') && /book|책/i.test(String(cat)))   // 반응 라이브러리의 'bookcase'(유리장 'shelf'는 아님)
+      actions.push({ label: '칸 훑어보기', onClick: () => { G.Inspect.hand(); runSkim(null); } });
+    const LBL = { open: ['열기', '닫기'], lit: ['켜기', '끄기'] };
+    const FALL = { open: ['열었다.', '닫았다.'], lit: ['불을 켰다.', '불을 껐다.'] };
+    Object.keys(tg).forEach((k) => actions.push({ label: LBL[k][tg[k] ? 1 : 0], primary: true, onClick: () => {
+      const on = !tg[k];
+      skimRun = null;
+      G.Space.setLocal(p, k, on);   // 모델을 바꾸고, 등불이면 그 자리의 빛도 켜고 끈다
+      G.Space.reach();
+      G.Save.persist();
+      sfx(k === 'open' ? 'creak' : 'click');
+      const s = on ? surpriseOf(cat, tgVerb[k] || (k === 'open' ? 'open' : 'light')) : null;   // 장롱을 열자 먼지가 풀썩 등
+      if (s) { G.Space.fx(s.fx, p); sfx('surprise'); sfx({ mouse: 'squeak', bird: 'flap' }[s.fx]); }
+      poke(p, s ? s.line : (tgVerb[k] && lineOf(tgVerb[k])) || FALL[k][on ? 0 : 1]);   // 바뀐 모양으로 다시 띄운다(보던 각도는 그대로)
+      if (s) G.Inspect.fx(s.fx || 'shake');
+      G.Inspect.peek(900);
+    } }));
+    G.Inspect.show({ model: id, kind: def && def.kind, opts: G.Space.optsOf(p), title: G.Space.nameOf(p), html: html(said || lineOf('look')), actions });
+    $('insp-body').onclick = (ev) => { const b = ev.target.closest && ev.target.closest('[data-dig]'); if (b) openItem(+b.dataset.dig); };
+  }
+
+  const list = (v) => (!v ? [] : Array.isArray(v) ? v : String(v).split(',').map((s) => s.trim()).filter(Boolean));
+  function apply(a) {
+    const { st, stage } = cur;
+    const phase0 = st.phase;
+    list(a.set).forEach((f) => { const [o, k] = flagBox(f); o[k] = true; });
+    list(a.unset).forEach((f) => { const [o, k] = flagBox(f); delete o[k]; });
+    list(a.toggle).forEach((f) => { const [o, k] = flagBox(f); o[k] = !o[k]; });
+    list(a.give).forEach(give);
+    list(a.drop).forEach((id) => { st.inv = st.inv.filter((x) => x !== id); if (st.held === id) st.held = null; });
+    if (a.phase) st.phase = a.phase;
+    if (a.solve) setTimeout(() => solve(), 300);
+    G.Space.refresh();
+    G.Save.persist(); refresh();
+    if (stage.onChange) stage.onChange(st);
+    if (a.phase && st.phase !== phase0) showPlace(phaseLabel(st.phase));
+  }
+  function give(id) {
+    const { st, stage } = cur;
+    st.flags['got_' + id] = true;
+    if (!st.inv.includes(id)) st.inv.push(id);
+    const it = item(id);
+    if (it) G.UI.toast(`가방에 넣었다: <b>${it.name}</b>`);
+  }
+  function act(p, a) { apply(a); examine(p, a.say || '<p>…</p>'); }
+  // 가방 속 물건을 직접 쓰는 행동
+  function itemAct(id, a) {
+    const it = item(id);
+    apply(a);
+    if (a.phase && cur.stage.phases) {
+      const ph = cur.stage.phases.find((x) => x.id === a.phase);
+      const wrap = $('stage-wrap'); wrap.classList.remove('phase-flash'); void wrap.offsetWidth; wrap.classList.add('phase-flash');
+      if (ph) G.UI.toast(`<b>${ph.label}</b> ${ph.note || ''}`);
+    }
+    G.UI.modal({ title: it.name, html: `${a.say ? `<div class="say">${asHtml(a.say)}</div>` : ''}${thumbHtml(it)}${asHtml(it.look)}`, actions: [{ label: '가방으로', onClick: () => G.Bag.open() }, { label: '닫기', primary: true }] });
+  }
+  function take(p) {
+    const it = item(p.take);
+    apply({ give: p.take });
+    if (it) G.UI.modal({ title: it.name, html: `<div class="say"><p>가방에 넣었다.</p></div>${thumbHtml(it)}${asHtml(it.look)}`, actions: [{ label: '들여다보기', onClick: () => inspectItem(p.take) }, { label: '확인', primary: true }] });
+  }
+  function useItem(p) {
+    const { st, stage } = cur;
+    const id = st.held, u = p.use && p.use[id];
+    if (!u) { G.UI.toast(`${item(id).name}은(는) 여기에 맞지 않는 것 같다.`); return; }
+    if (u.consume) st.inv = st.inv.filter((x) => x !== id);
+    st.held = null;
+    apply(u);
+    examine(p, u.say);
+  }
+  function unlocked(obj) {
+    const p = cur.stage.props.find((x) => x._id === obj._id);
+    cur.st.flags[`${p.lock.id}_open`] = true;
+    apply(p.lock.then || {});
+    examine(p, p.lock.then && p.lock.then.say);
+  }
+
+  const thumbHtml = (it) => (it && it.model ? `<img class="thumb-lg" src="${G.Thumb.url(itemModel(it))}" alt="">` : '');
+
+  function inspectProp(p) {
+    const id = p.model.includes(':') ? p.model : `${cur.themeId}:${p.model}`;
+    const def = G.PropLib.get(id);
+    G.Inspect.show({ model: id, kind: def && def.kind, opts: G.Space.optsOf(p), title: G.Space.nameOf(p), html: lookOf(p), onClose: () => examine(p) });
+  }
+  function inspectItem(id) {
+    const it = item(id);
+    if (!it || !it.model) return;
+    const def = G.PropLib.get(itemModel(it));
+    G.Inspect.show({ model: itemModel(it), kind: def && def.kind, opts: it.opts, title: it.name, html: asHtml(it.look), onClose: () => G.Bag.open() });
+  }
+
+  // ---------- 칸 좌표 연습 사건 ----------
+  const itemName = (id) => item(id).name;
+  function gain(o, parts) {
+    const { st } = cur;
+    if (!o.gives) return;
+    const key = 'got_' + o.gives.item;
+    if (st.flags[key]) { if (o.emptyText) parts.splice(0, parts.length, o.emptyText); return; }
+    st.flags[key] = true;
+    st.inv.push(o.gives.item);
+    if (o.gives.text) parts.push(o.gives.text);
+    parts.push(`<p>🎒 <b>${itemName(o.gives.item)}</b>을(를) 가방에 넣었다.</p>`);
+  }
+  function examineLegacy(o) {
+    const { st } = cur;
+    if (o.lock) {
+      if (st.held) G.UI.toast('자물쇠에는 물건이 아니라 답이 필요하다.');
+      return G.Locks.open(o);
+    }
+    if (st.held && useLegacy(o)) return;
+    const parts = [];
+    const opened = !o.needs || st.flags[o.needs.flag];
+    if (!opened) parts.push(o.needs.lockedText);
+    else { parts.push(o.needs && o.textAfter ? o.textAfter : (o.text || '')); gain(o, parts); }
+    st.seen[o.id] = true;
+    G.Save.persist(); refresh();
+    G.UI.modal({ title: o.name, html: parts.join(''), focus: o });
+  }
+  function useLegacy(o) {
+    const { st } = cur;
+    const id = st.held;
+    if (o.needs && o.needs.item === id && !st.flags[o.needs.flag]) {
+      st.flags[o.needs.flag] = true;
+      if (o.needs.consume) st.inv = st.inv.filter((x) => x !== id);
+      st.held = null;
+      const parts = [`<p>${o.needs.doneText}</p>`, o.textAfter || o.text || ''];
+      gain(o, parts);
+      st.seen[o.id] = true;
+      G.Save.persist(); refresh();
+      G.UI.modal({ title: o.name, html: parts.join(''), focus: o });
+      return true;
+    }
+    G.UI.toast(`${itemName(id)}은(는) 여기에 맞지 않는 것 같다.`);
+    return false;
+  }
+
+  // ---------- 공통: 해결, 나가기, 힌트, 시간 ----------
+  function stars(st, stage) {
+    const hints = stage.freeHints ? 0 : st.hints;
+    if (st.wrong <= 3 && hints === 0) return 3;
+    if (st.wrong <= 10 && hints <= 2) return 2;
+    return 1;
+  }
+
+  // 결론 자물쇠를 풀면: 이야기 조각을 짧게 보여 주고 다음 공간으로 바로 넘어간다(장소 이름과 함께). 마지막 공간이면 엔딩.
+  // 푼 공간의 상태는 지우지 않는다. 지나온 곳은 사건 파일의 공간 지도에서 언제든 다시 간다.
+  function solve(obj) {
+    const { themeId, n, stage, st } = cur;
+    if (stage.demo) return;
+    const save = G.Save.theme(themeId);
+    const result = { stars: stars(st, stage), time: st.elapsed, wrong: st.wrong, hints: st.hints, at: Date.now() };
+    const prev = save.cleared[n];
+    if (!prev || result.stars > prev.stars || (result.stars === prev.stars && result.time < prev.time)) save.cleared[n] = result;
+    if (obj && obj.lock) st.flags[`${obj.lock.id}_open`] = true;   // 다시 와도 풀린 채로
+    if (cur.metric) return moveOn(themeId, n, stage, !prev);
+    delete save.states[n];
+    G.Save.persist();
+    const t = G.Themes.get(themeId);
+    const idx = t.rooms.findIndex((r) => r.n === n);
+    const next = t.rooms[idx + 1];
+    const nextMade = next && G.Themes.roomData(themeId, next.n);
+    const allDone = t.rooms.every((r) => save.cleared[r.n]);
+    const actions = [{ label: '사건 파일로', onClick: leave }];
+    if (allDone) actions.push({ label: '사건의 전모 보기', primary: true, onClick: () => { cur = null; G.Screens.showEnding(themeId); } });
+    else if (nextMade) actions.push({ label: '다음 방', primary: true, onClick: () => start(themeId, next.n) });
+    const f = stage.fragment || { title: '', text: '' };
+    G.UI.modal({
+      title: '문이 열렸다',
+      html: `<p class="result-stars">${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}</p>
+        <p class="result-line">시간 ${G.Screens.fmtTime(result.time)} · 오답 ${result.wrong}회 · 힌트 ${result.hints}개</p>
+        ${f.title ? `<div class="fragment"><h4>기록 ${n}. ${f.title}</h4><p>${f.text}</p></div>` : ''}
+        ${next && !nextMade ? '<p style="color:var(--dim)">다음 방은 아직 만들고 있습니다.</p>' : ''}`,
+      actions,
+    });
+  }
+
+  function moveOn(themeId, n, stage, first) {
+    G.Save.persist();
+    const t = G.Themes.get(themeId);
+    const idx = t.rooms.findIndex((r) => r.n === n);
+    const next = t.rooms[idx + 1];
+    const made = next && ((G.ROOM_INDEX[themeId] || []).includes(next.n) || G.Themes.roomData(themeId, next.n));
+    // 장 묶음: 같은 장 안이면 다음 공간으로 바로(이야기 조각은 가벼운 카드로), 장 끝이면 이야기 조각 → 상점 훅 → 다음 장 카드(start 가 띄운다)
+    const ch = G.Themes.stages(themeId);
+    const from = ch ? G.Themes.chapterOf(themeId, n) : -1, to = ch && next ? G.Themes.chapterOf(themeId, next.n) : -1;
+    const inside = from >= 0 && from === to;
+    const go = () => {
+      if (!next) { cur = null; engine = null; G.Screens.showEnding(themeId); return; }
+      if (!made) { leave(); G.UI.toast('다음 공간은 아직 만들고 있습니다.', 3200); return; }
+      if (ch && !inside && to >= 0) return G.Shop.betweenStages(themeId, from, to, () => start(themeId, next.n));
+      start(themeId, next.n);
+    };
+    const f = stage.fragment;
+    if (first && f && (f.title || f.text) && inside) {
+      G.UI.modal({
+        title: '', cls: 'story light',
+        html: `<div class="fragment">${f.title ? `<h4>${f.title}</h4>` : ''}<p>${f.text || ''}</p></div>`,
+        actions: [{ label: '계속', primary: true }],
+        after: (body) => { const x = body.querySelector('.fragment'); if (x) x.onclick = () => G.UI.hide(); },   // 카드 어디를 눌러도 다음으로
+        close: go,
+      });
+    } else if (first && f && (f.title || f.text)) {
+      G.UI.modal({
+        title: f.title || '', cls: 'story',
+        html: `<div class="fragment"><p>${f.text || ''}</p></div>`,
+        actions: [{ label: !next ? '사건의 끝으로' : !made ? '사건 파일로' : ch ? '다음 장으로' : '다음 공간으로', primary: true }],
+        close: go,   // 버튼·닫기·바깥 누르기 모두 다음으로
+      });
+    } else go();
+  }
+
+  function leave() {
+    if (cur) G.Save.persist();
+    cur = null; engine = null;
+    G.Screens.show('case');
+  }
+
+  // ---------- 힌트(새 방식 방): 힌트 1·2 무료 → 힌트 3부터 보상형 광고 또는 결제 → 정답 보기(결제) ----------
+  // design/09 6절. 원래는 관문(자물쇠)마다지만, 방 데이터의 hints 가 아직 방 단위라 우선 방 단위로 센다(st.hints = 연 개수).
+  // 순서대로만 열리고, 연 힌트와 산 정답은 다시 볼 수 있다. 소장한 테마는 광고 없이 연다.
+  const FREE_HINTS = 2;
+  // 이 공간의 결론 자물쇠: then 없이 바로 공간을 끝내는 자물쇠. 없으면 solve 행동의 조건에 걸린 자물쇠(then.set 깃발), 그것도 없으면 모든 자물쇠.
+  // lock.if 가 거짓인(아직 나타나지 않은) 자물쇠는 처음부터 후보에서 뺀다.
+  function conclusionLocks(stage) {
+    const all = (stage.props || []).filter((p) => p.lock && p.lock.id && lockOn(p));
+    const direct = all.filter((p) => !p.lock.then);
+    if (direct.length) return direct;
+    const finals = (stage.props || []).flatMap((p) => [...(p.actions || []), ...Object.values(p.use || {})]).filter((a) => a && a.solve);
+    const toks = new Set(finals.flatMap((a) => String(a.if || '').split(/[&|]/).map((x) => x.trim().replace(/^!/, ''))).filter(Boolean));
+    const via = all.filter((p) => list(p.lock.then.set).some((f) => toks.has(f)));
+    return via.length ? via : all;
+  }
+  function answerHtml(L) {
+    const sol = cur && cur.stage && cur.stage.solution ? `<div class="solution"><h4>풀이</h4><p>${cur.stage.solution}</p></div>` : '';
+    if (Array.isArray(L.answer)) return `<table>${L.answer.map((a, i) => `<tr><td>${(L.labels || [])[i] || i + 1}</td><td><b>${G.UI.esc(a)}</b></td></tr>`).join('')}</table>${sol}`;
+    return `<p class="answer-big">${G.UI.esc(L.answer)}</p>${sol}`;
+  }
+  function showAnswer(p) {
+    G.UI.modal({
+      title: `정답 · ${G.Space.nameOf(p)}`, cls: 'shop',
+      html: answerHtml(p.lock),
+      actions: [{ label: '힌트로', quiet: true, onClick: hint }, { label: '닫기', primary: true }],
+    });
+  }
+  function askAnswer(p, sku) {
+    G.UI.modal({
+      title: '정답 보기', cls: 'shop',
+      html: `<p class="warn-line">정답을 보면 추리의 재미가 사라집니다.</p><p class="shop-note">${G.UI.esc(G.Space.nameOf(p))}의 답을 엽니다. ${G.Shop.won(G.Shop.price(sku))}</p>`,
+      actions: [
+        { label: '그래도 보기', quiet: true, onClick: () => G.Shop.buy(sku, (ok) => (ok ? showAnswer(p) : hint())) },
+        { label: '조금 더 생각하기', primary: true, onClick: hint },
+      ],
+    });
+  }
+  function hint() {
+    if (!cur) return;
+    if (!cur.metric) return hintLegacy();
+    const { themeId, n, stage, st } = cur;
+    const hs = stage.hints || [];
+    const gates = stage.demo ? [] : conclusionLocks(stage);
+    if (!hs.length && !gates.length) return G.UI.modal({ title: '힌트', html: `<p>${stage.demo ? '시범 방에는 풀어야 할 퍼즐이 없습니다. 마음껏 조사해 보세요.' : '이 방에는 힌트가 없습니다.'}</p>` });
+    st.hints = Math.min(st.hints || 0, hs.length);
+    let html = hs.slice(0, st.hints).map((h, i) => `<div class="fragment"><h4>힌트 ${i + 1}</h4><p>${h}</p></div>`).join('') || '<p>아직 본 힌트가 없습니다.</p>';
+    const actions = [];
+    const open = () => { st.hints++; G.Save.persist(); hint(); };
+    if (st.hints < hs.length) {
+      const k = st.hints + 1, sku = `hint:${themeId}:${n}:${k}`;
+      if (k <= FREE_HINTS || G.Shop.adFree(themeId) || G.Shop.has(sku)) {
+        if (k > FREE_HINTS) html += '<p class="shop-note">소장한 테마라 광고 없이 열립니다.</p>';
+        actions.push({ label: `힌트 ${k} 보기`, primary: true, onClick: open });
+      } else {
+        html += `<p class="shop-note">힌트 ${k}은(는) 단서를 엮는 법까지 알려 줍니다. 짧은 광고를 보거나 결제하면 열립니다.</p>`;
+        actions.push({ label: '결제로 열기', quiet: true, onClick: () => G.Shop.buy(sku, (ok) => (ok ? open() : hint())) });
+        actions.push({ label: `광고 보고 힌트 ${k} 보기`, primary: true, onClick: () => G.Shop.showAd('hint', (ok) => (ok ? open() : hint())) });
+      }
+    } else {
+      // 힌트를 다 본 뒤에만 정답 보기. 이미 푼 자물쇠는 빼고, 산 정답은 그대로 다시 보여 준다.
+      gates.forEach((p) => {
+        const sku = `answer:${themeId}:${n}:${p.lock.id}`, name = G.Space.nameOf(p);
+        if (G.Shop.has(sku)) html += `<div class="fragment answer"><h4>정답 · ${G.UI.esc(name)}</h4>${answerHtml(p.lock)}</div>`;
+        else if (!st.flags[`${p.lock.id}_open`]) actions.push({ label: gates.length > 1 ? `정답 보기 · ${G.UI.esc(name)}` : '정답 보기', quiet: true, onClick: () => askAnswer(p, sku) });
+      });
+    }
+    G.UI.modal({ title: '힌트', html, actions });
+  }
+
+  // 연습 사건(13동): 예전 그대로(힌트마다 별점이 내려가고, 마지막 힌트는 정답)
+  function hintLegacy() {
+    const { stage, st } = cur;
+    const hs = stage.hints || [];
+    if (!hs.length) return G.UI.modal({ title: '힌트', html: `<p>${stage.demo ? '시범 방에는 풀어야 할 퍼즐이 없습니다. 마음껏 조사해 보세요.' : '이 방에는 힌트가 없습니다.'}</p>` });
+    const shown = hs.slice(0, st.hints).map((h, i) => `<div class="fragment"><h4>힌트 ${i + 1}</h4><p>${h}</p></div>`).join('');
+    const more = st.hints < hs.length;
+    const warn = stage.freeHints ? '이 방은 힌트를 써도 별점이 줄지 않습니다.' : '힌트를 쓰면 별점이 내려갑니다.';
+    G.UI.modal({
+      title: '힌트',
+      html: (shown || '<p>아직 본 힌트가 없습니다.</p>') + (more ? `<p style="color:var(--dim);font-size:14px">${warn} ${st.hints === hs.length - 1 ? '<b>다음 힌트는 정답입니다.</b>' : ''}</p>` : ''),
+      actions: more ? [{ label: `힌트 ${st.hints + 1} 보기`, primary: true, onClick: () => { st.hints++; G.Save.persist(); hintLegacy(); } }] : [],
+    });
+  }
+
+  function tick(dt) {
+    if (!cur) return;
+    cur.st.elapsed += dt;
+    $('play-timer').textContent = G.Screens.fmtTime(cur.st.elapsed);
+    saveTimer += dt;
+    if (saveTimer > 5) { saveTimer = 0; G.Save.persist(); }
+  }
+
+  // 지금 엔진(실제 치수 방은 G.Space, 연습 사건은 G.Room이 이동을 맡고 G.R3D가 그린다)
+  const moveEngine = () => (cur && cur.metric ? G.Space : G.Room);
+
+  return {
+    start, examine, solve, leave, hint, tick, refresh, unlocked, cyclePhase, setPhase, cond, inspectItem, thumbHtml, itemModel, itemAct, item, combos,
+    get cur() { return cur; }, get engine() { return engine; }, get move() { return moveEngine(); },
+  };
+})();

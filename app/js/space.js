@@ -1,0 +1,1433 @@
+// 실제 치수(m) 방 엔진: 공간 설계서의 배치표를 그대로 3D 방으로 조립한다.
+// 방 좌표: 방 왼쪽 위 모서리가 원점, x 오른쪽, z 아래(설계서와 같다). 소품 회전 rot는 도(°), 0 = 앞면이 +z.
+// 시점은 방마다 둘 중 하나(방 데이터 view, 없으면 바깥 'top', 실내 'fp'):
+//   'top' 약 60° 기울인 조감. 작은 말이 걷고, 화면 가운데 40% 영역을 벗어날 때만 카메라가 따라간다.
+//         실내를 조감으로 볼 때는 잘라 낼 벽(cut)이 카메라 쪽(화면 아래)으로 오게 방을 돌려 놓는다.
+//   'fp'  제자리 1인칭. 서 있는 자리(stand, 없으면 방 가운데)에서 동서남북을 보고, 물건을 누르면 다가간다.
+//         네 벽과 천장을 모두 세운다(cut 무시). 화면 아래에 두 손.
+// 칸 좌표로 만든 연습 사건(13동)은 room.js + r3d.js 가 그대로 맡는다.
+window.G = window.G || {};
+
+G.Space = (() => {
+  const V = THREE.Vector3;
+  const RADIUS = 0.2;     // 몸 반지름(m)
+  const SPEED = 1.7;      // 걷는 속도(m/s)
+  const REACH = 0.62;     // 조사 가능한 거리(m)
+  const WALL_T = 0.14;
+  const ELEV = (60 * Math.PI) / 180;   // 조감 카메라의 기울기(땅에서 잰 각)
+  const Q = Math.PI / 2;               // 1인칭 방향 한 칸(90°)
+  const PITCH = [-0.8, 0.35];          // 1인칭 위아래 한계(rad)
+  const PITCH0 = -0.3;                 // 1인칭 기본: 살짝 내려다봐 바닥의 것도 보이게
+  const CUT_ANG = { s: 0, n: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 };
+  const FACE = { n: 0, e: -Math.PI / 2, s: Math.PI, w: Math.PI / 2 };
+  const MOOD = {
+    day:   { hemi: [0xdfe8f5, 0x4a4438, 0.85], amb: [0x8a8f99, 0.35], key: [0xfff1d8, 0.9] },
+    dusk:  { hemi: [0xb7a8c9, 0x2a2026, 0.6], amb: [0x4c4058, 0.3], key: [0xffc995, 0.75] },
+    night: { hemi: [0x5d6f99, 0x0c0e14, 0.38], amb: [0x232a3c, 0.22], key: [0xb8c8ff, 0.28] },
+    lamp:  { hemi: [0x6f6a80, 0x100c09, 0.2], amb: [0x2e241b, 0.14], key: [0xffd7a0, 0.12] },
+  };
+
+  let renderer, scene, camera, canvas, pivot, roomG, token, keyLight, hemi, amb;
+  let lensRenderer = null, lensCam, focusE = null;
+  let room = null, st = null, onExamine = null, cond = () => false;
+  let entries = [], solids = [], lightObjs = [], wallBoxes = [], voidBoxes = [], bldgs = [], pickList = [];
+  let near = null, target = null, stuck = 0;
+  let zoom = 0.35, first = true, viewAng = 0, W = 4, D = 4, mode = 'top';
+  let lastX = 0, lastZ = 0, walkT = 0, walkAmp = 0, hiE = null, floorMesh = null, lastT = 0;
+  const camT = new V();   // 조감: 카메라가 내려다보는 땅의 점(월드)
+  let camD = 10;
+  // 1인칭 상태: yaw(0 = 북쪽 -z, -π/2 = 동쪽), 다가가기(ap)와 그 섞임(blend)
+  const FP = { yaw: 0, yawT: 0, pitch: PITCH0, pitchT: PITCH0, hold: false, blend: 0, ap: null, apPos: new V(), apQuat: new THREE.Quaternion(),
+    stand: new V(), lastX: 0, lastY: 0, rep: 0, reachT: 1, drag: null, mouse: null, pickAt: 0 };
+  let hands = null, hctx = null, look = null, backBtn = null;
+  let lamps = [], parts = [], sky = null, outer = null;   // 장식 등불의 점광원, 흔들기 파티클, 바깥 1인칭의 하늘과 방 밖 땅
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const UP = new V(0, 1, 0);
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => t * t * (3 - 2 * t);
+  const fpMode = () => mode === 'fp';
+
+  function init(cv) {
+    canvas = cv;
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05060a);
+    camera = new THREE.PerspectiveCamera(34, 1, 0.05, 300);
+    camera.rotation.order = 'YXZ';
+    hemi = new THREE.HemisphereLight(0x8fa4cc, 0x10131b, 0.5);
+    amb = new THREE.AmbientLight(0x2c3446, 0.22);
+    keyLight = new THREE.DirectionalLight(0xffeccc, 1.0);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.bias = -0.0005;
+    scene.add(hemi, amb, keyLight, keyLight.target);
+    pivot = new THREE.Group();
+    roomG = new THREE.Group();
+    pivot.add(roomG);
+    scene.add(pivot);
+    token = buildToken();
+    roomG.add(token);
+
+    lensCam = new THREE.PerspectiveCamera(30, 1, 0.02, 60);
+    let lc = $('lens-canvas2');
+    if (!lc && $('lens')) { lc = document.createElement('canvas'); lc.id = 'lens-canvas2'; lc.style.display = 'none'; $('lens').appendChild(lc); }
+    if (lc) {
+      lensRenderer = new THREE.WebGLRenderer({ canvas: lc, antialias: true });
+      lensRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      lensRenderer.shadowMap.enabled = true;
+    }
+    hands = $('hands'); hctx = hands ? hands.getContext('2d') : null;
+    backBtn = $('fp-back');
+    if (backBtn) backBtn.onclick = () => back();
+    bindPointer();
+  }
+
+  // 조감 시점의 말: 밝은 원판 + 앞을 가리키는 쐐기 + 작은 모자. 앞 = +z.
+  function buildToken() {
+    const T = G.Toon, g = new THREE.Group(), body = new THREE.Group();
+    let cfg = {};
+    try { cfg = G.Avatar ? G.Avatar.load() : {}; } catch (e) { cfg = {}; }
+    const hatC = cfg.topColor ? parseInt(String(cfg.topColor).slice(1), 16) : 0x2b2f3a;
+    body.add(T.cyl(0.25, 0.27, 0.09, 0xefe6cf, 0, 0.045, 0, { seg: 32, t: 0.022 }));
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0.52); sh.lineTo(-0.16, 0.22); sh.lineTo(0.16, 0.22); sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false });
+    geo.rotateX(Math.PI / 2); geo.translate(0, 0.065, 0);
+    const wedge = new THREE.Mesh(geo, T.mat(0xe3b55c));
+    wedge.castShadow = true; T.ink(wedge, 0.016, true);
+    body.add(wedge);
+    body.add(T.cyl(0.15, 0.15, 0.022, hatC, 0, 0.1, 0, { seg: 28, t: 0.014 }));     // 모자 챙
+    body.add(T.cyl(0.095, 0.105, 0.11, hatC, 0, 0.165, 0, { seg: 24, t: 0.014 }));  // 모자 몸통
+    body.add(T.cyl(0.107, 0.107, 0.025, 0x1a1c22, 0, 0.125, 0, { seg: 24, ink: false }));   // 띠
+    g.add(body);
+    g.userData.body = body;
+    return g;
+  }
+
+  // ---------- 입력: 탭, 휠 확대, 두 손가락 확대, 1인칭 끌어 돌리기 ----------
+  function bindPointer() {
+    const pts = new Map();
+    let pinch0 = 0, zoom0 = 0, downAt = null;
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (!fpMode()) zoom = clamp(zoom + e.deltaY * 0.0011, 0, 1); }, { passive: false });
+    canvas.addEventListener('pointerdown', (e) => {
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) downAt = { x: e.clientX, y: e.clientY, t: performance.now(), yaw: FP.yaw, pitch: FP.pitch, moved: false };
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; downAt = null; FP.drag = null; }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') FP.mouse = { x: e.clientX, y: e.clientY };
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2 && pinch0) { if (!fpMode()) { const [a, b] = [...pts.values()]; zoom = clamp(zoom0 - (Math.hypot(a.x - b.x, a.y - b.y) - pinch0) / 400, 0, 1); } return; }
+      if (!downAt || !fpMode() || !room || G.UI.blocking()) return;
+      const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y;
+      if (!downAt.moved && Math.hypot(dx, dy) < 8) return;
+      downAt.moved = true;
+      if (FP.ap) return;   // 다가간 동안은 돌리지 않는다(뒤로 버튼·좌우 키로 돌아간다)
+      // 1인칭: 화면을 잡아 끄는 방향으로 돈다(화면 폭의 60%를 끌면 90°)
+      const k = Q / Math.max(240, canvas.clientWidth * 0.6);
+      FP.drag = true;
+      FP.yaw = FP.yawT = downAt.yaw + dx * k;
+      FP.pitchT = FP.pitch = clamp(downAt.pitch + dy * k * 0.6, PITCH[0], PITCH[1]);
+    });
+    const up = (e) => {
+      if (downAt && pts.size === 1) {
+        const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y, dt = performance.now() - downAt.t;
+        if (!downAt.moved && Math.hypot(dx, dy) < 10 && dt < 600) onTapAt(e.clientX, e.clientY);
+        else if (FP.drag) {
+          // 놓으면 가까운 방향으로 맞춘다. 짧게 휙 밀면 한 칸 넘긴다.
+          const q0 = Math.round(downAt.yaw / Q);
+          let q = Math.round(FP.yaw / Q);
+          if (q === q0 && dt < 380 && Math.abs(dx) > 36) q = q0 + Math.sign(dx);
+          FP.yawT = q * Q;
+        }
+      }
+      FP.drag = null;
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch0 = 0;
+      if (!pts.size) downAt = null;
+    };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', (e) => {
+      pts.delete(e.pointerId); downAt = null;
+      if (FP.drag) { FP.yawT = Math.round(FP.yaw / Q) * Q; FP.drag = null; }
+    });
+    canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') FP.mouse = null; });
+  }
+  function zoomBy(d) { if (!fpMode()) zoom = clamp(zoom + d, 0, 1); }
+
+  // ---------- 방 만들기 ----------
+  function disposeTree(o) { o.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); }
+
+  function clear() {
+    [...roomG.children].forEach((c) => { if (c !== token) { roomG.remove(c); disposeTree(c); } });
+    lightObjs.forEach((l) => { if (l.parent) l.parent.remove(l); }); lightObjs = [];   // 방 조명은 pivot 에 붙어 있다(scene.remove 로는 안 빠져 방을 옮길수록 쌓였다)
+    entries = []; solids = []; wallBoxes = []; voidBoxes = []; bldgs = []; pickList = []; hiE = null; focusE = null; room = null; near = null; target = null;
+    parts.forEach((q) => { if (q.own) q.s.material.dispose(); }); parts = []; lamps = [];
+    if (sky) sky.visible = false;
+    scene.background.setHex(0x05060a);
+    FP.ap = null; FP.blend = 0; FP.drag = null;
+    if (hands) hands.hidden = true;
+    if (backBtn) backBtn.hidden = true;
+  }
+  function stop() { clear(); if (G.Sound && G.Sound.ambience) G.Sound.ambience(null); }   // 공간을 나가면 환경음을 서서히 끈다
+
+  const modelId = (m) => (m.includes(':') ? m : `${room.theme}:${m}`);
+
+  function start(rm, state, examineCb, condFn) {
+    clear();
+    room = rm; st = state; onExamine = examineCb; cond = condFn || (() => false);
+    if (G.Sound && G.Sound.ambience) G.Sound.ambience(rm.ambience);   // 이 공간의 환경음(없으면 조용히). 앞 공간과 겹치는 소리는 끊기지 않고 이어진다
+    [W, D] = rm.size;
+    const H = rm.height || 2.8;
+    // 시점 서명: 방 데이터의 view·stand·face·eye·size 등이 바뀌었으면 저장된 시선(yaw)·말 자리를 버리고 방 데이터로 시작한다(다른 상태는 그대로).
+    // 서명이 없는 옛 저장도 한 번은 다른 것으로 본다.
+    {
+      const sig = [rm.view || '', JSON.stringify(rm.stand || ''), rm.face || '', rm.eye || '', JSON.stringify(rm.size || ''), rm.outdoor ? 'o' : '', JSON.stringify(rm.start || ''), rm.cut || ''].join('|');
+      if (st.vsig !== sig) {
+        delete st.yaw;
+        const s0 = Array.isArray(rm.start) ? { x: rm.start[0], y: rm.start[1] } : rm.start;
+        if (s0 && typeof s0.x === 'number') { st.px = s0.x; st.py = s0.y; st.face = 'down'; }
+        st.vsig = sig;
+        try { G.Save.persist(); } catch (e) { /* 저장소 막힘 */ }
+      }
+    }
+    mode = rm.view === 'top' || rm.view === 'fp' ? rm.view : (rm.outdoor ? 'top' : 'fp');
+    const fp = fpMode();
+    viewAng = fp ? 0 : (CUT_ANG[rm.cut || 's'] || 0);
+    pivot.rotation.y = viewAng;
+    roomG.position.set(-W / 2, 0, -D / 2);
+    pivot.updateMatrixWorld(true);   // 소품의 월드 상자(가림 판정)를 이 방의 회전으로 잰다(앞 방 회전이 남아 있으면 가림이 엉뚱한 곳에서 일어난다)
+    first = true; lastT = 0;
+    zoom = rm.zoom !== undefined ? rm.zoom : (Math.max(W, D) > 8 ? 0.15 : 0.55);
+    token.visible = !fp;
+    const T = G.Toon;
+
+    const style = rm.floorStyle || (rm.outdoor ? 'earth' : 'tile');
+    voidBoxes = voidsOf(rm);
+    roomG.add(outer = outerGround(rm, style));
+
+    const ft = (style === 'tile' ? T.floorTex(rm.floor || '#5b4a38') : groundTex(style, rm.floor || '#3d3227')).clone();
+    ft.needsUpdate = true; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(W / (rm.floorTile || 1), D / (rm.floorTile || 1));
+    if (voidBoxes.length) {   // 구멍 난 바닥: 결 좌표를 미터로 직접 준다(구멍 없는 바닥과 같은 무늬)
+      ft.repeat.set(1, 1);
+      floorMesh = new THREE.Mesh(holedGround(0, 0, W, D, rm.floorTile || 1), T.mat(0xffffff, { map: ft }));
+    } else {
+      floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(W, D), T.mat(0xffffff, { map: ft }));
+      floorMesh.rotation.x = -Math.PI / 2; floorMesh.position.set(W / 2, 0, D / 2);
+    }
+    floorMesh.receiveShadow = true; floorMesh.userData.floor = true;
+    roomG.add(floorMesh);
+    buildVoidBeds();
+
+    if (!rm.outdoor) buildWalls(rm, H, fp);
+    if (!rm.outdoor && fp) buildCeiling(rm, H);
+    buildPartitions(rm, H);
+    buildBuildings(rm);
+    (rm.props || []).forEach((p, i) => addEntry(p, i));
+    buildLights(rm);
+    makeLamps();
+    if (fp && rm.outdoor) { buildSky(); sky.visible = true; }
+
+    const R = Math.max(W, D);
+    // 1인칭 실내는 해를 거의 머리 위에 두어 네 벽이 고르게 밝고 그림자가 짧다
+    if (fp) keyLight.position.set(R * 0.08, R * 1.2 + 5, R * 0.14);
+    else keyLight.position.set(-R * 0.6, R * 1.3 + 4, R * 0.5 + 2);
+    keyLight.target.position.set(0, 0, 0);
+    const sc = keyLight.shadow.camera, s = R * 0.9 + 1;
+    sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 0.5; sc.far = R * 4 + 20;
+    sc.updateProjectionMatrix();
+
+    if (hands) hands.hidden = !fp;
+
+    refresh(true);
+    if (fp) {
+      const sp = standPoint(rm);
+      FP.stand.set(sp[0], rm.eye || 1.6, sp[1]);
+      FP.yaw = FP.yawT = typeof st.yaw === 'number' ? st.yaw : rm.face && FACE[rm.face] !== undefined ? FACE[rm.face] : -(CUT_ANG[rm.cut || 's'] || 0);
+      FP.pitch = FP.pitchT = PITCH0; FP.blend = 0; FP.ap = null; FP.reachT = 1; FP.lastX = 0; FP.lastY = 0;
+      try { look = G.Avatar ? G.Avatar.load() : null; } catch (e) { look = null; }
+    }
+    lastX = st.px; lastZ = st.py;
+    resize();
+  }
+
+  // 1인칭으로 서 있을 자리: 데이터 stand, 없으면 방 가운데. 가운데가 가구(탁자 위 램프 등)로 막혀 있거나
+  // 칸막이 사이 좁은 통로라 앞이 트이지 않으면, 가구에서 40 cm(안 되면 20 cm) 떨어진 빈 바닥 가운데
+  // 사방이 가장 트인 곳(눈높이에서 8방향으로 벽·칸막이·키 큰 가구까지 잰 거리)을 고른다. 가운데에 가까울수록, cut 쪽일수록 조금 낫게.
+  function standPoint(rm) {
+    if (Array.isArray(rm.stand)) return rm.stand;
+    const dir = { s: [0, 1], n: [0, -1], w: [-1, 0], e: [1, 0] }[rm.cut || 's'] || [0, 1];
+    const cx = W / 2, cz = D / 2;
+    const near = (b, x, z, m) => x > b.min.x - m && x < b.max.x + m && z > b.min.z - m && z < b.max.z + m;
+    const tall = entries.filter((e) => e.visible && !e.p.finish && e.box.max.y > 0.3 && e.box.min.y < 1.85);
+    const free = (x, z, m) => !tall.some((e) => near(e.box, x, z, m)) && !wallBoxes.some((b) => near(b, x, z, m * 0.75)) && !voidBoxes.some((b) => near(b, x, z, m * 0.75));
+    const walls = wallBoxes.filter((b) => b.max.y > 1.5).concat(tall.filter((e) => e.box.max.y > 1.5).map((e) => e.box));
+    const r = new THREE.Ray(), hit = new V(), o = new V(), dv = new V();
+    const open = (x, z) => {
+      let sum = 0;
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4, dx = Math.cos(a), dz = Math.sin(a);
+        let d = Math.min(dx > 1e-6 ? (W - x) / dx : dx < -1e-6 ? -x / dx : 99, dz > 1e-6 ? (D - z) / dz : dz < -1e-6 ? -z / dz : 99);
+        r.set(o.set(x, 1.5, z), dv.set(dx, 0, dz));
+        for (const b of walls) if (r.intersectBox(b, hit)) d = Math.min(d, hit.distanceTo(o));
+        sum += Math.min(d, 6);
+      }
+      return sum / 8;
+    };
+    const step = Math.max(0.15, Math.max(W, D) / 50);
+    for (const m of [0.4, 0.2]) {
+      if (free(cx, cz, m) && open(cx, cz) > 1.4) return [cx, cz];
+      let best = null, bs = -Infinity;
+      for (let x = 0.45; x <= W - 0.45 + 1e-6; x += step) for (let z = 0.45; z <= D - 0.45 + 1e-6; z += step) {
+        if (!free(x, z, m)) continue;
+        const back = (x - cx) * dir[0] + (z - cz) * dir[1];
+        const s = open(x, z) - 0.3 * Math.hypot(x - cx, z - cz) + 0.05 * back;
+        if (s > bs) { bs = s; best = [x, z]; }
+      }
+      if (best) return best;
+    }
+    return [cx, cz];
+  }
+
+  // 방 밖 땅. 실내는 어두운 단면(잘라 낸 집의 바깥). 바깥 공간은 지도 경계 밖이 허공으로 보이지 않게
+  // 같은 결의 땅을 조금 어둡게 넓게 이어 깐다(빛을 받아 시각에 맞게 밝고 어두워진다).
+  // 방 데이터 around: { style, color } 로 바꿀 수 있다(예: 갯바위 둘레의 물빛). tile 바닥의 바깥(옥상·등실)은 무늬 없이 바닥색만.
+  function outerGround(rm, style) {
+    const S = rm.outdoor ? 240 : 80, tile = rm.floorTile || 1, holed = voidBoxes.length > 0;
+    let mat;
+    if (rm.outdoor) {
+      const ar = rm.around || {}, st2 = ar.style || style, col = ar.color || rm.floor || '#3d3227';
+      const k = ar.color ? 1 : 0.86;
+      if (st2 === 'tile' || st2 === 'plain') mat = G.Toon.mat(0xffffff, { color: new THREE.Color(col).multiplyScalar(k * 0.8) });
+      else {
+        const t = groundTex(st2, col).clone();
+        t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        if (holed) t.repeat.set(1, 1);   // 구멍 난 땅은 결 좌표가 미터 단위다
+        else {
+          t.repeat.set((W + S) / tile, (D + S) / tile);
+          t.offset.set(((-S / 2) / tile) % 1, ((-S / 2) / tile) % 1);   // 방 바닥의 결과 이음매 없이 맞춘다
+        }
+        mat = G.Toon.mat(0xffffff, { map: t, color: new THREE.Color(k, k, k) });
+      }
+    } else mat = new THREE.MeshBasicMaterial({ color: 0x05060a });
+    let g;
+    if (holed) {
+      g = new THREE.Mesh(holedGround(-S / 2, -S / 2, W + S / 2, D + S / 2, tile), mat);
+      g.position.y = -0.02;
+    } else {
+      g = new THREE.Mesh(new THREE.PlaneGeometry(W + S, D + S), mat);
+      g.rotation.x = -Math.PI / 2; g.position.set(W / 2, -0.02, D / 2);
+    }
+    g.receiveShadow = !!rm.outdoor; g.userData.outer = true;
+    return g;
+  }
+
+  // 바닥 구멍(voids): 방 데이터 [[x, z, w, d], …] 방 좌표 사각형(방 밖으로 나가도 된다). 그 자리에는 방 바닥도
+  // 방 밖 땅(around)도 깔지 않아 밑(y < 0)에 놓은 소품(벼랑, 강)이 보이고, 말은 떨어지지 않게 벽처럼 막힌다.
+  // 다섯째 칸(선택) { y, color, style }: 구멍 밑 y 높이(기본 -1)에 그 색 판을 깐다(벼랑 밑 강물, 구덩이 바닥).
+  function voidsOf(rm) {
+    return (Array.isArray(rm.voids) ? rm.voids : [])
+      .filter((v) => Array.isArray(v) && v.length >= 4 && v.slice(0, 4).every((n) => typeof n === 'number' && isFinite(n)) && v[2] > 0 && v[3] > 0)
+      .map(([x, z, w, d, bed]) => Object.assign(new THREE.Box3(new V(x, -1e3, z), new V(x + w, 1e3, z + d)), { bed: bed && typeof bed === 'object' ? bed : null }));
+  }
+  // 사각형 [x1, z1]–[x2, z2] 에서 구멍을 뺀 위 보는 평면(y 0, 방 좌표). 구멍 경계로 자른 격자 칸을 모두 깔아 틈(T자 이음)이 없다.
+  // 결 좌표 u = x / tile, v = (D - z) / tile: 구멍 없는 바닥(PlaneGeometry + repeat)과 같은 무늬가 같은 자리에 온다.
+  function holedGround(x1, z1, x2, z2, tile) {
+    const cuts = (lo, hi, a, b) => [...new Set([lo, hi, ...voidBoxes.flatMap((h) => [h.min[a], h.max[a]]).filter((v) => v > lo && v < hi)])].sort((p, q) => p - q);
+    const xs = cuts(x1, x2, 'x'), zs = cuts(z1, z2, 'z');
+    const holeAt = (x, z) => voidBoxes.some((h) => x > h.min.x && x < h.max.x && z > h.min.z && z < h.max.z);
+    const pos = [], nrm = [], uv = [], idx = [];
+    for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) {
+      const xa = xs[i], xb = xs[i + 1], za = zs[j], zb = zs[j + 1];
+      if (holeAt((xa + xb) / 2, (za + zb) / 2)) continue;
+      const n = pos.length / 3;
+      [[xa, za], [xb, za], [xb, zb], [xa, zb]].forEach(([x, z]) => { pos.push(x, 0, z); nrm.push(0, 1, 0); uv.push(x / tile, (D - z) / tile); });
+      idx.push(n, n + 3, n + 2, n, n + 2, n + 1);   // 위(+y)를 보는 면
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    return g;
+  }
+  // 구멍 밑판(다섯째 칸을 준 구멍만)
+  function buildVoidBeds() {
+    voidBoxes.forEach((b) => {
+      if (!b.bed) return;
+      const o = b.bed, w = b.max.x - b.min.x, d = b.max.z - b.min.z, col = o.color || '#1e2a30';
+      let mat;
+      if (o.style && o.style !== 'plain') {
+        const t = groundTex(o.style, col).clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w, d);
+        mat = G.Toon.mat(0xffffff, { map: t });
+      } else mat = G.Toon.mat(col);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+      m.rotation.x = -Math.PI / 2; m.position.set(b.min.x + w / 2, typeof o.y === 'number' ? o.y : -1, b.min.z + d / 2);
+      m.receiveShadow = true; m.userData.voidBed = true;
+      roomG.add(m);
+    });
+  }
+  const inVoid = (x, z, r) => voidBoxes.some((b) => hitsRect(x, z, r, b));
+
+  // 바깥 바닥: 흙(earth), 자갈(gravel), 풀(grass), 판자(boards). 줄눈 없는 결 텍스처(1 m 반복).
+  function groundTex(style, color) {
+    return G.Toon.canvasTex(`ground-${style}-${color}`, 256, 256, (x, w, h) => {
+      let s = 1234567;
+      const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+      x.fillStyle = color; x.fillRect(0, 0, w, h);
+      const c = new THREE.Color(color);
+      const shade = (k, a) => `rgba(${Math.round(c.r * 255 * k)},${Math.round(c.g * 255 * k)},${Math.round(c.b * 255 * k)},${a})`;
+      if (style === 'boards') {
+        for (let i = 0; i < 4; i++) { x.fillStyle = shade(0.85 + rnd() * 0.25, 1); x.fillRect(0, i * 64, w, 62); x.fillStyle = shade(0.5, 1); x.fillRect(0, i * 64 + 62, w, 2); }
+        for (let i = 0; i < 60; i++) { x.strokeStyle = shade(0.75, 0.35); x.beginPath(); const y = rnd() * h; x.moveTo(0, y); x.bezierCurveTo(80, y + 3, 160, y - 3, 256, y); x.stroke(); }
+        return;
+      }
+      const n = style === 'gravel' ? 900 : style === 'grass' ? 700 : 500;
+      for (let i = 0; i < n; i++) {
+        const px = rnd() * w, py = rnd() * h, r = style === 'gravel' ? 1.5 + rnd() * 3 : 1 + rnd() * 2.5;
+        x.fillStyle = shade(rnd() < 0.5 ? 0.7 + rnd() * 0.2 : 1.1 + rnd() * 0.25, style === 'grass' ? 0.55 : 0.7);
+        if (style === 'grass') { x.fillRect(px, py, 1.2, 3 + rnd() * 5); continue; }
+        x.beginPath(); x.ellipse(px, py, r, r * (0.6 + rnd() * 0.4), rnd() * 3, 0, Math.PI * 2); x.fill();
+      }
+      if (style === 'earth') for (let i = 0; i < 40; i++) {   // 낙엽
+        x.fillStyle = ['rgba(150,96,40,.7)', 'rgba(110,70,30,.7)', 'rgba(170,120,50,.6)'][i % 3];
+        x.beginPath(); x.ellipse(rnd() * w, rnd() * h, 4 + rnd() * 3, 2 + rnd() * 2, rnd() * 3, 0, Math.PI * 2); x.fill();
+      }
+    });
+  }
+
+  // 벽: 조감 실내는 잘라 낸 쪽(cut)이 낮은 턱만, 1인칭(full)은 네 벽 모두 천장까지. 벽 두께는 방 바깥으로.
+  // 1인칭에서는 벽이 그림자를 드리우지 않는다(해가 방 안을 가리지 않게).
+  function buildWalls(rm, H, full) {
+    const T = G.Toon;
+    const color = (side) => (rm.walls && rm.walls[side]) || rm.wall || '#8d8a82';
+    const mat = (side, len, h) => {
+      const t = T.wallTex(color(side)).clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 1.2, h / 1.2);
+      return T.mat(0xffffff, { map: t });
+    };
+    const lip = 0.22;
+    const spec = {
+      n: { w: W + WALL_T * 2, d: WALL_T, x: W / 2, z: -WALL_T / 2, len: W },
+      s: { w: W + WALL_T * 2, d: WALL_T, x: W / 2, z: D + WALL_T / 2, len: W },
+      w: { w: WALL_T, d: D, x: -WALL_T / 2, z: D / 2, len: D },
+      e: { w: WALL_T, d: D, x: W + WALL_T / 2, z: D / 2, len: D },
+    };
+    const cut = full ? null : (rm.cut || 's');
+    Object.entries(spec).forEach(([side, s]) => {
+      const h = side === cut ? lip : H;
+      const wall = T.box(s.w, h, s.d, 0, s.x, h / 2, s.z, { mat: mat(side, s.len, h), shadow: !full });
+      wall.userData.wall = true; roomG.add(wall);
+      if (!full) roomG.add(T.box(s.w + 0.01, 0.03, s.d + 0.02, 0x15171d, s.x, h + 0.015, s.z, { edges: false }));
+      if (side !== cut) {
+        // 걸레받이
+        const bw = side === 'n' || side === 's' ? W : 0.025, bd = side === 'n' || side === 's' ? 0.025 : D;
+        const off = { n: [0, 0.0125], s: [0, -0.0125], w: [0.0125, 0], e: [-0.0125, 0] }[side];
+        roomG.add(T.box(bw, 0.14, bd, rm.skirting || 0x2b2219, s.x + off[0] + (side === 'w' ? WALL_T / 2 : side === 'e' ? -WALL_T / 2 : 0), 0.07, s.z + off[1] + (side === 'n' ? WALL_T / 2 : side === 's' ? -WALL_T / 2 : 0), { edges: false, shadow: !full }));
+      }
+    });
+    // 벽 마감 소품(벽지 1 m 구간 등)을 벽을 따라 반복해 붙인다.
+    if (rm.finish) {
+      const f = rm.finish, step = f.step || 1;
+      (f.sides || ['n', 'e', 'w', 's'].filter((x) => x !== cut)).forEach((side) => {
+        const len = side === 'n' || side === 's' ? W : D;
+        const k = Math.max(1, Math.ceil(len / step - 1e-6)), stp = len / k;   // 벽 길이에 맞게 고르게 나눈다
+        for (let i = 0; i < k; i++) {
+          const a = stp * (i + 0.5);
+          const at = { n: [a, 0], s: [W - a, D], w: [0, D - a], e: [W, a] }[side];
+          addEntry({ model: f.model, at, rot: { n: 0, s: 180, w: 90, e: -90 }[side], deco: true, opts: f.opts, state: f.state, finish: true, sx: stp / step }, `finish-${side}-${i}`);
+        }
+      });
+    }
+  }
+
+  // 1인칭 실내의 천장(그림자는 드리우지 않는다)
+  function buildCeiling(rm, H) {
+    const T = G.Toon;
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(W + WALL_T * 2, D + WALL_T * 2), T.mat(rm.ceiling || '#cbc3b1'));
+    c.rotation.x = Math.PI / 2; c.position.set(W / 2, H, D / 2);
+    c.userData.wall = true; c.castShadow = false; c.receiveShadow = false;
+    roomG.add(c);
+    // 천장 둘레 몰딩: 벽과 천장의 경계를 잉크 선처럼 또렷하게
+    const m = 0x2a2620, t = 0.05;
+    roomG.add(T.box(W, t, t, m, W / 2, H - t / 2, t / 2, { edges: false, shadow: false }));
+    roomG.add(T.box(W, t, t, m, W / 2, H - t / 2, D - t / 2, { edges: false, shadow: false }));
+    roomG.add(T.box(t, t, D, m, t / 2, H - t / 2, D / 2, { edges: false, shadow: false }));
+    roomG.add(T.box(t, t, D, m, W - t / 2, H - t / 2, D / 2, { edges: false, shadow: false }));
+  }
+
+  // 방 안 칸막이 벽: { from: [x, z], to: [x, z], gaps: [[a, b]](문 자리, 벽 방향 좌표), h, t, color, full }
+  // 컷어웨이 시점에서 안쪽이 보이도록 기본 높이는 1.1 m. full: true 면 천장까지.
+  function buildPartitions(rm, H) {
+    const T = G.Toon;
+    (rm.partitions || []).forEach((w) => {
+      const [x1, z1] = w.from, [x2, z2] = w.to;
+      const horiz = Math.abs(z2 - z1) < 1e-6;
+      const s0 = horiz ? Math.min(x1, x2) : Math.min(z1, z2), s1 = horiz ? Math.max(x1, x2) : Math.max(z1, z2);
+      const t = w.t || 0.12, h = w.h || (w.full ? H : 1.1);
+      const gaps = (w.gaps || []).map((g) => [Math.min(g[0], g[1]), Math.max(g[0], g[1])]).sort((a, b) => a[0] - b[0]);
+      const segs = []; let pos = s0;
+      gaps.forEach(([a, b]) => { if (a > pos) segs.push([pos, a]); pos = Math.max(pos, b); });
+      if (pos < s1) segs.push([pos, s1]);
+      const tex = T.wallTex(w.color || rm.wall || '#8d8a82').clone(); tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      segs.forEach(([a, b]) => {
+        const L = b - a, c = (a + b) / 2;
+        const cx = horiz ? c : x1, cz = horiz ? z1 : c;
+        const sx = horiz ? L : t, sz = horiz ? t : L;
+        const m = tex.clone(); m.needsUpdate = true; m.repeat.set(L / 1.2, h / 1.2);
+        const box = T.box(sx, h, sz, 0, cx, h / 2, cz, { mat: T.mat(0xffffff, { map: m }) });
+        box.userData.wall = true; roomG.add(box);
+        roomG.add(T.box(sx + 0.01, 0.03, sz + 0.01, 0x15171d, cx, h + 0.015, cz, { edges: false }));
+        wallBoxes.push(new THREE.Box3(new V(cx - sx / 2, 0, cz - sz / 2), new V(cx + sx / 2, h, cz + sz / 2)));
+      });
+    });
+  }
+
+  // 바깥 공간의 건물(겉모습만): { rect: [x1, z1, x2, z2], h: 처마 높이, roof: 'gable'|'hip'|'flat'|'shed', roofH, axis: 'x'|'z',
+  //   wall: '#hex', roofColor: '#hex', plinth: '#hex', overhang, chimneys: [[x, z], …] }
+  // 벽과 지붕이 막혀 있어 안이 보이지 않고, 몸도 지나가지 못한다. 문·창은 벽 선에 벽 소품으로 붙인다(바깥을 보게 회전).
+  function roofTex(color) {
+    return G.Toon.canvasTex('roof-' + color, 128, 128, (x, w, h) => {
+      x.fillStyle = color; x.fillRect(0, 0, w, h);
+      x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = 2;
+      for (let y = 8; y < h; y += 16) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+      x.strokeStyle = 'rgba(0,0,0,.14)';
+      for (let y = 0; y < h; y += 16) for (let i = 0; i < 6; i++) { const xx = ((y / 16) % 2 ? 11 : 0) + i * 22; x.beginPath(); x.moveTo(xx, y); x.lineTo(xx, y + 8); x.stroke(); }
+    });
+  }
+  function buildBuildings(rm) {
+    const T = G.Toon;
+    (rm.buildings || []).forEach((b) => {
+      const [x1, z1, x2, z2] = b.rect, w = x2 - x1, d = z2 - z1, h = b.h || 3, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+      const ov = b.overhang !== undefined ? b.overhang : 0.35, rH = b.roofH !== undefined ? b.roofH : Math.min(w, d) * 0.45;
+      const grp = new THREE.Group();
+      const wt = T.wallTex(b.wall || '#d9d2c2').clone(); wt.needsUpdate = true; wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(Math.max(w, d) / 1.5, h / 1.5);
+      grp.add(T.box(w, h, d, 0, cx, h / 2, cz, { mat: T.mat(0xffffff, { map: wt }) }));
+      grp.add(T.box(w + 0.08, 0.45, d + 0.08, b.plinth || '#8c8476', cx, 0.225, cz, { edges: false }));
+      grp.add(T.box(w + 0.14, 0.12, d + 0.14, b.trim || '#bdb3a0', cx, h - 0.06, cz, { edges: false }));
+      const rc = b.roofColor || '#5b4d47';
+      const rt = roofTex(rc);
+      const roofMat = T.mat(0xffffff, { map: rt });
+      const kind = b.roof || 'gable';
+      if (kind === 'flat') {
+        grp.add(T.box(w + ov * 2, 0.2, d + ov * 2, rc, cx, h + 0.1, cz));
+      } else if (kind === 'hip') {
+        const geo = new THREE.CylinderGeometry(0.02, 1, rH, 4, 1);
+        const m = new THREE.Mesh(geo, roofMat);
+        m.rotation.y = Math.PI / 4; m.scale.set((w + ov * 2) / Math.SQRT2, 1, (d + ov * 2) / Math.SQRT2);
+        const hold = new THREE.Group(); hold.add(m); hold.position.set(cx, h + rH / 2, cz);
+        hold.scale.set(1, 1, 1);
+        m.castShadow = true; T.ink(m, 0.03, true); grp.add(hold);
+      } else {
+        // 박공(gable) 또는 외쪽(shed): 단면 삼각형을 길이 방향으로 민다
+        const along = b.axis || (w >= d ? 'x' : 'z');
+        const span = (along === 'x' ? d : w) + ov * 2, len = (along === 'x' ? w : d) + ov * 2;
+        const sh = new THREE.Shape();
+        if (kind === 'shed') { sh.moveTo(-span / 2, 0); sh.lineTo(span / 2, 0); sh.lineTo(-span / 2, rH); }
+        else { sh.moveTo(-span / 2, 0); sh.lineTo(span / 2, 0); sh.lineTo(0, rH); }
+        sh.closePath();
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false });
+        geo.translate(0, 0, -len / 2);
+        const m = new THREE.Mesh(geo, roofMat);
+        m.castShadow = true; T.ink(m, 0.03, true);
+        const hold = new THREE.Group(); hold.add(m);
+        hold.position.set(cx, h, cz);
+        if (along === 'x') hold.rotation.y = Math.PI / 2;
+        grp.add(hold);
+        // 박공 벽(지붕 밑 삼각형 벽)
+        if (kind === 'gable') {
+          const gs = new THREE.Shape(); const sp2 = (along === 'x' ? d : w);
+          gs.moveTo(-sp2 / 2, 0); gs.lineTo(sp2 / 2, 0); gs.lineTo(0, rH * (sp2 / span)); gs.closePath();
+          const gg = new THREE.ExtrudeGeometry(gs, { depth: (along === 'x' ? w : d) - 0.02, bevelEnabled: false });
+          gg.translate(0, 0, -((along === 'x' ? w : d) - 0.02) / 2);
+          const gm = new THREE.Mesh(gg, T.mat(b.wall || '#d9d2c2'));
+          const gh = new THREE.Group(); gh.add(gm); gh.position.set(cx, h, cz); if (along === 'x') gh.rotation.y = Math.PI / 2;
+          grp.add(gh);
+        }
+      }
+      (b.chimneys || []).forEach(([x, z]) => grp.add(T.box(0.6, rH + 1.0, 0.5, b.chimney || '#7a4a3a', x, h + (rH + 1.0) / 2, z)));
+      grp.traverse((m) => { if (m.isMesh && !m.userData.hull) { m.castShadow = true; m.receiveShadow = true; } });
+      grp.userData.wall = true;
+      grp.traverse((m) => { m.userData.wall = m.userData.wall || m.isMesh; });
+      roomG.add(grp);
+      wallBoxes.push(new THREE.Box3(new V(x1, 0, z1), new V(x2, h, z2)));
+      roomG.updateMatrixWorld(true);
+      const wb = new THREE.Box3(new V(x1 - ov, 0, z1 - ov), new V(x2 + ov, h + rH, z2 + ov)).applyMatrix4(roomG.matrixWorld);
+      bldgs.push({ group: grp, wbox: wb, top: h + rH, faded: false, fade: 1, visible: true, p: {} });
+    });
+  }
+
+  function buildLights(rm) {
+    (rm.lights || []).forEach((L) => {
+      const l = new THREE.PointLight(new THREE.Color(L.color || '#ffcf8a'), L.power || 1, L.range || 6, 2);
+      l.position.set(L.at[0] - W / 2, L.at[1], L.at[2] - D / 2);
+      l.userData.def = L;
+      pivot.add(l); lightObjs.push(l);
+    });
+  }
+
+  // 소품 옵션: 늘 켜 둔 opts + 조건식 state. 장식 소품은 플레이어가 바꾼 열림·불(st.deco)을 얹는다.
+  function optsFor(e) {
+    const p = e.p;
+    const o = Object.assign({}, p.opts || {});
+    if (p.state) Object.entries(p.state).forEach(([k, expr]) => { o[k] = typeof expr === 'function' ? expr(st) : cond(expr); });
+    if (!e.interactive && st && st.deco && st.deco[e.id]) Object.assign(o, st.deco[e.id]);
+    return o;
+  }
+
+  function addEntry(p, i) {
+    const def = G.PropLib && G.PropLib.get(modelId(p.model));
+    if (!def) { console.warn('소품 없음:', p.model); return; }
+    const e = { p, def, id: p.id || `${p.model}#${i}`, group: null, key: '', box: null, solid: false, sparkle: null, visible: true };
+    // interactive: 방 데이터에 조사 문구·행동·자물쇠가 있는 단서 소품. 나머지(장식)도 누를 수 있고, 반응 멘트를 보여 준다.
+    e.interactive = !p.deco && !!(p.name || p.look || p.looks || p.actions || p.take || p.lock || p.use);
+    p._id = e.id; p._clue = e.interactive;
+    entries.push(e);
+    buildEntry(e);
+    if (e.interactive) {
+      e.sparkle = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkleTex(), depthTest: false, transparent: true }));
+      e.sparkle.renderOrder = 5;
+      roomG.add(e.sparkle);
+    }
+  }
+
+  function buildEntry(e) {
+    const opts = optsFor(e);
+    const key = JSON.stringify(opts);
+    if (e.group && key === e.key) return false;
+    if (e.group) { roomG.remove(e.group); disposeTree(e.group); }
+    const g = e.def.build(opts);
+    const off = digOf(e, true).off || [0, 0];   // 플레이어가 밀어 둔 만큼
+    g.position.set(e.p.at[0] + off[0], e.p.y || 0, e.p.at[1] + off[1]);
+    g.rotation.y = ((e.p.rot || 0) * Math.PI) / 180;
+    if (e.p.rx) g.rotation.x = (e.p.rx * Math.PI) / 180;   // 천장에 붙는 것(총알 구멍 등)
+    if (e.p.scale) g.scale.setScalar(e.p.scale);
+    if (e.p.sx) g.scale.x = e.p.sx;
+    g.userData.spaceEntry = e;
+    g.traverse((m) => { if (m.isMesh && !m.userData.hull) { m.castShadow = !e.p.finish; m.receiveShadow = true; } });
+    roomG.add(g);
+    e.group = g; e.key = key; e.opts = opts;
+    measure(e);
+    return true;
+  }
+
+  // 방 좌표계에서 잰 소품의 실제 모양(외곽선 껍질 제외)
+  function measure(e) {
+    roomG.updateMatrixWorld(true);
+    const inv = roomG.matrixWorld.clone().invert();
+    const bb = new THREE.Box3();
+    e.group.traverse((m) => {
+      if (!m.isMesh || m.userData.hull) return;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv));
+    });
+    e.box = bb;
+    e.wbox = bb.clone().applyMatrix4(roomG.matrixWorld);   // 가림 판정용(월드 좌표)
+    e.faded = false; e.fade = 1;
+    const h = bb.max.y - bb.min.y;
+    const deep = e.def.kind === 'wall' ? (e.def.size[2] || 0) > 0.3 : true;
+    e.solid = !e.p.finish && e.p.solid !== false && e.def.kind !== 'hand' && !(e.p.y > 0.05) && h > 0.3 && deep;
+    e.center = bb.getCenter(new V());
+    e.top = bb.max.y;
+  }
+
+  // 빛의 분위기: 방 기본값, 또는 시각별(moodBy: { '1805': 'dusk', ... })
+  function applyMood() {
+    const name = (room.moodBy && room.moodBy[st.phase]) || room.mood || 'night';
+    const m = MOOD[name] || MOOD.night;
+    hemi.color.setHex(m.hemi[0]); hemi.groundColor.setHex(m.hemi[1]); hemi.intensity = m.hemi[2];
+    amb.color.setHex(m.amb[0]); amb.intensity = m.amb[1];
+    keyLight.color.setHex(m.key[0]); keyLight.intensity = m.key[1];
+    if (sky && sky.visible) {   // 하늘과 방 밖 땅을 시각에 맞춘다
+      const k = MOOD[name] ? name : 'night';
+      sky.material.map = skyTex(k); sky.material.needsUpdate = true; scene.background.set(SKY[k][0]);
+      if (outer && !outer.material.map && !(room.around && room.around.color)) outer.material.color.set(SKY[k][2]).multiplyScalar(0.8);
+    }
+  }
+
+  // ---------- 바깥 1인칭의 하늘: 시각(분위기)에 맞춘 위→지평선→땅 그라데이션 공 ----------
+  const SKY = { day: ['#6f95bd', '#d3dce2', '#5f6650'], dusk: ['#3b3760', '#e8a27a', '#3d302c'], night: ['#04060c', '#1d2944', '#0a0c0f'], lamp: ['#06070b', '#1b1b28', '#0a0a0c'] };
+  function skyTex(name) {
+    const c = SKY[name] || SKY.night;
+    return G.Toon.canvasTex('sky-' + name, 4, 256, (x, w, h) => {
+      const g = x.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, c[0]); g.addColorStop(0.47, c[1]); g.addColorStop(0.53, c[2]); g.addColorStop(1, c[2]);
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+    });
+  }
+  function buildSky() {
+    if (sky) return;
+    sky = new THREE.Mesh(new THREE.SphereGeometry(140, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex('day'), side: THREE.BackSide, depthWrite: false, fog: false }));
+    sky.renderOrder = -1; sky.visible = false;
+    scene.add(sky);
+  }
+
+  // ---------- 장식 등불: 플레이어가 켜면(st.deco[id].lit) 그 자리에 점광원. 방 데이터의 lights 와는 따로. ----------
+  // 빛 개수가 바뀌면 셰이더를 다시 만들어 끊기므로, 방에 들어올 때 미리 만들어 두고 밝기만 바꾼다(방마다 4개까지).
+  function makeLamps() {
+    lamps = [];
+    entries.forEach((e) => {
+      if (lamps.length >= 4 || e.interactive || !('lit' in toggles(e.p))) return;
+      e.lamp = new THREE.PointLight(0xffc98a, 0, 6, 1.5);
+      roomG.add(e.lamp); lamps.push(e);
+    });
+  }
+  function placeLamp(e) {
+    const on = e.visible && !!(st.deco && st.deco[e.id] && st.deco[e.id].lit);
+    e.lamp.intensity = on ? 2.0 : 0;
+    let x = e.center.x, z = e.center.z;
+    if (e.def.kind === 'wall') { const n = new V(0, 0, 1).applyAxisAngle(UP, ((e.p.rot || 0) * Math.PI) / 180); x += n.x * 0.2; z += n.z * 0.2; }
+    // 불빛 자리: 매단 등은 아래쪽 등갓, 벽등은 조금 앞, 탁자·바닥 등은 꼭대기 바로 밑
+    const y = e.def.kind === 'wall' ? e.center.y + 0.1 : e.box.min.y > 1.0 ? e.box.min.y + 0.15 : e.top - 0.12;
+    e.lamp.position.set(x, Math.max(0.3, y), z);
+  }
+
+  // 깃발·시각이 바뀌면 상태가 달라진 소품만 다시 만든다.
+  function refresh() {
+    if (!room) return;
+    applyMood();
+    solids = [];
+    entries.forEach((e) => {
+      const p = e.p;
+      e.visible = (!p.if || cond(p.if)) && !(p.take && st.flags['got_' + p.take]);
+      if (e.visible) buildEntry(e);
+      e.group.visible = e.visible;
+      if (e.visible && e.solid) solids.push(e);
+    });
+    lightObjs.forEach((l) => { const d = l.userData.def; l.visible = !d.if || cond(d.if); });
+    lamps.forEach(placeLamp);
+    if (hiE && !hiE.visible) { setHighlight(hiE, false); hiE = null; }
+    if (FP.ap && !FP.ap.e.visible) back();
+    collectPick();
+  }
+
+  // 누를 수 있는 메시 목록(외곽선 껍질·선 제외). 매 프레임 겨냥에 쓰므로 미리 모아 둔다.
+  function collectPick() {
+    pickList = [];
+    roomG.traverse((m) => {
+      if (!m.isMesh || m.userData.hull || m === token) return;
+      if (m.userData.floor || m.userData.wall || entryOf(m)) pickList.push(m);
+    });
+  }
+
+  let _spark = null;
+  function sparkleTex() {
+    if (_spark) return _spark;
+    _spark = G.Toon.canvasTex('sparkle', 64, 64, (x, w, h) => {
+      const g = x.createRadialGradient(32, 32, 0, 32, 32, 30);
+      g.addColorStop(0, 'rgba(255,230,150,1)'); g.addColorStop(0.35, 'rgba(255,200,90,.6)'); g.addColorStop(1, 'rgba(255,200,90,0)');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#fff6d8';
+      x.beginPath(); x.moveTo(32, 4); x.lineTo(36, 28); x.lineTo(60, 32); x.lineTo(36, 36); x.lineTo(32, 60); x.lineTo(28, 36); x.lineTo(4, 32); x.lineTo(28, 28); x.closePath(); x.fill();
+    });
+    return _spark;
+  }
+
+  // 1인칭 시야각: 가로 화면은 세로 60°, 세로 화면은 가로가 너무 좁아지지 않게 넓힌다
+  function fpFov(aspect) {
+    const want = (2 * Math.atan(Math.tan((31 * Math.PI) / 180) / Math.max(0.3, aspect)) * 180) / Math.PI;
+    return clamp(Math.max(60, want), 60, 96);
+  }
+
+  function resize() {
+    if (!renderer) return;
+    const r = canvas.parentElement.getBoundingClientRect();
+    renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false);
+    camera.aspect = r.width / Math.max(1, r.height);
+    camera.fov = fpMode() ? fpFov(camera.aspect) : 34;
+    camera.updateProjectionMatrix();
+    if (lensRenderer) { const c = lensRenderer.domElement; const s = c.clientWidth || 300; lensRenderer.setSize(s, s, false); }
+    if (hands) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      hands.width = Math.max(1, Math.round(r.width * dpr)); hands.height = Math.max(1, Math.round(r.height * dpr));
+    }
+  }
+
+  // ---------- 이동·충돌(조감) ----------
+  function hitsRect(cx, cz, r, b) {
+    const nx = clamp(cx, b.min.x, b.max.x), nz = clamp(cz, b.min.z, b.max.z);
+    return (cx - nx) ** 2 + (cz - nz) ** 2 < r * r;
+  }
+  function blocked(x, z) {
+    if (x < RADIUS || z < RADIUS || x > W - RADIUS || z > D - RADIUS) return true;
+    for (const e of solids) if (hitsRect(x, z, RADIUS - 0.04, e.box)) return true;
+    for (const b of wallBoxes) if (hitsRect(x, z, RADIUS - 0.02, b)) return true;
+    if (inVoid(x, z, RADIUS - 0.02)) return true;   // 바닥 구멍: 떨어지지 않게 막는다
+    return false;
+  }
+  function dist(e) {
+    const b = e.box;
+    return Math.hypot(st.px - clamp(st.px, b.min.x, b.max.x), st.py - clamp(st.py, b.min.z, b.max.z));
+  }
+
+  function update(dt, frozen) {
+    if (!room) return;
+    if (fpMode()) return updateFp(dt, frozen);
+    const inp = frozen ? { x: 0, y: 0 } : G.Input.dir();
+    let mx = 0, mz = 0;
+    if (inp.x || inp.y) {
+      target = null;
+      const v = new V(inp.x, 0, inp.y).applyAxisAngle(UP, -viewAng);   // 화면 방향 → 방 좌표 방향
+      mx = v.x; mz = v.z;
+    } else if (target && !frozen) {
+      if (target.e && dist(target.e) < REACH) { const e = target.e; target = null; onExamine(e.p); return; }
+      const dx = target.x - st.px, dz = target.z - st.py, d = Math.hypot(dx, dz);
+      if (d < 0.06) target = null; else { mx = dx / d; mz = dz / d; }
+    }
+    if (mx || mz) {
+      const len = Math.hypot(mx, mz); mx /= len; mz /= len;
+      const step = Math.min(SPEED * dt, 0.15);
+      const bx = st.px, bz = st.py;
+      if (!blocked(st.px + mx * step, st.py)) st.px += mx * step;
+      if (!blocked(st.px, st.py + mz * step)) st.py += mz * step;
+      if (target) {
+        stuck = Math.hypot(st.px - bx, st.py - bz) < step * 0.2 ? stuck + dt : 0;
+        if (stuck > 0.4) { target = null; stuck = 0; }
+      }
+    }
+    near = null;
+    let best = REACH;
+    for (const e of entries) {
+      if (!e.interactive || !e.visible) continue;
+      const d = dist(e);
+      if (d < best) { best = d; near = e; }
+    }
+  }
+
+  // ---------- 1인칭: 방향 돌리기·다가가기 ----------
+  function turn(dir) {
+    if (FP.ap) back();
+    FP.yawT = Math.round(FP.yawT / Q) * Q - dir * Q;   // → 오른쪽으로(시계 방향)
+  }
+  function updateFp(dt, frozen) {
+    const inp = frozen ? { x: 0, y: 0 } : G.Input.dir();
+    if (inp.x !== FP.lastX) { FP.lastX = inp.x; if (inp.x) { turn(inp.x); FP.rep = 0.5; } }
+    else if (inp.x) { FP.rep -= dt; if (FP.rep <= 0) { turn(inp.x); FP.rep = 0.4; } }
+    // ↓ 는 다가간 자리에서 물러나기. 그 누름이 끝날 때까지는 고개를 숙이지 않는다.
+    if (inp.y !== FP.lastY) { FP.lastY = inp.y; FP.hold = inp.y > 0 && back(); }
+    if (inp.y && !FP.hold && !FP.ap) FP.pitchT = clamp(FP.pitchT - inp.y * dt * 0.7, PITCH[0], PITCH[1]);
+  }
+
+  // 다가간 시점: 벽 소품은 벽 앞에서 마주 보고, 바닥 소품은 서 있던 자리 쪽에서 조금 위에서 내려다본다.
+  function approachPose(e) {
+    const c = e.center.clone(), size = e.box.getSize(new V());
+    const H = room.height || 2.8;
+    const wallish = e.def.kind === 'wall' || e.p.finish;
+    let n;
+    if (wallish && !e.p.rx) n = new V(0, 0, 1).applyAxisAngle(UP, ((e.p.rot || 0) * Math.PI) / 180);
+    else {
+      n = new V(FP.stand.x - c.x, 0, FP.stand.z - c.z);
+      if (n.lengthSq() < 0.04) n.set(Math.sin(FP.yaw), 0, Math.cos(FP.yaw));
+      n.normalize();
+    }
+    const span = Math.max(size.x, size.z, size.y * 0.85, 0.15);
+    const ext = wallish ? 0 : Math.abs(n.x) * size.x / 2 + Math.abs(n.z) * size.z / 2;
+    let d = clamp(0.45 + span * 0.8, 0.6, 1.7) + ext;
+    // 다가가기는 서 있던 자리보다 가까워야 한다(큰 침대에서 오히려 물러나지 않게)
+    const toStand = new V(FP.stand.x - c.x, 0, FP.stand.z - c.z).dot(n);
+    if (toStand > 0) d = Math.min(d, Math.max(ext + 0.4, toStand * 0.85));
+    const pos = c.clone().addScaledVector(n, d);
+    const top = Math.min(1.75, H - 0.3);
+    if (e.p.rx) pos.y = Math.min(H - 0.5, 1.75);                       // 천장의 것: 밑에서 올려다본다
+    else if (wallish) pos.y = clamp(c.y + 0.12, 0.9, top);            // 벽의 것: 눈높이를 맞춘다
+    else pos.y = clamp(Math.max(c.y + 0.35, e.top + 0.3), 0.9, top);   // 바닥의 것: 조금 위에서 내려다본다
+    if (!room.outdoor) { pos.x = clamp(pos.x, 0.18, W - 0.18); pos.z = clamp(pos.z, 0.18, D - 0.18); }
+    return { pos, look: c };
+  }
+  function approach(e) {
+    if (!e) return;
+    const pose = approachPose(e);
+    const posW = roomG.localToWorld(pose.pos.clone()), lookW = roomG.localToWorld(pose.look.clone());
+    const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(posW, lookW, UP));
+    if (FP.blend < 0.02 || !FP.ap) { FP.apPos.copy(posW); FP.apQuat.copy(quat); }
+    FP.ap = { e, pos: posW, quat };
+    // 뒤로 돌아오면 그 물건이 있던 쪽을 보고 있게
+    const dx = e.center.x - FP.stand.x, dz = e.center.z - FP.stand.z;
+    if (Math.hypot(dx, dz) > 0.25) {
+      let a = Q * Math.round(Math.atan2(-dx, -dz) / Q);
+      a += 2 * Math.PI * Math.round((FP.yawT - a) / (2 * Math.PI));
+      FP.yawT = a;
+    }
+    if (backBtn) backBtn.hidden = false;
+  }
+  function back() {
+    if (!FP.ap) return false;
+    FP.ap = null;
+    if (backBtn) backBtn.hidden = true;
+    return true;
+  }
+  // 손을 뻗고 조사한다
+  function touch(e) {
+    FP.reachT = 0;
+    setTimeout(() => { if (room && FP.ap && FP.ap.e === e && !G.UI.blocking()) onExamine(e.p); }, 240);
+  }
+  function reach() { if (fpMode()) FP.reachT = 0; }
+
+  // ---------- 뒤지기 손맛: 밀어 보기, 밑 보기, 흔들기, 깜짝 효과 ----------
+  // 장식 소품마다 플레이어가 한 일(밀어 둔 거리, 꺼내 본 것)은 방 저장 st.dig[id]에 둔다.
+  function digOf(e, peek) {
+    if (!st) return {};
+    if (peek) return (st.dig && st.dig[e.id]) || {};
+    st.dig = st.dig || {};
+    return (st.dig[e.id] = st.dig[e.id] || {});
+  }
+  const overlapXZ = (a, b) => a.min.x < b.max.x && a.max.x > b.min.x && a.min.z < b.max.z && a.max.z > b.min.z;
+  // 밀 수 있는 것: 단서가 아닌 바닥의 작은 가구(가로·세로 1.4 m, 높이 1.7 m 이하)
+  function canMove(e) {
+    if (!e || e.interactive || e.p.finish || e.def.kind !== 'floor' || e.p.y > 0.05) return false;
+    const s = e.box.getSize(new V());
+    return Math.max(s.x, s.z) <= 1.4 && s.y <= 1.7 && s.y > 0.05;
+  }
+  function slideFree(e, dx, dz) {
+    const b = e.box.clone().translate(new V(dx, 0, dz)).expandByVector(new V(-0.03, 0, -0.03));
+    if (b.min.x < 0.02 || b.min.z < 0.02 || b.max.x > W - 0.02 || b.max.z > D - 0.02) return false;
+    for (const o of solids) if (o !== e && o.visible && overlapXZ(o.box, b)) return false;
+    for (const w of wallBoxes) if (overlapXZ(w, b)) return false;
+    for (const w of voidBoxes) if (overlapXZ(w, b)) return false;
+    if (!fpMode() && hitsRect(st.px, st.py, RADIUS, b)) return false;
+    return true;
+  }
+  // 한 번 누르면 보는 쪽에서 멀어지게 25 cm 밀고(막히면 옆으로), 다시 누르면 제자리로. 충돌 상자도 같이 옮긴다.
+  function nudge(p) {
+    const e = entryOfProp(p);
+    if (!canMove(e) || e.slide) return false;
+    const d = digOf(e), from = d.off || [0, 0];
+    let to = null;
+    if (d.off) to = [0, 0];
+    else {
+      const cam = roomG.worldToLocal(camera.position.clone());
+      const a = new V(e.center.x - cam.x, 0, e.center.z - cam.z);
+      if (a.lengthSq() < 1e-4) a.set(0, 0, 1);
+      a.normalize();
+      for (const v of [a, new V(-a.z, 0, a.x), new V(a.z, 0, -a.x), a.clone().negate()]) {
+        if (slideFree(e, v.x * 0.25, v.z * 0.25)) { to = [v.x * 0.25, v.z * 0.25]; break; }
+      }
+      if (!to) return false;
+    }
+    d.off = to[0] || to[1] ? to : null;
+    e.slide = { from, to, t: 0 };
+    FP.reachT = 0;
+    return true;
+  }
+  // 1인칭: 카메라를 바닥 가까이 낮춰 그 밑을 잠깐 비춘다. 돌아오는 데 걸리는 시간(ms)을 돌려준다.
+  function lookUnder(p, ms = 1500) {
+    const e = entryOfProp(p);
+    if (!e || !fpMode()) return 0;
+    const prev = FP.ap, c = e.center, size = e.box.getSize(new V());
+    const cam = roomG.worldToLocal(camera.position.clone());
+    const n = new V(cam.x - c.x, 0, cam.z - c.z);
+    if (n.lengthSq() < 1e-4) n.set(0, 0, 1);
+    n.normalize();
+    const ext = Math.abs(n.x) * size.x / 2 + Math.abs(n.z) * size.z / 2;
+    const pos = new V(c.x + n.x * (ext + 0.42), 0.26, c.z + n.z * (ext + 0.42));
+    if (!room.outdoor) { pos.x = clamp(pos.x, 0.15, W - 0.15); pos.z = clamp(pos.z, 0.15, D - 0.15); }
+    const posW = roomG.localToWorld(pos), lookW = roomG.localToWorld(new V(c.x - n.x * 0.15, 0.02, c.z - n.z * 0.15));
+    const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(posW, lookW, UP));
+    if (!prev || FP.blend < 0.02) { FP.apPos.copy(posW); FP.apQuat.copy(quat); }
+    const tmp = { e, pos: posW, quat, temp: true };
+    FP.ap = tmp; FP.reachT = 0;
+    setTimeout(() => { if (FP.ap === tmp) { FP.ap = prev; if (!prev && backBtn) backBtn.hidden = true; } }, ms);
+    return ms;
+  }
+  // 흔들기: 물건이 흔들리고, 잎이 있으면 잎이 떨어진다. fx 가 있으면 그 효과도.
+  function shake(p, kind) {
+    const e = entryOfProp(p);
+    if (!e) return;
+    if (!e.wob) e.wob = { t: 0, x: e.group.rotation.x, z: e.group.rotation.z };
+    else e.wob.t = 0;
+    let leafy = false;
+    e.group.traverse((m) => { if (m.userData.canopy) leafy = true; });
+    if (leafy || /덤불|관목|나무|산울타리|풀|bush|hedge|shrub|tree/i.test((e.def.name || '') + e.def.key)) spawn('leaf', e, leafy ? 14 : 8);
+    if (kind) fx(kind, p); else jolt(0.5);
+    FP.reachT = 0;
+  }
+  function fx(kind, p) {
+    const e = entryOfProp(p);
+    if (!e) return;
+    const n = { leaves: ['leaf', 26], dust: ['dust', 10], bug: ['bug', 1], bird: ['bird', 1], mouse: ['mouse', 1] }[kind] || ['dust', 6];
+    spawn(n[0], e, n[1]);
+    if (kind === 'leaves' || kind === 'bug') spawn('leaf', e, 6);
+    jolt(1);
+  }
+  // 화면을 살짝 흔든다
+  function jolt(k) {
+    const w = $('stage-wrap');
+    if (!w) return;
+    w.classList.remove('jolt', 'jolt-sm'); void w.offsetWidth; w.classList.add(k >= 1 ? 'jolt' : 'jolt-sm');
+  }
+
+  // ---------- 파티클(잎, 먼지, 벌레, 새, 쥐): 작은 스프라이트 몇십 개 ----------
+  function fxTex(kind) {
+    return G.Toon.canvasTex('fx-' + kind, 64, 64, (x) => {
+      x.lineWidth = 3; x.strokeStyle = '#151710'; x.lineJoin = 'round';
+      if (kind.startsWith('leaf')) {
+        x.fillStyle = ['#7c8a3a', '#c99a30', '#b5602a'][+kind.slice(4) || 0];
+        x.beginPath(); x.moveTo(32, 6); x.quadraticCurveTo(58, 30, 32, 58); x.quadraticCurveTo(6, 30, 32, 6); x.fill(); x.stroke();
+        x.beginPath(); x.moveTo(32, 12); x.lineTo(32, 54); x.lineWidth = 2; x.stroke();
+      } else if (kind === 'dust') {
+        const g = x.createRadialGradient(32, 32, 2, 32, 32, 30);
+        g.addColorStop(0, 'rgba(190,176,150,.85)'); g.addColorStop(1, 'rgba(190,176,150,0)');
+        x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+      } else if (kind === 'bug') {
+        for (let i = 0; i < 5; i++) { x.fillStyle = i ? '#7fa83c' : '#4c6b26'; x.beginPath(); x.arc(14 + i * 9, 32 + (i % 2 ? 3 : -3), i ? 8 : 9, 0, Math.PI * 2); x.fill(); x.stroke(); }
+      } else if (kind === 'bird') {
+        x.fillStyle = '#1b1c22'; x.beginPath(); x.moveTo(4, 24); x.quadraticCurveTo(18, 14, 32, 34); x.quadraticCurveTo(46, 14, 60, 24); x.quadraticCurveTo(46, 24, 32, 44); x.quadraticCurveTo(18, 24, 4, 24); x.fill();
+      } else if (kind === 'mouse') {
+        x.strokeStyle = '#3a3532'; x.lineWidth = 2; x.beginPath(); x.moveTo(12, 40); x.quadraticCurveTo(2, 50, 6, 58); x.stroke();
+        x.lineWidth = 3; x.strokeStyle = '#151710'; x.fillStyle = '#8d857c';
+        x.beginPath(); x.ellipse(32, 38, 20, 12, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+        x.beginPath(); x.arc(46, 26, 7, 0, Math.PI * 2); x.fill(); x.stroke();
+        x.fillStyle = '#151710'; x.beginPath(); x.arc(53, 37, 2, 0, Math.PI * 2); x.fill();
+      }
+    });
+  }
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function spawn(kind, e, n) {
+    const b = e.box, big = fpMode() ? 1 : 2.2, cam = roomG.worldToLocal(camera.position.clone());
+    for (let i = 0; i < n; i++) {
+      const tex = fxTex(kind === 'leaf' ? 'leaf' + (i % 3) : kind);
+      // 잎은 제각기 돌고 먼지는 제각기 흐려지므로 스프라이트마다 재질을 따로 둔다
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+      const s = new THREE.Sprite(mat);
+      const q = { s, kind, own: true, v: new V(), t: 0, life: 2, ph: Math.random() * 6, size: 0.1 * big };
+      const h = b.max.y - b.min.y;
+      if (kind === 'leaf') {
+        s.position.set(rnd(b.min.x, b.max.x), rnd(b.min.y + h * 0.45, b.max.y * 0.95), rnd(b.min.z, b.max.z));
+        q.v.set(rnd(-0.3, 0.3), rnd(-0.2, 0.1), rnd(-0.3, 0.3)); q.life = rnd(2.4, 3.4); q.size = rnd(0.07, 0.11) * big; q.spin = rnd(-4, 4);
+      } else if (kind === 'dust') {
+        s.position.set(rnd(b.min.x, b.max.x), rnd(b.min.y, b.min.y + Math.max(0.2, h * 0.6)), rnd(b.min.z, b.max.z));
+        q.v.set(rnd(-0.25, 0.25), rnd(0.05, 0.3), rnd(-0.25, 0.25)); q.life = rnd(1.0, 1.6); q.size = 0.2 * big;
+      } else if (kind === 'bug') {
+        s.position.set(e.center.x + rnd(-0.1, 0.1), lerp(b.min.y, b.max.y, 0.75), e.center.z + rnd(-0.1, 0.1));
+        q.life = 2.6; q.size = 0.09 * big;
+      } else if (kind === 'bird') {
+        s.position.set(e.center.x, b.max.y * 0.9, e.center.z);
+        const a = Math.random() * Math.PI * 2; q.v.set(Math.cos(a) * 2.2, 1.6, Math.sin(a) * 2.2); q.life = 2.4; q.size = 0.3 * big;
+      } else if (kind === 'mouse') {
+        // 물건 밑에서 나와 보는 사람 앞을 가로질러 달아난다
+        const toCam = new V(cam.x - e.center.x, 0, cam.z - e.center.z).normalize();
+        const ext = Math.abs(toCam.x) * (b.max.x - b.min.x) / 2 + Math.abs(toCam.z) * (b.max.z - b.min.z) / 2;
+        s.position.set(e.center.x + toCam.x * ext, 0.05 * big, e.center.z + toCam.z * ext);
+        q.v.set(-toCam.z, 0, toCam.x).multiplyScalar(Math.random() < 0.5 ? 1.5 : -1.5); q.life = 1.6; q.size = 0.16 * big;
+      }
+      s.scale.set(q.size, q.size, 1);
+      s.renderOrder = 4;
+      roomG.add(s); parts.push(q);
+    }
+  }
+  function updateParts(dt) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const q = parts[i], s = q.s, p = s.position;
+      q.t += dt;
+      const left = q.life - q.t;
+      if (left <= 0) { roomG.remove(s); if (q.own) s.material.dispose(); parts.splice(i, 1); continue; }
+      const fade = clamp(left / 0.6, 0, 1);
+      if (q.kind === 'leaf') {
+        if (p.y > 0.02) {
+          q.v.y = Math.max(q.v.y - 1.1 * dt, -0.5);
+          p.x += (q.v.x + Math.sin(q.t * 3 + q.ph) * 0.35) * dt; p.z += (q.v.z + Math.cos(q.t * 2.6 + q.ph) * 0.25) * dt; p.y += q.v.y * dt;
+          s.material.rotation += q.spin * dt;
+        } else p.y = 0.02;
+        s.material.opacity = fade;
+      } else if (q.kind === 'dust') {
+        p.addScaledVector(q.v, dt); q.v.multiplyScalar(0.95);
+        const k = q.size * (1 + q.t * 1.4); s.scale.set(k, k, 1);
+        s.material.opacity = 0.6 * (1 - q.t / q.life);
+      } else if (q.kind === 'bug') {
+        if (p.y > 0.04) { q.v.y -= 9.8 * dt; p.y = Math.max(0.04, p.y + q.v.y * dt); }
+        else { p.x += Math.sin(q.t * 14) * 0.05 * dt; p.z += 0.06 * dt; }
+        s.material.opacity = fade;
+      } else if (q.kind === 'bird') {
+        p.addScaledVector(q.v, dt);
+        s.scale.set(q.size, q.size * (0.45 + 0.55 * Math.abs(Math.sin(q.t * 16))), 1);
+        s.material.opacity = fade;
+      } else if (q.kind === 'mouse') {
+        p.addScaledVector(q.v, dt); p.y = 0.05 * (fpMode() ? 1 : 2.2) + Math.abs(Math.sin(q.t * 22)) * 0.015;
+        s.scale.set(q.size, q.size * 0.6, 1);
+        s.material.opacity = fade;
+      }
+    }
+    // 흔들림·밀림
+    for (const e of entries) {
+      if (e.wob) {
+        e.wob.t += dt;
+        const k = Math.max(0, 1 - e.wob.t / 1.3), a = 0.045 * k;
+        e.group.rotation.z = e.wob.z + a * Math.sin(e.wob.t * 21);
+        e.group.rotation.x = e.wob.x + a * 0.6 * Math.cos(e.wob.t * 17);
+        if (k <= 0) { e.group.rotation.z = e.wob.z; e.group.rotation.x = e.wob.x; e.wob = null; }
+      }
+      if (e.slide) {
+        e.slide.t = Math.min(1, e.slide.t + dt / 0.45);
+        const k = ease(e.slide.t), f = e.slide.from, to = e.slide.to;
+        e.group.position.x = e.p.at[0] + lerp(f[0], to[0], k);
+        e.group.position.z = e.p.at[1] + lerp(f[1], to[1], k);
+        if (e.slide.t >= 1) { e.slide = null; measure(e); }
+      }
+    }
+  }
+
+  // 들여다보기 창 안의 작은 손(오른손 하나)을 그 캔버스에 그린다
+  function paintHand(cv) {
+    const x = cv.getContext('2d'), H = cv.height, k = H / 270;
+    let lk = look;
+    if (!lk) { try { lk = G.Avatar ? G.Avatar.load() : null; } catch (e) { lk = null; } }
+    x.clearRect(0, 0, cv.width, H);
+    hand(x, cv.width * 0.52, H * 0.754, 1, k, -0.18, (lk && lk.topColor) || '#2b3140', (lk && lk.skin) || '#e0b78e');
+  }
+
+  // E 키·조사 버튼
+  function act() {
+    if (!room) return;
+    if (!fpMode()) { if (near) onExamine(near.p); return; }
+    if (FP.ap && (!near || near === FP.ap.e)) { if (FP.blend > 0.8) touch(FP.ap.e); return; }
+    if (near) approach(near);
+  }
+
+  // ---------- 선택 ----------
+  function entryOf(m) { while (m) { if (m.userData && m.userData.spaceEntry) return m.userData.spaceEntry; m = m.parent; } return null; }
+  const flat = (e) => e.box.max.y - e.box.min.y < 0.12 && e.def.kind !== 'wall';
+  // 가장 가까운 것을 고르되, 바로 뒤(12 cm 안)에 단서 소품이 있으면 그것을 고른다(벽지 위 손자국 등).
+  function pickAt(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(pickList, false);
+    let found = null;
+    for (const h of hits) {
+      const m = h.object;
+      if (!m.visible) continue;
+      const e = entryOf(m);
+      if (found) {
+        if (h.distance > found.d + 0.12) break;
+        if (e && e.visible && e.interactive && e !== found.e) return { e, point: h.point };
+        continue;
+      }
+      if (e) {
+        if (!e.visible || !e.group.visible) continue;
+        if (e.faded && e.fade < 0.5 && (!e.canopy || m.userData.canopy)) continue;   // 비쳐 보이는 잎·장롱 너머를 누른다
+        if (e.interactive) return { e, point: h.point };
+        found = { e, d: h.distance, point: h.point };
+        continue;
+      }
+      if (m === floorMesh) { const p = roomG.worldToLocal(h.point.clone()); return { x: p.x, z: p.z }; }
+      if (m.userData.wall) return {};
+    }
+    return found ? { e: found.e, point: found.point } : {};
+  }
+  function onTapAt(x, y) {
+    if (!room || G.UI.blocking()) return;
+    const hit = pickAt(x, y);
+    if (fpMode()) {
+      if (!hit.e) return;
+      if (FP.ap && FP.ap.e === hit.e) { if (FP.blend > 0.8) touch(hit.e); return; }
+      approach(hit.e);
+      return;
+    }
+    if (hit.e) {
+      if (dist(hit.e) < REACH) { onExamine(hit.e.p); return; }
+      // 바닥에 깔린 낮은 장식(깔개, 자갈)은 땅처럼 그 자리로 걸어간다
+      if (!hit.e.interactive && flat(hit.e) && hit.point) {
+        const p = roomG.worldToLocal(hit.point.clone());
+        target = { x: clamp(p.x, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp(p.z, RADIUS + 0.05, D - RADIUS - 0.05), e: null };
+        return;
+      }
+      const b = hit.e.box;
+      // 물건 앞쪽(방 안쪽)으로 걸어가게 목표를 방 안으로 당긴다
+      target = { x: clamp((b.min.x + b.max.x) / 2, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp((b.min.z + b.max.z) / 2, RADIUS + 0.05, D - RADIUS - 0.05), e: hit.e };
+    } else if (hit.x !== undefined) target = { x: hit.x, z: hit.z, e: null };
+  }
+
+  function project(v) {
+    const p = v.clone().project(camera);
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, behind: p.z > 1 };
+  }
+  function setHighlight(e, on) { if (e && e.group) e.group.traverse((m) => { if (m.userData.hull) m.material = on ? G.Toon.glowMat : G.Toon.inkMat; }); }
+
+  // ---------- 매 프레임 ----------
+  function draw(time) {
+    if (!room || !renderer) return;
+    const dt = lastT ? Math.min(0.1, (time - lastT) / 1000) : 0.016;
+    lastT = time;
+    if (fpMode()) drawFp(dt, time); else drawTop(dt);
+    if (parts.length || entries.some((e) => e.wob || e.slide)) updateParts(dt);
+    if (near !== hiE) { setHighlight(hiE, false); setHighlight(near, true); hiE = near; }
+    const fp = fpMode();
+    for (const e of entries) {
+      if (!e.sparkle) continue;
+      e.sparkle.visible = e.visible && !st.seen[e.id] && !(fp && FP.ap && FP.ap.e === e);
+      e.sparkle.position.set(e.center.x, e.top + (fp ? 0.1 : 0.22) + Math.sin(time / 300 + e.center.x) * 0.03, e.center.z);
+      const sz = (fp ? 0.11 : 0.2) + Math.sin(time / 180 + e.center.z) * (fp ? 0.02 : 0.035); e.sparkle.scale.set(sz, sz, 1);
+    }
+    renderer.render(scene, camera);
+
+    const lab = $('obj-label');
+    if (lab) {
+      if (near && !focusE) {
+        const sp = project(roomG.localToWorld(new V(near.center.x, near.top + (fp ? 0.05 : 0.12), near.center.z)));
+        const r = canvas.getBoundingClientRect();
+        lab.textContent = nameOf(near.p) + (fp && FP.ap && FP.ap.e === near ? ' · 눌러서 조사' : '');
+        lab.hidden = sp.behind;
+        if (fp) { sp.x = clamp(sp.x, r.left + 80, r.right - 80); sp.y = clamp(sp.y, r.top + 110, r.bottom - 30); }
+        lab.style.left = sp.x + 'px'; lab.style.top = sp.y + 'px';
+      } else lab.hidden = true;
+    }
+    if (focusE) renderLens();
+    if (fp) drawHands(dt, time);
+  }
+
+  // 조감: 말이 걷고, 카메라는 화면 가운데 40% 영역을 벗어날 때만 따라간다.
+  function drawTop(dt) {
+    const body = token.userData.body;
+    const dx = st.px - lastX, dz = st.py - lastZ, step = Math.hypot(dx, dz);
+    token.position.set(st.px, 0, st.py);
+    if (step > 1e-4) {
+      const want = Math.atan2(dx, dz);
+      let d = want - token.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+      token.rotation.y += d * 0.35;
+      walkT += step * 7.5; walkAmp = Math.min(1, walkAmp + 0.2);
+    } else walkAmp *= 0.8;
+    body.position.y = Math.abs(Math.sin(walkT)) * 0.07 * walkAmp;
+    token.scale.setScalar(clamp(camD / 12, 1, 1.6));   // 멀리서 볼 때도 말이 묻히지 않게
+    lastX = st.px; lastZ = st.py;
+
+    const tanV = Math.tan((camera.fov * Math.PI) / 360), asp = camera.aspect, se = Math.sin(ELEV), ce = Math.cos(ELEV);
+    const c = Math.abs(Math.cos(viewAng)), s = Math.abs(Math.sin(viewAng));
+    const ew = c * W + s * D, ed = s * W + c * D;
+    const close = 3 / Math.min(tanV * asp, tanV / se);                                  // 짧은 변이 약 6 m 보이는 거리
+    const fit = Math.max((ew / 2 + 0.8) / (tanV * asp), ((ed / 2 + 0.8) * se) / tanV);    // 방 전체가 보이는 거리
+    const want = lerp(close, Math.max(close, fit), zoom);
+    camD = first ? want : camD + (want - camD) * (1 - Math.exp(-dt * 6));
+    const hw = camD * tanV * asp, hd = (camD * tanV) / se;
+    const pw = roomG.localToWorld(new V(st.px, 0, st.py));
+    let gx = first ? pw.x : camT.x, gz = first ? pw.z : camT.z;
+    const zx = hw * 0.4, zz = hd * 0.4;
+    if (pw.x - gx > zx) gx = pw.x - zx; if (gx - pw.x > zx) gx = pw.x + zx;
+    if (pw.z - gz > zz) gz = pw.z - zz; if (gz - pw.z > zz) gz = pw.z + zz;
+    // 방 밖을 너무 많이 비추지 않게 붙잡되, 화면 아래쪽(+z)은 조작 버튼에 말이 가리지 않게 조금 더 내려 준다
+    const fitc = (v, half, size, more = 0) => { const lo = -size / 2 + half - 1, hi = size / 2 - half + 1 + more; return lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi); };
+    gx = fitc(gx, hw, ew); gz = fitc(gz, hd, ed, hd * 0.35);
+    if (first) camT.set(gx, 0.25, gz);
+    else { const k = 1 - Math.exp(-dt * 6); camT.x += (gx - camT.x) * k; camT.z += (gz - camT.z) * k; }
+    first = false;
+    camera.position.set(camT.x, camT.y + se * camD, camT.z + ce * camD);
+    camera.lookAt(camT);
+    fadeOccluders();
+  }
+
+  // 1인칭: 서 있는 자리의 방향(yaw, pitch)과 다가간 자리를 섞는다.
+  const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+  function drawFp(dt, time) {
+    const k = 1 - Math.exp(-dt * 9);
+    if (!FP.drag) { FP.yaw += (FP.yawT - FP.yaw) * k; if (st.yaw !== FP.yawT) st.yaw = FP.yawT; }   // 보던 방향을 방 상태에 남긴다(이어하기)
+    FP.pitch += (FP.pitchT - FP.pitch) * k;
+    FP.blend = clamp(FP.blend + (FP.ap ? 1 : -1) * dt / 0.55, 0, 1);
+    if (FP.ap) { const k2 = 1 - Math.exp(-dt * 7); FP.apPos.lerp(FP.ap.pos, k2); FP.apQuat.slerp(FP.ap.quat, k2); }
+    const b = ease(FP.blend);
+    const sw = roomG.localToWorld(FP.stand.clone());
+    _q.setFromEuler(_e.set(FP.pitch, FP.yaw, 0, 'YXZ'));
+    camera.position.lerpVectors(sw, FP.apPos, b);
+    camera.quaternion.copy(_q).slerp(FP.apQuat, b);
+    camera.updateMatrixWorld();
+    FP.reachT = Math.min(1, FP.reachT + dt / 0.5);
+    // 겨냥: 마우스가 있으면 마우스 아래, 없으면(터치) 화면 가운데
+    if (time - FP.pickAt > 90) {
+      FP.pickAt = time;
+      const r = canvas.getBoundingClientRect();
+      const pt = FP.mouse && !FP.drag ? FP.mouse : { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const hit = G.UI.blocking() || FP.drag || (FP.blend > 0.02 && FP.blend < 0.98) ? {} : pickAt(pt.x, pt.y);
+      near = hit.e && !hit.e.p.finish ? hit.e : (FP.ap && hit.e === FP.ap.e ? hit.e : null);
+    }
+  }
+
+  // ---------- 1인칭의 두 손(2D 덧그림) ----------
+  function rrect(x, a, b, w, h, r) {
+    x.beginPath(); x.moveTo(a + r, b);
+    x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r);
+    x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();
+  }
+  function hand(x, cx, cy, flip, k, rot, sleeve, skin) {
+    x.save(); x.translate(cx, cy); x.rotate(rot); x.scale(flip * k, k);
+    x.strokeStyle = '#0e0f12'; x.lineWidth = 3.2; x.lineJoin = 'round';
+    x.fillStyle = sleeve;   // 소매
+    x.beginPath(); x.moveTo(-72, 70); x.lineTo(-44, -70); x.lineTo(40, -80); x.lineTo(84, 70); x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = 'rgba(0,0,0,.22)';   // 소매 그늘
+    x.beginPath(); x.moveTo(10, -78); x.lineTo(40, -80); x.lineTo(84, 70); x.lineTo(40, 70); x.closePath(); x.fill();
+    x.fillStyle = '#ddd5c2';   // 셔츠 커프스
+    x.beginPath(); x.moveTo(-46, -66); x.lineTo(40, -76); x.lineTo(36, -94); x.lineTo(-44, -84); x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = skin;
+    x.beginPath(); x.ellipse(-2, -122, 38, 34, -0.15, 0, Math.PI * 2); x.fill(); x.stroke();
+    for (let f = 0; f < 4; f++) {
+      x.save(); x.translate(-26 + f * 17, -150); x.rotate(-0.12 + f * 0.06);
+      rrect(x, -7, -38 + Math.abs(f - 1.5) * 6, 15, 44, 7); x.fill(); x.stroke(); x.restore();
+    }
+    x.save(); x.translate(-38, -118); x.rotate(-0.9); rrect(x, -8, -34, 16, 38, 8); x.fill(); x.stroke(); x.restore();
+    x.fillStyle = 'rgba(0,0,0,.12)';   // 손등 그늘
+    x.beginPath(); x.ellipse(14, -116, 20, 22, -0.15, 0, Math.PI * 2); x.fill();
+    x.restore();
+  }
+  function drawHands(dt, time) {
+    if (!hctx) return;
+    const x = hctx, Wp = hands.width, Hp = hands.height;
+    const dpr = Wp / Math.max(1, hands.clientWidth || Wp);
+    x.clearRect(0, 0, Wp, Hp);
+    const k = clamp(Math.min(Hp / (760 * dpr), Wp / (820 * dpr)), 0.62, 1.25) * dpr;
+    const sleeve = (look && look.topColor) || '#2b3140', skin = (look && look.skin) || '#e0b78e';
+    const sway = clamp((FP.yawT - FP.yaw) * 60, -40, 40) * dpr;   // 돌 때 손이 살짝 따라 흔들린다
+    const bob = Math.sin(time / 650) * 2.5 * dpr;
+    const r = Math.sin(Math.PI * FP.reachT);   // 0 → 1 → 0
+    const down = ease(FP.blend) * 26 * dpr;    // 다가가면 손을 조금 내린다
+    hand(x, Wp * 0.17 + sway, Hp + 46 * k + bob + down, -1, k, 0.3, sleeve, skin);
+    hand(x, Wp * 0.83 + sway - r * Wp * 0.13, Hp + 46 * k - bob + down - r * Hp * 0.2, 1, k * (1 + r * 0.08), -0.3 + r * 0.05, sleeve, skin);
+    // 겨냥 고리(터치·키보드는 화면 가운데를 겨냥한다)
+    if (!FP.mouse && !FP.ap && !G.UI.blocking()) {
+      x.lineWidth = 2 * dpr; x.strokeStyle = near ? '#e3b55c' : 'rgba(235,228,210,.6)';
+      x.beginPath(); x.arc(Wp / 2, Hp / 2, (near ? 8 : 5) * dpr, 0, Math.PI * 2); x.stroke();
+    }
+  }
+
+  // 카메라와 말 사이를 가리는 큰 소품(나무, 장롱, 기둥)은 반투명하게 비친다.
+  // 높은 소품(키 3 m 이상, 다리·나무) 밑도 가림으로 본다: 말이 그 발자국 안에 들어가거나, 가까이(손 닿는 거리의 두 배 안,
+  // 또는 들여다보는 중) 있는 단서 소품이 그 밑에 있고 카메라에서 그 소품까지 그 상자를 지나면 비친다(陸橋 밑의 巡査 등).
+  const occRay = new THREE.Ray(), occRay2 = new THREE.Ray();
+  const OVER_TOP = 3.0, OVER_GAP = 1.5;
+  const insideXZ = (b, x, z) => x > b.min.x + 0.05 && x < b.max.x - 0.05 && z > b.min.z + 0.05 && z < b.max.z - 0.05;
+  function fadeOccluders() {
+    const head = roomG.localToWorld(new V(st.px, 0.45, st.py));
+    const to = head.clone().sub(camera.position); const len = to.length(); to.normalize();
+    occRay.set(camera.position, to);
+    const hitP = new V(), aim = new V();
+    const close = entries.filter((t) => t.visible && t.interactive && !t.p.finish && (t === focusE || dist(t) < REACH * 2));
+    const under = (e) => {
+      if (!e.box || e.top < OVER_TOP) return false;
+      if (insideXZ(e.box, st.px, st.py)) return true;
+      for (const t of close) {
+        if (t === e || e.top - t.top < OVER_GAP || !insideXZ(e.box, t.center.x, t.center.z)) continue;
+        roomG.localToWorld(aim.copy(t.center));
+        const l2 = aim.distanceTo(camera.position);
+        occRay2.set(camera.position, aim.sub(camera.position).normalize());
+        if (occRay2.intersectBox(e.wbox, hitP) && hitP.distanceTo(camera.position) < l2 - 0.25) return true;
+      }
+      return false;
+    };
+    for (const e of entries.concat(bldgs)) {
+      if (!e.group || !e.visible || e.p.finish || e.top < 1.5) continue;
+      let want = 1;
+      // 나무 밑에 선 경우처럼 말 위를 덮는 것도 가림으로 본다
+      if ((occRay.intersectBox(e.wbox, hitP) && hitP.distanceTo(camera.position) < len - 0.25) || under(e)) want = 0.12;
+      if (want < 1 && !e.faded) {
+        e.faded = true;
+        // 나무는 잎 뭉치(canopy)만 비치고 줄기·가지는 그대로 둔다
+        e.canopy = false; e.group.traverse((m) => { if (m.userData.canopy) e.canopy = true; });
+        e.group.traverse((m) => { if (m.isMesh && !m.userData.hull && (!e.canopy || m.userData.canopy)) { m.material = m.material.clone(); m.material.transparent = true; } });
+      }
+      if (!e.faded) continue;
+      e.fade += (want - e.fade) * 0.18;
+      e.group.traverse((m) => {
+        if (!m.isMesh && !m.isLineSegments) return;
+        const owner = m.userData.hull || m.isLineSegments ? m.parent : m;
+        if (e.canopy && !(owner && owner.userData.canopy)) return;
+        if (m.userData.hull || m.isLineSegments) { m.visible = e.fade > 0.9; return; }
+        m.material.opacity = e.fade; m.material.depthWrite = e.fade > 0.9;
+      });
+    }
+  }
+
+  const nameOf = (p) => {
+    if (p.name) return p.name;
+    const def = G.PropLib.get(modelId(p.model));
+    return def ? def.name.replace(/\(.*$/, '').trim() : p.model;
+  };
+
+  // ---------- 손전등 원(조사할 때 확대) ----------
+  function focus(p) {
+    const e = entries.find((x) => x.p === p || (p && p._id && x.id === p._id));
+    if (!e || !lensRenderer) return;
+    focusE = e;
+    $('lens').hidden = false; $('lens-line').hidden = false;
+    const lc0 = $('lens-canvas'); if (lc0) lc0.style.display = 'none';
+    lensRenderer.domElement.style.display = 'block';
+    resize();
+    const size = e.box.getSize(new V());
+    const sMax = Math.max(size.x, size.y * 0.9, size.z, 0.12);
+    const d = 0.35 + sMax * 1.6;
+    const cw = roomG.localToWorld(e.center.clone());
+    let dirW;
+    if (e.def.kind === 'wall') {
+      const n = new V(0, 0, 1).applyAxisAngle(UP, ((e.p.rot || 0) * Math.PI) / 180).applyAxisAngle(UP, viewAng);
+      dirW = n.add(new V(0.06, 0.28, 0)).normalize();
+    } else dirW = new V(0.15, 1.0, 0.9).normalize();
+    lensCam.position.copy(cw).addScaledVector(dirW, d);
+    lensCam.lookAt(cw);
+  }
+  function unfocus() {
+    focusE = null;
+    if ($('lens')) { $('lens').hidden = true; $('lens-line').hidden = true; }
+    if (lensRenderer) lensRenderer.domElement.style.display = 'none';
+    const lc0 = $('lens-canvas'); if (lc0) lc0.style.display = '';
+  }
+  function renderLens() {
+    lensRenderer.render(scene, lensCam);
+    const lens = $('lens').getBoundingClientRect();
+    const cxl = lens.left + lens.width / 2, cyl = lens.top + lens.height / 2, r = lens.width / 2;
+    const tp = project(roomG.localToWorld(focusE.center.clone()));
+    const ang = Math.atan2(tp.y - cyl, tp.x - cxl);
+    const line = $('lens-line');
+    const ln = line.querySelector('line'), ci = line.querySelector('circle');
+    ln.setAttribute('x1', cxl + Math.cos(ang) * r); ln.setAttribute('y1', cyl + Math.sin(ang) * r);
+    ln.setAttribute('x2', tp.x); ln.setAttribute('y2', tp.y);
+    ci.setAttribute('cx', tp.x); ci.setAttribute('cy', tp.y);
+    line.style.opacity = !tp.behind && Math.hypot(tp.x - cxl, tp.y - cyl) > r + 6 ? 1 : 0;
+  }
+
+  // 꾸미기를 바꾸면 말의 모자 색·손 색을 다시 맞춘다
+  function refreshPlayer() {
+    if (!roomG) return;
+    const t = buildToken();
+    t.position.copy(token.position); t.rotation.copy(token.rotation); t.visible = token.visible;
+    roomG.remove(token); disposeTree(token); token = t; roomG.add(token);
+    try { look = G.Avatar ? G.Avatar.load() : look; } catch (e) { /* 저장소 막힘 */ }
+  }
+
+  const entryOfProp = (p) => entries.find((x) => x.p === p || (p && p._id && x.id === p._id));
+  // 들여다보기에서 쓰는 지금 상태의 소품 옵션
+  const optsOf = (p) => { const e = entryOfProp(p); return e ? e.opts : {}; };
+
+  // 장식 소품에서 플레이어가 바꿀 수 있는 상태(열림 open, 불 lit): 소품 설명에 그 옵션이 있고, 방 데이터의 state 조건이 쥐고 있지 않은 것만.
+  function toggles(p) {
+    const e = entryOfProp(p);
+    if (!e || e.interactive) return {};
+    const desc = e.def.desc || '', out = {};
+    ['open', 'lit'].forEach((k) => {
+      if (!new RegExp('\\bo\\.' + k + '\\b').test(desc)) return;
+      if (e.p.state && k in e.p.state) return;
+      out[k] = !!(e.opts && e.opts[k]);
+    });
+    return out;
+  }
+  function setLocal(p, k, v) {
+    const e = entryOfProp(p);
+    if (!e || e.interactive || !st) return {};
+    st.deco = st.deco || {};
+    (st.deco[e.id] = st.deco[e.id] || {})[k] = !!v;
+    refresh();
+    return e.opts;
+  }
+
+  return {
+    init, start, stop, clear, resize, fit: resize, update, draw, refresh, focus, unfocus, zoomBy, refreshPlayer, nameOf, optsOf,
+    act, back, reach, toggles, setLocal, pick: pickAt, nudge, under: lookUnder, shake, fx, jolt, paintHand,
+    canMove: (p) => canMove(entryOfProp(p)),
+    get near() { return near ? near.p : null; }, get zoom() { return zoom; }, get canvas() { return canvas; },
+    get mode() { return mode; }, get approached() { return !!FP.ap; }, get stand() { return [FP.stand.x, FP.stand.z, FP.yaw]; },
+    get verb() { return fpMode() && !(FP.ap && near === FP.ap.e) ? '다가가기' : '조사'; },
+    // 점검용(콘솔·자동 검사): 장면, 카메라, 그리는 곳, 소품 목록
+    get debug() { return { scene, camera, renderer, roomG, entries, room, W, D }; },
+  };
+})();

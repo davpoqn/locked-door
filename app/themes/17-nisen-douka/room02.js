@@ -1,0 +1,101 @@
+// 〈2전 동화〉 방 2: 飯田橋→神楽坂下 큰길, 旅館 「松葉屋」 앞(사건 이레째 해 질 녘) — 敷石의 FIGARO, 宿帳과 番頭·女中의 말로 방과 은닉처를 가리고(선택 2칸), 箱火鉢 밑의 변장과 折鞄으로 그날의 수법을 맞춘다(선택 3칸, 1장 끝).
+// 근거: design/puzzles/17-nisen-douka.md 「방 2」, design/themes/17-nisen-douka.md 「공간 2」, 원작 上(下水の蓋を兼ねた御影石の敷石, 当て推量で, 火鉢の底から, からだ中が袋). 검사: tools/puzzles/17-nisen-douka/room02.py
+// 宿帳·番頭·女中의 말은 게임 설정. 투숙 방(2-B)은 만들지 않고 番頭가 그 방 箱火鉢와 折鞄을 土間 앞까지 들고 내려온다.
+// 되돌아가기 자리(2장 ← 1장): 방 4의 암호 종이(angou)를 들고 오면 몇 주 뒤의 같은 길 — 番頭의 말(banto) → 방 5 결론.
+G.registerRoom('17-nisen-douka', 2, {
+  title: '여관 앞',
+  place: '神楽坂下 旅館 앞',
+  intro: '飯田橋 쪽에서 市電 종소리가 건너온다. 어느 旅館 앞, 도랑을 덮은 御影石 위에 꽁초 하나가 떨어져 있다.',
+  view: 'top', outdoor: true,
+  size: [9, 6], cut: 's',
+  floor: '#7a6a55', floorStyle: 'gravel',
+  mood: 'dusk',
+  ambience: ['crowd', 'wind', 'tram'],
+  buildings: [
+    { rect: [1.05, 0, 4.95, 1.2], h: 5.6, roof: 'gable', axis: 'x', roofH: 1.5, wall: '#6e5238', roofColor: '#4a4c50' },
+    { rect: [0, 0, 1.05, 1.0], h: 5.0, roof: 'gable', axis: 'x', roofH: 1.3, wall: '#73604a', roofColor: '#4a4c50' },
+    { rect: [4.95, 0, 9, 1.0], h: 5.0, roof: 'gable', axis: 'x', roofH: 1.3, wall: '#6a5844', roofColor: '#4a4c50' },
+    { rect: [0, 5.3, 9, 6], h: 4.6, roof: 'gable', axis: 'x', roofH: 1.2, wall: '#6e5a44', roofColor: '#4a4c50' },
+  ],
+  lights: [
+    { at: [3.0, 2.0, 1.6], color: '#ffd27a', power: 1.0, range: 4 },
+    { at: [6.5, 4.0, 1.8], color: '#ffe8b0', power: 0.8, range: 5 },
+  ],
+  start: [4.5, 4.4],
+  startItems: ['figaro'],
+  items: {
+    figaro: {
+      name: 'FIGARO 꽁초', model: 'figaro-suigara',
+      look: '물부리 없이 납작한 타원 궐련의 꽁초. 금빛 띠에 가는 글자 「FIGARO」. 이집트 담배, 그것도 시중에 잘 안 팔리는 상표다.',
+    },
+    yado: {
+      name: '松葉屋 宿帳', icon: '📒',
+      look: '<div class="paper">客間　　着　　　　前泊地　　身分\n松の間　先月より長逗留　越後　米商 夫婦\n竹の間　十一日 夕　　東京市內　洋服 一人 折鞄\n梅の間　十一日 夕　　信州　　老人 一人\n菊の間　十七日 　　　大阪　　藥行商 一人</div>오늘은 十八日.',
+    },
+    henso1: {
+      name: '紳士의 변장 일습', model: 'shinshi-henso',
+      look: '검은 モーニング. 회색 안감에 「手品使いの使う様な隠し袋」가 여덟, 모두 비었다. 큰 鼈甲 안경과 つけ髭.',
+    },
+    banto: {
+      name: '番頭의 말', icon: '🗒️',
+      look: '<div class="paper">松葉屋 番頭: 竹の間 손님은 이레 동안 아무도 만나지 않았고, 편지 한 통 부치지 않았다. 찾아온 사람도 없었다. 잡혀갈 때까지 늘 혼자.</div>',
+    },
+  },
+  props: [
+    { id: 'omote', model: 'ryokan-omote', at: [3.0, 1.2], rot: 0, opts: { night: true, open: true }, name: '旅館 입구',
+      look: '목조 2층 旅館. 掛け行灯에 「御旅館 松葉屋」. 격자문 한 짝이 열려 있고, 안은 土間과 帳場.' },
+    { id: 'shiki', model: 'mikage-shikiishi', at: [3.0, 1.75], rot: 0, name: '御影石 敷石',
+      look: '旅館 입구 앞, 下水 도랑을 덮은 두꺼운 御影石. 그 위에 꽁초 하나 — 아주 눈여겨보는 사람만 볼 만한 것.',
+      looks: [{ if: 'has:angou', text: '몇 주 전 형사가 꽁초를 주웠다는 그 敷石. 지금은 물을 뿌려 깨끗하다.' }],
+      use: { figaro: { set: 'same', say: '支配人室의 꽁초를 옆에 대 보았다. 같은 금띠, 같은 납작한 타원. 「FIGARO」.' } } },
+    { id: 'banto', model: 'common:person', at: [2.1, 1.95], rot: 160, solid: false,
+      opts: { top: 'coat', topColor: '#4a3a2c', bottom: 'skirt', bottomColor: '#3a3028', hair: 'short', hairColor: '#2a2420', height: 1.62 },
+      name: '番頭',
+      look: '앞치마를 두른 旅館 番頭. 형사라는 말에 허리를 굽힌다.',
+      looks: [{ if: 'has:angou', text: '몇 주 뒤. 같은 番頭가 처마 밑을 쓸고 있다. 신문에 난 뒤로 구경꾼이 끊이지 않는다며 투덜댄다.' }],
+      actions: [
+        { label: '宿帳을 보여 달라고 한다', if: '!got_yado&!has:angou', give: 'yado', say: '番頭가 帳場에서 宿帳을 들고 나온다. "지금 묵는 손님은 넷이올시다."' },
+        { label: '손님들 이야기를 묻는다', if: '!has:angou', say: '"松の間 노부부는 지난달부터 계시고, 梅の間 영감님은 늘 煙管만 무십니다. 궐련은 입에도 안 대시지요."' },
+        { label: '紳士泥坊 이야기를 묻는다', if: 'has:angou&!got_banto', give: 'banto',
+          say: '"그 竹の間 손님요? 이레 동안 아무도 안 만났어요. 찾아온 사람도, 부친 편지도 없고. 잡혀갈 때까지 늘 혼자였지요. 그러니 돈 숨긴 데는 그 사람 머릿속에만 있는 거요."' },
+      ],
+      lock: {
+        id: 'yado', log: '가짜 기자가 묵던 竹の間을 지목했고, 뒤질 곳은 箱火鉢였다. 番頭가 그 箱火鉢와 손님의 折鞄을 내려왔다.', type: 'choice', labels: ['찾아갈 방', '뒤질 곳'],
+        slotOptions: [['松の間', '竹の間', '梅の間', '菊の間'], ['押入れ', '箱火鉢', '床の間', '天井']],
+        answer: ['竹の間', '箱火鉢'], maxTries: 3, button: '番頭에게 이른다',
+        prompt: '番頭: "어느 손님 방을, <b>어디</b>를 보시겠습니까?"<br><small>칸을 누르면 보기가 바뀐다.</small>',
+        then: { set: 'hibachi', say: '番頭가 竹の間의 箱火鉢와 손님의 折鞄을 들고 土間 앞까지 내려왔다. "손님은 마침 나가셨습니다."' },
+      } },
+    { id: 'jochu', model: 'common:person', at: [4.15, 1.95], rot: 200, solid: false, if: '!has:angou',
+      opts: { top: 'coat', topColor: '#6a4a52', bottom: 'skirt', bottomColor: '#4a3a3e', hair: 'long', hairColor: '#1a1612', height: 1.5 },
+      name: '女中', look: '물통을 든 女中. "竹の間 손님이요? 봄인데도 火鉢를 치우지 말래요. 재도 갈지 말라고. 이상하지요."' },
+    { id: 'hibachi', model: 'ryokan-hibachi', at: [3.7, 2.55], rot: 0, if: 'hibachi&!has:angou', state: { open: 'otoshi' }, name: '竹の間 箱火鉢',
+      look: '느티 箱火鉢. 구리 落とし에 재가 소복하다. 봄인데 숯은 한 번도 피운 적 없는 듯 깨끗하다.',
+      actions: [{ label: '落とし를 들어낸다', if: '!otoshi', set: 'otoshi', give: 'henso1',
+        say: '재 그릇을 들어내자 밑바닥 빈 칸에 검은 옷이 개켜져 있다. 모닝, 큰 鼈甲 안경, つけ髭. 안감엔 숨은 주머니가 여덟.' }] },
+    { id: 'kaban', model: 'oribaka', at: [4.45, 2.6], rot: 0, if: 'hibachi&!has:angou', state: { open: 'kopen' }, name: '竹の間 손님의 折鞄',
+      look: '유행하는 검은 소가죽 折鞄. 놋쇠 잠금쇠.',
+      looks: [{ if: 'kopen', text: '접은 베이지 レーンコート와 회색 ハンチング. 바닥에 끊긴 은행 帯封 조각이 수북하다. 들어갈 땐 이 둘만, 나올 땐 지폐 다발을 넣었다.' }],
+      actions: [{ label: '열어 본다', if: '!kopen', set: 'kopen', say: '비옷과 사냥모 밑에 은행 帯封 조각이 수북하다.' }] },
+    { id: 'guest', model: 'common:person', at: [6.2, 3.3], rot: -60, solid: false, if: 'otoshi&!has:angou',
+      opts: { top: 'coat', topColor: '#cdbb96', bottom: 'pants', bottomColor: '#2b2a2c', hat: 'hunting', hatColor: '#6a6a66', hair: 'short', hairColor: '#151312', height: 1.7 },
+      name: '돌아오는 竹の間 손님',
+      look: '전차 쪽에서 걸어오는 洋服 사내. 납작한 외국 궐련을 물었다. 안경도 수염도 없는 맨얼굴이다.',
+      lock: {
+        id: 'report', log: '그 사내는 점심 반 시간 사이에 응접실에 들어갔다. 지폐는 숨은 주머니와 折鞄에 넣어 나갔고, 차림은 레인코트와 사냥모였다.', type: 'choice', labels: ['응접실에 들어간 때', '지폐를 들고 나간 것', '나갈 때 차림'],
+        slotOptions: [['오전 袋詰め 중', '점심 반 시간', '저녁 퇴근 뒤'], ['支那鞄째', '숨은 주머니와 折鞄', '창밖의 공범'], ['모닝과 中折', '레인코트와 사냥모']],
+        answer: ['점심 반 시간', '숨은 주머니와 折鞄', '레인코트와 사냥모'], maxTries: 3, button: '앞을 막아선다',
+        prompt: '수갑을 채우기 전에 수첩 마지막 줄을 채운다. 그 사내가 응접실에 들어간 <b>때</b>, 지폐를 <b>무엇에</b> 넣어 나갔고, 나갈 때 <b>차림</b>은?<br><small>칸을 누르면 보기가 바뀐다.</small>',
+      } },
+    { model: 'denchu-gaitou', at: [6.5, 1.6], rot: 0, opts: { lit: true }, deco: true },
+  ],
+  hints: [
+    '꽁초를 支配人室의 것과 대 보고, 番頭에게 宿帳을 받으세요. 番頭와 女中의 말도 들으세요.',
+    '사건은 十一日 낮입니다. 그 뒤에 왔고, 궐련을 피우고, 그날 東京에 있었던 손님은 누구인가요. 女中이 이상하다고 한 것은 무엇인가요. 결론은 방 0·1의 말과 火鉢·折鞄에서 나온 것을 함께 보세요.',
+    '竹の間, 箱火鉢. 松の間은 사건 전부터, 梅の間은 煙管, 菊の間은 十七日 大阪에서 왔다. 결론: 점심 반 시간(12시 사이렌~12시 반), 숨은 주머니와 折鞄(支那鞄는 남았고 창은 안 걸쇠), 레인코트와 사냥모(守衛가 본 차림, 折鞄 속).',
+  ],
+  fragment: {
+    title: 'からだ中が袋',
+    text: '사내는 순순히 손을 내밀며 웃었다. 「私共は、からだ中が袋で出来上っています」. 그러나 5만 엔을 어디 두었는지는 경찰에서도 법정에서도 끝내 말하지 않았다. 무거운 징역. 공장은 돈을 찾아낸 사람에게 1할, 5千圓을 주겠다고 신문에 냈다. 내 手柄話는 신문에 연재되었고, 시내 어느 場末의 2층에서도 그 이야기를 했다.',
+  },
+});

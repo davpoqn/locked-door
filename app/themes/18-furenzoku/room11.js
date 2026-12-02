@@ -1,0 +1,74 @@
+// 〈불연속〉 방 11: 鉱泉宿 — 帳場·離れ·탕과 계류 쪽 間道(8월 4일 낮) — 베껴 온 8월 시각표로 버스 알리바이 셋을 가리고, 間道 왕복 시간과 혼자였던 사람으로 秋子 사건의 길을 말한다(선택 4칸, 결론 → 방 12).
+// 근거: design/puzzles/18-furenzoku.md 「방 11」, design/themes/18-furenzoku.md 「방 11」·0절 수위, 원작 九·十八(鉱泉宿, 離れ, 창 아래 계류), 十九(「アリバイくらべ」, 丹後 12:20, 「燃料節約で、とてもぬるい湯」), 二十一(神山이 離れ 창에서 계류로 나가 시간을 잼). 검사: tools/puzzles/18-furenzoku/room11.py
+// 되돌아가기: 결론 자물쇠는 방 0에서 베낀 timetable 이 있어야 나온다(5장 ← 1장). 8月一日改正과 진술 내용은 게임 설정(원작 시각표 삽화를 보지 못함).
+// 공간 압축: 帳場·離れ·탕을 한 채로 붙이고 동쪽에 계류와 間道 들머리를 둔 10.5×7.3 조감. 滝壺는 만들지 않는다(수위: 빈 수면도 생략).
+G.registerRoom('18-furenzoku', 11, {
+  title: '광천 여관',
+  place: '鉱泉宿',
+  intro: '마을 반대편 골짜기의 낡은 鉱泉宿. 어제 아침 나는 이 離れ에서 원고를 썼고, あやか는 미지근한 흰 탕에 있었다.',
+  view: 'top',
+  size: [11.2, 7.28], height: 2.4, cut: 's',
+  floor: '#7a6a52', floorStyle: 'boards', floorTile: 0.45, wall: '#b39874', skirting: 0x5a4232,
+  partitions: [
+    { from: [3.64, 0], to: [3.64, 2.73], h: 1.1 },
+    { from: [0, 2.73], to: [7.28, 2.73], gaps: [[1.2, 2.2], [4.6, 5.6]], h: 1.1 },
+    { from: [0, 3.64], to: [3.64, 3.64], gaps: [[1.4, 2.4]], h: 1.1 },
+    { from: [3.64, 3.64], to: [3.64, 7.28], h: 1.1 },
+    { from: [7.28, 0], to: [7.28, 7.28], gaps: [[5.2, 6.4]], h: 1.1 },
+  ],
+  mood: 'day',
+  ambience: ['drip', 'insects'],
+  lights: [{ at: [5.0, 2.2, 3.2], color: '#fff2dc', power: 0.8, range: 7 }],
+  start: [5.4, 3.2],
+  items: {
+    'alibi-list': {
+      name: '警部의 진술 목록', icon: '📋',
+      look: `<div class="paper">八月三日(日)　宇津木秋子　死亡 十時半~十一時頃　三輪山 滝壺
+　9시 반~10시 草履 차림으로 食堂에서 나감. 滝壺 → N村 정류장 걸어서 1시간 넘게.
+丹後　「10시 40분 F町行을 탔다」 / 마을 사람: 「丹後 씨가 탄 건 12시 20분 차」
+木ベエ　「8시 40분 첫차로 N町에. 9시 전에 마을을 떴다」
+諸井　「10시 40분 N町行(둘째 편)」 / 車掌: 「탔소. N町 도착 뒤 약국에」</div>"우리 시각표는 지난달 것이라 못 믿소. N村 정류장 판의 여름 시각표를 베껴 오시오."`,
+    },
+  },
+  props: [
+    { id: 'shelf', model: 'medicine-shelf', at: [0, 1.365], rot: 90, name: '帳場의 약 선반', look: '판지 상자의 옛 약들. 「カルモチン」 자리는 비었다. 주인: "なんでも百倍だから."' },
+    { id: 'hanare', model: 'hanare-window', at: [7.28, 1.365], rot: -90, opts: { open: true }, name: '離れ의 창', look: '창턱 0.7 m. 창 밖이 곧 길이고 그 아래가 계류다. 넘어 나가면 아무 눈에도 띄지 않고 계류로 내려간다.' },
+    { id: 'desk', model: 'low-desk', at: [6.6, 1.365], rot: -90, name: '앉은뱅이책상', look: '어제 내가 쓰던 원고지. 9시 40분부터 11시까지 여기 혼자 있었다. 나를 본 사람은 없다.' },
+    { model: 'fishing-rod', at: [4.1, 0.4], rot: 90, deco: true },
+    ...[4.1, 5.0, 5.9, 6.8].map((x) => ({ model: 'tatami-mat', at: [x, 1.365], rot: 0, solid: false, deco: true })),
+    { id: 'yubune', model: 'kosen-yubune', at: [1.82, 5.46], rot: 0, opts: { steam: true }, name: '鉱泉 湯船', look: '「燃料節約で、とてもぬるい湯」. 흰 탁수. 洗い場 끝 쪽문이 계류 쪽 뒤뜰로 난다.' },
+    { id: 'kando', model: 'kando-path', at: [9.15, 3.3], rot: 0, solid: false, name: '계류와 間道 들머리', look: '디딤돌을 건너 숲으로 드는 폭 한 자의 소로. 三輪神社 옆을 지나 滝壺 위로도 이어진다.' },
+    { model: 'kumazasa-thicket', at: [10.2, 6.6], rot: 20, deco: true },
+    { id: 'master', model: 'common:person', at: [1.8, 1.5], rot: 0, solid: false,
+      opts: { top: 'coat', topColor: '#4a4a44', bottom: 'pants', bottomColor: '#3a3a34', hair: 'short', hairColor: '#151312', glasses: true, height: 1.66 },
+      name: '鉱泉宿 주인', look: '마흔 남짓의 창백한 얼굴.',
+      actions: [{ label: '어제 아침을 묻는다', say: '"矢代 씨는 9시 40분부터 11시까지 離れ에 혼자 계셨지요. あやか 씨는 10시 20분부터 30분 가까이 탕에 혼자. 나는 帳場에서 마을 사람들과 내내 바둑이었소."' }] },
+    { id: 'kamiyama', model: 'common:person', at: [8.0, 6.7], rot: -90, solid: false,
+      opts: { top: 'jacket', topColor: '#6b5a44', bottom: 'pants', bottomColor: '#5a4c3a', hair: 'short', hairColor: '#151312', hat: 'hunting', hatColor: '#5a4c3a', height: 1.8 },
+      name: '神山東洋', look: 'Movado를 들여다보며 계류에서 올라온다.',
+      actions: [{ label: '무엇을 쟀느냐고 묻는다', say: '"離れ 창으로 나가 계류를 타고 間道로 滝壺 벼랑 위까지, 그리고 되돌아오기. 왕복 24분이오. 탕 쪽문으로 나가도 같소."' }] },
+    { id: 'k1', model: 'common:person', at: [5.6, 3.2], rot: 180, solid: false, if: '!has:timetable',
+      opts: { top: 'coat', topColor: '#3a3632', bottom: 'pants', bottomColor: '#2e2b28', hair: 'short', hairColor: '#7a7570', hat: 'bowler', hatColor: '#2a2724', height: 1.66 },
+      name: '平野警部', look: '"秋子 씨는 핸드백을 든 채, 草履를 신은 채였소. 비가 벼랑 위 발자국을 다 지웠지."',
+      actions: [{ label: '진술 목록을 받는다', if: '!got_alibi-list', give: 'alibi-list', say: '"버스로 마을을 떴다는 사람이 셋이오. 우리 시각표는 지난달 것이라 못 믿소. N村 정류장 판의 여름 시각표를 베껴 와 주시오."' }] },
+    { id: 'k2', model: 'common:person', at: [5.6, 3.2], rot: 180, solid: false, if: 'has:timetable',
+      opts: { top: 'coat', topColor: '#3a3632', bottom: 'pants', bottomColor: '#2e2b28', hair: 'short', hairColor: '#7a7570', hat: 'bowler', hatColor: '#2a2724', height: 1.66 },
+      name: '平野警部', look: '베껴 온 시각표를 진술 목록 옆에 펼친다.',
+      lock: {
+        id: 'ch5b', log: '丹後와 木ベエ의 버스 알리바이는 무너졌고 諸井의 것만 섰다. 그 시각 間道로 滝壺에 다녀올 수 있던 사람은 나와 あやか뿐이었다.', type: 'choice', labels: ['丹後의 버스 알리바이', '木ベエ의 버스 알리바이', '諸井의 버스 알리바이', '그 시각 間道로 滝壺에 다녀올 수 있던 사람'],
+        slotOptions: [['선다', '무너진다'], ['선다', '무너진다'], ['선다', '무너진다'], ['나와 あやか', '나뿐', '宿 주인', '아무도']],
+        answer: ['무너진다', '무너진다', '선다', '나와 あやか'], maxTries: 3, button: '警部에게 말한다',
+        prompt: '警部: "세 사람의 <b>버스 알리바이</b>는 서오, 무너지오? 그리고 10시 반에서 11시 사이, 이 宿에서 <b>間道로 滝壺에 다녀올 수 있던</b> 사람은?"<br><small>칸을 누르면 보기가 바뀐다.</small>',
+      } },
+  ],
+  solution: '무너진다, 무너진다, 선다, 나와 あやか. 10시 40분은 N町行이라 丹後의 말은 틀렸고 그는 12시 20분 차를 탔다. 8월부터 첫차는 9시 20분이니 木ベエ의 8시 40분은 없는 차다. 諸井는 10시 40분 N町行에 탔다(車掌). 나는 80분, あやか는 30분 혼자였고 間道 왕복은 24분.',
+  hints: [
+    '警部에게 진술 목록을 받아 N村 정류장(방 0)의 시각표판을 베껴 오세요. 宿 주인과 神山에게도 물어보세요.',
+    'N村에 10시 40분에 서는 F町行이 있나요. 8월 3일에 8시 40분 차가 있었나요. 間道 왕복 24분 동안 혼자였던 사람은 누구인가요.',
+    '丹後·木ベエ·諸井의 말을 방 0 시각표판과 하나씩 맞대어 말한 시각에 그런 편이 있는지, 방향이 맞는지 보세요. 間道 왕복에 걸리는 시간 동안 혼자였던 사람이 누구인지는 진술 목록에서 시간을 재어 가리세요.',
+  ],
+  fragment: {
+    title: '宿命の日',
+    text: '버스는 아무도 가려 주지 않았다. 그날 저녁 잠가 둔 一馬 부부 방 책상 위에 쪽지 한 장이 놓여 있었다. 「八月九日、宿命の日」. お梶의 1주기다. 巨勢는 물증을 찾겠다며 東京으로 떠났다. 8월 8일 밤엔 広間 中央柱에 같은 글씨의 벽보가 붙었다. 그리고 9일 새벽 4시, 一馬 부부의 방에서 비명이 터졌다. 문은 안에서 잠겨 있었고, 경찰은 사다리를 걸고 창을 깼다.',
+  },
+});

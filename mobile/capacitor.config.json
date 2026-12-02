@@ -1,0 +1,8 @@
+{
+  "appId": "com.lockeddoor.app",
+  "appName": "잠긴 문",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#07080c"
+  }
+}

@@ -1,0 +1,21 @@
+# 이 저장소에는 게임 코드만 올린다. 설계 문서·원문·시안·내려받은 파일은 이 컴퓨터에만 둔다.
+/*
+!/app/
+!/mobile/
+!/tools/
+/tools/*
+!/tools/build_web.mjs
+!/.github/
+!/.gitignore
+
+
+# 빌드 때 만들어지는 것
+mobile/node_modules/
+mobile/www/
+mobile/*.apk
+mobile/android/app/src/main/assets/public/
+mobile/android/app/src/main/assets/capacitor.config.json
+mobile/android/app/src/main/assets/capacitor.plugins.json
+mobile/ios/App/App/public/
+mobile/ios/App/App/capacitor.config.json
+mobile/ios/App/App/config.xml

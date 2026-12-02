@@ -1,0 +1,86 @@
+// 〈불연속〉 방 7: 화장터 → 間道 → 三輪神社 뒤(7월 19일 아침) — 巨勢의 구간 표와 덤불 속 間道로 '신사에 들러 1등으로 돌아오는 길'을 셈하고(숫자 2칸), 쏟아진 핸드백과 千草의 수첩으로 3장 결론을 말한다(선택 3칸).
+// 근거: design/puzzles/18-furenzoku.md 「방 7」, design/themes/18-furenzoku.md 「방 7」·0절 수위, 원작 九·十一(6시 6분 출발, 大八車, ピカ一 1등, 루주 → 짓밟힌 풀 → 핸드백 → 뿌리 그늘, 쪽지가 없음), 十二(스톱워치, 폭 1尺 間道), 二十五·二十六(千草는 냄비 곁을 본 목격자). 검사: tools/puzzles/18-furenzoku/room07.py
+// 되돌아가기: 결론 자물쇠는 방 4의 sightline 이 있어야 나온다(3장 ← 2장). chigusa-techo(千草의 수첩)는 게임 추가.
+// 공간 압축: 설계서 7-A·7-B·7-C 세 구역을 16×16 한 장면에 붙였다(서쪽 화장터 가장자리, 가운데 골짜기와 間道 들머리, 동쪽 三輪神社 뒤). 구간 시간은 게임 설정(원작: 보통 40~45분, 間道로 10~15분 단축).
+// 수위: 시신 없음. 큰 나무 뿌리 그늘은 빈자리, 증거품은 경찰이 거두어 갔다.
+G.registerRoom('18-furenzoku', 7, {
+  title: '화장터 가는 길',
+  place: '三輪山 기슭',
+  intro: '화장터에서 저택으로 돌아오는 산길, 三輪神社 뒤 밀림에 경찰이 줄을 쳤다. 짓밟힌 熊笹 앞에 루주 하나가 떨어져 있다.',
+  view: 'top', outdoor: true,
+  size: [16, 16], cut: 's',
+  floor: '#5d4a37', floorStyle: 'earth',
+  mood: 'day',
+  ambience: ['wind', 'insects'],
+  start: [4.5, 14.6],
+  items: {
+    stopwatch: {
+      name: '巨勢의 구간 표', model: 'stopwatch',
+      look: `<div class="paper">巨勢 — 스톱워치, 보통 걸음
+화장터 → 골짜기 위　　　　　10분
+골짜기 위 → 三輪山 갈림길　10분
+갈림길 → 裏門　　　　　　　24분（합계 44분）
+갈림길 → 三輪神社（곁길）　15분
+三輪神社 → 裏門（숲길）　　18분
+ピカ一: 6시 6분 출발(Movado), 6시 50분 1등(鳩時計 6시 46분 + 4분)</div>`,
+    },
+    'chigusa-techo': {
+      name: '千草의 수첩', icon: '📒',
+      look: '<div class="paper">七月十六日　調理場 소바 구경. 구렁이 소동 — 모두 창으로 우르르. 나는 안 갔다. 뱀 따위.\n(작업대 동쪽 끝에 ×, 화살표가 방 건너 문 가까운 구석을 가리킨다)\n七月十八日　あの人からの手紙。六時半。</div>쏟아진 핸드백에서 나온 작은 수첩. 쪽지는 없었다.',
+    },
+  },
+  props: [
+    { id: 'pyre', model: 'pyre-stack', at: [2.4, 3.0], rot: 0, opts: { burnt: true }, name: '화장터 장작더미', look: '밤새 탄 재와 숯 토막. 隠坊가 아직 지키고 있다.' },
+    { model: 'onbo-hut', at: [1.6, 7.2], rot: 60, deco: true },
+    { id: 'cart', model: 'daihachi-guruma', at: [4.2, 11.4], rot: -30, name: '大八車', look: '관을 싣고 갔던 빈 수레. 돌아올 땐 内海를 태우고 셋이 밀고 끌어 앞서 달렸다고 한다. 골짜기 위까지 4~5町만 밀고 그만두었다.' },
+    { model: 'utsumi-stick', at: [4.4, 11.6], y: 0.9, rot: -30, deco: true },
+    { id: 'sasa1', model: 'kumazasa-thicket', at: [8.0, 11.6], rot: 10, state: { trampled: 'kando' }, name: '골짜기 위의 熊笹',
+      look: '큰길이 골짜기 위로 꺾이는 자리. 키만 한 熊笹가 빽빽하다.',
+      looks: [{ if: 'kando', text: '덤불 가운데 폭 한 자(一尺)쯤 풀이 눌린 줄이 谷川 쪽으로 내려간다.' }],
+      actions: [{ label: '덤불을 헤쳐 본다', if: '!kando', set: 'kando', say: '열 걸음쯤 헤치자 발밑에 폭 한 자의 눌린 풀 길이 나왔다. 谷川로 내려가 돌을 디뎌 건너고, 밀림 속으로 꺾여 든다.' }] },
+    { id: 'kando', model: 'kando-path', at: [8.6, 7.0], rot: 0, if: 'kando', name: '間道',
+      look: '폭 한 자의 소로. 谷川의 디딤돌 넷을 건너 밀림을 지나면 三輪神社 옆으로 나온다. 巨勢의 연필 메모가 디딤돌에 끼워져 있다: 「골짜기 위 → 神社 옆　8분」.' },
+    { id: 'shrine', model: 'miwa-shrine', at: [12.6, 1.6], rot: 0, name: '三輪神社', look: '「玩具のように小さい」 祠. 둘레는 거목 밀림뿐이다.' },
+    { id: 'sasa2', model: 'kumazasa-thicket', at: [11.2, 4.6], rot: 0, opts: { trampled: true }, name: '짓밟힌 熊笹', look: '가운데가 한 줄로 짓밟혀 누웠다. 몸싸움 흔적은 없다. 경찰이 濃紺 보자기와 허리끈을 증거로 거두어 갔다.' },
+    { model: 'kumazasa-thicket', at: [14.4, 4.0], rot: 40, deco: true },
+    { model: 'kumazasa-thicket', at: [15.0, 6.8], rot: -30, deco: true },
+    { model: 'kumazasa-thicket', at: [6.2, 4.2], rot: 80, deco: true },
+    { id: 'rouge', model: 'rouge', at: [10.9, 6.0], rot: 30, name: '떨어진 루주', look: '놋쇠 립스틱 통. 뚜껑이 따로 굴렀다. 神山이 처음 주운 자리다.' },
+    { id: 'bag', model: 'handbag-spilled', at: [12.6, 6.9], rot: -20, name: '쏟아진 핸드백', look: '다갈색 가죽 핸드백이 입을 벌린 채 엎어져 있다. 누가 급히 뒤진 듯하다.',
+      actions: [{ label: '쏟아진 것을 하나씩 본다', if: '!got_chigusa-techo', give: 'chigusa-techo', say: '분첩, 손수건, 빗, 동전 지갑, 그리고 작은 수첩. 諸井가 봤다던 쪽지는 어디에도 없다. 수첩 마지막 장에 調理場 그림이 있다.' }] },
+    { id: 'root', model: 'big-tree-root', at: [14.2, 10.2], rot: 0, name: '큰 나무 뿌리 그늘', look: '짓밟힌 풀에서 열 걸음쯤 안쪽, 너도밤나무 판뿌리 사이의 그늘. 지금은 비어 있다.' },
+    { id: 'kose', model: 'common:person', at: [6.0, 13.2], rot: 90, solid: false,
+      opts: { top: 'jacket', topColor: '#4a4a3e', bottom: 'pants', bottomColor: '#3a3a30', hair: 'short', hairColor: '#151312', height: 1.55 },
+      name: '巨勢博士', look: '스톱워치를 쥐고 새벽부터 이 길을 오갔다.',
+      actions: [{ label: '구간 표를 받는다', if: '!got_stopwatch', give: 'stopwatch', say: '"보통 걸음으로 잰 거요. 그런데 누군가는 6시 50분에 1등으로 닿았지. 이 숲에 좀 더 빠른 길이 없는지 보시구려."' }],
+      lock: {
+        id: 'route', log: '화장터를 떠나 三輪神社 뒤에서 5분을 쓰고 裏門에 닿는 가장 빠른 길은 41분이었다. 큰길로는 못 대는 시간이다.', type: 'digits', labels: ['십', '일'], answer: '41', maxTries: 4, button: '巨勢에게 말한다',
+        prompt: '巨勢: "화장터를 떠나 <b>三輪神社 뒤에서 5분</b>을 쓰고 裏門에 닿는 <b>가장 빠른 길</b>은 몇 분이오?"<br><small>두 칸, 분.</small>',
+        then: { say: '巨勢가 스톱워치를 딸깍 누른다. "41분. 6시 50분 1등 안에 들지요. 큰길로는 아무리 서둘러도 못 하고."' },
+      } },
+    { id: 'kami1', model: 'common:person', at: [10.4, 7.6], rot: 90, solid: false, if: '!has:sightline',
+      opts: { top: 'jacket', topColor: '#6b5a44', bottom: 'pants', bottomColor: '#5a4c3a', hair: 'short', hairColor: '#151312', hat: 'hunting', hatColor: '#5a4c3a', height: 1.8 },
+      name: '神山東洋', look: '루주를 처음 주운 변호사. 수첩에 무언가를 적는다.',
+      looks: [{ if: 'has:chigusa-techo', text: '千草의 수첩을 보더니 눈썹을 올린다. "調理場 그림이군. 이 사람이 서 있던 자리에 가서 직접 서 보시오. 뭐가 보이는지."' }],
+      actions: [{ label: '이 숲 이야기를 묻는다', say: '"釣殿 일은 이 집에서 모르는 사람이 없소, 千草 자신이 떠벌렸으니까. 鉱泉 쪽 길은 반대편 골짜기라 1시간이 넘고."' }] },
+    { id: 'kami2', model: 'common:person', at: [10.4, 7.6], rot: 90, solid: false, if: 'has:sightline',
+      opts: { top: 'jacket', topColor: '#6b5a44', bottom: 'pants', bottomColor: '#5a4c3a', hair: 'short', hairColor: '#151312', hat: 'hunting', hatColor: '#5a4c3a', height: 1.8 },
+      name: '神山東洋', look: '"그래, 무엇이 보였소?"',
+      lock: {
+        id: 'ch3', log: '千草의 쪽지는 누가 가져갔고, 千草는 곤로 구석을 본 사람이라서 죽어야 했다. 범인은 큰길이 아니라 間道로 오갔다.', type: 'choice', labels: ['쪽지는', '千草가 죽은 까닭', '범인이 다닌 길'],
+        slotOptions: [['핸드백 속에 있다', '누가 가져갔다', '千草가 버렸다'], ['곤로 구석을 본 사람이라서', '釣殿의 일 때문에', '유산 때문에'], ['큰길', '間道', '鉱泉 쪽 길']],
+        answer: ['누가 가져갔다', '곤로 구석을 본 사람이라서', '間道'], maxTries: 3, button: '神山에게 말한다',
+        prompt: '神山: "諸井가 봤다는 <b>쪽지</b>는 어떻게 됐소? 千草는 <b>왜</b> 죽어야 했고, 그 사람은 <b>어느 길</b>로 오갔겠소?"<br><small>칸을 누르면 보기가 바뀐다.</small>',
+      } },
+  ],
+  solution: '41(골짜기 위 10 + 間道 8 + 神社 5 + 숲길 18; 큰길로는 58). 결론: 누가 가져갔다(핸드백에도 둘레에도 없고, 千草는 자랑하던 쪽지를 버릴 사람이 아니다), 곤로 구석을 본 사람이라서(뱀 소동 때 창에 가지 않고 곤로 쪽을 보던 자리, 「どうも、変ね」), 間道(44분 안에 드는 길은 그것뿐).',
+  hints: [
+    '巨勢에게 구간 표를 받고, 골짜기 위의 熊笹 덤불을 헤쳐 보세요. 神社 뒤의 핸드백도 하나씩 살펴보세요.',
+    '큰길로만 다니면 神社에 들러 裏門까지 몇 분일까요. 間道를 쓰면? 千草의 수첩 그림은 調理場(방 4)의 어느 자리를 가리키나요. 그 자리에 서 본 뒤 神山에게 돌아오세요.',
+    '구간별 시간을 모두 더하고, 큰길로 갈 때와 間道로 갈 때의 차이를 보아 두 자리 숫자를 정하세요. 쪽지는 핸드백과 둘레에 있는지, 수첩 그림이 가리킨 조리장 자리에서 무엇이 보이는지로 千草가 죽은 까닭을 정하고, 범인이 시간 안에 닿을 수 있는 길을 가르세요.',
+  ],
+  fragment: {
+    title: '1등으로 돌아온 사람',
+    text: '폭 한 자의 소로는 이 산을 아는 사람의 길이다. 1등으로 돌아온 ピカ一는 이 산골이 처음이었다. 모두 그렇게 말했고, 나도 그렇게 믿었다. 그날 아침 소식이 하나 더 있었다. 1층 内海의 방에서 등이 굽은 시인이 숨져 있었다. 간밤 9시 무렵 諸井가 쪽지의 남자 이름을 안다고 말했고, 곧이어 広間에서 ピカ一와 あやか의 끔찍한 격투가 벌어졌다. 그 뒤로 ピカ一는 0시 18분까지 2층 복도에서 고함을 질렀다.',
+  },
+});

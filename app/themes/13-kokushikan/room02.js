@@ -1,0 +1,105 @@
+// 〈흑사관〉 방 2: 큰 홀과 대계단 — 갑옷 두 기를 옮긴 까닭이 Massacre가 아니라 「腑分図」 윗부분 가리기임을 등 실험으로 가린다(선택형 2칸).
+// 黒鏡: 계단 밑 스위치의 수평등 하나만 남기면 그림 윗부분이 하얗게 일어나 古代時計室 철문에 얼굴이 뜬다($kokkyo, 방 7에서 보임).
+// 1장 되돌아오기: 방 3의 감식 메모(smemo)를 들고 오면 旗太郎의 사진기에서 노란 필터를 빌린다. 4장 되돌아오기: 방 11의 KÜSS 메모(kussnote) 뒤 「接吻」 몸통 속 乾板.
+// 근거: design/puzzles/13-kokushikan.md 「방 2」, design/themes/13-kokushikan.md 「방 2」(広間 8×13 + 大階段室 12×13로 줄임), 원작 一-一·四-一·八-一·八-三.
+// 검사: tools/puzzles/13-kokushikan/room02.py
+G.registerRoom('13-kokushikan', 2, {
+  title: '큰 홀과 대계단',
+  place: '広間과 大階段室',
+  intro: '현관 막다른 곳의 広間, 그 오른쪽 아치 너머가 大階段室이다. 말굽 모양 계단 위 階段廊에서 갑옷 두 기가 큰 그림을 막아서 있다.',
+  size: [20, 13], height: 9, view: 'top',
+  floor: '#6e2a2e', floorTile: 0.5, floorStyle: 'tile', wall: '#4a4a32', walls: { e: '#c9bfae', n: '#c9bfae' }, skirting: 0x3a2a1a,
+  mood: 'lamp',
+  ambience: ['clock', 'wind'],
+  lights: [
+    { at: [4.0, 2.4, 1.2], color: '#ffb35c', power: 1.2, range: 6 },
+    { at: [14.0, 5.0, 3.0], color: '#ffd8a0', power: 1.3, range: 9, if: 'l4' },
+  ],
+  flags: { l1: true, l2: true, l3: true, l4: true },
+  start: [4.0, 11.6],
+  startItems: ['kenshi'],
+  partitions: [{ from: [8, 0], to: [8, 13], gaps: [[5.5, 9.5]], h: 3.2 }],
+  items: {
+    kenshi: { name: '검시 카드(熊城)', icon: '📋', look: '관자놀이의 무늬는 현관 위 降矢木家 문장과 같다 — 28잎 올리브관. 사후 여덟 시간, 몸 위 한 치의 푸른 빛.' },
+    yfilter: { name: '노란 K2 필터', model: 'yellow-filter', look: '旗太郎에게 빌린 건판 촬영용 황색 필터. 손에 든 채 무엇을 조사하면 이 노란 유리 너머로 본다.' },
+    plate: { name: '乾板 파편', model: 'dry-plate-shards', look: '「接吻」 몸통에서 나온 감광된 유리판 조각들. 들여다보기 창에서 맞춰 볼 수 있다.',
+      actions: [{ label: '파편을 맞춰 본다', if: '!has:plate_set', give: 'plate_set', drop: 'plate', say: '조각을 이어 붙이자 세 줄이 읽혔다.' }] },
+    plate_set: { name: '맞춘 乾板', model: 'dry-plate-shards', opts: { assembled: true },
+      look: `<div class="paper">「一、ダ　　ベ　　　　　砒石の　　　　。」
+「一、川那部　　　　、胸腺死の危　　　　。」
+「一、余は、吾児　犠牲とするに忍　　　　を以て、生れた女児を男児に換えて、生長後余が秘書として手許　　　　　紙谷伸子なり。それ故、旗太郎は　　　　血系には全然触れざるものなり。」
+
+算哲의 遺言書, 가족 앞에서 태운 반쪽이 구리 가루에 감광되어 남았다. 비서 伸子는 算哲이 남아와 바꿔 내보낸 친딸이고, 旗太郎는 降矢木의 피가 아니다.</div>` },
+  },
+  props: [
+    // ── 広間 ──
+    { id: 'hearth', model: 'salon-fireplace', at: [4.0, 0], rot: 0, name: '広間 벽난로',
+      look: '松薪이 타는 벽난로. 선반에 忘れな壺 스무 개 남짓 — 이 관과 인연 깊은 사람마다 손수 빚게 해 안쪽에 엄지 지문을 찍었다. 왼쪽 끝에 로댕 「接吻」의 청동 모형.' },
+    { id: 'kiss', model: 'rodin-kiss-model', at: [3.1, 0.35], y: 1.45, rot: 10, state: { open: 'kopen' }, name: '로댕 「接吻」 모형',
+      look: '서로 껴안은 두 사람의 청동 모형. 받침 명판: LE BAISER — DER KUSS — RODIN. 등 쪽 판의 나사가 한 번 풀렸다 조여진 듯 반짝인다.',
+      looks: [{ if: 'kopen', text: '등 판을 빼낸 몸통 속은 비어 있었다. 감광된 유리 조각을 거기서 꺼냈다.' }],
+      actions: [{ label: '등 판을 연다', if: 'has:kussnote&!kopen', set: 'kopen', give: 'plate', say: '나사를 풀자 등 판이 빠졌다. 몸통 속에 깨진 사진 건판 조각이 수십 개. 伸子가 남긴 네 글자는 여기를 가리켰다.' }] },
+    { id: 'pot', model: 'memory-pot', at: [4.6, 0.35], y: 1.45, name: '算哲의 忘れな壺',
+      look: '굽에 「降矢木算哲」. 스페인풍 푸른 유약, 서툰 손자국. 안쪽 가장자리 조금 아래 엄지 지문이 찍혀 있다.' },
+    { model: 'gas-electric-bracket', at: [2.2, 0], rot: 0, deco: true },
+    { model: 'gas-electric-bracket', at: [5.8, 0], rot: 0, deco: true },
+    { model: 'monogram-desk', at: [6.6, 1.5], rot: 0, deco: true },
+    { id: 'camera', model: 'yellow-filter', at: [6.6, 1.5], y: 0.86, rot: 0, name: '旗太郎의 사진기 상자',
+      look: '사이드테이블 위 가죽 사진기 상자. 旗太郎가 건판 사진을 찍는다. 렌즈 앞에 끼우는 노란 K2 필터가 함께 들었다. 남의 물건이다.',
+      actions: [{ label: '旗太郎에게 노란 필터를 빌린다', if: 'has:smemo&!got_yfilter', give: 'yfilter', say: '"노랗게 보이는 게 필요하시다고요? 별난 탐정이시군." 旗太郎가 필터를 건넸다.' }] },
+    { model: 'twin-shutter-window', at: [0, 4.0], rot: 90, deco: true },
+    { model: 'twin-shutter-window', at: [0, 9.0], rot: 90, deco: true },
+    { id: 'butler', model: 'common:person', at: [5.2, 7.2], rot: 120,
+      opts: { top: 'jacket', topColor: '#1c1c20', bottom: 'pants', bottomColor: '#1c1c20', hair: 'short', hairColor: '#cfcfcf', height: 1.62 },
+      name: '老執事',
+      look: '"갑옷 두 기는 늘 계단 양쪽 발치에 서 있었습니다. 어젯밤 일곱 시엔 거기, 여덟 시 넘어 보니 階段廊 그림 앞에. 깃발 순서요? 아래 있을 때부터 왼쪽이 미사, 오른쪽이 땅 그림이었지요. 갑옷 손질은 易介 몫인데 그 사람은 밤새 開けずの間에서 부인 간호였습니다. 계단은 갑옷 옆으로 얼마든지 오르내렸고요. 밤엔 계단 밑 스위치 하나만 켜 둡니다. 真斎 님이 그것만은 끄지 말라 하셔서."',
+      lock: {
+        id: 'knights', log: '갑옷 두 기를 옮긴 까닭을 등 실험으로 가렸다. 옮긴 것은 그림의 윗부분을 가리기 위해서였고, 그 사람이 밤에 가려던 곳은 古代時計室이다.', type: 'choice', labels: ['갑옷을 옮긴 까닭', '그 사람이 밤에 가려던 곳'], button: '수첩에 적는다',
+        slotOptions: [['Massacre 경고', '그림 윗부분 가리기', '계단 길 막기', '갑옷 손질'], ['古代時計室', '開けずの間', '종루', '예배당']],
+        answer: ['그림 윗부분 가리기', '古代時計室'], maxTries: 3,
+        prompt: '어젯밤 누군가 갑옷 두 기를 階段廊으로 올렸다. <b>진짜 까닭</b>은 무엇이고, 그 사람은 밤에 <b>어디로</b> 가려 했나?',
+      } },
+
+    // ── 大階段室 ──
+    { model: 'horseshoe-stair-leg', at: [11.2, 9.0], rot: 180, deco: true },
+    { model: 'horseshoe-stair-leg', at: [16.8, 9.0], rot: 180, opts: { mirror: true }, deco: true },
+    { id: 'sisamnes', model: 'painting-sisamnes', at: [10.2, 0], rot: 0, state: { lit: 'l3' }, name: '「シサムネス皮剥死刑の図」',
+      look: '왼쪽 그림. 그 옆에 붙은 막대등(③)은 이 그림이 아니라 가운데 「腑分図」 쪽으로 빛을 수평으로 쓸듯 비춘다.' },
+    { id: 'anatomy', model: 'painting-anatomy', at: [14.0, 0], rot: 0, state: { lit: 'l1', halation: 'moved&l3&!l1&!l2&!l4', covered: '!moved' }, name: '「腑分図」',
+      look: '가운데의 큰 복제화. 아래는 해부학자와 흰 천 덮은 탁자, 윗부분은 색 줄무늬가 어지러운 배경이다. 가까이 보면 작은 색점이 촘촘하다.',
+      looks: [
+        { if: '!moved', text: '두 갑옷의 깃발이 그림 윗부분의 줄무늬 띠를 꼭 맞게 가리고 있다.' },
+        { if: 'moved&l3&!l1&!l2&!l4', text: '수평등 하나만 남자 윗부분 줄무늬가 하얗게 일어났다. 계단을 다 오른 정면, 복도 건너 古代時計室의 옻칠 철문에 희끄무레한 여자 얼굴이 떴다.' },
+      ],
+      actions: [{ label: '계단 위 정면을 올려다본다', if: 'moved&l3&!l1&!l2&!l4&!face', set: 'face,$kokkyo', say: '검은 옻칠 문이 거울처럼 그림의 흰 점만 받아 흑백 얼굴을 만들었다. 곱슬머리, 반달 눈썹. 테레즈다. 깃발이 가렸던 것은 정확히 이 띠였다.' }] },
+    { id: 'marseille', model: 'painting-marseille', at: [17.9, 0], rot: 0, state: { lit: 'l2' }, name: '「一七二〇年マルセーユの黒死病」',
+      look: '오른쪽 그림. 위에서 비스듬히 비추는 등(②)이 달렸다.' },
+    { id: 'kn_l', model: 'armored-knight', at: [13.2, 1.3], rot: 0, if: '!moved', opts: { flag: 'mass', hand: 'right' }, name: '왼쪽 甲冑武者',
+      look: '장식용 가벼운 갑옷. 오른손에 깃대를 쥐었다 — 깃대가 안쪽(오른쪽)에 온다. 깃발은 로마 교회의 미사(Mass).',
+      actions: [{ label: '두 기를 계단 발치로 되돌린다', set: 'moved', say: '가벼운 갑옷이라 혼자서도 옮겨진다. 깃발이 걷히자 그림 윗부분의 줄무늬 띠가 드러났다.' }] },
+    { id: 'kn_r', model: 'armored-knight', at: [14.8, 1.3], rot: 0, if: '!moved', opts: { flag: 'acre', hand: 'left' }, name: '오른쪽 甲冑武者',
+      look: '왼손에 깃대 — 깃대가 안쪽(왼쪽)에 온다. 두 기 모두 바깥 손이 아니라 안쪽 손이니 좌우가 바뀌어 선 셈이다. 깃발은 エーカー尺을 든 지주(acre). 왼쪽부터 이어 읽으면 Mass + acre = Massacre.' },
+    { id: 'kn_l2', model: 'armored-knight', at: [9.4, 12.3], rot: 0, if: 'moved', opts: { flag: 'mass', hand: 'right' }, name: '계단 발치의 甲冑武者(왼쪽)',
+      look: '원래 자리. 바닥 융단에 받침 자국이 꼭 맞는다.',
+      actions: [{ label: '다시 階段廊 그림 앞으로 올린다', unset: 'moved', say: '갑옷을 그림 앞으로 되돌렸다. 깃발이 다시 줄무늬 띠를 가린다.' }] },
+    { model: 'armored-knight', at: [18.6, 12.3], rot: 0, if: 'moved', opts: { flag: 'acre', hand: 'left' }, deco: true },
+    { id: 'sw1', model: 'rotary-switch', at: [20, 1.8], rot: -90, state: { on: 'l1' }, name: '동쪽 기둥 스위치 ①',
+      look: '「腑分図」 위 그림등.', actions: [{ label: '돌린다', toggle: 'l1', say: '딸깍. 「腑分図」 위 등.' }] },
+    { id: 'sw2', model: 'rotary-switch', at: [20, 2.4], rot: -90, state: { on: 'l2' }, name: '동쪽 기둥 스위치 ②',
+      look: '「黒死病」 위 비스듬한 등.', actions: [{ label: '돌린다', toggle: 'l2', say: '딸깍. 오른쪽 그림의 등.' }] },
+    { id: 'sw4', model: 'rotary-switch', at: [20, 3.0], rot: -90, state: { on: 'l4' }, name: '동쪽 기둥 스위치 ④',
+      look: '階段廊 머리 위 등.', actions: [{ label: '돌린다', toggle: 'l4', say: '딸깍. 머리 위 등.' }] },
+    { id: 'sw3', model: 'rotary-switch', at: [8.0, 11.2], rot: 90, state: { on: 'l3' }, name: '계단 밑 스위치 ③',
+      look: '서쪽 계단 다리 밑 받침벽에 따로 붙은 스위치 하나. 「シサムネス」 옆 수평등 ③.', actions: [{ label: '돌린다', toggle: 'l3', say: '딸깍. 수평등.' }] },
+  ],
+  solution: '그림 윗부분 가리기 / 古代時計室. 수평등 ③만 켜진 밤에는 점묘 띠가 하얗게 일어나 계단 위 古代時計室 옻칠 철문에 얼굴이 뜹니다. 깃발은 그 띠를 꼭 맞게 가렸습니다. 그 문으로 밤에 몰래 가려던 사람이 얼굴이 뜨지 않게 갑옷을 올린 것입니다.',
+  hints: [
+    '老執事의 말과 갑옷 두 기가 깃대를 쥔 손을 보세요. 그리고 스위치 넷을 하나씩 돌려 보세요. 하나는 계단 밑에 따로 있습니다.',
+    '깃발 순서는 갑옷이 아래 있을 때부터 같았으니 Massacre는 옮긴 까닭이 될 수 없습니다. 갑옷을 계단 발치로 되돌리고, 밤처럼 계단 밑 스위치 ③ 하나만 남긴 채 그림과 계단 위 정면을 보세요.',
+    '깃발은 갑옷이 아래 있을 때부터 같은 순서였으니 깃발이 가리는 것은 다른 데 있습니다. 갑옷을 발치로 되돌리고 계단 밑 스위치 하나만 남긴 밤의 모습에서 그림의 어느 부분이 어떻게 보이는지, 계단 위 정면에 무엇이 뜨는지를 보세요. 그곳이 그 사람이 밤에 가려던 곳입니다.',
+  ],
+  fragment: {
+    title: '帷幕 너머',
+    text: '2층 동쪽 끝 막다른 袋廊下, 오른쪽 다섯 번째 문. 문 양면의 부조 속 인물 눈 뒤에 작은 구멍이 있다. 図書掛り 久我鎮子가 문 앞에서 궐련을 끄며 말했다. "이 방은 三十年 동안 세 번 열렸고, 세 번 다 사람이 죽었지요. 이번이 네 번째입니다."',
+  },
+});

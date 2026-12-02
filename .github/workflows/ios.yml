@@ -1,0 +1,89 @@
+# 잠긴 문 · 아이폰 빌드 (GitHub의 macOS 서버에서)
+# - 코드를 올릴 때마다: 서명 없이 빌드해 컴파일만 확인한다.
+# - Actions 탭 → iOS → Run workflow → "TestFlight로 올리기"를 켜면: 서명해서 TestFlight에 올린다.
+#   필요한 저장소 Secrets(설정 → Secrets and variables → Actions):
+#     APPLE_TEAM_ID        Apple 개발자 팀 ID(10자리)
+#     ASC_KEY_ID           App Store Connect API 키 ID
+#     ASC_ISSUER_ID        App Store Connect API 발급자(Issuer) ID
+#     ASC_KEY_P8_BASE64    API 키 파일(AuthKey_XXXX.p8)을 base64로 바꾼 글자
+#   자세한 준비는 mobile/IOS.md
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'mobile/**', 'tools/build_web.mjs', '.github/workflows/ios.yml']
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: 'TestFlight로 올리기(Secrets 필요)'
+        type: boolean
+        default: false
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: 웹 파일 만들기
+        run: node tools/build_web.mjs --app
+
+      - name: Capacitor 동기화
+        working-directory: mobile
+        run: |
+          npm ci
+          npx cap sync ios
+
+      - name: Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.4.app || true
+          xcodebuild -version
+
+      - name: 서명 없이 빌드(컴파일 확인)
+        if: ${{ !(inputs.testflight && env.ASC_KEY_ID != '') }}
+        working-directory: mobile/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+
+      - name: 서명해서 TestFlight에 올리기
+        if: ${{ inputs.testflight && env.ASC_KEY_ID != '' }}
+        working-directory: mobile/ios/App
+        run: |
+          set -euo pipefail
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            "${AUTH[@]}" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            archive | tail -n 40
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            "${AUTH[@]}" | tail -n 40
+          rm -f "$KEY"

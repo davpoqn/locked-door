@@ -1,0 +1,18 @@
+{
+  "name": "locked-door-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "description": "잠긴 문 안드로이드 시험 앱(Capacitor). 웹 파일은 node ../tools/build_web.mjs --app 으로 www 에 만든다.",
+  "scripts": {
+    "www": "node ../tools/build_web.mjs --app",
+    "sync": "npm run www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "@capacitor/ios": "7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11"
+  }
+}

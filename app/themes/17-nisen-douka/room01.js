@@ -1,0 +1,67 @@
+// 〈2전 동화〉 방 1: 電気工場 応接間 = 임시 賃銀計算室(급료일 낮 1시 무렵) — 은행 出金票, 午前 袋詰め 장부, 털린 支那鞄로 도난액을 셈해 会計主任에게 말한다(숫자 5칸).
+// 근거: design/puzzles/17-nisen-douka.md 「방 1」, design/themes/17-nisen-douka.md 「공간 1」, 원작 上(鍵もかけない部屋, 一番の支那鞄, 二十円札と十円札の束だけ, 約五万円, レーンコートとハンチング, 違った出口). 검사: tools/puzzles/17-nisen-douka/room01.py
+// 出金票·장부의 숫자와 守衛의 증언은 게임 설정. 날짜 「十一日」은 방 2 宿帳과 맞춘다.
+G.registerRoom('17-nisen-douka', 1, {
+  title: '임시 계산실',
+  place: '임시 賃銀計算室',
+  intro: '개축 중이라 응접실을 비우고 들인 긴 탁자 위에 給料袋가 산더미다. 방 끝의 가장 큰 支那鞄가 입을 벌리고 있다.',
+  view: 'fp', stand: [2.7, 3.6], face: 'n',
+  size: [5.4, 4.5], height: 3.0, cut: 's',
+  floor: '#6b4a3a', floorStyle: 'tile', floorTile: 1.5, wall: '#ddd3bd', walls: { e: '#cfc4aa' }, skirting: 0x4f3524,
+  mood: 'day',
+  ambience: ['clock', 'crowd'],
+  lights: [
+    { at: [1.5, 2.0, 3.9], color: '#f4efe2', power: 0.9, range: 5 },
+    { at: [3.9, 2.0, 3.9], color: '#f4efe2', power: 0.9, range: 5 },
+  ],
+  start: [2.7, 3.6],
+  items: {
+    denpyo: {
+      name: '은행 出金票', icon: '🧾',
+      look: '<div class="paper">出金票　　十一日\n　二十圓券　百枚束　十八\n　十圓券　　百枚束　二十二\n　五圓券　　百枚束　十四\n右 正ニ受領 ── 會計主任</div>오늘 아침 은행에서 찾아와 支那鞄에 넣은 그대로의 내역.',
+    },
+  },
+  props: [
+    { id: 'table', model: 'keisan-dai', at: [2.7, 2.1], rot: 0, opts: { lunch: true }, name: '임시 계산 탁자',
+      look: '흰 천을 깐 긴 탁자 둘. 의자는 뒤로 밀려 있고 펜이 놓인 채다. 12시 사이렌에 모두 食堂으로 갔다고 한다.',
+      actions: [{ label: '袋詰め 장부를 펼친다',
+        say: '「午前 袋詰メ　使用　二十圓 三束　十圓 二束　五圓 四束」. 나머지 다발은 鞄에 둔 채 점심을 먹으러 갔다.' }] },
+    { id: 'kaban', model: 'shina-kaban', at: [4.6, 2.1], rot: -90, opts: { open: true, robbed: true }, name: '가장 큰 支那鞄',
+      look: '「一番の支那鞄」. 二十圓·十圓 다발이 들어 있던 칸은 텅 비었다. 五圓 다발만 남았다 — 세어 보니 열 개.',
+      actions: [{ label: '남은 다발을 들어 본다', say: '五圓券 百枚束, 은행 帯封 그대로. 무거운 것은 두고 값나가는 것만 골라 갔다.' }] },
+    { id: 'bukuro', model: 'kyuryo-bukuro', at: [1.9, 2.3], y: 0.86, rot: 0, name: '給料袋',
+      look: '크라프트 봉투에 職工番號·氏名·支給額. 오전에 채운 봉투들은 손대지 않았다.' },
+    { id: 'card', model: 'time-card', at: [3.3, 2.2], y: 0.86, rot: 0, name: 'タイム・カード',
+      look: '「一万に近い職工」의 출퇴근 카드 묶음. 보라색 각인이 줄지어 찍혔다.' },
+    { id: 'soroban', model: 'soroban', at: [2.2, 1.95], y: 0.86, rot: 0, name: '주판', look: '위 한 알, 아래 다섯 알. 계산하다 만 자리에 알이 올라가 있다.' },
+    { id: 'sofa', model: 'ousetsu-sofa', at: [2.7, 0.42], rot: 0, name: '밀어 둔 응접 소파', look: '응접실 가구를 벽 쪽으로 밀어 두고 의자 하나를 거꾸로 얹었다.' },
+    { id: 'win', model: 'jimusho-mado', at: [1.5, 4.5], rot: 180, name: '창', look: '아래 창의 걸쇠가 안에서 걸려 있다. 창밖은 공장의 톱날 지붕. 누가 창으로 넘나든 흔적은 없다.' },
+    { model: 'jimusho-mado', at: [3.9, 4.5], rot: 180, deco: true },
+    { id: 'door', model: 'jimusho-doa', at: [0, 3.3], rot: 90, opts: { open: true }, name: '支配人室 쪽 문',
+      look: '열쇠 구멍만 있고 열쇠는 없다. 「鍵もかけない部屋」였다. 문 너머가 支配人室, 그 앞 복도 끝이 便所다.' },
+    { model: 'jimusho-pendant', at: [1.8, 2.25], y: 2.15, rot: 0, deco: true },
+    { model: 'jimusho-pendant', at: [3.6, 2.25], y: 2.15, rot: 0, deco: true },
+    { id: 'shunin', model: 'common:person', at: [1.2, 3.3], rot: 60, solid: false,
+      opts: { top: 'jacket', topColor: '#2f3236', bottom: 'pants', bottomColor: '#2b2c2e', hair: 'short', hairColor: '#2a2420', glasses: true, height: 1.64 },
+      name: '会計主任',
+      look: '팔토시를 낀 채 떨고 있다. "12시 사이렌에 계산係 열댓이 다 食堂에 갔다가, 반 시간 뒤 돌아와 보니…"',
+      actions: [
+        { label: '오늘 들어온 돈을 묻는다', if: '!got_denpyo', give: 'denpyo', say: '主任이 안주머니에서 은행 出金票를 꺼낸다. "아침에 찾은 것은 이게 전부요."' },
+        { label: '수상한 사람을 묻는다', say: '"裏門 守衛가 12시 20분쯤 비도 안 오는데 レーンコート를 입고 ハンチング을 쓴 사내가 나가는 걸 봤답니다. 들어올 땐 못 봤다고요."' },
+      ],
+      lock: {
+        id: 'amount', log: '없어진 돈은 모두 五万圓이었다. 主任에게 그대로 일러 本署에 알리게 했다.', type: 'digits', labels: ['萬', '千', '百', '十', '一'],
+        answer: '50000', maxTries: 3, button: '主任에게 말한다',
+        prompt: '主任: "本署에 알려야 하오. <b>없어진 돈</b>은 모두 얼마요?" (圓, 다발 하나는 百枚)',
+      } },
+  ],
+  hints: [
+    '会計主任에게 오늘 들어온 돈을 묻고, 계산 탁자의 장부와 支那鞄 안을 보세요.',
+    '出金票는 아침에 鞄에 넣은 다발 수, 장부는 오전에 봉투로 나간 다발 수입니다. 鞄에 남은 것은 어느 권종이고 몇 다발인가요. 다발 하나는 百枚.',
+    '50000. 二十圓은 18−3 = 15束 × 2,000圓 = 30,000圓, 十圓은 22−2 = 20束 × 1,000圓 = 20,000圓. 五圓은 14−4 = 10束이 그대로 남았다.',
+  ],
+  fragment: {
+    title: '일주일째',
+    text: '범인은 二十圓·十圓 다발만 챙겨 다른 출구로 사라졌다. 非常線도 停車場 감시도 허탕이었다. 내 수첩엔 금띠 꽁초 하나. 시내의 舶来煙草 가게를 하나씩 돌며 요즘 FIGARO를 사 간 손님을 물었다. 이레째, 牛込·四谷를 도는 마지막 날 해 질 녘, 飯田橋 쪽으로 걸었다.',
+  },
+});

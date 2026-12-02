@@ -1,0 +1,71 @@
+// 〈D언덕의 헌책방〉 방 3: 헌책방 가게(店の間 = 土間, 9월 5일 밤 9시 무렵) — 無窓 障子의 움직이는 살과 敷居의 나방으로, 격자를 닫은 사람의 자리와 그 뒤 障子를 지나간 사람이 있었는지 가린다(선택 2칸).
+// 근거: design/puzzles/16-d-zaka.md 「방 3」, design/themes/16-d-zaka.md 「공간 3」, 원작 上(無窓, 半畳, 本泥坊). 검사: tools/puzzles/16-d-zaka/room03.py
+// 되돌아가기 자리(2장 ← 1장): 방 4의 主任 쪽지(techou)를 들고 오면 夜店에서 돌아온 주인이 半畳 자리에 있다 → 定額燈 領收證(teigaku) → 방 4 조서.
+G.registerRoom('16-d-zaka', 3, {
+  title: '헌책방 가게',
+  place: '헌책방 가게',
+  intro: '「二間半間口」의 좁은 가게, 정면과 좌우가 천장까지 책장이다. 정면 오른쪽 3尺 통로 끝, 半畳 자리 뒤에 障子 한 장이 닫혀 있다.',
+  view: 'fp', stand: [2.3, 3.45], face: 'n',
+  size: [4.55, 4.55], height: 2.85, cut: 's',
+  floor: '#6e6658', floorStyle: 'earth', wall: '#a8916c', skirting: 0x3e2e23,
+  mood: 'lamp',
+  ambience: ['hum', 'crowd'],
+  lights: [
+    { at: [2.275, 1.9, 1.8], color: '#ffe0a0', power: 1.3, range: 5 },
+    { at: [2.3, 2.4, 4.4], color: '#ffe0a6', power: 0.4, range: 3 },
+  ],
+  start: [2.3, 3.45],
+  items: {
+    teigaku: {
+      name: '定額燈 領收證', model: 'shunin-techou',
+      look: '<div class="paper">東京電燈株式會社　定額燈料金領收證\n十六燭　一燈　九月分\n(뒷면, 주인의 연필) 해 질 녘에 켜서 아침까지. 스위치는 손대지 않음.</div>',
+    },
+  },
+  props: [
+    { id: 'shoji', model: 'muso-shoji', at: [3.185, 0], y: 0.45, rot: 0, name: '無窓 障子',
+      look: '가운데가 잘고 세로인 二重 격자. 지금은 닫혀 있다. 가게에 사람이 없을 땐 안쪽에서 이 틈으로 가게를 지켜보는 법이다.',
+      actions: [
+        { label: '격자를 밀어 본다', say: '가게 쪽 살은 붙박이다. 움직이는 살과 손잡이는 종이 너머 안방 쪽에만 있고, 여기서는 손톱도 걸리지 않는다.' },
+        { label: '敷居를 들여다본다', say: '障子 밑 홈에 죽은 나방 한 마리가 날개를 펴고 가로누웠다. 障子가 밀렸다면 짓이겨졌을 것이다.' },
+      ],
+      lock: {
+        id: 'shoji', log: '헌책방 가게의 無窓 障子를 살폈다. 격자를 닫은 사람은 6畳 안에 있었고, 그 뒤 障子를 지나간 사람은 없다.', type: 'choice', labels: ['격자를 닫은 사람이 있던 곳', '그 뒤 障子를 지나간 사람'],
+        slotOptions: [['가게 土間', '半畳 자리', '6畳 안'], ['있다', '없다']],
+        answer: ['6畳 안', '없다'], maxTries: 3, button: '障子를 조금 연다',
+        prompt: '明智: "8시에 격자를 닫은 사람은 <b>어디</b>에 있었소? 그 뒤로 이 障子를 <b>지나간 사람</b>은?"<br><small>칸을 누르면 보기가 바뀐다.</small>',
+      } },
+    { id: 'chouba', model: 'chouba-hanjo', at: [3.185, 0.455], rot: 0, solid: false, state: { open: 'ledger' }, name: '半畳 店番 자리',
+      look: '평소 안주인이 「チョコンと」 앉는 자리. 앉으면 障子가 등 뒤에 바짝 붙는데, 손에 닿는 건 가게 쪽 붙박이 살뿐이다.',
+      actions: [{ label: '장부를 편다', if: '!ledger', set: 'ledger', say: '오늘 줄 마지막: 『新青年』 九月號 一冊. 안주인의 가는 글씨다. 銭箱은 닫힌 채 그대로다.' }] },
+    { id: 'shima', model: 'shima-dai', at: [1.9, 2.4], rot: 0, opts: { gaps: 4 }, name: '섬 臺',
+      look: '土間 한가운데 책 臺. 앞줄에 먼지 자국만 남은 빈자리가 넷. 明智가 센 책 도둑도 넷이었다.' },
+    { model: 'hondana-ikken', at: [0.91, 0], rot: 0, deco: true },
+    { id: 'shelf', model: 'hondana-hanken', at: [2.275, 0], rot: 0, name: '正面 책장', look: '천장까지 닿는 책장. 허리 높이 臺에 洋書와 和本이 눕혀 있다. 그 오른쪽이 3尺 통로다.' },
+    { model: 'hondana-hanken', at: [4.095, 0], rot: 0, deco: true },
+    { model: 'hondana-ikken', at: [0, 1.36], rot: 90, deco: true },
+    { model: 'hondana-ikken', at: [4.55, 1.36], rot: -90, deco: true },
+    { model: 'hondana-hanken', at: [0, 2.725], rot: 90, deco: true },
+    { model: 'hondana-hanken', at: [4.55, 2.725], rot: -90, deco: true },
+    { id: 'taba', model: 'furuhon-taba', at: [0.75, 3.1], rot: 20, name: '헌책 묶음', look: '사들여 아직 값을 매기지 않은 책 묶음. 종이끈에 먼지가 앉았다.' },
+    { model: 'mise-dento', at: [2.275, 1.8], y: 2.0, rot: 0, opts: { lit: true }, deco: true },
+    { model: 'omote-to', at: [2.275, 3.64], rot: 180, deco: true },
+    { id: 'zasshi', model: 'zasshi-dai', at: [1.0, 3.95], rot: 0, opts: { open: true }, name: '雑誌台',
+      look: '처마 밑 잡지 臺. 여기 서면 3尺 통로 끝 障子가 정면으로 보인다. 障子까지 2間半쯤.' },
+    { id: 'nimotsu', model: 'yomise-nimotsu', at: [3.6, 3.0], rot: -90, if: 'has:techou', name: '夜店 짐', look: '上野 広小路에서 지고 온 夜店 짐. 램프 그을음이 묻었다.' },
+    { id: 'shujin', model: 'common:person', at: [2.9, 1.35], rot: 180, solid: false, if: 'has:techou',
+      opts: { top: 'jacket', topColor: '#5c5048', bottom: 'pants', bottomColor: '#2b2722', hair: 'short', hairColor: '#151312', height: 1.6 },
+      name: '헌책방 주인', look: '헌책방 주인 같지 않은 「きゃしゃな、若い男」. 소리도 내지 않고 눈물만 떨군다.',
+      actions: [{ label: '主任의 쪽지를 보인다', if: 'has:techou&!got_teigaku', give: 'teigaku',
+        say: '주인이 帳場 서랍에서 종이 한 장을 꺼낸다. "정액등이라 해 질 녘에 켜서 아침까지 둡니다. 스위치는 저희가 손대지 않아요."' }] },
+  ],
+  solution: '6畳 안, 없다. 움직이는 살과 손잡이는 안방 쪽에만 있어 가게 土間에서도 半畳 자리에서도 닫을 수 없다. 敷居의 나방이 멀쩡하고, 白梅軒 창가에서 1시간 내내 보았으니 그 뒤 障子를 지나간 사람은 없다.',
+  hints: [
+    '無窓 障子의 "격자를 밀어 본다"와 "敷居를 들여다본다", 半畳 자리를 보세요. 방 1에서 障子를 얼마나 오래 지켜봤는지도 떠올리세요.',
+    '격자를 움직일 수 있는 쪽은 한쪽뿐입니다. 半畳 자리도 障子의 어느 쪽인가요. 홈 속 나방은 障子가 밀렸는지 말해 줍니다.',
+    '격자를 움직이는 살과 손잡이가 障子의 어느 쪽에 있는지 보고 가게 土間과 半畳 자리에서 닫을 수 있는지 따지세요. 敷居의 나방이 멀쩡한 점과 방 1에서 1시간 내내 障子를 지켜본 것을 이어 그 뒤 지나간 사람을 정하세요.',
+  ],
+  fragment: {
+    title: '캄캄한 六畳',
+    text: '障子를 한 치쯤 밀자 안은 캄캄했다. 가게 불빛이 다다미 끝에 겨우 닿는다. 방구석에 사람 같은 것이 쓰러져 있었다. 우리는 뛰어올랐다. 明智가 더듬어 전등 스위치를 비틀자 불이 들어왔다. 「アッ」. 이 집 안주인이었다. 明智는 半町 떨어진 自動電話로 달려가고, 나는 障子 앞에 남아 숨을 골랐다.',
+  },
+});

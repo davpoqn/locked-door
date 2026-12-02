@@ -1,0 +1,91 @@
+// 〈외딴섬의 귀신〉 방 0: 회사 사무실 — 주판의 알을 읽어 장부를 마감하고(숫자 4칸), 初代가 무늬처럼 친 로마자 HIGUCHI를 가나로 옮겨 그 이름으로 부른다(선택형 3칸).
+// 근거: design/puzzles/07-kotou-no-oni.md 「방 0」, design/themes/07-kotou-no-oni.md 「방 0」, 원작 思出の一夜·古道具屋の客. 검사: tools/puzzles/07-kotou-no-oni/room00.py
+G.registerRoom('07-kotou-no-oni', 0, {
+  title: '회사 사무실',
+  intro: '大正13년(1924) 9월 25일 저녁 5시, 丸の内 S・K商会. 회계 클러크인 나는 견습 타이피스트 木崎初代에게 아홉 달 가까이 말 한마디 걸어 보지 못했다.',
+  place: '회사 사무실',
+  stand: [7.2, 2.4], face: 'w',   // 동쪽 트인 바닥에서 창가 타자기와 장부 책상이 있는 서쪽을 본다
+  size: [8.0, 6.0], height: 3.3, cut: 's',
+  floor: '#6a5a48', floorTile: 0.6, floorStyle: 'tile', wall: '#d8d0bc', skirting: 0x5a4532,
+  mood: 'dusk',
+  ambience: ['crowd', 'hum', 'tram'],
+  lights: [
+    { at: [2.0, 3.0, 2.0], color: '#ffd9a0', power: 0.9, range: 6 },
+    { at: [5.6, 3.0, 3.6], color: '#ffd9a0', power: 0.9, range: 6 },
+  ],
+  start: [6.6, 5.0],
+  items: {},
+  props: [
+    // ── 북쪽 창 셋(丸の内 빌딩) ──
+    { model: 'parlor-window', at: [1.5, 0], rot: 0, opts: { open: false }, deco: true },
+    { id: 'win', model: 'parlor-window', at: [4.0, 0], rot: 0, opts: { open: false }, name: '오르내리창',
+      look: '창밖은 해가 진 丸の内. 빌딩 창마다 불이 하나둘 켜지고, 아래 길로 노면전차가 종을 울리며 지나간다. 엘리베이터 벨이 복도에서 울린다. 퇴근 시각이다.' },
+    { model: 'parlor-window', at: [6.5, 0], rot: 0, opts: { open: false }, deco: true },
+
+    // ── 初代의 자리(창가) ──
+    { id: 'hdesk', model: 'typist-desk', at: [1.5, 1.3], rot: 0, name: '初代의 책상',
+      look: '창가의 타이피스트 책상. 서랍 위에 영문 타자 교본이 꽂혀 있다. 교본의 연습 글은 모두 영어 문장이다(THE QUICK BROWN FOX…). 사람 이름을 치는 연습은 없다.' },
+    { id: 'tw', model: 'typewriter', at: [1.5, 1.2], y: 0.71, rot: 0, name: '영문 타자기',
+      look: `<p>끼워 둔 레터페이퍼에 같은 일곱 글자가 줄마다 되풀이되어 있다. 편지도 연습 글도 아니고, 그냥 무늬처럼.</p><div class="paper">HIGUCHI HIGUCHI HIGUCHI HIGUCHI HIGUCHI
+HIGUCHI HIGUCHI HIGUCHI HIGUCHI HIGUCHI
+HIGUCHI HIGUCHI HIGUCHI HIGU…</div>
+<p>자판 위에는 일본 말을 로마자로 칠 때 보는 대조표(ヘボン式)가 붙어 있다.</p>
+<table><tr><td>ハ HA</td><td>ヒ HI</td><td>フ FU</td><td>ヘ HE</td><td>ホ HO</td></tr>
+<tr><td>サ SA</td><td>シ SHI</td><td>ス SU</td><td>セ SE</td><td>ソ SO</td></tr>
+<tr><td>カ KA</td><td>キ KI</td><td>ク KU</td><td>ケ KE</td><td>コ KO</td></tr>
+<tr><td>ガ GA</td><td>ギ GI</td><td>グ GU</td><td>ゲ GE</td><td>ゴ GO</td></tr>
+<tr><td>タ TA</td><td>チ CHI</td><td>ツ TSU</td><td>テ TE</td><td>ト TO</td></tr></table>` },
+    { id: 'crumple', model: 'higuchi-letterpaper', at: [0.75, 1.85], rot: 30, opts: { crumpled: true }, name: '책상 밑의 구겨진 종이',
+      look: '책상 밑에 떨어진 종이 뭉치. 펴 보니 어제 날짜의 업무 편지 밑에 또 HIGUCHI, HIGUCHI… 그녀는 어제도 이 글자를 쳤다가 구겨 버렸다. 회사의 거래처 명부에는 HIGUCHI라는 이름이 없다.' },
+    { id: 'bag', model: 'tesage-bag', at: [2.0, 1.12], y: 0.71, rot: -20, name: '갈색 손가방',
+      look: '初代가 늘 곁에 두는 놋쇠 틀의 갈색 가죽 손가방. 출근해서도 책상 밑에 내려놓지 않고 꼭 손 닿는 곳에 둔다. 안에 얇은 책 같은 것이 든 듯 한쪽이 각져 있다.' },
+    { id: 'hatsuyo', model: 'common:person', at: [1.5, 2.05], rot: 180, if: '!books_done',
+      opts: { top: 'jacket', topColor: '#9a86b0', bottom: 'skirt', bottomColor: '#4e4660', hair: 'ponytail', hairColor: '#1d1714', height: 1.53 },
+      name: '木崎初代',
+      look: '연보라(藤色) 서지 작업복에 손수 묶은 머리. 높고 흰 이마. 조금 등을 굽히고 타자를 친다. 계장이 장부를 마감하기 전엔 아무도 먼저 나가지 않는 것이 이 사무실의 버릇이라, 그녀도 아직 자리를 뜨지 않는다. 내 장부부터 끝내야 한다.' },
+    { id: 'hatsuyo2', model: 'common:person', at: [1.5, 2.05], rot: 180, if: 'books_done',
+      opts: { top: 'jacket', topColor: '#9a86b0', bottom: 'skirt', bottomColor: '#4e4660', hair: 'ponytail', hairColor: '#1d1714', height: 1.53 },
+      name: '木崎初代',
+      look: '장부가 마감되자 사무실 사람들이 하나둘 모자를 집어 든다. 初代는 아직 타자기 앞에서 그 일곱 글자를 치고 있다. 사원 명부에 적힌 그녀의 이름은 「木崎初代」다. 그런데 종이 위의 HIGUCHI는 거래처도 연습 글도 아니다.',
+      lock: {
+        id: 'call', log: '初代가 무늬처럼 친 로마자 HIGUCHI를 가나로 옮겨 ヒ, グ, チ로 불렀다. 그녀가 명부의 성 대신 망설임 없이 대답하는 이름은 樋口다.', type: 'choice', labels: ['첫 소리', '둘째 소리', '셋째 소리'], button: '그 이름으로 불러 본다',
+        slotOptions: [['ハ', 'ヒ', 'フ', 'ホ', 'シ'], ['ク', 'グ', 'ゴ', 'ギ', 'ガ'], ['ツ', 'キ', 'チ', 'シ', 'テ']],
+        answer: ['ヒ', 'グ', 'チ'], maxTries: 3,
+        prompt: '종이에 친 로마자를 한 소리씩 가나로 옮겨, 그 이름으로 그녀를 불러 본다.<br><small>칸을 누르면 글자가 바뀐다.</small>',
+      } },
+
+    // ── 다른 책상(분위기) ──
+    { model: 'typist-desk', at: [3.9, 1.3], rot: 0, deco: true },
+    { model: 'typist-desk', at: [6.5, 1.3], rot: 0, deco: true },
+
+    // ── 내 자리 ──
+    { id: 'mdesk', model: 'typist-desk', at: [5.0, 3.7], rot: 0, name: '내 책상',
+      look: '회계 클러크의 책상. 오늘 마감할 수출 송장 철이 놓여 있다. 첫 장은 「七寶花瓶 一對」 — 노란 바탕에 검은 나비가 날던 그 무늬를 송장 그림으로만 보았다. 셈은 이미 끝났고, 답은 주판 위에 놓여 있다.' },
+    { id: 'soro', model: 'soroban', at: [5.3, 3.62], y: 0.71, rot: 0, name: '주판(五つ玉)',
+      look: `<p>윗알 하나, 아랫알 다섯의 五つ玉 주판. <b>가름대 쪽으로 붙은 알만 센다. 윗알 하나는 5, 아랫알 하나는 1.</b> 점이 찍힌 자리가 일의 자리다.</p>
+<div class="paper">천의 자리 — 윗알은 위에 그대로, 아랫알 하나가 가름대에 붙었다
+백의 자리 — 윗알이 가름대로 내려왔고, 아랫알은 모두 아래에
+십의 자리 — 윗알은 위에, 아랫알 둘이 가름대에
+일의 자리 — 윗알이 내려왔고, 아랫알 셋이 가름대에</div>` },
+    { id: 'ledger', model: 'sales-ledger', at: [4.75, 3.62], y: 0.71, rot: 0, name: '출납장',
+      look: '오늘 치 수출 송장의 합계를 옮겨 적는 칸만 비어 있다. "주판 그대로 장부에 옮겨 적고 퇴근하게." 계장의 말이다.',
+      looks: [{ if: 'books_done', text: '합계 칸에 「金千五百二拾八圓」을 적고 도장을 찍었다. 장부를 덮었다.' }],
+      lock: {
+        id: 'books', log: '주판의 알을 읽어 장부를 마감했다. 출납장의 합계는 1528이다.', type: 'digits', labels: ['천', '백', '십', '일'], answer: '1528', maxTries: 3, button: '합계를 적는다',
+        prompt: '주판에 놓인 합계를 엔(圓) 단위로 출납장에 옮겨 적는다.',
+        then: { set: 'books_done', say: '장부를 덮었다. 계장이 모자를 집어 들며 "수고했네" 한다. 창가의 타자 소리는 아직 그치지 않았다.' },
+      } },
+    { id: 'techo', model: 'techo-notebook', at: [5.55, 3.55], y: 0.71, rot: 15, name: '내 수첩',
+      look: '갈색 가죽 수첩. 소설 줄거리와 연극 표, 그리고 쓰다 만 시 몇 줄. 그녀에 관해 적은 것은 아직 이름 넉 자뿐이다 — 木崎初代.' },
+  ],
+  solution: '출납장 1528(1·5·2·8). 부르는 이름은 ヒ·グ·チ — 樋口. 그녀는 명부의 성(木崎)이 아닌 이 이름에 망설임 없이 대답한다.',
+  hints: [
+    '먼저 내 책상의 주판을 읽어 출납장에 합계를 적으세요. 장부를 덮으면 初代에게 말을 걸 수 있습니다. 그다음 初代 자리의 타자기와 책상 밑의 구겨진 종이를 보세요.',
+    '주판은 가름대에 붙은 알만 세고, 윗알 하나가 5, 아랫알 하나가 1입니다. HIGUCHI는 영어가 아니라 로마자로 친 일본 이름입니다. 타자기의 대조표에서 HI, GU, CHI를 한 소리씩 찾으세요.',
+    '장부는 주판의 가름대에 붙은 알만 읽어 윗알은 5, 아랫알은 1로 세어 네 자리 숫자로 적으세요. 부르는 이름은 HIGUCHI를 소리 단위로 나눈 세 소리를 타자기 대조표에서 하나씩 찾아 순서대로 채웁니다. 그녀가 망설임 없이 대답하는 이름이 명부의 성인지 아닌지도 단서입니다.',
+  ],
+  fragment: {
+    title: '「なあに？」',
+    text: '"樋口さん."<br><br>가나를 입속으로 굴려 보다가 나도 모르게 소리를 냈다. 그녀는 고개도 들지 않고 대답했다. 「なあに？」<br><br>그러고는 퍼뜩 손을 멈추었다. 얼굴이 귀까지 붉어졌다. 그녀는 종이를 홱 뽑아 구겨 버리고, 나는 무슨 짓을 했는지 몰라 서 있었다. 명부의 성은 木崎. 그런데 그녀는 다른 성에, 오래 불려 온 이름처럼 대답했다.<br><br>그날 저녁 우리는 처음으로 같은 엘리베이터를 타고 내려가 전차 정류장까지 걸었다. 그녀는 巣鴨 쪽, 나는 早稲田 쪽. 이날부터 꼭 아홉 달 뒤에 모든 것이 끝난다는 것을, 나는 아직 몰랐다.',
+  },
+});

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" role="img" aria-label="쇠사슬과 자물쇠로 잠긴 문 앞에 손전등을 든 사람이 서 있다">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0" stop-color="#3a2c1a"/>
+      <stop offset=".55" stop-color="#16131a"/>
+      <stop offset="1" stop-color="#0b0c10"/>
+    </radialGradient>
+    <linearGradient id="wood" x1="0" x2="1">
+      <stop offset="0" stop-color="#3b2c1d"/>
+      <stop offset=".5" stop-color="#5a432b"/>
+      <stop offset="1" stop-color="#34271a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd67a"/>
+      <stop offset="1" stop-color="#c98a1c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff2c4" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#fff2c4" stop-opacity=".32"/>
+    </linearGradient>
+    <linearGradient id="coat" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#2f4a66"/>
+      <stop offset="1" stop-color="#1a2a3b"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="440" fill="url(#bg)"/>
+  <!-- 바닥 -->
+  <path d="M0 360 L400 360 L400 440 L0 440Z" fill="#100f13"/>
+  <path d="M60 440 L170 360 M340 440 L230 360 M0 400 L400 400" stroke="#1d1b22" stroke-width="2"/>
+
+  <!-- 문틀과 문 -->
+  <rect x="118" y="34" width="164" height="330" rx="4" fill="#241c14"/>
+  <rect x="130" y="46" width="140" height="318" fill="url(#wood)"/>
+  <rect x="146" y="64" width="108" height="118" rx="3" fill="none" stroke="#2c2117" stroke-width="5"/>
+  <rect x="146" y="206" width="108" height="140" rx="3" fill="none" stroke="#2c2117" stroke-width="5"/>
+  <circle cx="252" cy="198" r="6" fill="#8a6a3a"/>
+  <!-- 문틈 빛 -->
+  <rect x="130" y="360" width="140" height="4" fill="#f2b544" opacity=".5"/>
+
+  <!-- 쇠사슬 X -->
+  <g stroke="#7d828c" stroke-width="9" stroke-linecap="round" stroke-dasharray="14 7" fill="none" opacity=".95">
+    <path d="M124 92 L276 300"/>
+    <path d="M276 92 L124 300"/>
+  </g>
+  <g stroke="#4b4f57" stroke-width="3" stroke-dasharray="14 7" fill="none">
+    <path d="M124 92 L276 300"/>
+    <path d="M276 92 L124 300"/>
+  </g>
+
+  <!-- 자물쇠 -->
+  <circle cx="200" cy="206" r="70" fill="url(#glow)"/>
+  <path d="M182 196 V180 a18 18 0 0 1 36 0 V196" fill="none" stroke="#cfd3da" stroke-width="8"/>
+  <rect x="172" y="194" width="56" height="48" rx="8" fill="url(#gold)" stroke="#8f6113" stroke-width="2"/>
+  <circle cx="200" cy="212" r="6" fill="#3b2a10"/>
+  <rect x="197" y="214" width="6" height="14" rx="2" fill="#3b2a10"/>
+
+  <!-- 손전등 빛 -->
+  <path d="M112 330 L176 196 L236 236 Z" fill="url(#beam)"/>
+
+  <!-- 뒷모습 캐릭터 -->
+  <ellipse cx="96" cy="430" rx="62" ry="8" fill="#000" opacity=".45"/>
+  <path d="M44 440 C44 380 62 352 96 350 C130 352 148 380 148 440 Z" fill="url(#coat)"/>
+  <path d="M84 352 L96 372 L108 352" fill="none" stroke="#14202d" stroke-width="3"/>
+  <!-- 뒤통수: 목, 귀, 머리카락 -->
+  <rect x="86" y="338" width="20" height="16" rx="4" fill="#c9b08d"/>
+  <ellipse cx="66" cy="326" rx="5" ry="8" fill="#d9c3a3"/>
+  <ellipse cx="126" cy="326" rx="5" ry="8" fill="#d9c3a3"/>
+  <circle cx="96" cy="320" r="30" fill="#2a1f1a"/>
+  <path d="M68 330 C74 348 118 348 124 330 C116 340 76 340 68 330 Z" fill="#221915"/>
+  <path d="M80 300 C88 296 104 296 112 300" stroke="#3d2e25" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- 팔과 손전등 -->
+  <path d="M136 384 C142 366 132 350 118 340" stroke="url(#coat)" stroke-width="18" stroke-linecap="round" fill="none"/>
+  <rect x="104" y="324" width="22" height="12" rx="3" transform="rotate(-62 115 330)" fill="#3a3d44"/>
+  <circle cx="112" cy="330" r="4" fill="#fff2c4"/>
+</svg>

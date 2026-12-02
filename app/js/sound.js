@@ -1,0 +1,365 @@
+// 효과음·환경음: 브라우저에서 바로 합성한다(외부 파일 없음). 첫 사용자 입력 뒤에만 소리가 난다.
+// G.Sound.play('knock' | 'tap' | 'rustle' | 'creak' | 'click' | 'scrape' | 'flip' | 'surprise' | 'squeak' | 'flap')
+// G.Sound.ambience(['rain', 'clock']) — 방에 깔리는 환경음(방 데이터 ambience, 최대 3개). 빈 배열이나 null 이면 서서히 끈다.
+// 소리 끄기는 저장 데이터(G.Save.data.mute)에 둔다. 끄면 효과음과 환경음이 함께 멈춘다.
+window.G = window.G || {};
+
+G.Sound = (() => {
+  let ctx = null, out = null, noise = null, unlocked = false;
+  const muted = () => !!(G.Save && G.Save.data && G.Save.data.mute);
+
+  function unlock() {
+    if (unlocked) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      ctx = ctx || new AC();
+      if (ctx.state === 'suspended') ctx.resume();
+      out = out || ctx.createGain(); out.gain.value = 0.55; out.connect(ctx.destination);
+      ambOut = ambOut || ctx.createGain(); ambOut.gain.value = AMB_GAIN; ambOut.connect(ctx.destination);
+      unlocked = true;
+      applyAmb();   // 입력 전에 들어온 방의 환경음을 이제 켠다
+    } catch (e) { ctx = null; }
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach((t) => window.addEventListener(t, unlock, { capture: true, passive: true }));
+
+  function noiseBuf() {
+    if (noise) return noise;
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return noise;
+  }
+  // 소리 조각: 음원 → (필터) → 음량 봉투 → 출력(dest 를 주면 그리로: 환경음 루프의 버스)
+  function env(g, t, a, d, peak) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+  }
+  function hiss(t, dur, type, freq, q, a, d, peak, sweep, dest) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf();
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+    if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, t + dur);
+    const g = ctx.createGain(); env(g, t, a, d, peak);
+    s.connect(f); f.connect(g); g.connect(dest || out);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  }
+  function tone(t, type, f0, f1, a, d, peak, filt, dest) {
+    const o = ctx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + a + d);
+    const g = ctx.createGain(); env(g, t, a, d, peak);
+    let last = o;
+    if (filt) { const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = filt[0]; f.Q.value = filt[1]; o.connect(f); last = f; }
+    last.connect(g); g.connect(dest || out);
+    o.start(t); o.stop(t + a + d + 0.05);
+    return o;
+  }
+
+  const SOUNDS = {
+    knock: (t) => [0, 0.17].forEach((dt, i) => {   // 통, 통
+      hiss(t + dt, 0.16, 'lowpass', 900, 1, 0.002, 0.11, i ? 0.55 : 0.7);
+      tone(t + dt, 'sine', 170, 85, 0.002, 0.12, i ? 0.45 : 0.6);
+    }),
+    tap: (t) => hiss(t, 0.08, 'bandpass', 2400, 0.8, 0.003, 0.06, 0.22),
+    rustle: (t) => { for (let i = 0; i < 8; i++) hiss(t + i * 0.055 + Math.random() * 0.03, 0.12, 'bandpass', 2600 + Math.random() * 1800, 0.7, 0.01, 0.08, 0.12 + Math.random() * 0.14); },
+    creak: (t) => {   // 삐걱: 떨리는 톱니파를 좁은 대역으로
+      const o = tone(t, 'sawtooth', 150, 92, 0.06, 0.5, 0.16, [720, 7]);
+      const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 11; lg.gain.value = 7;
+      l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + 0.65);
+    },
+    click: (t) => { tone(t, 'square', 1900, 1500, 0.001, 0.025, 0.12); hiss(t, 0.03, 'highpass', 4000, 0.7, 0.001, 0.02, 0.2); },
+    scrape: (t) => { hiss(t, 0.4, 'lowpass', 280, 2, 0.05, 0.32, 0.4, 900); tone(t + 0.32, 'sine', 90, 55, 0.004, 0.12, 0.35); },
+    flip: (t) => hiss(t, 0.1, 'highpass', 1600, 0.6, 0.004, 0.07, 0.2),
+    surprise: (t) => { tone(t, 'triangle', 320, 980, 0.01, 0.16, 0.22); tone(t + 0.17, 'triangle', 1250, 620, 0.005, 0.18, 0.18); },
+    squeak: (t) => [0, 0.11, 0.2].forEach((dt) => tone(t + dt, 'sine', 2600, 3300, 0.004, 0.05, 0.08)),
+    flap: (t) => { for (let i = 0; i < 6; i++) hiss(t + i * 0.09, 0.07, 'bandpass', 900, 1.2, 0.005, 0.05, 0.25); },
+  };
+
+  function play(name) {
+    if (!unlocked || !ctx || muted() || !SOUNDS[name]) return;
+    try { if (ctx.state === 'suspended') ctx.resume(); SOUNDS[name](ctx.currentTime + 0.01); } catch (e) { /* 소리 장치 없음 */ }
+  }
+  function setMute(m) { if (G.Save && G.Save.data) { G.Save.data.mute = !!m; G.Save.persist(); } applyAmb(); }
+
+  // ---------- 환경음 ----------
+  // 노이즈와 오실레이터로만 만든 루프. 효과음보다 훨씬 작게: 11-28 측정(measure)으로 두드림 봉우리 -10 dBFS, 환경음 봉우리 -24~-48 dBFS, RMS -39~-66 dBFS.
+  // 계속 나는 소리(비·바람·쉿)는 고리 버퍼, 띄엄띄엄 나는 소리(째깍·탁탁·물방울·종)는 0.2초마다 0.6초 앞까지 예약한다.
+  // 방 데이터 ambience 와 검사 도구(tools/verify_rooms.mjs)가 이 목록을 읽는다.
+  const AMB_KINDS = ['rain', 'wind', 'sea', 'fire', 'gaslamp', 'clock', 'insects', 'crowd', 'train', 'drip', 'bell', 'hum', 'foghorn', 'tram', 'steam', 'shakuhachi'];
+  const AMB_GAIN = 0.5, AMB_MAX = 3, FADE_IN = 2.5, FADE_OUT = 1.6, AHEAD = 0.6;
+  let ambOut = null, wanted = [], loops = {}, ambTimer = null, bufs = {};
+
+  function longBuf(kind) {   // 4초짜리 흰·갈색 노이즈(1초짜리는 되풀이가 들린다). 갈색은 끝과 처음을 맞춰 이음매 딸깍을 없앤다.
+    if (bufs[kind]) return bufs[kind];
+    const n = ctx.sampleRate * 4, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (kind === 'brown') { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
+    if (kind === 'brown') { const k = (d[n - 1] - d[0]) / n; for (let i = 0; i < n; i++) d[i] -= k * i; }
+    return (bufs[kind] = b);
+  }
+  // 루프 L 에 붙는 오래 사는 노드(끌 때 한꺼번에 멈추고 떼어 낸다)
+  const keep = (L, n) => (L.nodes.push(n), n);
+  const src = (L, kind) => { const s = keep(L, ctx.createBufferSource()); s.buffer = longBuf(kind); s.loop = true; s.start(ctx.currentTime, Math.random() * 3.5); return s; };
+  const osc = (L, type, f) => { const o = keep(L, ctx.createOscillator()); o.type = type; o.frequency.value = f; o.start(ctx.currentTime); return o; };
+  const filt = (L, type, f, q) => { const b = keep(L, ctx.createBiquadFilter()); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  const gain = (L, v) => { const g = keep(L, ctx.createGain()); g.gain.value = v; return g; };
+  const lfo = (L, hz, depth, param) => { const o = osc(L, 'sine', hz), g = gain(L, depth); o.connect(g); g.connect(param); };
+  const chain = (...n) => { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // 띄엄띄엄 나는 소리: L[k] 시각이 예약 창(t1) 안이면 fn(시각)을 부르고 gap() 뒤로 민다(탭이 잠시 멈췄다 돌아오면 지금부터 다시)
+  function every(L, k, t1, gap, fn) {
+    const now = ctx.currentTime;
+    if (!(L[k] > now - 0.05)) L[k] = now + gap();
+    while (L[k] < t1) { fn(Math.max(L[k], now)); L[k] += gap(); }
+  }
+
+  // 긴 울림 하나(고동·기적): 살짝 낮은 데서 올라 붙어 한동안 버티다 서서히 사그라든다. 두 소리를 아주 조금 어긋나게 겹친다.
+  function horn(t, f, dur, peak, type, dest) {
+    [1, 1.012].forEach((d) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type;
+      o.frequency.setValueAtTime(f * d * 0.96, t); o.frequency.linearRampToValueAtTime(f * d, t + 0.35);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.4); g.gain.setValueAtTime(peak, t + dur * 0.6); g.gain.linearRampToValueAtTime(0, t + dur + 0.9);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 1);
+    });
+  }
+  // 척팔 한 음: 아래서 슬쩍 올라붙는 사인 + 옅은 2배음, 숨소리, 느린 떨림(비브라토)
+  function shaku(t, f, dur, peak, dest) {
+    const g = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.2); g.gain.linearRampToValueAtTime(peak * 0.75, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
+    g.connect(dest); v.frequency.value = 5; vg.gain.value = f * 0.007; v.connect(vg); v.start(t); v.stop(t + dur + 0.1);
+    [[1, 1], [2, 0.18]].forEach(([r, a]) => {
+      const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(f * r * 0.95, t); o.frequency.exponentialRampToValueAtTime(f * r, t + 0.14);
+      og.gain.value = a; vg.connect(o.frequency); o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.1);
+    });
+    hiss(t, dur, 'bandpass', f * 2, 6, 0.12, dur * 0.8, peak * 0.3, 0, dest);
+  }
+
+  const AMB = {
+    rain(L) {   // 비: 넓은 쉬 소리 + 지붕·땅의 낮은 울림 + 잔 빗방울
+      const s = src(L, 'white'), hp = filt(L, 'highpass', 500, 0.5), lp = filt(L, 'lowpass', 5200, 0.4), g = gain(L, 0.022);
+      chain(s, hp, lp, g, L.g); lfo(L, 0.07, 0.006, g.gain);
+      const r = src(L, 'brown'), rl = filt(L, 'lowpass', 420, 0.7), rg = gain(L, 0.07); chain(r, rl, rg, L.g);
+      L.tick = (t1) => every(L, 'd', t1, () => rnd(0.03, 0.14), (t) => hiss(t, 0.04, 'bandpass', rnd(2200, 6000), 2, 0.002, 0.025, rnd(0.006, 0.02), 0, L.g));
+    },
+    wind(L) {   // 바람: 갈색 노이즈를 대역 필터로, 중심음과 세기를 느리게 흔든다(+ 옅은 휘파람)
+      const s = src(L, 'brown'), bp = filt(L, 'bandpass', 420, 0.9), g = gain(L, 0.12);
+      chain(s, bp, g, L.g); lfo(L, 0.061, 170, bp.frequency); lfo(L, 0.113, 0.06, g.gain);
+      const w = src(L, 'white'), wb = filt(L, 'bandpass', 1100, 6), wg = gain(L, 0.004);
+      chain(w, wb, wg, L.g); lfo(L, 0.043, 380, wb.frequency); lfo(L, 0.089, 0.0035, wg.gain);
+    },
+    sea(L) {   // 파도: 낮은 너울이 6~11초마다 부풀고, 꼭대기에서 물보라(높은 쉬)가 부서진다
+      const s = src(L, 'brown'), lp = filt(L, 'lowpass', 600, 0.5), g = gain(L, 0.035); chain(s, lp, g, L.g);
+      const f = src(L, 'white'), fb = filt(L, 'bandpass', 1800, 0.6), fg = gain(L, 0.0001); chain(f, fb, fg, L.g);
+      L.w = ctx.currentTime + 1;
+      L.tick = (t1) => every(L, 'w', t1, () => rnd(6, 11), (t) => {
+        const pk = rnd(0.085, 0.14);
+        g.gain.setTargetAtTime(pk, t, 1.0); g.gain.setTargetAtTime(0.035, t + 2.6, 1.6);
+        fg.gain.setTargetAtTime(pk * 0.06, t + 1.8, 0.35); fg.gain.setTargetAtTime(0.0001, t + 2.8, 1.1);
+      });
+    },
+    fire(L) {   // 벽난로: 낮은 불길 웅얼거림 + 장작이 탁탁 튀는 소리(가끔 큰 것)
+      const s = src(L, 'brown'), lp = filt(L, 'lowpass', 260, 0.6), g = gain(L, 0.09); chain(s, lp, g, L.g); lfo(L, 0.3, 0.03, g.gain);
+      L.tick = (t1) => every(L, 'c', t1, () => (Math.random() < 0.3 ? rnd(0.02, 0.07) : rnd(0.12, 0.6)), (t) => {
+        const big = Math.random() < 0.12;
+        hiss(t, 0.04, 'bandpass', rnd(1600, 4800), 1.2, 0.001, big ? 0.03 : 0.012, (big ? 0.07 : 0.025) * rnd(0.5, 1.5), 0, L.g);
+      });
+    },
+    gaslamp(L) {   // 가스등: 높고 가는 쉿(작게 떨린다)
+      const s = src(L, 'white'), bp = filt(L, 'bandpass', 4200, 0.7), hp = filt(L, 'highpass', 2000, 0.5), g = gain(L, 0.012);
+      chain(s, bp, hp, g, L.g); lfo(L, 0.23, 0.003, g.gain); lfo(L, 7.3, 0.001, g.gain);
+    },
+    clock(L) {   // 괘종시계: 1초 진자의 째깍·똑(두 박을 조금 다르게)
+      L.k = 0;
+      L.tick = (t1) => every(L, 'b', t1, () => 1, (t) => {
+        const tock = L.k++ % 2;
+        hiss(t, 0.04, 'bandpass', tock ? 1700 : 2300, 3, 0.001, 0.03, 0.06, 0, L.g);
+        tone(t, 'sine', tock ? 820 : 1050, 0, 0.001, 0.05, 0.02, null, L.g);
+      });
+    },
+    insects(L) {   // 여름밤 벌레: 귀뚜라미 둘(박자·높이가 다르다) + 옅게 떠는 높은 울음
+      const s = src(L, 'white'), bp = filt(L, 'bandpass', 6800, 9), g = gain(L, 0.004); chain(s, bp, g, L.g); lfo(L, 38, 0.004, g.gain);
+      [[4600, 0.62, 3], [5300, 0.9, 4]].forEach(([f, per, n], i) => {
+        L['v' + i] = ctx.currentTime + rnd(0.2, 1.5);
+        const tk = (t1) => every(L, 'v' + i, t1, () => (Math.random() < 0.06 ? rnd(2, 4) : per * rnd(0.92, 1.08)), (t) => {
+          const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = f * rnd(0.99, 1.01);
+          og.gain.setValueAtTime(0, t);
+          for (let p = 0; p < n; p++) { const tp = t + p * 0.045; og.gain.linearRampToValueAtTime(0.012, tp + 0.006); og.gain.linearRampToValueAtTime(0, tp + 0.03); }
+          o.connect(og); og.connect(L.g); o.start(t); o.stop(t + n * 0.045 + 0.05);
+        });
+        const prev = L.tick; L.tick = prev ? (t1) => { prev(t1); tk(t1); } : tk;
+      });
+    },
+    crowd(L) {   // 먼 거리의 웅성임: 낮은 사람 소리 덩어리 + 띄엄띄엄 말소리(목소리 높이·모음 대역을 흔든다), 멀어서 높은 소리는 깎는다
+      const bus = filt(L, 'lowpass', 1100, 0.5); bus.connect(L.g);
+      const s = src(L, 'brown'), bp = filt(L, 'bandpass', 450, 0.8), g = gain(L, 0.1); chain(s, bp, g, bus); lfo(L, 0.17, 0.03, g.gain);
+      L.tick = (t1) => every(L, 'v', t1, () => rnd(0.12, 0.4), (t) => {
+        if (Math.random() < 0.5) { const f = rnd(300, 900); hiss(t, 0.7, 'bandpass', f, rnd(4, 8), rnd(0.12, 0.27), rnd(0.3, 0.6), rnd(0.015, 0.03), f * rnd(0.8, 1.2), bus); } else {
+          const p = rnd(110, 230); tone(t, 'sawtooth', p, p * rnd(0.85, 1.15), rnd(0.05, 0.1), rnd(0.15, 0.35), rnd(0.008, 0.016), [rnd(500, 900), 4], bus);
+        }
+      });
+    },
+    train(L) {   // 먼 기차: 40~100초마다 한 번 지나간다. 낮은 굉음이 부풀었다 잦아들고, 이음매 덜컹·덜컹, 가끔 기적
+      const bus = filt(L, 'lowpass', 900, 0.5); bus.connect(L.g);
+      const s = src(L, 'brown'), lp = filt(L, 'lowpass', 160, 0.7), g = gain(L, 0.0001); chain(s, lp, g, L.g);
+      L.p = ctx.currentTime + rnd(10, 25); L.end = 0;
+      L.tick = (t1) => {
+        if (L.p < t1 && L.p > L.end) {
+          const t = Math.max(L.p, ctx.currentTime + 0.05), dur = rnd(14, 20);
+          L.st = t; L.dur = dur; L.end = t + dur; L.cl = t + 1.5;
+          g.gain.setTargetAtTime(0.16, t, dur * 0.25); g.gain.setTargetAtTime(0.0001, t + dur * 0.6, dur * 0.12);
+          if (Math.random() < 0.6) {   // 기적: 두 음을 겹쳐 1초 남짓 불고, 끝에서 살짝 처진다
+            [560, 700].forEach((f) => {
+              const o = ctx.createOscillator(), og = ctx.createGain(), w = t + dur * 0.3;
+              o.type = 'triangle'; o.frequency.setValueAtTime(f, w); o.frequency.linearRampToValueAtTime(f * 0.97, w + 1.5);
+              og.gain.setValueAtTime(0, w); og.gain.linearRampToValueAtTime(0.008, w + 0.15); og.gain.setValueAtTime(0.008, w + 1.1); og.gain.linearRampToValueAtTime(0, w + 1.6);
+              o.connect(og); og.connect(bus); o.start(w); o.stop(w + 1.7);
+            });
+          }
+          L.p = L.end + rnd(40, 80);
+        }
+        while (L.cl < t1 && L.cl < L.end - 1) {   // 대차 하나가 이음매를 지날 때 덜컹·덜컹(두 번)
+          const k = Math.sin(Math.PI * (L.cl - L.st) / L.dur), pk = 0.045 * Math.max(0.05, k);
+          [0, 0.16].forEach((dt) => { tone(L.cl + dt, 'sine', 95, 60, 0.003, 0.09, pk, null, bus); hiss(L.cl + dt, 0.06, 'lowpass', 700, 0.7, 0.002, 0.04, pk * 0.5, 0, bus); });
+          L.cl += rnd(1.0, 1.3);
+        }
+      };
+    },
+    drip(L) {   // 갱도 물방울: 0.9~4.4초마다 똑(음이 살짝 올라간다), 짧은 메아리 + 아주 낮은 갱 안 공기
+      const bus = gain(L, 1), dl = keep(L, ctx.createDelay(1)), dlp = filt(L, 'lowpass', 1800, 0.5), fb = gain(L, 0.38);
+      dl.delayTime.value = 0.21; bus.connect(L.g); bus.connect(dl); chain(dl, dlp, fb, dl); dlp.connect(L.g);
+      const s = src(L, 'brown'), lp = filt(L, 'lowpass', 110, 0.6), g = gain(L, 0.06); chain(s, lp, g, L.g);
+      L.tick = (t1) => every(L, 'd', t1, () => rnd(0.9, 4.4), (t) => { const f = rnd(700, 1600); tone(t, 'sine', f, f * 1.9, 0.002, rnd(0.07, 0.13), rnd(0.02, 0.045), null, bus); });
+    },
+    bell(L) {   // 먼 종, 가끔: 30~70초마다 1~3번. 어긋난 배음(험·프라임·단3도·5도·옥타브…)을 길게 울리고 멀어서 높은 소리를 깎는다
+      const bus = filt(L, 'lowpass', 1500, 0.5); bus.connect(L.g);
+      const f0 = [196, 220, 247][Math.floor(Math.random() * 3)];
+      L.b = ctx.currentTime + rnd(6, 18);
+      L.tick = (t1) => every(L, 'b', t1, () => rnd(30, 70), (t) => {
+        const n = 1 + Math.floor(Math.random() * 3);
+        for (let k = 0; k < n; k++) [[0.5, 0.6, 6], [1, 1, 4.5], [1.19, 0.45, 3.2], [1.5, 0.3, 2.6], [2, 0.4, 2.2], [2.52, 0.15, 1.5], [3.01, 0.1, 1.1]]
+          .forEach(([r, a, dec]) => tone(t + k * 2.6, 'sine', f0 * r, 0, 0.004, dec, a * 0.012, null, bus));
+      });
+    },
+    hum(L) {   // 전등 웅웅: 전원 50 Hz 의 두 배(100 Hz)와 배음, 아주 작게 + 가는 지지직
+      const g = gain(L, 1); g.connect(L.g);
+      [[100, 0.006], [200, 0.003], [300, 0.0015]].forEach(([f, a]) => chain(osc(L, 'sine', f), gain(L, a), g));
+      const b = osc(L, 'sawtooth', 100), bb = filt(L, 'bandpass', 1400, 5), bg = gain(L, 0.0012); chain(b, bb, bg, g); lfo(L, 0.13, 0.0008, bg.gain);
+    },
+    foghorn(L) {   // 霧笛·기선 고동: 25~55초마다 낮고 긴 울림 한 번(가끔 잠시 뒤 한 번 더), 멀어서 높은 소리를 깎는다
+      const bus = filt(L, 'lowpass', 380, 0.5); bus.connect(L.g);
+      const f0 = [82, 98, 110][Math.floor(Math.random() * 3)];
+      L.h = ctx.currentTime + rnd(5, 14);
+      L.tick = (t1) => every(L, 'h', t1, () => rnd(25, 55), (t) => {
+        horn(t, f0, rnd(2.4, 3.4), 0.025, 'sawtooth', bus);
+        if (Math.random() < 0.3) horn(t + rnd(6, 8), f0 * 1.12, rnd(1.8, 2.6), 0.02, 'sawtooth', bus);
+      });
+    },
+    tram(L) {   // 노면 전차: 20~50초마다 한 대 지나간다. 멀리서 부푸는 바퀴 굴러가는 소리, 레일 이음매 덜컹, 땡땡(두세 번)
+      const bus = filt(L, 'lowpass', 2600, 0.5); bus.connect(L.g);
+      const s = src(L, 'brown'), lp = filt(L, 'lowpass', 260, 0.7), g = gain(L, 0.0001); chain(s, lp, g, L.g);
+      L.q = ctx.currentTime + rnd(4, 12);
+      L.tick = (t1) => every(L, 'q', t1, () => rnd(20, 50), (t) => {
+        const dur = rnd(5, 8);
+        g.gain.setTargetAtTime(0.06, t, dur * 0.2); g.gain.setTargetAtTime(0.0001, t + dur * 0.55, dur * 0.15);
+        for (let k = 0.4; k < dur * 0.9; k += rnd(0.28, 0.4)) {   // 이음매
+          const w = Math.max(0.1, Math.sin(Math.PI * k / dur));
+          hiss(t + k, 0.05, 'bandpass', rnd(900, 1500), 1.5, 0.002, 0.03, 0.02 * w, 0, bus);
+        }
+        const n = 2 + Math.floor(Math.random() * 2), f = rnd(1250, 1450), t0 = t + dur * rnd(0.25, 0.4);
+        for (let k = 0; k < n; k++) [[1, 1, 0.55], [2.76, 0.35, 0.25], [5.4, 0.12, 0.12]].forEach(([r, a, d]) => tone(t0 + k * 0.26, 'sine', f * r, 0, 0.002, d, a * 0.016, null, bus));
+      });
+    },
+    steam(L) {   // 증기: 40~80초마다 한 번. 칙·칙 소리가 점점 빨라지다 잦아들고, 반쯤은 높은 기적 한 번
+      const bus = filt(L, 'lowpass', 2400, 0.5); bus.connect(L.g);
+      L.s = ctx.currentTime + rnd(6, 16);
+      L.tick = (t1) => every(L, 's', t1, () => rnd(40, 80), (t) => {
+        let k = 0, iv = rnd(0.65, 0.8);
+        for (let i = 0; i < 14; i++) {
+          const v = Math.sin(Math.PI * (i + 1) / 15) * 0.9 + 0.1;   // 가운데가 가장 센 소리
+          hiss(t + k, 0.2, 'bandpass', rnd(1000, 1500), 0.8, 0.012, 0.1, 0.03 * v, 0, bus);
+          tone(t + k, 'sine', 70, 45, 0.004, 0.09, 0.02 * v, null, bus);
+          k += iv; iv = Math.max(0.28, iv * 0.9);
+        }
+        if (Math.random() < 0.5) {
+          const w = t + k * 0.5, f = [330, 392, 440][Math.floor(Math.random() * 3)];
+          horn(w, f, rnd(1.0, 1.6), 0.008, 'triangle', bus); horn(w, f * 1.5, rnd(1.0, 1.6), 0.005, 'triangle', bus);
+        }
+      });
+    },
+    shakuhachi(L) {   // 멀리서 들리는 척팔: 60~120초마다 짧은 한 소절(음 4~6개), 숨소리 섞인 부드러운 소리와 떨림
+      const bus = filt(L, 'lowpass', 2200, 0.5); bus.connect(L.g);
+      const sc = [293.7, 349.2, 392, 440, 523.3, 587.3];   // 레·파·솔·라·도·레
+      L.k = ctx.currentTime + rnd(8, 20);
+      L.tick = (t1) => every(L, 'k', t1, () => rnd(60, 120), (t) => {
+        const n = 4 + Math.floor(Math.random() * 3); let idx = Math.floor(Math.random() * 4), at = t;
+        for (let i = 0; i < n; i++) {
+          const last = i === n - 1, dur = last ? rnd(2.2, 3.2) : rnd(0.9, 1.9);
+          shaku(at, sc[idx], dur, 0.012, bus);
+          at += dur * 0.8 + rnd(0.15, 0.4);
+          idx = Math.max(0, Math.min(sc.length - 1, idx + [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]));
+        }
+      });
+    },
+  };
+
+  function startLoop(name) {
+    const L = { name, nodes: [], g: ctx.createGain() }, t = ctx.currentTime;
+    L.g.gain.setValueAtTime(0.0001, t); L.g.gain.linearRampToValueAtTime(1, t + FADE_IN); L.g.connect(ambOut);
+    AMB[name](L);
+    return L;
+  }
+  function endLoop(L) {
+    const t = ctx.currentTime, g = L.g.gain;
+    L.tick = null;
+    g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(0.0001, t + FADE_OUT);
+    setTimeout(() => {
+      L.nodes.forEach((n) => { try { if (n.stop) n.stop(); } catch (e) { /* 이미 멈춤 */ } try { n.disconnect(); } catch (e) { /* 이미 뗌 */ } });
+      try { L.g.disconnect(); } catch (e) { /* 이미 뗌 */ }
+    }, FADE_OUT * 1000 + 150);
+  }
+  function ambTick() {
+    if (!ctx) return;
+    const t1 = ctx.currentTime + AHEAD;
+    Object.values(loops).forEach((L) => { if (L.tick) try { L.tick(t1); } catch (e) { L.tick = null; } });
+  }
+  // 바라는 목록(wanted)과 지금 도는 루프를 맞춘다: 음소거·입력 전·탭 숨김이면 모두 끈다
+  function applyAmb() {
+    if (!ctx || !unlocked || !ambOut) return;
+    const want = muted() || document.hidden ? [] : wanted;
+    Object.keys(loops).forEach((k) => { if (!want.includes(k)) { endLoop(loops[k]); delete loops[k]; } });
+    want.forEach((k) => { if (!loops[k]) try { loops[k] = startLoop(k); } catch (e) { /* 소리 장치 없음 */ } });
+    const any = Object.keys(loops).length;
+    if (any && !ambTimer) { ambTimer = setInterval(ambTick, 200); ambTick(); }
+    if (!any && ambTimer) { clearInterval(ambTimer); ambTimer = null; }
+  }
+  function ambience(list) {
+    wanted = [...new Set((Array.isArray(list) ? list : []).filter((k) => AMB[k]))].slice(0, AMB_MAX);
+    applyAmb();
+  }
+  document.addEventListener('visibilitychange', applyAmb);   // 다른 앱·탭으로 가면 끄고, 돌아오면 서서히 켠다(휴대폰 전지)
+
+  // 점검용: 소리 하나를 소리 없이 그려(OfflineAudioContext) 크기를 잰다. G.Sound.measure('rain', 20) → { rms, peak } (dBFS)
+  async function measure(name, secs = 12) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const off = new OAC(1, 44100 * secs, 44100), saved = [ctx, out, noise, bufs, ambOut];
+    try {
+      ctx = off; noise = null; bufs = {};
+      out = off.createGain(); out.gain.value = 0.55; out.connect(off.destination);
+      ambOut = off.createGain(); ambOut.gain.value = AMB_GAIN; ambOut.connect(off.destination);
+      if (AMB[name]) { const L = startLoop(name); L.g.gain.cancelScheduledValues(0); L.g.gain.value = 1; if (L.tick) L.tick(secs); } else SOUNDS[name](0.01);
+    } finally { [ctx, out, noise, bufs, ambOut] = saved; }
+    const d = (await off.startRendering()).getChannelData(0);
+    let s = 0, p = 0;
+    for (let i = 0; i < d.length; i++) { s += d[i] * d[i]; p = Math.max(p, Math.abs(d[i])); }
+    const db = (v) => Math.round(20 * Math.log10(Math.max(v, 1e-9)) * 10) / 10;
+    return { rms: db(Math.sqrt(s / d.length)), peak: db(p) };
+  }
+
+  return {
+    play, setMute, ambience, measure, KINDS: AMB_KINDS.slice(),
+    get muted() { return muted(); },
+    // 점검용: 소리 장치 상태, 도는 환경음 루프와 그 오래 사는 노드 수
+    get amb() { return { state: ctx ? ctx.state : 'none', unlocked, wanted: wanted.slice(), loops: Object.keys(loops), nodes: Object.values(loops).reduce((a, L) => a + L.nodes.length + 1, 0) }; },
+  };
+})();

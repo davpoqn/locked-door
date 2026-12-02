@@ -1,0 +1,102 @@
+// 〈흑사관〉 방 10: 예배당 — 물·전열기·竜舌蘭 섬유로 本開閉器가 내려간 암전을 재현하고, 알렉산드라이트와 하프 페달로 연주회 밤을 가린다(선택형 3칸).
+// 礼拝堂(12×18 → 11×11.4), 뒤 복도, 殯室(前室·中室·屍室)을 한 공간에 묶었다.
+// 근거: design/puzzles/13-kokushikan.md 「방 10」, design/themes/13-kokushikan.md 「방 10」(fig49), 원작 七-二·八-一·八-二·八-三.
+// 수위: 사람을 매달지 않는다. 쇠막대 삐걱임, 棺台 위 구두 한 짝, 증거로 벗긴 칼라, 바닥 번호표만. 검사: tools/puzzles/13-kokushikan/room10.py
+G.registerRoom('13-kokushikan', 10, {
+  title: '예배당',
+  place: '礼拝堂과 殯室',
+  intro: '2월 2일 새벽, 연주회가 끝난 礼拝堂. 두 번째 곡에서 불이 꺼졌고, 다시 켜졌을 때 クリヴォフ는 창에 찔려 있었고 レヴェズ는 殯室에 있었다.',
+  size: [16, 14], height: 9, view: 'top',
+  floor: '#c9bfae', floorTile: 0.9, floorStyle: 'tile', wall: '#b98a7a', walls: { e: '#cfc6b0' }, skirting: 0x5a4028,
+  mood: 'dusk',
+  ambience: ['wind', 'hum'],
+  lights: [
+    { at: [5.5, 4.0, 9.0], color: '#ffd090', power: 1.4, range: 9, if: '!blackout' },
+    { at: [5.5, 2.0, 3.6], color: '#ffb35c', power: 0.6, range: 4 },
+    { at: [13.5, 2.4, 4.0], color: '#e8e0d0', power: 0.6, range: 3, if: '!blackout' },
+  ],
+  start: [10.0, 12.8],
+  startItems: ['fiber', 'invite'],
+  partitions: [
+    { from: [0, 2.6], to: [16, 2.6], gaps: [[9.6, 10.6], [12.8, 14.2]], h: 3.0 },
+    { from: [11, 2.6], to: [11, 14], h: 3.0 },
+    { from: [11, 6.0], to: [16, 6.0], gaps: [[13.0, 14.2]], h: 3.0 },
+    { from: [11, 9.6], to: [16, 9.6], gaps: [[13.0, 14.2]], h: 3.0 },
+  ],
+  items: {
+    fiber: { name: '竜舌蘭 섬유', model: 'agave-fiber', look: '종루에서 주운 연갈색 섬유. 물과 열을 먹으면 크게 오그라든다. 손에 든 채 손잡이를 조사하면 감는다.' },
+    invite: { name: '연주회 초대장', icon: '✉️', look: '레퍼토리 끝에 レヴェズ의 손글씨: "오늘 밤 王冠 핀으로 대답을 주시오. 노랑이면 예, 핏빛이면 아니오."' },
+  },
+  props: [
+    // ── 礼拝堂 ──
+    { model: 'concert-dais', at: [5.5, 4.9], rot: 0, solid: false, deco: true },
+    { id: 'harp', model: 'concert-harp', at: [8.3, 4.2], y: 0.54, rot: -20, state: { pedals: 'pedal' }, name: '伸子의 페달 하프',
+      look: '연주대 오른쪽 끝, 伸子의 자리. 페달이 일곱.',
+      actions: [{ label: '페달 일곱을 다 밟고 현을 쓸어 본다', set: 'pedal', say: '음이 서로 부딪쳐 웅웅 맥놀이가 인다. 어둠 속에서 들으면 누가 마루를 밟으며 다가오는 것만 같다.' }] },
+    { id: 'violin', model: 'violin-and-bow', at: [2.8, 4.4], y: 0.6, rot: 0, name: '旗太郎의 바이올린',
+      look: '제1바이올린 자리. 旗太郎는 왼손잡이인데 활은 오른손 쪽에 놓였다. 熊城이 눈을 번득이지만, 암전 때 연주대 왼쪽 끝에서 오른쪽 하프 자리까지는 객석 앞을 가로질러야 한다.' },
+    { id: 'pins', model: 'crown-pins', at: [6.4, 3.6], y: 0.9, rot: 0, state: { lamp: 'lamp' }, name: '王冠 핀 두 개',
+      look: '伸子가 연주회 밤 머리에 꽂았던 핀 둘. 하나는 루비, 하나는 마키즈형 큰 보석. 伸子: "저는 노란 쪽, 알렉산드라이트를 달았어요. 승낙이었지요." 평론가 鹿常도 그녀 머리에 루비가 아닌 큰 보석이 빛났다고 한다.',
+      looks: [{ if: 'lamp', text: '大装飾灯과 같은 백열 전등 빛 아래서 알렉산드라이트가 진홍으로 타오른다. 루비 곁에서 둘 다 핏빛이다.' }, { if: '!lamp', text: '새벽 햇빛 아래 알렉산드라이트는 녹황빛이다.' }],
+      actions: [
+        { label: '전등 아래에서 본다', set: 'lamp', say: '백열 전구 밑으로 가져가자 녹황빛이 진홍으로 바뀌었다.' },
+        { label: '창가 햇빛에서 본다', unset: 'lamp', say: '다시 녹황빛.' },
+      ] },
+    ...[[3.3, 9.0], [3.3, 10.6], [3.3, 12.2], [8.3, 9.0], [8.3, 10.6], [8.3, 12.2]].map(([x, z]) => ({ model: 'chapel-pew', at: [x, z], rot: 180, deco: true })),
+    { model: 'grand-chandelier', at: [5.5, 9.0], y: 5.0, rot: 0, state: { lit: '!blackout' }, deco: true },
+    { id: 'spear', model: 'flame-spearhead', at: [5.5, 7.6], rot: 30, name: '번호표 옆 火焔形 槍尖',
+      look: '연주대 계단 앞 바닥의 조사 번호표. 두 갈래 불꽃 모양 창끝. 번호표 옆 바닥 얼룩이 연주대 오른쪽, 하프 쪽을 가리킨다.' },
+    { model: 'twin-shutter-window', at: [0, 6.5], rot: 90, opts: { lead: true }, deco: true },
+    { model: 'twin-shutter-window', at: [0, 10.5], rot: 90, opts: { lead: true }, deco: true },
+    { model: 'chapel-great-door', at: [0, 12.8], rot: 90, deco: true },
+    { id: 'critic', model: 'common:person', at: [5.5, 13.2], rot: 180,
+      opts: { top: 'coat', topColor: '#2a2a2e', bottom: 'pants', bottomColor: '#2a2a2e', hair: 'short', hairColor: '#3a3632', glasses: true, height: 1.66 },
+      name: '평론가 鹿常充',
+      look: '"불이 꺼지자마자 하프 쪽에서 누가 다가오는 기척이 났소. 그런데 마루는 울리지 않았지. クリヴォフ 부인이 그쪽으로 몸을 돌리는 옷 소리가 났고, 그다음이 비명이오. 첼로는 휴식 뒤로 비어 있었고, 이슬비라 창은 모두 닫혀 있었소."' },
+
+    // ── 뒤 복도 ──
+    { id: 'wash', model: 'washstand-row', at: [6.0, 0], rot: 0, state: { running: 'water' }, name: '복도의 洗手台 셋',
+      look: '융단 없는 돌바닥 복도의 洗手台 꼭지 셋. 이 복도 바닥은 동쪽 殯室 문지방 쪽으로 기울었다.',
+      actions: [{ label: '꼭지 셋을 다 연다', set: 'water', say: '넘친 물이 돌바닥을 타고 殯室 문지방 틈으로 흘러들어, 前室 계단에 폭포처럼 떨어진다.' }] },
+    { model: 'gas-electric-bracket', at: [3.0, 2.6], rot: 180, deco: true },
+
+    // ── 殯室 ──
+    { model: 'mortuary-door', at: [13.5, 2.6], rot: 0, opts: { broken: true, open: 1 }, deco: true },
+    { id: 'heater', model: 'electric-heater', at: [11.6, 3.3], rot: 90, state: { on: 'heat' }, name: '前室 電気煖炉',
+      look: '반사경식 전기난로. 前室 구석 배수구에 젖은 섬유 뭉치가 걸려 있다. 前室 문은 안에서 잠겼고 열쇠는 レヴェズ의 주머니에서 나왔다.',
+      actions: [{ label: '켠다', set: 'heat', say: '발열체가 주황으로 달아오른다. 물에 젖은 前室이 금세 증기로 찬다.' }] },
+    { id: 'switch', model: 'knife-switch-box', at: [16, 4.3], rot: -90, opts: { open: true }, state: { fiber: 'wrapped', off: 'blackout' }, name: '本開閉器 함',
+      look: '礼拝堂 大装飾灯까지 먹이는 나이프 스위치. 퓨즈는 멀쩡하고 칼날만 내려가 있었다. 손잡이에 가는 끈을 감았던 홈 자국.',
+      looks: [{ if: 'wrapped', text: '손잡이와 아래 고리 사이에 竜舌蘭 섬유를 팽팽히 감았다.' }],
+      use: { fiber: { set: 'wrapped', say: '섬유를 손잡이에 감아 아래 고리에 맸다.' } },
+      actions: [{ label: '증기 속에서 기다린다', if: 'water&heat&wrapped&!blackout', set: 'blackout', say: '몇 분 뒤 섬유가 젖어 오그라들며 손잡이를 끌어내렸다. 철컥 — 칼날이 빠지고 礼拝堂이 캄캄해졌다. 손잡이가 내려가자 섬유는 고리에서 빠져 물에 떠내려가 배수구로 갔다.' }] },
+    { id: 'patrick', model: 'st-patrick-door', at: [13.6, 9.6], rot: 180, opts: { open: 1 }, name: '성 패트릭 찬시 문',
+      look: '中室 바닥 먼지에는 屍室로 들어간 큰 구두 발자국 한 줄뿐, 돌아 나온 자국이 없다. 그 위를 흰 지렁이 같은 석회 무늬가 덮었다 — 열쇠구멍으로 오른 증기 고리가 천장 먼지를 떨어뜨린 것이다.' },
+    { model: 'bier-curtain', at: [13.5, 12.0], rot: 180, solid: false, opts: { open: true }, deco: true },
+    { model: 'bier-table', at: [13.5, 13.1], rot: 0, opts: { shoe: true }, deco: true },
+    { id: 'collar', model: 'agave-collar', at: [12.8, 13.1], y: 0.75, rot: 0, state: { open: 'torn' }, name: 'レヴェズ의 칼라',
+      look: '증거로 벗겨 둔 풀 먹인 윙칼라. 목에 남았던 자국은 엄지 두 개 — 熊城: "算哲의 忘れな壺 엄지와 같소. 죽은 算哲이 살아 있다는 거요?"',
+      looks: [{ if: 'torn', text: '안쪽 심을 찢자 竜舌蘭 그물이 나왔다. 엄지 모양으로 짠 매듭 둘. 증기에 오그라들며 목을 조여 엄지 자국을 만들었다.' }],
+      actions: [{ label: '칼라 심을 찢어 본다', if: '!torn', set: 'torn', say: '풀 먹인 천을 찢자 갈색 그물이 드러났다.' }] },
+    { id: 'kumashiro', model: 'common:person', at: [9.8, 11.4], rot: -60,
+      opts: { top: 'coat', topColor: '#2c2c30', bottom: 'pants', bottomColor: '#26262a', hat: 'bowler', hatColor: '#1e1e22', height: 1.72 },
+      name: '熊城 수사국장',
+      look: '"불은 누가 껐고, レヴェズ는 왜 저 안에서 목을 맸고, 어둠 속에서 クリヴォフ는 누구에게 다가갔소."',
+      lock: {
+        id: 'concert', log: '예배당의 암전을 재현했다. 불을 끈 것은 竜舌蘭 섬유가 칼날을 내린 것이고, レヴェズ를 절망시킨 것은 전등 아래 붉어진 핀이다. 암전 속 다가온 기척은 하프 페달의 맥놀이다.', type: 'choice', labels: ['불을 끈 것', 'レヴェズ를 절망시킨 것', '암전 속 다가온 기척'], button: '수첩에 적는다',
+        slotOptions: [['竜舌蘭 섬유', '퓨즈가 끊겨서', '누군가의 손', '촛불 증기'], ['전등 아래 붉어진 핀', '루비 핀', '거절의 말', '旗太郎의 활'], ['하프 페달의 맥놀이', '旗太郎의 발소리', '첼로', '바람']],
+        answer: ['竜舌蘭 섬유', '전등 아래 붉어진 핀', '하프 페달의 맥놀이'], maxTries: 3,
+        prompt: '두 번째 곡에서 <b>불을 끈 것</b>, レヴェズ를 <b>절망시킨 것</b>, 그리고 어둠 속에서 クリヴォフ가 몸을 돌린 <b>기척</b>.',
+      } },
+  ],
+  solution: '竜舌蘭 섬유 / 전등 아래 붉어진 핀 / 하프 페달의 맥놀이. 洗手台 물과 난로 증기에 섬유가 오그라들어 칼날을 내렸습니다. 伸子는 승낙의 알렉산드라이트를 달았지만 백열 전등 아래에선 핏빛, レヴェズ에게는 거절로 보였습니다. 마루가 울리지 않은 기척은 하프 페달의 맥놀이였고, 그 소리 쪽으로 몸을 돌린 クリヴォフ가 찔렸습니다.',
+  hints: [
+    '복도의 洗手台, 前室의 전기난로와 本開閉器, 中室 문, 屍室의 칼라를 차례로 보세요. 연주대의 王冠 핀은 햇빛과 전등 아래 두 번, 하프는 페달을 밟아 보세요.',
+    '퓨즈는 멀쩡하고 前室은 안에서 잠겼으며 中室엔 돌아 나온 발자국이 없습니다. 섬유를 손잡이에 감고 물과 열을 주세요. 초대장의 "노랑이면 예, 핏빛이면 아니오"와 전등 아래의 핀을 맞대 보세요.',
+    '불을 끈 것은 퓨즈가 멀쩡하고 前室이 안에서 잠겼다는 점에서 기계 장치가 아닌 물건이어야 하고, 섬유에 물과 열을 주면 무엇이 일어나는지 보세요. 초대장의 "노랑이면 예, 핏빛이면 아니오"와 전등 아래의 핀을 맞대 보세요. 암전 속 기척은 하프를 쳐서 마루가 울리지 않는 소리의 정체를 찾으면 됩니다.',
+  ],
+  fragment: {
+    title: '鎮子의 고백',
+    text: '새벽, 鎮子가 처음으로 입을 열었다. "算哲 님의 심장은 오른쪽에 있었습니다. 그분은 조기매장을 두려워해, 관 속 끈이 묘지 덤불의 스위치로 이어져 벨이 울리게 해 두셨지요. 그런데 장례 밤 벨은 울리지 않았습니다."<br><br>묘지 葬龕의 뚜껑은 안에서만 열린다. 나는 수첩의 해독 메모를 다시 펼쳤다. 문장 없는 돌.',
+  },
+});
