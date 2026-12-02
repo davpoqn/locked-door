@@ -61,7 +61,7 @@ G.Medal = (() => {
   function center(textOn) {
     const text = textOn ? `<path id="${P}arcTop" d="M-47 0 A47 47 0 0 1 47 0" fill="none"/>
       <path id="${P}arcBot" d="M-53 0 A53 53 0 0 0 53 0" fill="none"/>
-      <text font-family="Pretendard Variable, Pretendard, sans-serif" font-weight="800" font-size="11.5" fill="#5e0d14" letter-spacing=".6"><textPath href="#${P}arcTop" startOffset="50%" text-anchor="middle">찍어서는 열리지 않는다</textPath></text>
+      <text font-family="Gowun Batang, serif" font-weight="700" font-size="11.5" fill="#5e0d14" letter-spacing=".6"><textPath href="#${P}arcTop" startOffset="50%" text-anchor="middle">찍어서는 열리지 않는다</textPath></text>
       <text font-family="Cormorant Garamond, Georgia, serif" font-weight="600" font-size="11" fill="#16213f" letter-spacing="3"><textPath href="#${P}arcBot" startOffset="50%" text-anchor="middle">✦ SEASON I ✦</textPath></text>` : '';
     return `<circle r="66" fill="${INK}"/><circle r="63" fill="${u('gold')}"/>
       <circle r="57" fill="${u('ivory')}" stroke="${INK}" stroke-width="2.5"/>${text}
@@ -123,7 +123,7 @@ G.Medal = (() => {
         <path d="M96 -18 L70 -18 L70 18 L96 18 L84 0 Z" fill="#7a1218" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
         <rect x="-72" y="-22" width="144" height="40" rx="4" fill="${u('navy')}" stroke="${INK}" stroke-width="3"/>
         <rect x="-66" y="-17" width="132" height="30" rx="3" fill="none" stroke="${u('gold')}" stroke-width="2"/>
-        <text x="0" y="8" text-anchor="middle" font-family="Pretendard Variable, Pretendard, sans-serif" font-weight="900" font-size="25" letter-spacing="8" fill="${u('goldL')}" stroke="#5a3a12" stroke-width=".6">명탐정</text>
+        <text x="0" y="8" text-anchor="middle" font-family="Gowun Batang, serif" font-weight="700" font-size="25" letter-spacing="8" fill="${u('goldL')}" stroke="#5a3a12" stroke-width=".6">명탐정</text>
       </g>`;
   }
   const svg = (attrs = '', animated = true) => { fresh(); return svgBody(attrs, animated); };

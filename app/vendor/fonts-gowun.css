@@ -1,0 +1,5 @@
+/* 앱(안드로이드·아이폰) 빌드에서만: 고운바탕·고운돋움을 앱 안 파일로(인터넷 없이).
+   웹에서는 index.html 의 Google Fonts 링크로 필요한 글자 조각만 받는다. tools/build_web.mjs --app 이 바꿔 끼운다. */
+@font-face { font-family: "Gowun Batang"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/GowunBatang-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Gowun Batang"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/GowunBatang-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Gowun Dodum"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/GowunDodum-Regular.ttf") format("truetype"); }

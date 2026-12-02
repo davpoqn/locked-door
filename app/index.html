@@ -7,9 +7,9 @@
 <title>잠긴 문</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vendor/fonts.css?v=1">
-<link rel="stylesheet" href="css/style.css?v=22">
+<link id="font-web" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=23">
 </head>
 <body>
 
@@ -26,7 +26,6 @@
     <div class="intro-buttons">
       <button id="btn-enter" class="btn primary big">서재로 들어가기</button>
       <button id="btn-continue" class="btn glass" hidden>이어하기</button>
-      <button id="btn-avatar" class="btn glass">탐정 고르기</button>
     </div>
   </div>
 </section>
@@ -38,7 +37,6 @@
     <button class="btn ghost" data-go="intro">‹ 처음</button>
     <h2><span class="logo">잠긴 문</span><small>사건 서재</small></h2>
     <span class="bar-right">
-      <button id="btn-avatar2" class="icon-btn" title="탐정 고르기"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4.5 4.5-6.5 8-6.5s6.5 2 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <button id="btn-settings" class="icon-btn" title="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </span>
   </header>
@@ -75,19 +73,6 @@
   </div>
 </section>
 
-<!-- 탐정 고르기 -->
-<section id="screen-avatar" class="screen">
-  <header class="bar">
-    <button id="avatar-back" class="btn ghost">‹ 뒤로</button>
-    <h2>탐정 고르기</h2>
-    <span></span>
-  </header>
-  <div class="pick-wrap">
-    <p class="avatar-lead">사건을 맡을 탐정을 고르세요.</p>
-    <div id="pick-stage" class="pick-stage" role="radiogroup" aria-label="탐정"></div>
-    <button id="avatar-save" class="btn primary big">이 탐정으로 정하기</button>
-  </div>
-</section>
 
 <!-- 방 플레이 -->
 <section id="screen-play" class="screen">
@@ -202,7 +187,7 @@
 <script src="js/save.js?v=10"></script>
 <script src="js/input.js?v=7"></script>
 <script src="js/toon.js?v=7"></script>
-<script src="js/avatar.js?v=9"></script>
+<script src="js/avatar.js?v=10"></script>
 <script src="js/detective.js?v=2"></script>
 <script src="js/proplib.js?v=7"></script>
 <script src="js/props/common.js?v=8"></script>
@@ -216,16 +201,15 @@
 <script src="js/tools.js?v=10"></script>
 <script src="js/locks.js?v=8"></script>
 <script src="js/shop.js?v=5"></script>
-<script src="js/credits.js?v=2"></script>
+<script src="js/credits.js?v=3"></script>
 <script src="js/screens.js?v=23"></script>
-<script src="js/customize.js?v=10"></script>
-<script src="js/library3d.js?v=3"></script>
+<script src="js/library3d.js?v=4"></script>
 <script src="themes/index.js?v=7"></script>
 <script src="themes/catalog.js?v=11"></script>
 <script src="themes/apartment13/stage01.js?v=7"></script>
 <script src="themes/apartment13/stage02.js?v=7"></script>
 <script src="themes/apartment13/stage03.js?v=7"></script>
 <script src="themes/apartment13/stage04.js?v=7"></script>
-<script src="js/main.js?v=9"></script>
+<script src="js/main.js?v=10"></script>
 </body>
 </html>

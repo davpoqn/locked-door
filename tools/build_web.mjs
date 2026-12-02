@@ -14,6 +14,8 @@ const artifact = process.argv.includes('--artifact');
 const appBuild = process.argv.includes('--app');
 const out = appBuild ? path.join(root, 'mobile', 'www') : path.join(root, 'dist', artifact ? 'artifact' : 'web');
 const SKIP = new Set(['props.html', 'js/gallery.js']);
+// 고운 글꼴 원본(TTF, 약 24MB)은 앱에만 넣는다. 웹은 Google Fonts 에서 필요한 글자 조각만 받는다.
+const APP_ONLY = (rel) => rel === 'vendor/fonts-gowun.css' || /^vendor\/fonts\/.*\.ttf$/.test(rel);
 
 fs.rmSync(out, { recursive: true, force: true });
 const files = [];
@@ -22,6 +24,7 @@ const files = [];
     const abs = path.join(dir, e.name);
     const rel = path.relative(src, abs).split(path.sep).join('/');
     if (SKIP.has(rel)) continue;
+    if (!appBuild && APP_ONLY(rel)) continue;
     if (e.isDirectory()) walk(abs);
     else files.push(rel);
   }
@@ -37,6 +40,8 @@ for (const rel of files) {
     let html = fs.readFileSync(from, 'utf8');
     const flag = '<script>window.G = window.G || {}; G.WEBTEST = true;</script>\n';
     html = html.replace('<script src="vendor/three.min.js', flag + '<script src="vendor/three.min.js');
+    // 앱: 고운 글꼴은 앱 안 파일, 일본어 표지 글꼴만 인터넷이 있을 때 Google Fonts
+    if (appBuild) html = html.replace(/<link id="font-web" href="[^"]*" rel="stylesheet">/, '<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="vendor/fonts-gowun.css">');
     if (artifact) {
       // 아티팩트는 올릴 때 doctype·html·head·body 뼈대를 씌운다. 우리 것은 빼고 내용만 둔다.
       html = html.replace(/<!doctype html>\s*/i, '').replace(/<html[^>]*>\s*/i, '').replace(/<\/html>\s*/i, '')

@@ -11,9 +11,7 @@
 
   // 화면 이동. 휴대폰은 세로·가로 모두 지원한다(세로는 캐릭터를 따라가는 확대 화면, 가로는 방 전체).
   // 처음 입장하면 캐릭터부터 꾸민다
-  $('btn-enter').onclick = () => { G.Screens.walkNext = true; if (G.Avatar.saved()) G.Screens.show('library'); else G.Customize.open('library', true); };
-  $('btn-avatar').onclick = () => G.Customize.open('intro');
-  $('btn-avatar2').onclick = () => G.Customize.open('library');
+  $('btn-enter').onclick = () => { G.Screens.walkNext = true; G.Screens.show('library'); };   // 탐정은 남자 한 명(고르기 없음, 2026-12-02)
   $('btn-settings').onclick = () => G.Screens.settings();
   const refit = () => { G.Room.fit(); G.Space.resize(); };
   window.addEventListener('orientationchange', () => setTimeout(refit, 200));

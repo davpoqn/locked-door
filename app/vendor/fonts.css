@@ -1,8 +1,4 @@
-/* 앱 안에 넣은 글꼴. 라이선스는 vendor/LICENSES.txt (모두 SIL OFL 1.1) */
-@font-face {
-  font-family: "Pretendard Variable"; font-style: normal; font-weight: 45 920; font-display: swap;
-  src: url("fonts/PretendardVariable.woff2") format("woff2-variations"), url("fonts/PretendardVariable.woff2") format("woff2");
-}
+/* 앱 안에 넣은 글꼴(늘 쓴다). 라이선스는 vendor/LICENSES.txt (SIL OFL 1.1) */
 @font-face {
   font-family: "Cormorant Garamond"; font-style: normal; font-weight: 600; font-display: swap;
   src: url("fonts/cormorant-garamond-latin-600-normal.woff2") format("woff2");

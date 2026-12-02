@@ -28,7 +28,7 @@ G.Credits = (() => {
   // 쓰고 있는 외부 구성요소(index.html 의 script·글꼴 링크 기준)
   const TECH = [
     { name: 'three.js r128', note: '3D 그래픽 · MIT 라이선스 · © 2010–2021 three.js authors (앱 안에 포함)' },
-    { name: 'Pretendard', note: '글꼴 · SIL Open Font License 1.1 · © Kil Hyung-jin (앱 안에 포함)' },
+    { name: 'Gowun Batang · Gowun Dodum', note: '글꼴 · SIL Open Font License 1.1 · © 류양희(Yanghee Ryu) (앱에서는 앱 안에 포함, 웹에서는 Google Fonts)' },
     { name: 'Cormorant Garamond', note: '글꼴 · SIL Open Font License 1.1 · © Christian Thalmann (앱 안에 포함)' },
     { name: 'Noto Serif JP', note: '글꼴 · SIL Open Font License 1.1 · © Google / Adobe (일본어 표지 제목, 인터넷이 있을 때 Google Fonts에서)' },
   ];

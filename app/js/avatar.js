@@ -19,7 +19,7 @@ G.Avatar = (() => {
   };
 
   function sex() {
-    try { const v = localStorage.getItem(KEY); return v === 'f' ? 'f' : 'm'; } catch (e) { return 'm'; }
+    return 'm';   // 탐정 고르기를 없앴다(2026-12-02). 여자 탐정 그림(detective.js)은 남겨 둔다.
   }
   const look = (s) => Object.assign({}, PRESET[s === 'f' ? 'f' : 'm']);
   function load() { return look(sex()); }
