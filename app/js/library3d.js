@@ -6,6 +6,9 @@
 // 시안: design/prototypes/library-intro.src.html, bookmark-stamp.src.html
 //   G.Library3D.show({ walk, focus, open })  서재를 연다. walk=true 면 걸어 들어오는 장면부터,
 //                                            open=true 면 둘러선 뒤 focus 책을 바로 고른다(처음 화면의 "이어하기").
+//   G.Library3D.show({ clear: 테마 })         방금 해결한 사건: 책에서 튕겨 나와 헥헥 → 마지막 장 → 책을 덮으면 원작 공개 → 이름 → 도장.
+//   해결한 책을 고르면 덮인 채 앞으로 나와 사건 기록 카드(도장)를 보여 준다. onCase(테마)는 그 카드의 "사건 파일".
+// 해결 전 표지와 이름표에는 한국어 사건 이름과 나라·시대만 보인다(원제·작가는 해결하면 드러난다).
 //   G.Library3D.screen(name)            화면이 바뀔 때 Screens 가 알린다(번쩍임 걷기·멈추기).
 //   G.Library3D.refreshHero()           탐정을 바꿨을 때
 //   G.Library3D.onPick = (themeId) => …
@@ -30,7 +33,7 @@ G.Library3D = (() => {
   let list = [];   // 테마(G.Themes.all())
   const books = [];
   let phase = 'idle', run = 0, tweens = [], focusIdx = 0;
-  let hero, heroMat, glow, dust, vortex, diskMat, coreMat, pMat, pGeo, pts;
+  let hero, heroMat, glow, dust, vortex, diskMat, coreMat, pMat, pGeo, pts, dotT;
   const heroTex = { m: {}, f: {} };
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 45, roll: 0, shake: 0 };
   const base = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 1.2, -1), fov: 45 };
@@ -109,7 +112,7 @@ G.Library3D = (() => {
     });
     im.instanceColor.needsUpdate = true; shelf.add(im);
 
-    const dotT = tex(canvas(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
+    dotT = tex(canvas(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
     {
       const n = 220, pos = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) { pos[i * 3] = (rnd() - 0.5) * 6; pos[i * 3 + 1] = rnd() * 3.2; pos[i * 3 + 2] = -2.4 + rnd() * 4.5; }
@@ -125,15 +128,66 @@ G.Library3D = (() => {
   // ───────── 책 ─────────
   const W = 0.46, H = 0.66, D = 0.11, SHELF_S = 0.62;
   let edgeV, edgeH;
-  function coverCanvas(t, icon) {
+  // 표지 바탕: 천 결, 가장자리 그늘, 책등 쪽 그늘, 이중 테두리
+  function coverFrame(x, c, w, h) {
+    x.fillStyle = c.bg; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 240; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`; x.fillRect(Math.random() * w, 0, 1 + Math.random() * 2, h); }
+    for (let i = 0; i < 180; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.06})`; x.fillRect(Math.random() * w, 0, 1 + Math.random() * 3, h); }
+    const vg = x.createRadialGradient(w / 2, h / 2, 140, w / 2, h / 2, 470); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.38)'); x.fillStyle = vg; x.fillRect(0, 0, w, h);
+    const sg = x.createLinearGradient(0, 0, 44, 0); sg.addColorStop(0, 'rgba(0,0,0,.5)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = sg; x.fillRect(0, 0, 44, h);
+    x.strokeStyle = hexA(c.accent, 0.65); x.lineWidth = 3; x.strokeRect(36, 36, w - 72, h - 72); x.lineWidth = 1.3; x.strokeRect(48, 48, w - 96, h - 96);
+  }
+  const eraShort = (t) => String(t.era || '').split(',')[0].trim();
+  // 해결 전 표지: 한국어 사건 이름과 나라·시대만. 원제·작가는 숨긴다(해결하면 드러난다).
+  function hiddenCoverCanvas(t, icon) {
+    const c = t.cover;
+    return canvas(512, 736, (x, w, h) => {
+      coverFrame(x, c, w, h);
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      x.fillStyle = c.accent; x.font = '400 24px "Gowun Batang", serif';
+      x.fillText(`${(G.COUNTRY && G.COUNTRY[t.country]) || ''} · ${eraShort(t)}`, w / 2, 116, w - 120);
+      x.fillRect(w / 2 - 60, 140, 120, 1.6);
+      x.fillStyle = c.ink;
+      if ([...t.title].length <= 5) { x.font = '700 76px "Gowun Batang", serif'; x.fillText(t.title, w / 2, 290, w - 110); }
+      else {
+        x.font = '700 62px "Gowun Batang", serif';
+        const words = t.title.split(' '); let l1 = '', l2 = '';
+        words.forEach((wd) => { if (!l2 && x.measureText((l1 ? l1 + ' ' : '') + wd).width < 380) l1 = (l1 ? l1 + ' ' : '') + wd; else l2 = (l2 ? l2 + ' ' : '') + wd; });
+        if (!l1) { l1 = l2; l2 = ''; }
+        x.fillText(l1, w / 2, l2 ? 252 : 290, w - 110); if (l2) x.fillText(l2, w / 2, 330, w - 110);
+      }
+      if (icon) x.drawImage(icon, w / 2 - 58, 400, 116, 116);
+      x.fillStyle = hexA(c.accent, 0.9); x.font = '400 21px "Gowun Batang", serif'; x.fillText('원작 · ? ? ?', w / 2, 620);
+      x.fillStyle = hexA(c.ink, 0.55); x.font = '400 16px "Gowun Dodum", sans-serif'; x.fillText('사건을 해결하면 드러납니다', w / 2, 652);
+    });
+  }
+  // 도장(표지 오른쪽 아래와 사건 기록 카드): 붉은 잉크, 해결 날짜·시각과 탐정 이름. 군데군데 잉크가 덜 묻었다.
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const dstr = (d) => `${d.getFullYear()}. ${pad2(d.getMonth() + 1)}. ${pad2(d.getDate())}`;
+  const tstr = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  function stampCanvas(d, who) {
+    return canvas(240, 240, (x, w, h) => {
+      x.save(); x.translate(w / 2, h / 2); x.scale(w / 200, h / 200);
+      const R = '#c3322b'; x.strokeStyle = R; x.fillStyle = R;
+      x.lineWidth = 7; x.beginPath(); x.arc(0, 0, 92, 0, TAU); x.stroke();
+      x.lineWidth = 2.5; x.beginPath(); x.arc(0, 0, 80, 0, TAU); x.stroke();
+      x.beginPath(); x.moveTo(-70, -24); x.lineTo(70, -24); x.moveTo(-70, 24); x.lineTo(70, 24); x.stroke();
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      x.font = '600 17px "Cormorant Garamond", Georgia, serif'; x.fillText('C A S E   C L O S E D', 0, -34);
+      x.font = '700 34px "Gowun Batang", serif'; x.fillText('사건 해결', 0, 12, 150);
+      x.font = '700 16px "Gowun Batang", serif'; x.fillText(`${dstr(d)} ${tstr(d)}`, 0, 46, 150);
+      x.font = '400 15px "Gowun Batang", serif'; x.fillText(`탐정 ${who}`, 0, 68, 124);
+      x.restore();
+      x.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < 900; i++) { x.globalAlpha = Math.random() * 0.65; x.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.2, 1 + Math.random() * 2.2); }
+      x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    });
+  }
+  // 해결 뒤 표지: 원제·작가. stamp(캔버스)가 있으면 오른쪽 아래에 도장.
+  function realCoverCanvas(t, icon, stamp) {
     const c = t.cover, latin = t.script === 'latin';
     return canvas(512, 736, (x, w, h) => {
-      x.fillStyle = c.bg; x.fillRect(0, 0, w, h);
-      for (let i = 0; i < 240; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`; x.fillRect(Math.random() * w, 0, 1 + Math.random() * 2, h); }
-      for (let i = 0; i < 180; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.06})`; x.fillRect(Math.random() * w, 0, 1 + Math.random() * 3, h); }
-      const vg = x.createRadialGradient(w / 2, h / 2, 140, w / 2, h / 2, 470); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.38)'); x.fillStyle = vg; x.fillRect(0, 0, w, h);
-      const sg = x.createLinearGradient(0, 0, 44, 0); sg.addColorStop(0, 'rgba(0,0,0,.5)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = sg; x.fillRect(0, 0, 44, h);
-      x.strokeStyle = hexA(c.accent, 0.65); x.lineWidth = 3; x.strokeRect(36, 36, w - 72, h - 72); x.lineWidth = 1.3; x.strokeRect(48, 48, w - 96, h - 96);
+      coverFrame(x, c, w, h);
       const kick = `${(G.COUNTRY && G.COUNTRY[t.country]) || ''} · ${t.year}`;
       if (latin) {
         x.textAlign = 'center'; x.textBaseline = 'alphabetic';
@@ -160,6 +214,7 @@ G.Library3D = (() => {
         x.globalAlpha = 1;
         if (icon) x.drawImage(icon, w / 2 - 58, 560, 116, 116);
       }
+      if (stamp) { x.save(); x.translate(w - 133, h - 149); x.rotate(-0.21); x.drawImage(stamp, -113, -113, 226, 226); x.restore(); }
     });
   }
   function spineCanvas(t) {
@@ -189,7 +244,9 @@ G.Library3D = (() => {
     if (opts.sub) { x.fillStyle = '#6b5536'; x.font = `400 ${big ? 19 : 16}px "Gowun Batang", serif`; x.fillText(fit(opts.sub, 60), w / 2, big ? 170 : 144); }
     x.fillStyle = 'rgba(42,32,22,.22)';
     const top = (big ? 186 : 166) + (opts.sub ? 24 : 0), lh = big ? 22 : 20;
-    for (let i = 0; top + i * lh < h - 40; i++) x.fillRect(big ? 52 : 36, top + i * lh, w - (big ? 104 : 72) - (i % 5 === 4 ? w * 0.24 : (i * 17) % 30), big ? 6 : 5);
+    const end = opts.fin ? h - 110 : h - 40;
+    for (let i = 0; top + i * lh < end; i++) x.fillRect(big ? 52 : 36, top + i * lh, w - (big ? 104 : 72) - (i % 5 === 4 ? w * 0.24 : (i * 17) % 30), big ? 6 : 5);
+    if (opts.fin) { x.fillStyle = '#8a6a3a'; x.font = `400 ${big ? 21 : 17}px "Gowun Batang", serif`; x.fillText('— 끝 —', w / 2, h - 66); }
   }
   function endCanvas(t) {
     const c = t.cover;
@@ -303,12 +360,29 @@ G.Library3D = (() => {
     ]);
     block.position.z = -0.006; outline(block); g.add(block);
     const pivot = new THREE.Group(); pivot.position.set(-W / 2, 0, D / 2 - 0.006); g.add(pivot);
-    const cover = new THREE.Mesh(new THREE.BoxGeometry(W + 0.008, H + 0.012, 0.012), [bg, bg, bg, bg, new THREE.MeshBasicMaterial({ map: tex(coverCanvas(t, icon)) }), new THREE.MeshBasicMaterial({ map: tex(endCanvas(t)) })]);
+    const coverMat = new THREE.MeshBasicMaterial();
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(W + 0.008, H + 0.012, 0.012), [bg, bg, bg, bg, coverMat, new THREE.MeshBasicMaterial({ map: tex(endCanvas(t)) })]);
     cover.position.x = W / 2 + 0.004; outline(cover); pivot.add(cover);
+    // 표지 위를 지나가는 빛 띠(원작이 드러날 때)
+    const shine = new THREE.Mesh(new THREE.PlaneGeometry(0.1, H * 1.1), new THREE.MeshBasicMaterial({ map: dotT, color: 0xfff0c0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    shine.position.set(0, 0, 0.008); shine.rotation.z = 0.35; cover.add(shine);
     const n = list.length, x0 = -(n - 1) * 0.095 / 2;
-    g.userData = { t, i, pivot, page, pageT, mark: null, markKey: null, mode: 'shelf', shelf: { pos: new THREE.Vector3(x0 + i * 0.095, SH.rows[2] + 0.03 + H * SHELF_S / 2, -2.53 - W * SHELF_S / 2 - 0.01), rotY: Math.PI / 2, s: SHELF_S } };
+    g.userData = { t, i, pivot, page, pageT, icon, coverMat, coverKey: null, shine, mark: null, markKey: null, mode: 'shelf', shelf: { pos: new THREE.Vector3(x0 + i * 0.095, SH.rows[2] + 0.03 + H * SHELF_S / 2, -2.53 - W * SHELF_S / 2 - 0.01), rotY: Math.PI / 2, s: SHELF_S } };
     g.traverse((m) => { if (m.isMesh) m.userData.book = g; });
     scene.add(g); books.push(g); putOnShelf(g);
+    refreshCover(g);
+  }
+  // 표지: 해결 전에는 숨긴 표지, 해결하면 원작 표지 + 도장. 연습 사건은 원작이 없으니 늘 그대로.
+  const solvedInfo = (t) => (G.Themes.solvedInfo ? G.Themes.solvedInfo(t.id) : null);
+  const playerName = () => (G.Screens && G.Screens.playerName ? G.Screens.playerName() : '무명 탐정');
+  function setCover(bk, cvs) { const m = bk.userData.coverMat; if (m.map) m.map.dispose(); m.map = tex(cvs); m.needsUpdate = true; }
+  function refreshCover(bk, force) {
+    const u = bk.userData, t = u.t, info = solvedInfo(t);
+    const key = info ? `s:${info.at}:${info.by || playerName()}` : t.legacy ? 'open' : 'hidden';
+    if (!force && u.coverKey === key) return;
+    u.coverKey = key;
+    setCover(bk, info ? realCoverCanvas(t, u.icon, stampCanvas(new Date(info.at), info.by || playerName()))
+      : t.legacy ? realCoverCanvas(t, u.icon) : hiddenCoverCanvas(t, u.icon));
   }
   function putOnShelf(g) {
     const s = g.userData.shelf; g.position.copy(s.pos); g.rotation.set(0, s.rotY, 0); g.scale.setScalar(s.s);
@@ -354,19 +428,19 @@ G.Library3D = (() => {
   let pPos, pCol;
   const scraps = [];
   const accentC = new THREE.Color();
-  let grow = 0, spin = 1;
+  let grow = 0, spin = 1, outflow = false;   // outflow: 거꾸로 돈다(책 밖으로)
   function buildVortex(dotT) {
     vortex = new THREE.Group(); vortex.visible = false; scene.add(vortex);
     const vsh = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
     diskMat = new THREE.ShaderMaterial({
-      uniforms: { uT: { value: 0 }, uG: { value: 0 }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() } },
+      uniforms: { uT: { value: 0 }, uG: { value: 0 }, uDir: { value: 1 }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() } },
       vertexShader: vsh,
-      fragmentShader: `varying vec2 vUv; uniform float uT, uG; uniform vec3 uA, uB;
+      fragmentShader: `varying vec2 vUv; uniform float uT, uG, uDir; uniform vec3 uA, uB;
         void main(){
           vec2 p = vUv * 2.0 - 1.0; float g = max(uG, 0.001);
           float r = length(p) / g; float a = atan(p.y, p.x);
-          float arms = 0.5 + 0.5 * sin(5.0 * a + 8.0 * log(r + 0.04) - uT * 7.0);
-          float fine = 0.5 + 0.5 * sin(13.0 * a + 15.0 * log(r + 0.04) - uT * 11.0);
+          float arms = 0.5 + 0.5 * sin(5.0 * a + 8.0 * log(r + 0.04) - uT * 7.0 * uDir);
+          float fine = 0.5 + 0.5 * sin(13.0 * a + 15.0 * log(r + 0.04) - uT * 11.0 * uDir);
           arms = pow(arms, 2.2) * (0.75 + 0.25 * fine);
           float outer = smoothstep(1.0, 0.18, r);
           float hot = exp(-pow((r - 0.2) / 0.05, 2.0));
@@ -395,16 +469,17 @@ G.Library3D = (() => {
       scraps.push({ m, r: 0, th: 0, z: 0, spin: new THREE.Vector3() });
     }
   }
-  function spawn(i, far) { parts.r[i] = far ? 1.1 + Math.random() * 1.4 : 0.2 + Math.random() * 2.3; parts.th[i] = Math.random() * TAU; parts.z[i] = (Math.random() - 0.5) * 0.3; }
-  function respawnScrap(s) { s.r = 1.6 + Math.random() * 2.4; s.th = Math.random() * TAU; s.z = 0.4 + Math.random() * 1.6; s.spin.set(Math.random() * 6 - 3, Math.random() * 6 - 3, Math.random() * 6 - 3); }
+  function spawn(i, far) { parts.r[i] = outflow ? 0.16 + Math.random() * 0.3 : far ? 1.1 + Math.random() * 1.4 : 0.2 + Math.random() * 2.3; parts.th[i] = Math.random() * TAU; parts.z[i] = (Math.random() - 0.5) * 0.3; }
+  function respawnScrap(s) { if (outflow) { s.r = 0.1 + Math.random() * 0.2; s.z = 0; } else { s.r = 1.6 + Math.random() * 2.4; s.z = 0.4 + Math.random() * 1.6; } s.th = Math.random() * TAU; s.spin.set(Math.random() * 6 - 3, Math.random() * 6 - 3, Math.random() * 6 - 3); }
   function setGrow(g) { grow = g; diskMat.uniforms.uG.value = g; coreMat.uniforms.uR.value = 0.19 * g; pMat.opacity = clamp(g * 1.4, 0, 1); }
   function vortexTick(dt, t) {
-    diskMat.uniforms.uT.value = t;
+    const dir = outflow ? -1 : 1;
+    diskMat.uniforms.uT.value = t; diskMat.uniforms.uDir.value = dir;
     for (let i = 0; i < NP; i++) {
       let r = parts.r[i];
-      parts.th[i] += dt * spin * 2.2 / (r + 0.18);
-      r -= dt * spin * (0.25 + 0.5 / (r + 0.15));
-      if (r < 0.16) { spawn(i, true); r = parts.r[i]; }
+      parts.th[i] += dt * spin * dir * 2.2 / (r + 0.18);
+      r -= dt * spin * dir * (0.25 + 0.5 / (r + 0.15));
+      if ((!outflow && r < 0.16) || (outflow && r > 2.6)) { spawn(i, true); r = parts.r[i]; }
       parts.r[i] = r;
       const rr = r * grow * 0.55, th = parts.th[i];
       pPos[i * 3] = Math.cos(th) * rr; pPos[i * 3 + 1] = Math.sin(th) * rr; pPos[i * 3 + 2] = parts.z[i] * r * 0.4;
@@ -414,8 +489,9 @@ G.Library3D = (() => {
     pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
     scraps.forEach((s) => {
       if (!s.m.visible) return;
-      s.th += dt * spin * 1.8 / (s.r + 0.2); s.r -= dt * spin * (0.35 + 0.6 / (s.r + 0.2)); s.z = Math.max(0, s.z - dt * spin * 0.6);
-      if (s.r < 0.12) respawnScrap(s);
+      s.th += dt * spin * dir * 1.8 / (s.r + 0.2);
+      if (outflow) { s.r += dt * spin * (0.5 + 0.4 * s.r); s.z += dt * spin * 0.5; if (s.r > 3.2) respawnScrap(s); }
+      else { s.r -= dt * spin * (0.35 + 0.6 / (s.r + 0.2)); s.z = Math.max(0, s.z - dt * spin * 0.6); if (s.r < 0.12) respawnScrap(s); }
       s.m.position.set(Math.cos(s.th) * s.r, Math.sin(s.th) * s.r, s.z);
       s.m.rotation.x += s.spin.x * dt; s.m.rotation.y += s.spin.y * dt; s.m.rotation.z += s.spin.z * dt;
       s.m.scale.setScalar(0.3 + 0.7 * clamp(s.r / 0.8, 0, 1));
@@ -441,10 +517,13 @@ G.Library3D = (() => {
     const t = list[i], ch = G.Themes.stages(t.id), p = progressOf(t), done = solved(t);
     const state = p ? (p.ch ? `제${p.ch}장에 책갈피` : '책갈피') : (G.Screens.stateLine && G.Screens.stateLine(t)) || (t.legacy ? '연습 사건' : '새 사건');
     const hint = $('lib-hint');
-    if (hint) hint.textContent = p ? '누르면 책갈피 끼운 쪽이 펼쳐집니다' : done ? '누르면 사건 파일을 봅니다' : '책을 누르면 사건 속으로 들어갑니다';
-    $('lib-kick').textContent = `${(G.COUNTRY && G.COUNTRY[t.country]) || ''} · ${t.year} · ${t.authorKo}`;
+    if (hint) hint.textContent = p ? '누르면 책갈피 끼운 쪽이 펼쳐집니다' : done ? '누르면 사건 기록과 도장을 봅니다' : '책을 누르면 사건 속으로 들어갑니다';
+    // 원제·작가는 해결한 책에만(해결 전에는 나라·시대만)
+    const info = done ? solvedInfo(t) : null, country = (G.COUNTRY && G.COUNTRY[t.country]) || '';
+    $('lib-kick').textContent = t.legacy ? `연습 사건 · ${eraShort(t)}` : info ? `${t.original} · ${t.authorKo} · ${t.year}` : `${country} · ${eraShort(t)} · 원작은 해결하면 공개`;
     $('lib-name').textContent = t.title;
-    $('lib-sub').innerHTML = `<b>${'★'.repeat(t.diff)}${'☆'.repeat(5 - t.diff)}</b> · ${ch ? `총 ${ch.length}장` : `방 ${t.rooms.length}`} · ${G.UI.esc(state)}${G.Shop && G.Shop.owns(t.id) ? ' · <em>소장</em>' : ''}`;
+    const stateHtml = info ? `<i>사건 해결 ${dstr(new Date(info.at))}</i>` : G.UI.esc(state);
+    $('lib-sub').innerHTML = `<b>${'★'.repeat(t.diff)}${'☆'.repeat(5 - t.diff)}</b> · ${ch ? `총 ${ch.length}장` : `방 ${t.rooms.length}`} · ${stateHtml}${G.Shop && G.Shop.owns(t.id) ? ' · <em>소장</em>' : ''}`;
   }
 
   // ───────── 연출 ─────────
@@ -473,7 +552,7 @@ G.Library3D = (() => {
   async function booksOut(id, focus) {
     await ready;
     if (!alive(id)) return;
-    refreshMarks();
+    refreshMarks(); books.forEach((bk) => refreshCover(bk));
     phase = 'out';
     RING.angle = RING.target = -focus * STEP;
     const jobs = books.map((bk, i) => wait(i * 0.045).then(() => alive(id) && flyOut(bk, id)));
@@ -500,7 +579,7 @@ G.Library3D = (() => {
   async function ringNow(id, focus) {
     await ready;
     if (!alive(id)) return;
-    refreshMarks();
+    refreshMarks(); books.forEach((bk) => refreshCover(bk));
     RING.angle = RING.target = -focus * STEP;
     books.forEach((bk) => { bk.userData.pivot.rotation.y = 0; bk.rotation.x = 0; bk.userData.mode = 'ring'; });
     phase = 'ring'; shownIdx = -1; fillInfo(frontIndex()); showInfo(true);
@@ -531,7 +610,7 @@ G.Library3D = (() => {
     diskMat.uniforms.uB.value.set(t.cover.bg).lerp(new THREE.Color(t.cover.accent), 0.35);
   }
   // 고른 책을 앞으로 가져와 펼친다(다른 책은 책장으로 돌아간다)
-  async function bringOpen(i, id) {
+  async function bringOpen(i, id, open = true) {
     const bk = books[i];
     books.forEach((o, j) => { if (o !== bk) backToShelf(o, Math.abs(wrapA((j - i) * STEP)) * 0.06, id); });
     bk.userData.mode = 'fly';
@@ -541,7 +620,7 @@ G.Library3D = (() => {
       bk.position.lerpVectors(from, to, k); bk.position.y += Math.sin(k * Math.PI) * 0.15;
       bk.rotation.y = r0 + wrapA(0 - r0) * k; bk.scale.setScalar(lerp(s0, S, k));
     }, ease.io);
-    if (!alive(id)) return;
+    if (!alive(id) || !open) return;
     snd('flip');
     await tween(0.85, (k) => { bk.userData.pivot.rotation.y = -Math.PI * 0.93 * k; }, ease.back);
   }
@@ -550,6 +629,7 @@ G.Library3D = (() => {
     if (phase !== 'ring') return;
     const t = list[i];
     setVortexColors(t);
+    if (solved(t)) { viewSolved(i); return; }
     const p = progressOf(t);
     if (p) { reenter(i, p); return; }
     const id = ++run; phase = 'chosen'; showInfo(false);
@@ -610,7 +690,10 @@ G.Library3D = (() => {
     $('lib-bm').hidden = false;
     try { $('lib-bm-note').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
   }
-  function hideSheets() { const a = $('lib-bm'), b = $('lib-note'); if (a) a.hidden = true; if (b) b.hidden = true; }
+  function hideSheets() {
+    ['lib-bm', 'lib-note', 'lib-last', 'lib-rec', 'lib-bubble'].forEach((k) => { const el = $(k); if (el) el.hidden = true; });
+    const rv = $('lib-reveal'); if (rv) rv.classList.add('off');
+  }
   // "여기서부터 이어 하기"
   function goOn() {
     if (phase !== 'bookmark' || !bmCtx) return;
@@ -619,7 +702,7 @@ G.Library3D = (() => {
   }
   // "서재로": 책을 덮고 다시 둘러선다
   async function backToRing() {
-    if (phase !== 'bookmark' || !bmCtx) return;
+    if (!['bookmark', 'record'].includes(phase) || !bmCtx) return;
     const i = bmCtx.i, id = ++run, bk = books[i], u = bk.userData;
     hideSheets(); phase = 'out';
     clearRiffle(); if (u.mark) homeMark(u.mark);
@@ -644,6 +727,217 @@ G.Library3D = (() => {
     }, ease.io);
     if (!alive(id)) return;
     bk.rotation.x = 0; bk.userData.mode = 'ring';
+  }
+
+  // ───────── 해결한 책: 사건 기록 카드와 도장 ─────────
+  const veilText = (txt) => { const sp = $('warp-veil') && $('warp-veil').querySelector('span'); if (sp) sp.textContent = txt; };
+  const click = (el) => new Promise((res) => { const f = () => { el.removeEventListener('click', f); res(); }; el.addEventListener('click', f); });
+  const esc = (v) => G.UI.esc(v);
+  function stampSvgHtml(d, who) {
+    const f = `rf${Math.random().toString(36).slice(2, 7)}`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="사건 해결 도장 ${dstr(d)} ${tstr(d)} 탐정 ${esc(who)}">
+      <defs><filter id="${f}"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.25"/><feComposite in="SourceGraphic" operator="in"/></filter></defs>
+      <g filter="url(#${f})" fill="none" stroke="#c3322b">
+        <circle cx="100" cy="100" r="92" stroke-width="7"/><circle cx="100" cy="100" r="80" stroke-width="2.5"/>
+        <path d="M30 76 H170 M30 124 H170" stroke-width="2.5"/>
+        <g fill="#c3322b" stroke="none" text-anchor="middle">
+          <text x="100" y="66" font-family="Cormorant Garamond, Georgia, serif" font-size="17" font-weight="600" letter-spacing="4">CASE CLOSED</text>
+          <text x="100" y="112" font-family="Gowun Batang, serif" font-size="34" font-weight="700" letter-spacing="2">사건 해결</text>
+          <text x="100" y="146" font-family="Gowun Batang, serif" font-size="16" font-weight="700">${dstr(d)} ${tstr(d)}</text>
+          <text x="100" y="168" font-family="Gowun Batang, serif" font-size="15" textLength="${Math.min(124, 28 + [...String(who)].length * 13)}" lengthAdjust="spacingAndGlyphs">탐정 ${esc(who)}</text>
+        </g>
+      </g></svg>`;
+  }
+  // 사건 기록 카드. drop: 도장이 위에서 쾅 찍힌다
+  function fillRecord(t, info, drop) {
+    const st = G.Themes.stages(t.id), d = new Date(info.at), who = info.by || playerName();
+    $('lib-rec-dl').innerHTML = `<dt>사건</dt><dd>${esc(t.title)} · ${st ? `총 ${st.length}장, ` : ''}공간 ${t.rooms.length}곳</dd>
+      ${t.legacy ? '' : `<dt>원작</dt><dd lang="und">${esc(t.original)}</dd><dt>작가</dt><dd>${esc(t.authorKo)} (${esc(t.author)}), ${t.year}</dd>`}
+      <dt>해결</dt><dd>${dstr(d)} ${tstr(d)}</dd><dt>탐정</dt><dd>${esc(who)}</dd>`;
+    $('lib-rec-slot').innerHTML = `<div class="lib-stamp${drop ? ' drop' : ''}">${stampSvgHtml(d, who)}</div>`;
+    $('lib-rec').hidden = false;
+  }
+  // 마지막 장(결말 글). again: 기록 카드에서 다시 읽기
+  function showLastPage(t, again) {
+    return new Promise((res) => {
+      const put = (e) => {
+        $('lib-last-title').textContent = (e && e.title) || '사건의 전모';
+        const txt = String((e && e.text) || '');
+        const paras = txt.split(/(?:<br\s*\/?>\s*){2,}|\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+        $('lib-last-text').innerHTML = paras.map((x) => `<p>${x}</p>`).join('');
+        $('lib-last-text').scrollTop = 0;
+        $('lib-last-close').textContent = again ? '덮기' : '책을 덮는다';
+        $('lib-last').hidden = false;
+        try { $('lib-last-close').focus({ preventScroll: true }); } catch (err) { /* 무시 */ }
+        click($('lib-last-close')).then(() => { $('lib-last').hidden = true; res(); });
+      };
+      if (G.Screens && G.Screens.endingOf) G.Screens.endingOf(t.id, put); else put(null);
+    });
+  }
+  // 이름을 아직 안 정했으면 도장 찍기 전에 묻는다(설정에서 바꿀 수 있다)
+  function askName() {
+    if (G.Save.data.name) return Promise.resolve(G.Save.data.name);
+    return new Promise((res) => {
+      const box = $('lib-rec-name'), inp = $('lib-pname');
+      box.hidden = false; inp.value = '';
+      try { inp.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+      const done = () => {
+        const v = [...inp.value.trim()].slice(0, 10).join('') || '무명 탐정';
+        G.Save.data.name = v; G.Save.persist();
+        box.hidden = true; inp.onkeydown = null; $('lib-pname-ok').onclick = null;
+        res(v);
+      };
+      $('lib-pname-ok').onclick = done;
+      inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); done(); } };
+    });
+  }
+  function recButtons(mode) {   // mode: 'clear'(방금 해결: 서재로만) | 'view'(다시 볼 때)
+    $('lib-rec-last').hidden = mode !== 'view';
+    $('lib-rec-case').hidden = mode !== 'view';
+    $('lib-rec-btns').style.visibility = 'visible';
+  }
+  // 해결한 책을 고르면: 앞으로 나와(덮인 채) 사건 기록 카드
+  async function viewSolved(i) {
+    const id = ++run; phase = 'chosen'; showInfo(false);
+    const bk = books[i], t = list[i];
+    bmCtx = { i, t };
+    refreshCover(bk);
+    heroView('back');
+    await bringOpen(i, id, false);
+    if (!alive(id)) return;
+    phase = 'record';
+    fillRecord(t, solvedInfo(t), false);
+    recButtons('view');
+    try { $('lib-rec-back').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+  }
+  async function rereadLast() {
+    if (phase !== 'record' || !bmCtx) return;
+    $('lib-rec').hidden = true;
+    await showLastPage(bmCtx.t, true);
+    if (phase === 'record') $('lib-rec').hidden = false;
+  }
+  function toCase() {
+    if (phase !== 'record' || !bmCtx) return;
+    const t = bmCtx.t; hideSheets(); phase = 'idle';
+    if (api.onCase) api.onCase(t.id);
+  }
+
+  // ───────── 다 깼을 때: 책에서 튕겨 나와 헥헥 → 마지막 장 → 책을 덮으면 원작 공개 → 도장 ─────────
+  let panting = false;
+  const drops = [];
+  async function clearScene(i) {
+    const id = ++run; resetWorld(); phase = 'clear';
+    const bk = books[i], t = list[i], u = bk.userData;
+    bmCtx = { i, t };
+    setVortexColors(t);
+    if (!t.legacy) setCover(bk, hiddenCoverCanvas(t, u.icon));   // 원작은 책을 덮은 뒤에 드러난다
+    u.coverKey = null;
+    if (u.mark) u.mark.visible = false;
+    // 책이 펼쳐진 채 앞에 떠 있고, 소용돌이가 거꾸로 돈다
+    u.mode = 'fly';
+    const S = portrait ? 1.42 : 1.5;
+    bk.position.set(W / 2 * S, portrait ? 1.5 : 1.42, 1.3); bk.rotation.set(0, 0, 0); bk.scale.setScalar(S); u.pivot.rotation.y = -Math.PI * 0.93;
+    drawPage(u.page, '', '', { fin: true }); u.pageT.needsUpdate = true;
+    bk.updateMatrixWorld(true);
+    const c = bk.localToWorld(new THREE.Vector3(-W / 2, 0, D / 2 + 0.03));
+    outflow = true; vortex.position.copy(c); vortex.visible = true; spin = 1.4; setGrow(1);
+    for (let k = 0; k < NP; k++) { parts.r[k] = Math.random() * 2.4; parts.th[k] = Math.random() * TAU; }
+    scraps.forEach((s) => { respawnScrap(s); s.r = Math.random() * 2.5; s.m.visible = true; });
+    hero.visible = false;
+    const veil = $('warp-veil');
+    veilText('책 밖으로'); veil.classList.remove('fade'); veil.hidden = false; veil.style.opacity = 1;
+    await tween(0.6, (k) => { veil.style.opacity = 1 - k; }, ease.out);
+    veil.hidden = true;
+    if (!alive(id)) return;
+    await wait(0.35);
+    if (!alive(id)) return;
+    // 탐정이 튕겨 나와 바닥에 떨어진다
+    const land = portrait ? new THREE.Vector3(-0.42, 0, 1.95) : new THREE.Vector3(-1.3, 0, 0.75);
+    heroView('front'); hero.visible = true; hero.center.set(0.5, 0.5); heroMat.opacity = 1;
+    const mid = HERO_H * (0.5 - FEET.y);
+    snd('flap');
+    await tween(1.0, (k) => {
+      const q = new THREE.Vector3().lerpVectors(c, new THREE.Vector3(land.x, mid, land.z), k);
+      q.y += Math.sin(k * Math.PI) * 0.9;
+      hero.position.copy(q);
+      const sc = lerp(0.08, 1, ease.out(k));
+      hero.scale.set(HERO_H / 2 * sc, HERO_H * sc, 1);
+      heroMat.rotation = (1 - k) * TAU * 2.2;
+    }, ease.lin);
+    if (!alive(id)) return;
+    heroMat.rotation = 0; hero.center.set(FEET.x, FEET.y); hero.position.set(land.x, 0, land.z);
+    snd('knock');
+    cam.shake = reduce ? 0 : 0.03;
+    tween(0.45, (k) => { const sq = Math.sin(k * Math.PI) * (1 - k); hero.scale.set(HERO_H / 2 * (1 + 0.35 * sq), HERO_H * (1 - 0.3 * sq), 1); cam.shake = reduce ? 0 : 0.03 * (1 - k); }, ease.lin);
+    tween(0.7, (k) => { setGrow(1 - k); spin = 1.4 * (1 - k); }, ease.in).then(() => { if (alive(id)) { vortex.visible = false; outflow = false; scraps.forEach((sc) => { sc.m.visible = false; }); } });
+    await wait(0.5);
+    if (!alive(id)) return;
+    // 헥헥
+    panting = true; $('lib-bubble').hidden = false;
+    drops.forEach((d, k) => { d.s.visible = true; d.t = k / 3; });
+    await wait(2.6);
+    if (!alive(id)) return;
+    // 마지막 장: 카메라가 책으로 다가가고 탐정은 옆으로 비켜선다
+    const camFrom = cam.pos.clone(), lookFrom = cam.look.clone(), bc = bk.localToWorld(new THREE.Vector3(-W / 2, 0, 0));
+    tween(0.9, (k) => { cam.pos.lerpVectors(camFrom, new THREE.Vector3(bc.x, bc.y + 0.15, bc.z + (portrait ? 2.4 : 2.0)), k); cam.look.lerpVectors(lookFrom, bc, k); }, ease.io);
+    const hx = hero.position.x;
+    tween(0.9, (k) => { hero.position.x = lerp(hx, hx - (portrait ? 1.6 : 0.9), k); }, ease.io);
+    await wait(0.6);
+    if (!alive(id)) return;
+    $('lib-bubble').hidden = true; panting = false; drops.forEach((d) => { d.s.visible = false; }); heroReset(); hero.position.set(hx - (portrait ? 1.6 : 0.9), 0, land.z);
+    await showLastPage(t, false);
+    if (!alive(id)) return;
+    // 책을 덮는다 → 빛 띠가 지나가며 원작 표지가 드러난다
+    snd('flip');
+    await tween(0.7, (k) => { u.pivot.rotation.y = -Math.PI * 0.93 * (1 - k); }, ease.io);
+    if (!alive(id)) return;
+    const sh = u.shine;
+    await tween(1.0, (k) => { sh.position.x = lerp(-W * 0.7, W * 0.7, k); sh.material.opacity = Math.sin(k * Math.PI); }, ease.io);
+    if (!alive(id)) return;
+    setCover(bk, realCoverCanvas(t, u.icon));
+    await tween(0.5, (k) => { sh.position.x = lerp(W * 0.7, -W * 0.2, k); sh.material.opacity = Math.sin(k * Math.PI) * 0.6; }, ease.out);
+    sh.material.opacity = 0;
+    if (!alive(id)) return;
+    if (!t.legacy) {
+      $('lib-rv-t').textContent = t.original;
+      $('lib-rv-a').textContent = `${t.authorKo} (${t.author}) · ${t.year}`;
+      $('lib-reveal').classList.toggle('portrait', portrait);
+      $('lib-reveal').classList.remove('off');
+      await wait(1.2);
+      if (!alive(id)) return;
+    }
+    // 사건 기록 카드: 이름(처음 한 번) → 도장 쾅
+    const info = solvedInfo(t) || { at: Date.now(), by: '' };
+    phase = 'record';
+    $('lib-rec-dl').innerHTML = ''; $('lib-rec-slot').innerHTML = '';
+    $('lib-rec-btns').style.visibility = 'hidden'; $('lib-rec').hidden = false;
+    if (!info.by) {
+      $('lib-rec').classList.add('naming');   // 이름 칸만 작게(뒤의 원작 표지가 보이게)
+      const who = await askName();
+      $('lib-rec').classList.remove('naming');
+      if (!alive(id)) return;
+      info.by = who;
+      const sv = G.Save.theme(t.id); sv.solved = Object.assign({ at: info.at }, sv.solved || {}, { by: who }); G.Save.persist();
+    }
+    if (document.fonts && document.fonts.load) { try { await Promise.race([document.fonts.load('700 16px "Gowun Batang"', `탐정 ${info.by}0123456789.:`), new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* 무시 */ } }
+    if (!alive(id)) return;
+    fillRecord(t, info, true);
+    await wait(0.42);
+    if (!alive(id)) return;
+    snd('knock');
+    const rec = $('lib-rec'); rec.classList.remove('thud'); void rec.offsetWidth; rec.classList.add('thud');
+    cam.shake = reduce ? 0 : 0.025; tween(0.3, (k) => { cam.shake = reduce ? 0 : 0.025 * (1 - k); }, ease.lin);
+    refreshCover(bk, true);
+    await wait(0.5);
+    if (!alive(id)) return;
+    recButtons('clear');
+    try { $('lib-rec-back').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+  }
+  // 기록 카드의 "서재로": 방금 해결했으면 그 자리에서 다시 둘러서고, 다시 보던 중이면 책을 돌려보낸다
+  function recBack() {
+    if (phase !== 'record' || !bmCtx) return;
+    if ($('lib-rec-last').hidden) { const i = bmCtx.i; hideSheets(); show({ focus: i }); return; }
+    backToRing();
   }
 
   // 회오리: 펼친 책 위에 그 책 색의 블랙홀이 생기고 탐정이 빨려 들어간다 → onPick
@@ -672,7 +966,7 @@ G.Library3D = (() => {
     await pull;
     if (!alive(id)) return;
     const veil = $('warp-veil');
-    veil.hidden = false; veil.classList.remove('fade');
+    veilText('사건 속으로'); veil.hidden = false; veil.classList.remove('fade');
     await tween(0.22, (k) => { veil.style.opacity = k; }, ease.in);
     if (!alive(id)) return;
     phase = 'warped';
@@ -709,7 +1003,9 @@ G.Library3D = (() => {
   function resetWorld() {
     tweens = []; walking = false;
     hideSheets(); clearRiffle(); bmCtx = null;
-    books.forEach((bk) => { putOnShelf(bk); if (bk.userData.mark) homeMark(bk.userData.mark); });
+    panting = false; drops.forEach((d) => { d.s.visible = false; }); outflow = false;
+    const rec = $('lib-rec'); if (rec) rec.classList.remove('thud', 'naming');
+    books.forEach((bk) => { putOnShelf(bk); bk.userData.shine.material.opacity = 0; if (bk.userData.mark) homeMark(bk.userData.mark); });
     vortex.visible = false; setGrow(0); spin = 1;
     scraps.forEach((s) => { s.m.visible = false; });
     heroReset(); heroView('back'); hero.position.copy(heroB());
@@ -760,11 +1056,20 @@ G.Library3D = (() => {
     $('lib-bm-back').onclick = backToRing;
     $('lib-bm-note').onclick = openNote;
     $('lib-note-close').onclick = closeNote;
+    $('lib-rec-back').onclick = recBack;
+    $('lib-rec-last').onclick = rereadLast;
+    $('lib-rec-case').onclick = toCase;
     window.addEventListener('keydown', (e) => {
       if (!running || (G.UI && G.UI.isOpen && G.UI.isOpen())) return;
       if (phase === 'walk' && (e.key === ' ' || e.key === 'Enter')) { skipWalk(); return; }
       if (phase === 'bookmark') {   // 단추는 Enter·Space 로 누른다. Esc: 노트 덮기 → 서재로
         if (e.key === 'Escape') { if (!$('lib-note').hidden) closeNote(); else backToRing(); }
+        return;
+      }
+      if (phase === 'record' || phase === 'clear') {   // Esc: 다시 읽던 마지막 장 덮기 → (다시 보던 중이면) 서재로
+        if (e.key === 'Escape' && e.target.tagName !== 'INPUT' && phase === 'record') {
+          if (!$('lib-last').hidden) $('lib-last-close').click(); else if (!$('lib-rec-last').hidden) backToRing();
+        }
         return;
       }
       if (phase !== 'ring') return;
@@ -790,11 +1095,25 @@ G.Library3D = (() => {
 
   // ───────── 매 프레임 ─────────
   const clock = new THREE.Clock();
+  const tmpV = new THREE.Vector3();
   let T = 0;
   function update(dt) {
     T += dt; const t = T;
     stepTweens(dt);
     if (walking) { hero.position.y = Math.abs(Math.sin(walkT)) * 0.05; heroMat.rotation = Math.sin(walkT) * 0.05; }
+    if (panting) {
+      hero.position.y = Math.abs(Math.sin(t * 11)) * 0.025;
+      hero.scale.set(HERO_H / 2 * (1 + Math.sin(t * 11) * 0.015), HERO_H * (1 - Math.sin(t * 11) * 0.02), 1);
+      drops.forEach((d, k) => {
+        d.t = (d.t + dt * 0.9) % 1;
+        const side = k === 1 ? 1 : -1;
+        d.s.position.set(hero.position.x + side * (0.22 + d.t * 0.25), 1.62 + d.t * 0.12 - d.t * d.t * 0.5, hero.position.z + 0.05);
+        d.s.material.opacity = 1 - d.t;
+      });
+      tmpV.set(hero.position.x + 0.15, 2.05, hero.position.z).project(camera);
+      const bb = $('lib-bubble');
+      bb.style.left = `${((tmpV.x + 1) / 2) * cv.clientWidth}px`; bb.style.top = `${((1 - tmpV.y) / 2) * cv.clientHeight}px`;
+    }
     if (phase === 'ring' && !drag) { RING.angle += (RING.target - RING.angle) * Math.min(1, dt * 9); fillInfo(frontIndex()); }
     books.forEach((bk) => {
       if (bk.userData.mode !== 'ring') return;
@@ -835,6 +1154,12 @@ G.Library3D = (() => {
     buildRoom();
     heroMat = new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.04 });
     hero = new THREE.Sprite(heroMat); hero.renderOrder = 11; scene.add(hero);
+    // 땀방울(헥헥)
+    const dropT = tex(canvas(64, 96, (x) => { x.fillStyle = '#9fd3ff'; x.strokeStyle = '#1f1b24'; x.lineWidth = 6; x.beginPath(); x.moveTo(32, 6); x.bezierCurveTo(52, 40, 58, 58, 58, 66); x.arc(32, 66, 26, 0, Math.PI); x.bezierCurveTo(6, 58, 12, 40, 32, 6); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(24, 62, 6, 0, TAU); x.fill(); }));
+    for (let k = 0; k < 3; k++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dropT, transparent: true, depthTest: false }));
+      sp.scale.set(0.07, 0.105, 1); sp.visible = false; sp.renderOrder = 14; scene.add(sp); drops.push({ s: sp, t: Math.random() });
+    }
     heroReset();
     list = G.Themes.all();
     STEP = TAU / list.length;
@@ -847,8 +1172,10 @@ G.Library3D = (() => {
       const fonts = (async () => {
         if (!document.fonts || !document.fonts.load) return;
         const cjk = list.filter((t) => t.script !== 'latin').map((t) => t.original + t.author).join('');
-        const ko = list.map((t) => t.title + t.authorKo).join('') + '프랑스미국영국일본한국 ·0123456789제장';
+        const ko = list.map((t) => t.title + t.authorKo + eraShort(t)).join('') + '프랑스미국영국일본한국 ·0123456789제장원작?사건해결탐정.:' + playerName();
         await Promise.all([
+          document.fonts.load('400 16px "Gowun Dodum"', '사건을 해결하면 드러납니다'),
+          document.fonts.load('600 17px "Cormorant Garamond"', 'CASE CLOSED'),
           document.fonts.load('600 56px "Cormorant Garamond"', list.map((t) => t.original).join(' ')),
           document.fonts.load('italic 600 32px "Cormorant Garamond"', list.map((t) => t.author).join(' ')),
           document.fonts.load('700 60px "Noto Serif JP"', cjk),
@@ -872,7 +1199,10 @@ G.Library3D = (() => {
     resetWorld(); layout();
     const focusId = opts.focus !== undefined ? opts.focus : null;
     focusIdx = typeof focusId === 'number' ? focusId : Math.max(0, list.findIndex((t) => t.id === focusId));
-    if (opts.walk) walkIn(id);
+    if (opts.clear) {   // 방금 사건을 해결했다: 책에서 튕겨 나오는 장면
+      phase = 'idle';
+      ready.then(() => { if (!alive(id)) return; const ci = list.findIndex((t) => t.id === opts.clear); if (ci >= 0) clearScene(ci); else ringNow(id, focusIdx); });
+    } else if (opts.walk) walkIn(id);
     else {
       phase = 'idle';
       ringNow(id, focusIdx).then(() => { if (opts.open && alive(id) && phase === 'ring') choose(focusIdx); });
@@ -889,10 +1219,11 @@ G.Library3D = (() => {
     await loadHero(sex());
     heroView(heroSide);
   }
-  const api = { show, stop, screen, refreshHero, onPick: null, get phase() { return phase; } };
+  const api = { show, stop, screen, refreshHero, onPick: null, onCase: null, get phase() { return phase; } };
   // 점검용: 화면이 가려져 프레임이 느릴 때 시간을 흘린다
   api._advance = (s) => { for (let i = 0; i < s * 60; i++) update(1 / 60); if (renderer) renderer.render(scene, camera); return phase; };
   api._choose = (i) => choose(i);
+  api._clear = (i) => clearScene(i);
   api._marks = () => books.filter((bk) => bk.userData.mark).map((bk) => bk.userData.t.id);
   api._cam = () => ({ pos: camera.position.toArray(), fov: camera.fov, aspect: camera.aspect, base: base.pos.toArray(), cam: cam.pos.toArray(), hero: hero.position.toArray() });
   return api;

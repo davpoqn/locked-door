@@ -36,11 +36,13 @@ G.Credits = (() => {
 
   function html() {
     const esc = G.UI.esc;
-    const rows = (G.CATALOG || []).map((t, i) => `<li class="cr-item">
+    // 원작은 발표 연도 순으로 적는다(서재 순서와 다르게). 어느 사건이 어느 원작인지는 그 사건을 해결한 뒤에만 보인다.
+    const solved = (t) => !!(G.Themes && G.Themes.solved && G.Themes.solved(t.id));
+    const rows = (G.CATALOG || []).slice().sort((x, y) => x.year - y.year || String(x.original).localeCompare(String(y.original))).map((t, i) => `<li class="cr-item">
       <div class="cr-no">${String(i + 1).padStart(2, '0')}</div>
       <div class="cr-main"><b lang="und">${esc(t.original)}</b>
         <span>${esc(t.author)}${t.authorKo && t.authorKo !== t.author ? ' (' + esc(t.authorKo) + ')' : ''} · ${esc(t.year)}</span>
-        <small>〈${esc(t.title)}〉 · ${esc(PROOF[t.id] || '')}</small></div></li>`).join('');
+        <small>${solved(t) ? `〈${esc(t.title)}〉 · ` : '〈사건을 해결하면 이어집니다〉 · '}${esc(PROOF[t.id] || '')}</small></div></li>`).join('');
     const tech = TECH.map((x) => `<li><b>${esc(x.name)}</b><span>${esc(x.note)}</span></li>`).join('');
     return `<div class="credits-body">
       <p>〈잠긴 문〉은 고전 추리소설 19편을 바탕으로 만든 게임입니다. 각 테마의 이야기, 인물, 장소는 원작에서 가져왔고, 방의 구조와 퍼즐, 글, 그림, 소리는 이 게임을 위해 새로 만들었습니다.</p>

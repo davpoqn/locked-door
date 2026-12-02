@@ -80,7 +80,16 @@ G.Themes = (() => {
     const save = G.Save.theme(id);
     return Math.max(typeof save.chapter === 'number' ? save.chapter : -1, save.at !== undefined ? chapterOf(id, save.at) : -1);
   };
-  return { get, all, roomData, stages, chapterOf, chapterNow };
+  // 해결: 모든 공간을 열었다. solvedInfo 는 { at(해결 시각), by(도장에 찍힌 탐정 이름, 아직이면 '') } 또는 null.
+  // 예전 저장(해결 기록 solved 가 없는)은 마지막으로 연 공간의 시각을 쓴다.
+  const solved = (id) => { const t = get(id); if (!t || !t.rooms.length) return false; const s = G.Save.theme(id); return t.rooms.every((r) => s.cleared[r.n]); };
+  const solvedInfo = (id) => {
+    if (!solved(id)) return null;
+    const s = G.Save.theme(id);
+    const last = Math.max(0, ...Object.values(s.cleared).map((c) => (c && c.at) || 0));
+    return { at: (s.solved && s.solved.at) || last || Date.now(), by: (s.solved && s.solved.by) || '' };
+  };
+  return { get, all, roomData, stages, chapterOf, chapterNow, solved, solvedInfo };
 })();
 
 // ---------- 화면 ----------
@@ -110,6 +119,7 @@ G.Screens = (() => {
 
   // ----- 표지 -----
   function cover(t, big) {
+    if (!t.legacy && !G.Themes.solved(t.id)) return hiddenCover(t, big);
     const vert = t.script === 'jp' || t.script === 'kr';
     const style = `--bg:${t.cover.bg};--ink:${t.cover.ink};--ac:${t.cover.accent};--len:${[...t.original].length}`;
     const kicker = `${G.COUNTRY[t.country] || ''} · ${t.year}`;
@@ -123,6 +133,18 @@ G.Screens = (() => {
     </div>`;
   }
 
+  // 해결 전 표지: 한국어 사건 이름과 나라·시대만(원제·작가는 해결하면 드러난다)
+  function hiddenCover(t, big) {
+    const style = `--bg:${t.cover.bg};--ink:${t.cover.ink};--ac:${t.cover.accent};--len:${[...t.title].length}`;
+    return `<div class="cover vert hide${big ? ' big' : ''}" style="${style}">
+      <div class="cv-in">
+        <span class="cv-kick">${G.COUNTRY[t.country] || ''} · ${G.UI.esc(String(t.era || '').split(',')[0])}</span>
+        <div class="cv-title">${G.UI.esc(t.title)}</div>
+        <div class="cv-icon">${G.ICON(t.icon)}</div>
+        <div class="cv-author">원작 · ? ? ?</div>
+      </div>
+    </div>`;
+  }
   function progress(t) {
     const save = G.Save.theme(t.id);
     const done = Object.keys(save.cleared).length;
@@ -149,11 +171,13 @@ G.Screens = (() => {
   function renderLibrary(prev) {
     if (!renderLibrary.indexed) { renderLibrary.indexed = true; G.loadAllRoomIndexes(() => {}); }
     const open = api.openNext; api.openNext = null;   // 처음 화면의 "이어하기": 그 책을 바로 펼친다
-    const walk = !open && (api.walkNext || prev === 'intro');
+    const clear = api.clearNext; api.clearNext = null;   // 방금 해결한 사건: 책에서 튕겨 나오는 장면
+    const walk = !open && !clear && (api.walkNext || prev === 'intro');
     api.walkNext = false;
     const last = G.Save.data.last;
     G.Library3D.onPick = enter;
-    G.Library3D.show({ walk, focus: open || themeId || (last && last.theme) || null, open: !!open });
+    G.Library3D.onCase = (id) => { themeId = id; tab = 'rooms'; const t = G.Themes.get(id); if (t && !t.legacy) G.loadRooms(id, () => show('case')); else show('case'); };
+    G.Library3D.show({ walk, focus: clear || open || themeId || (last && last.theme) || null, open: !!open, clear });
   }
   // 책을 고르면(회오리 연출 뒤) 사건 파일을 거치지 않고 이어할 공간으로 바로 들어간다.
   // 이어할 곳: 마지막에 있던 공간 → 지금 도전할 공간. 모두 풀었으면 사건 파일(사건의 전모 보기)로.
@@ -192,7 +216,7 @@ G.Screens = (() => {
     $('case-side').innerHTML = `
       ${cover(t, true)}
       <h2 class="case-name">${t.title}</h2>
-      <p class="case-orig">${G.UI.esc(t.original)} · ${t.authorKo}, ${t.year}</p>
+      <p class="case-orig">${t.legacy || G.Themes.solved(t.id) ? `${G.UI.esc(t.original)} · ${t.authorKo}, ${t.year}` : '원작은 사건을 해결하면 드러납니다'}</p>
       <dl class="case-facts">
         <dt>무대</dt><dd>${t.era}</dd>
         <dt>난이도</dt><dd class="diff">${stars(t.diff)}</dd>
@@ -315,9 +339,9 @@ G.Screens = (() => {
     return `<div class="about">
       <p class="lead">${t.hook}</p>
       <dl class="case-facts">
-        <dt>원작</dt><dd>${G.UI.esc(t.original)}</dd>
+        ${t.legacy || G.Themes.solved(t.id) ? `<dt>원작</dt><dd>${G.UI.esc(t.original)}</dd>
         <dt>작가</dt><dd>${G.UI.esc(t.author)} (${t.authorKo})</dd>
-        <dt>발표</dt><dd>${t.year}</dd>
+        <dt>발표</dt><dd>${t.year}</dd>` : '<dt>원작</dt><dd>사건을 해결하면 드러납니다</dd>'}
         <dt>무대</dt><dd>${t.era}</dd>
       </dl>
       ${t.legacy ? '<p>원작 없이 만든 연습용 사건입니다. 조작과 도구를 익히기 좋습니다.</p>'
@@ -327,12 +351,34 @@ G.Screens = (() => {
 
   function showArchive() { const t = G.Themes.get(themeId); G.UI.modal({ title: '기록 보관함', html: fragmentsHtml(t) }); }
 
+  // 엔딩 글: 카탈로그 항목의 ending, 없으면 방 데이터 중 ending 이 있는 마지막 방
+  function endingNow(t) {
+    const fromRoom = t.rooms.map((r) => G.Themes.roomData(t.id, r.n)).filter((d) => d && d.ending).pop();
+    return t.ending || (fromRoom && fromRoom.ending) || { title: '사건의 전모', text: '(엔딩은 모든 방이 완성되면 채워집니다.)' };
+  }
+  // 방 데이터를 불러온 뒤 엔딩 글을 넘긴다(서재의 "마지막 장")
+  function endingOf(id, cb) {
+    const t = G.Themes.get(id);
+    if (!t) return cb(null);
+    if (t.legacy) cb(endingNow(t)); else G.loadRooms(id, () => cb(endingNow(t)));
+  }
+  // 사건 해결: 해결 기록을 남기고 서재에서 "책에서 튕겨 나오는" 장면으로(마지막 장 → 원작 공개 → 도장)
+  function finish(id) {
+    const save = G.Save.theme(id);
+    if (!save.solved) save.solved = { at: Date.now(), by: '' };
+    G.Save.persist();
+    themeId = id;
+    const veil = $('warp-veil');
+    if (veil) { veil.classList.remove('fade'); veil.style.opacity = 1; veil.hidden = false; const sp = veil.querySelector('span'); if (sp) sp.textContent = '책 밖으로'; }
+    api.clearNext = id;
+    show('library');
+  }
+  const playerName = () => (G.Save.data && G.Save.data.name) || '무명 탐정';
+
   function showEnding(id) {
     const t = G.Themes.get(id);
     $('ending-title').textContent = t.title;
-    // 엔딩: 카탈로그 항목의 ending, 없으면 방 데이터 중 ending 이 있는 마지막 방
-    const fromRoom = t.rooms.map((r) => G.Themes.roomData(t.id, r.n)).filter((d) => d && d.ending).pop();
-    const ending = t.ending || (fromRoom && fromRoom.ending) || { title: '사건의 전모', text: '(엔딩은 모든 방이 완성되면 채워집니다.)' };
+    const ending = endingNow(t);
     $('ending-body').innerHTML = fragmentsHtml(t) + `<div class="fragment"><h4>${ending.title}</h4><p>${ending.text}</p></div>`;
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-ending'));
   }
@@ -341,9 +387,15 @@ G.Screens = (() => {
   function settings() {
     G.UI.modal({
       title: '설정',
-      html: `<p>진행 기록은 이 브라우저에 저장됩니다. 다른 기기로 옮기려면 아래 글자를 복사해 그 기기의 불러오기 칸에 붙여 넣으세요.</p>
+      html: `<p><b>탐정 이름</b> <small style="color:var(--dim)">사건을 해결하면 도장에 찍힙니다. 이미 찍힌 도장은 그대로입니다.</small></p>
+        <input id="set-name" class="code name-input" maxlength="10" autocomplete="off" placeholder="무명 탐정" value="${G.UI.esc((G.Save.data && G.Save.data.name) || '')}">
+        <p>진행 기록은 이 브라우저에 저장됩니다. 다른 기기로 옮기려면 아래 글자를 복사해 그 기기의 불러오기 칸에 붙여 넣으세요.</p>
         <textarea id="save-code" class="code" rows="5" readonly>${G.UI.esc(btoa(unescape(encodeURIComponent(JSON.stringify(G.Save.data)))))}</textarea>
         <p><b>불러오기</b></p><textarea id="load-code" class="code" rows="3" placeholder="저장 코드를 붙여 넣으세요"></textarea>`,
+      after: (body) => {
+        const n = body.querySelector('#set-name');
+        if (n) n.addEventListener('change', () => { const v = [...n.value.trim()].slice(0, 10).join(''); G.Save.data.name = v; G.Save.persist(); G.UI.toast(v ? `탐정 이름: ${G.UI.esc(v)}` : '탐정 이름을 비웠습니다(무명 탐정).'); });
+      },
       actions: [
         { label: G.Sound && G.Sound.muted ? '소리 켜기' : '소리 끄기', quiet: true, keep: true, onClick: () => { if (G.Sound) { G.Sound.setMute(!G.Sound.muted); G.UI.toast(G.Sound.muted ? '소리(효과음·환경음)를 껐습니다.' : '소리를 켰습니다.'); settings(); } } },
         { label: '출처와 저작권', quiet: true, onClick: () => { if (G.Credits) G.Credits.show(); } },
@@ -366,7 +418,7 @@ G.Screens = (() => {
     return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
   }
 
-  const api = { show, renderCase, showArchive, showEnding, settings, fmtTime, cover, stateLine, enter, walkNext: false, openNext: null, set themeId(v) { themeId = v; }, get themeId() { return themeId; } };
+  const api = { show, renderCase, showArchive, showEnding, endingOf, finish, playerName, settings, fmtTime, cover, stateLine, enter, walkNext: false, openNext: null, clearNext: null, set themeId(v) { themeId = v; }, get themeId() { return themeId; } };
   return api;
 })();
 
@@ -926,7 +978,7 @@ G.Play = (() => {
     const nextMade = next && G.Themes.roomData(themeId, next.n);
     const allDone = t.rooms.every((r) => save.cleared[r.n]);
     const actions = [{ label: '사건 파일로', onClick: leave }];
-    if (allDone) actions.push({ label: '사건의 전모 보기', primary: true, onClick: () => { cur = null; G.Screens.showEnding(themeId); } });
+    if (allDone) actions.push({ label: '사건 해결', primary: true, onClick: () => { cur = null; G.Screens.finish(themeId); } });
     else if (nextMade) actions.push({ label: '다음 방', primary: true, onClick: () => start(themeId, next.n) });
     const f = stage.fragment || { title: '', text: '' };
     G.UI.modal({
@@ -950,7 +1002,7 @@ G.Play = (() => {
     const from = ch ? G.Themes.chapterOf(themeId, n) : -1, to = ch && next ? G.Themes.chapterOf(themeId, next.n) : -1;
     const inside = from >= 0 && from === to;
     const go = () => {
-      if (!next) { cur = null; engine = null; G.Screens.showEnding(themeId); return; }
+      if (!next) { cur = null; engine = null; G.Screens.finish(themeId); return; }
       if (!made) { leave(); G.UI.toast('다음 공간은 아직 만들고 있습니다.', 3200); return; }
       if (ch && !inside && to >= 0) return G.Shop.betweenStages(themeId, from, to, () => start(themeId, next.n));
       start(themeId, next.n);

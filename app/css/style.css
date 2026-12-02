@@ -688,6 +688,7 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 #lib-sub { font-size: 13px; color: #a89a82; }
 #lib-sub b { color: #e6b04a; font-weight: 400; letter-spacing: 2px; }
 #lib-sub em { font-style: normal; color: #e6b04a; }
+#lib-sub i { font-style: normal; color: #ff8a74; }
 .lib-hint { margin-top: 8px !important; font-size: 12px; color: #a89a82; opacity: .8; }
 .lib-arrow { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(230,176,74,.4); background: rgba(13,10,8,.55); font-size: 24px; line-height: 1; color: #e6b04a; }
 .lib-arrow:focus-visible { outline: 2px solid #e6b04a; outline-offset: 3px; }
@@ -720,3 +721,53 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 #lib-note .sketch { display: block; max-width: 100%; max-height: 30vh; margin: 8px auto 0; object-fit: contain; border: 1px dashed rgba(90,60,30,.35); border-radius: 4px; }
 #lib-note .sketch[hidden] { display: none; }
 #lib-note small { display: block; margin: 10px 0 12px; font-size: 12px; color: #6b5536; }
+
+/* 다 깼을 때: 헥헥 말풍선, 마지막 장, 원작 공개, 사건 기록 카드(도장) */
+.lib-bubble { position: absolute; z-index: 4; transform: translate(-50%, -100%); background: #fff; color: #1f1b24; border: 3px solid #1f1b24; border-radius: 18px; padding: 8px 14px; font: 400 22px "Nanum Pen Script", "Gowun Dodum", cursive; white-space: nowrap; pointer-events: none; }
+.lib-bubble::after { content: ""; position: absolute; left: 28px; bottom: -14px; border: 8px solid transparent; border-top: 10px solid #1f1b24; }
+#lib-last { padding: 26px 26px 16px; z-index: 6; background: linear-gradient(90deg, rgba(90,60,30,.18), transparent 40px), #f3ead8; }
+#lib-last .k { margin: 0; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-size: 12px; color: #8a6a3a; letter-spacing: .3em; text-align: center; }
+#lib-last h3 { margin: 6px 0 14px; text-align: center; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-weight: 700; font-size: 24px; text-wrap: balance; }
+#lib-last .text { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 6px; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-size: 15px; line-height: 1.85; }
+#lib-last .text p { margin: 0 0 14px; }
+#lib-last .fin { text-align: center; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-size: 13px; color: #8a6a3a; letter-spacing: .5em; margin: 6px 0 12px; }
+.lib-reveal { position: absolute; z-index: 4; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 70px); text-align: center; pointer-events: none; padding-inline: 16px; transition: opacity .6s; }
+.lib-reveal.portrait { top: calc(env(safe-area-inset-top, 0px) + 96px); }
+.lib-reveal.off { opacity: 0; }
+.lib-reveal .k { margin: 0; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-size: 12px; color: #e6b04a; letter-spacing: .35em; }
+.lib-reveal .t { margin: 6px 0 2px; font: 600 clamp(26px, 5.5vw, 40px)/1.15 "Cormorant Garamond", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; color: #f3ead8; text-shadow: 0 2px 20px rgba(0,0,0,.9); text-wrap: balance; }
+.lib-reveal .a { margin: 0; color: #f3ead8; font-size: 15px; text-shadow: 0 2px 12px rgba(0,0,0,.9); }
+#lib-rec { padding: 16px 18px 14px; overflow: visible; }
+#lib-rec .k { margin: 0; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-size: 12px; color: #8a6a3a; letter-spacing: .3em; }
+#lib-rec .row { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 12px; align-items: center; }
+#lib-rec dl { margin: 8px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 14px; }
+#lib-rec dt { color: #8a6a3a; }
+#lib-rec dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+#lib-rec .slot { position: relative; height: 120px; }
+#lib-rec .lib-btns { margin-top: 12px; }
+#lib-rec .lib-btns [hidden] { display: none; }
+.lib-stamp { position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px 0 0 -62px; transform: rotate(-12deg); }
+.lib-stamp svg { display: block; width: 100%; height: 100%; }
+.lib-stamp.drop { animation: libStampDrop .42s cubic-bezier(.5, 0, .9, .4) both; }
+@keyframes libStampDrop { 0% { transform: translateY(-160px) rotate(-12deg) scale(2.3); opacity: 0; } 70% { opacity: 1; } 100% { transform: translateY(0) rotate(-12deg) scale(1); opacity: 1; } }
+#lib-rec.thud { animation: libThud .28s ease-out; }
+@keyframes libThud { 0% { transform: translate(-50%, 0) scale(1); } 30% { transform: translate(-50%, 4px) scale(.985); } 100% { transform: translate(-50%, 0) scale(1); } }
+.name-step { margin-top: 10px; }
+.name-step label { display: block; font-size: 14px; color: #6b5536; margin-bottom: 6px; }
+.name-step label small { font-size: 12px; opacity: .8; }
+.name-row { display: flex; gap: 8px; }
+.name-row input { flex: 1; min-width: 0; min-height: 44px; border: 1px solid rgba(90,60,30,.45); border-radius: 999px; padding: 8px 16px; background: #fffaf0; color: #2a2016; font: inherit; font-size: 16px; }
+.name-row input:focus-visible { outline: 2px solid #8a2c24; outline-offset: 1px; }
+@media (max-width: 600px) { #lib-rec .row { grid-template-columns: minmax(0, 1fr) 108px; } #lib-rec .slot { height: 108px; } .lib-stamp { width: 108px; height: 108px; margin: -54px 0 0 -54px; } }
+@media (prefers-reduced-motion: reduce) { .lib-reveal { transition: none; } .lib-stamp.drop, #lib-rec.thud { animation-duration: .01s; } }
+
+/* 해결 전 표지(HTML, 사건 파일): 한국어 사건 이름과 나라·시대만 */
+.cover.hide .cv-kick { font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-weight: 400; letter-spacing: .06em; text-transform: none; }
+.cover.hide .cv-title { font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-weight: 700; }
+.cover.hide .cv-author { font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-weight: 400; font-style: normal; font-size: 6.4cqw; letter-spacing: .2em; color: var(--ac); }
+.modal .name-input { width: 100%; box-sizing: border-box; min-height: 44px; font-family: inherit; font-size: 16px; }
+#lib-rec.naming .row, #lib-rec.naming #lib-rec-btns { display: none; }
+#lib-sub i { white-space: nowrap; }
+#lib-last .text, #lib-note .lines { scrollbar-width: thin; scrollbar-color: rgba(90,60,30,.45) transparent; }
+#lib-last .text::-webkit-scrollbar, #lib-note .lines::-webkit-scrollbar { width: 6px; }
+#lib-last .text::-webkit-scrollbar-thumb, #lib-note .lines::-webkit-scrollbar-thumb { background: rgba(90,60,30,.45); border-radius: 3px; }

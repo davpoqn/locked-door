@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="font-web" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/fonts.css?v=2">
-<link rel="stylesheet" href="css/style.css?v=24">
+<link rel="stylesheet" href="css/style.css?v=25">
 </head>
 <body>
 
@@ -64,6 +64,25 @@
     <img id="lib-note-sketch" class="sketch" alt="수첩에 그린 그림" hidden>
     <small>게임 안 수첩(메모·그리기)에 적은 그대로입니다. 사건 속에서 이어 적을 수 있습니다.</small>
     <div class="lib-btns"><button class="lib-solid" id="lib-note-close">덮기</button></div>
+  </div>
+  <!-- 다 깼을 때: 헥헥 말풍선, 마지막 장, 원작 공개, 사건 기록 카드(도장) -->
+  <div id="lib-bubble" class="lib-bubble" hidden>헥헥… 겨우 빠져나왔다</div>
+  <div id="lib-last" class="lib-sheet lib-paper mid" hidden role="dialog" aria-label="마지막 장">
+    <p class="k">마 지 막 장</p>
+    <h3 id="lib-last-title"></h3>
+    <div class="text" id="lib-last-text"></div>
+    <p class="fin">끝</p>
+    <div class="lib-btns"><button class="lib-solid" id="lib-last-close">책을 덮는다</button></div>
+  </div>
+  <div id="lib-reveal" class="lib-reveal off" aria-live="polite"><p class="k">이 사건의 원작</p><p class="t" id="lib-rv-t" lang="und"></p><p class="a" id="lib-rv-a"></p></div>
+  <div id="lib-rec" class="lib-sheet lib-paper bottom" hidden aria-live="polite">
+    <p class="k">사 건 기 록</p>
+    <div class="row"><dl id="lib-rec-dl"></dl><div class="slot" id="lib-rec-slot"></div></div>
+    <div id="lib-rec-name" class="name-step" hidden>
+      <label for="lib-pname">도장에 새길 탐정 이름 <small>(설정에서 바꿀 수 있습니다)</small></label>
+      <div class="name-row"><input id="lib-pname" maxlength="10" autocomplete="off" placeholder="무명 탐정"><button class="lib-solid" id="lib-pname-ok">도장 찍기</button></div>
+    </div>
+    <div class="lib-btns" id="lib-rec-btns"><button class="lib-plain" id="lib-rec-last">마지막 장 다시 읽기</button><button class="lib-plain" id="lib-rec-case">사건 파일</button><button class="lib-solid" id="lib-rec-back">서재로</button></div>
   </div>
 </section>
 
@@ -215,9 +234,9 @@
 <script src="js/tools.js?v=10"></script>
 <script src="js/locks.js?v=8"></script>
 <script src="js/shop.js?v=5"></script>
-<script src="js/credits.js?v=4"></script>
-<script src="js/screens.js?v=24"></script>
-<script src="js/library3d.js?v=5"></script>
+<script src="js/credits.js?v=5"></script>
+<script src="js/screens.js?v=25"></script>
+<script src="js/library3d.js?v=6"></script>
 <script src="themes/index.js?v=7"></script>
 <script src="themes/catalog.js?v=11"></script>
 <script src="themes/apartment13/stage01.js?v=7"></script>
