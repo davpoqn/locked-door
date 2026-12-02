@@ -72,9 +72,13 @@ jobs:
           KEY="$RUNNER_TEMP/AuthKey.p8"
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY"
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          # 아카이브는 서명 없이 만든다. 자동 서명으로 아카이브하면 개발용 프로필을 만들려 하고,
+          # 등록된 기기가 없으면 "Your team has no devices" 로 실패한다(2026-12-02 첫 시도).
+          # 서명은 아래 내보내기에서 앱스토어 배포용(기기 필요 없음)으로 한다.
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            "${AUTH[@]}" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             archive | tail -n 40
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
