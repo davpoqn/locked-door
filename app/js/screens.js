@@ -586,7 +586,7 @@ G.Play = (() => {
     t.told = true; G.Save.persist();
     setTimeout(() => {
       if (!live()) return;
-      G.UI.toast('수첩부터 펴 두자. 본 것은 내 손으로 적어 두어야 내 것이 된다.', 5200);
+      G.UI.toast('추리 노트부터 펴 두자. 본 것은 내 손으로 적어 두어야 내 것이 된다.', 5200);
       const b = document.querySelector('[data-tool=memo]');
       if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); setTimeout(() => b.classList.remove('blink'), 2600); }
     }, at);

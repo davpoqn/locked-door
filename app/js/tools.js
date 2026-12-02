@@ -1,4 +1,5 @@
-// 도구: 가방, 수첩(메모·그리기), 펜. 계산기는 일부러 넣지 않는다.
+// 도구: 가방, 수첩(추리 노트: 메모·그리기), 펜. 계산기는 일부러 넣지 않는다.
+// 추리 노트는 가방 맨 앞에도 늘 들어 있고(누르면 수첩을 편다), 서재의 책갈피에도 끼워져 있다(같은 노트).
 window.G = window.G || {};
 
 // ---------- 가방 ----------
@@ -7,22 +8,27 @@ G.Bag = (() => {
   // 3D 소품이 있는 물건은 썸네일로, 없는 물건(연습 사건)은 그림 문자로 보여 준다
   const icon = (it) => (it.model ? `<img src="${G.Thumb.url(G.Play.itemModel(it))}" alt="">` : `<span class="em">${it.icon || '📦'}</span>`);
 
+  const NOTE_ICON = '<svg viewBox="0 0 48 48" width="60" height="60" fill="none" stroke="#8a2c24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="7" width="25" height="34" rx="2" fill="#f6eedb"/><path d="M12 7h25v7H12z" fill="#b8202e" stroke="#8a2c24"/><path d="M17 20h15M17 26h15M17 32h10" stroke="#22303f" stroke-opacity=".7"/><path d="M12 12h-3M12 20h-3M12 28h-3M12 36h-3" stroke="#5a3a12"/></svg>';
   function open(combineFrom) {
     const { st } = G.Play.cur;
     const items = st.inv.map((id) => G.Play.item(id));
-    const grid = st.inv.length
-      ? `<div class="bag-grid">${st.inv.map((id, i) => `<button class="bag-item${id === combineFrom ? ' on' : ''}${id === st.held ? ' held' : ''}" data-item="${id}">
+    const note = combineFrom ? '' : `<button class="bag-item note" data-note="1"><div class="ic">${NOTE_ICON}</div><div class="nm">추리 노트</div><em>책갈피의 그 노트</em></button>`;
+    const grid = `<div class="bag-grid">${note}${st.inv.map((id, i) => `<button class="bag-item${id === combineFrom ? ' on' : ''}${id === st.held ? ' held' : ''}" data-item="${id}">
           <div class="ic">${icon(items[i])}</div><div class="nm">${items[i].name}</div></button>`).join('')}</div>`
-      : '<div class="bag-empty">아직 가방이 비어 있다.</div>';
+      + (st.inv.length ? '' : '<div class="bag-empty">추리 노트 말고는 아직 아무것도 없다.</div>');
     const head = combineFrom ? `<p><b>${G.Play.item(combineFrom).name}</b>과(와) 합칠 물건을 고르세요.</p>` : '';
     G.UI.modal({
       title: combineFrom ? '조합하기' : '가방',
       cls: 'bag',
       html: head + grid,
       actions: combineFrom ? [{ label: '취소', onClick: () => open() }] : [],
-      after: (body) => body.querySelectorAll('[data-item]').forEach((b) => {
-        b.onclick = () => (combineFrom ? combine(combineFrom, b.dataset.item) : detail(b.dataset.item));
-      }),
+      after: (body) => {
+        body.querySelectorAll('[data-item]').forEach((b) => {
+          b.onclick = () => (combineFrom ? combine(combineFrom, b.dataset.item) : detail(b.dataset.item));
+        });
+        const nb = body.querySelector('[data-note]');
+        if (nb) nb.onclick = () => { G.UI.hide(); G.Memo.show(); };
+      },
     });
   }
 

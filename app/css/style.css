@@ -796,3 +796,12 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 .lib-fly { position: absolute; z-index: 8; width: 120px; height: 195px; pointer-events: none; transition: left .9s cubic-bezier(.5,0,.2,1), top .9s cubic-bezier(.5,0,.2,1), width .9s, height .9s; }
 .lib-fly[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .lib-badge.in #lib-medal, .lib-count.pop, .lib-badge .rays { animation-duration: .01s; } .lib-fly { transition-duration: .01s; } }
+
+/* 추리 노트: 게임 안 수첩도 책갈피의 노트처럼 줄 공책에 손글씨(나눔손글씨 펜, 없으면 고운돋움) */
+#memo-text { font: 400 22px/32px "Nanum Pen Script", "Gowun Dodum", cursive; color: #22303f; padding: 10px 16px 14px;
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(90,120,160,.3) 31px 32px); background-position: 0 10px; background-attachment: local; }
+#memo-text::placeholder { color: #8a7f6a; }
+/* 가방 맨 앞의 추리 노트 */
+.bag-item.note { border-color: #c99a52; box-shadow: 0 0 0 2px rgba(230,176,74,.25); }
+.bag-item.note .ic svg { display: block; margin: 0 auto; }
+.bag-item.note em { display: block; margin-top: 2px; font-style: normal; font-size: 11px; color: #8a2c24; }

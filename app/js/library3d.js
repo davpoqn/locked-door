@@ -684,7 +684,7 @@ G.Library3D = (() => {
   function openNote() {
     if (!bmCtx) return;
     const { t, p } = bmCtx, box = $('lib-note-lines');
-    box.textContent = p.memo || '아직 적은 것이 없습니다.\n게임 안 수첩(메모)에 적은 내용이 여기에 그대로 남습니다.';
+    box.textContent = p.memo || '아직 적은 것이 없습니다.\n사건 속 추리 노트(가방 맨 앞, 또는 노트 단추)에 적은 내용이 여기에 그대로 남습니다.';
     box.classList.toggle('empty', !p.memo);
     const sk = G.Save.loadDrawing(t.id, 'note', 'sketch'), img = $('lib-note-sketch');
     img.hidden = !sk; if (sk) img.src = sk; else img.removeAttribute('src');
