@@ -30,6 +30,7 @@ G.Credits = (() => {
     { name: 'three.js r128', note: '3D 그래픽 · MIT 라이선스 · © 2010–2021 three.js authors (앱 안에 포함)' },
     { name: 'Gowun Batang · Gowun Dodum', note: '글꼴 · SIL Open Font License 1.1 · © 류양희(Yanghee Ryu) (앱에서는 앱 안에 포함, 웹에서는 Google Fonts)' },
     { name: 'Cormorant Garamond', note: '글꼴 · SIL Open Font License 1.1 · © Christian Thalmann (앱 안에 포함)' },
+    { name: 'Nanum Pen Script (나눔손글씨 펜)', note: '글꼴 · SIL Open Font License 1.1 · © NAVER (추리 노트·책갈피 손글씨, 인터넷이 있을 때 Google Fonts에서)' },
     { name: 'Noto Serif JP', note: '글꼴 · SIL Open Font License 1.1 · © Google / Adobe (일본어 표지 제목, 인터넷이 있을 때 Google Fonts에서)' },
   ];
 

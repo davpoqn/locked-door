@@ -1,8 +1,11 @@
 // 3D 서재: 어두운 서재의 큰 책장. 고른 탐정(평면 그림 종이 인형)이 책장으로 걸어가면 사건 책들이 짜라락 빠져나와
 // 공중에 둥글게 늘어선다. 좌우로 밀어 돌리고, 앞에 온 책을 누르면 책이 펼쳐지며 그 책 색의 블랙홀 회오리가 생기고
 // 탐정이 빨려 들어간다. 번쩍인 뒤 onPick(테마)로 넘긴다(바로 그 사건의 이어할 공간으로 들어간다).
-// 시안: design/prototypes/library-intro.src.html
-//   G.Library3D.show({ walk, focus })  서재를 연다. walk=true 면 걸어 들어오는 장면부터.
+// 하던 책(진행 중)은 위로 책갈피가 삐죽 나와 있다. 고르면 쪽이 촤라락 넘어가다 책갈피 쪽에서 멈추고,
+// 책갈피 카드(장·멈춘 곳)와 추리 노트(게임 안 수첩 메모)를 보여 준 뒤 "여기서부터 이어 하기"를 누르면 회오리로 들어간다.
+// 시안: design/prototypes/library-intro.src.html, bookmark-stamp.src.html
+//   G.Library3D.show({ walk, focus, open })  서재를 연다. walk=true 면 걸어 들어오는 장면부터,
+//                                            open=true 면 둘러선 뒤 focus 책을 바로 고른다(처음 화면의 "이어하기").
 //   G.Library3D.screen(name)            화면이 바뀔 때 Screens 가 알린다(번쩍임 걷기·멈추기).
 //   G.Library3D.refreshHero()           탐정을 바꿨을 때
 //   G.Library3D.onPick = (themeId) => …
@@ -171,16 +174,22 @@ G.Library3D = (() => {
       chars.forEach((ch, i) => x.fillText(ch, w / 2, y0 + i * step));
     });
   }
-  // 펼친 첫 장: 들어갈 장 번호와 제목(고를 때 다시 그린다)
-  function drawPage(cvs, head, title) {
+  // 쪽 그림: 머리말(작게) + 제목(굵게) + 버금 줄 + 본문 줄. 펼친 첫 장과 넘어가는 쪽(촤라락)에 쓴다.
+  //   opts.sub 제목 아래 작은 줄, opts.short 짧은 쪽(넘어가는 쪽), opts.left 왼쪽 쪽(제본 그림자가 오른쪽)
+  function drawPage(cvs, head, title, opts = {}) {
     const x = cvs.getContext('2d'), w = cvs.width, h = cvs.height;
     x.fillStyle = '#f2e8d2'; x.fillRect(0, 0, w, h);
-    const g = x.createLinearGradient(0, 0, 60, 0); g.addColorStop(0, 'rgba(90,60,30,.28)'); g.addColorStop(1, 'rgba(90,60,30,0)'); x.fillStyle = g; x.fillRect(0, 0, 60, h);
+    const g = x.createLinearGradient(opts.left ? w : 0, 0, opts.left ? w - 60 : 60, 0); g.addColorStop(0, 'rgba(90,60,30,.28)'); g.addColorStop(1, 'rgba(90,60,30,0)');
+    x.fillStyle = g; x.fillRect(opts.left ? w - 60 : 0, 0, 60, h);
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    if (head) { x.fillStyle = '#8a6a3a'; x.font = '400 18px "Gowun Batang", serif'; x.fillText(head, w / 2, 86); }
-    if (title) { x.fillStyle = '#2a2016'; x.font = '700 30px "Gowun Batang", serif'; x.fillText(title, w / 2, 132); }
+    const fit = (s, px) => { let t = s; while (t.length > 1 && x.measureText(t).width > w - px) t = t.slice(0, -1); return t === s ? s : t + '…'; };
+    const big = w >= 300;
+    if (head) { x.fillStyle = '#8a6a3a'; x.font = `400 ${big ? 18 : 16}px "Gowun Batang", serif`; x.fillText(fit(head, 60), w / 2, big ? 86 : 74); }
+    if (title) { x.fillStyle = '#2a2016'; x.font = `700 ${big ? 30 : 24}px "Gowun Batang", serif`; x.fillText(fit(title, 56), w / 2, big ? 132 : 112); }
+    if (opts.sub) { x.fillStyle = '#6b5536'; x.font = `400 ${big ? 19 : 16}px "Gowun Batang", serif`; x.fillText(fit(opts.sub, 60), w / 2, big ? 170 : 144); }
     x.fillStyle = 'rgba(42,32,22,.22)';
-    for (let i = 0; i < 15; i++) x.fillRect(52, 186 + i * 22, w - 104 - (i % 5 === 4 ? 90 : (i * 17) % 30), 6);
+    const top = (big ? 186 : 166) + (opts.sub ? 24 : 0), lh = big ? 22 : 20;
+    for (let i = 0; top + i * lh < h - 40; i++) x.fillRect(big ? 52 : 36, top + i * lh, w - (big ? 104 : 72) - (i % 5 === 4 ? w * 0.24 : (i * 17) % 30), big ? 6 : 5);
   }
   function endCanvas(t) {
     const c = t.cover;
@@ -190,6 +199,98 @@ G.Library3D = (() => {
       for (let yy = -20; yy < h + 20; yy += 24) for (let xx = ((yy / 24) % 2) * 12 - 12; xx < w + 12; xx += 24) { x.beginPath(); x.moveTo(xx, yy - 9); x.lineTo(xx + 9, yy); x.lineTo(xx, yy + 9); x.lineTo(xx - 9, yy); x.closePath(); x.stroke(); }
     });
   }
+  // ───────── 하던 책: 책갈피 ─────────
+  const HAND = '"Nanum Pen Script", "Gowun Dodum", cursive';
+  const solved = (t) => { const s = G.Save.theme(t.id); return t.rooms.length > 0 && t.rooms.every((r) => s.cleared[r.n]); };
+  // 책갈피에 적을 것. 다 풀었거나 아직 손대지 않은 책은 null.
+  function progressOf(t) {
+    if (solved(t)) return null;
+    const save = G.Save.theme(t.id);
+    const st = G.Themes.stages(t.id);
+    // 장 묶음(themes/<테마>/index.js)이 아직 안 왔으면 저장해 둔 장 번호로
+    const k = st ? G.Themes.chapterNow(t.id) : typeof save.chapter === 'number' ? save.chapter : -1;
+    const room = save.at !== undefined ? t.rooms.find((r) => r.n === save.at) : null;
+    const done = t.rooms.filter((r) => save.cleared[r.n]);
+    if (!room && k < 0 && !done.length) return null;
+    const ri = room ? t.rooms.indexOf(room) : -1;
+    return {
+      ch: k >= 0 ? k + 1 : 0,
+      head: k >= 0 ? `제 ${k + 1} 장` : ri >= 0 ? `${ri + 1}번째 공간` : '책갈피',
+      chTitle: k >= 0 && st && st[k] ? st[k].title || '' : '',
+      at: room ? room.title : '',
+      memo: String(save.memo || '').trim(),
+      done: done.map((r) => r.title).slice(-8),   // 촤라락 넘어갈 쪽: 지나온 공간(최근 8곳)
+    };
+  }
+  // 책갈피 카드(책 위로 삐죽 나온 부분이 보인다): 빨간 머리, 장 번호, 수첩 메모 앞부분
+  function bookmarkCanvas(p) {
+    return canvas(128, 320, (x, w, h) => {
+      x.fillStyle = '#f6eedb'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#1b1612'; x.lineWidth = 6; x.strokeRect(3, 3, w - 6, h - 6);
+      x.fillStyle = '#b8202e'; x.fillRect(0, 0, w, 54);
+      x.fillStyle = '#f6eedb'; x.beginPath(); x.arc(w / 2, 28, 9, 0, TAU); x.fill();
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      x.fillStyle = '#8a2c24'; x.font = `400 ${p.ch ? 40 : 30}px ${HAND}`;
+      x.fillText(p.ch ? `제${p.ch}장` : p.head, w / 2, 104);
+      const lines = (p.memo ? p.memo.split('\n') : [p.at]).map((s) => s.replace(/^[\s·•*\-[\]0-9.]+/, '').trim()).filter(Boolean).slice(0, 4);
+      x.fillStyle = 'rgba(34,48,63,.85)'; x.font = `400 26px ${HAND}`;
+      lines.forEach((ln, i) => { const c = [...ln]; x.fillText(c.length > 6 ? c.slice(0, 5).join('') + '…' : ln, w / 2, 150 + i * 36); });
+    });
+  }
+  let markGeo = null;
+  function homeMark(m) { m.position.set(W * 0.12, H / 2 + 0.035, D / 2 - 0.035); m.rotation.set(0, 0, 0); m.visible = true; }
+  // 책 하나의 책갈피를 진행에 맞춘다(없으면 만들고, 끝났거나 새 책이면 뺀다). redraw: 글꼴이 늦게 준비됐을 때 그림만 다시
+  function setMark(bk, redraw) {
+    const u = bk.userData, p = progressOf(u.t);
+    const key = p ? JSON.stringify([p.ch, p.head, p.at, p.memo.slice(0, 160)]) : '';
+    if (u.mark && u.markKey === key) {
+      if (redraw) { u.mark.material.map.dispose(); u.mark.material.map = tex(bookmarkCanvas(p)); u.mark.material.needsUpdate = true; }
+      return p;
+    }
+    u.markKey = key;
+    if (u.mark) { bk.remove(u.mark); u.mark.material.map.dispose(); u.mark.material.dispose(); u.mark = null; }
+    if (!p) return null;
+    markGeo = markGeo || new THREE.PlaneGeometry(0.085, 0.21);
+    const m = new THREE.Mesh(markGeo, new THREE.MeshBasicMaterial({ map: tex(bookmarkCanvas(p)), side: THREE.DoubleSide }));
+    outline(m); m.traverse((o) => { o.userData.book = bk; });
+    bk.add(m); u.mark = m; homeMark(m);
+    return p;
+  }
+  // 모든 책의 책갈피. 손글씨 글꼴(메모에 쓴 글자 조각)이 늦게 오면 그림만 다시 그린다.
+  async function refreshMarks() {
+    books.forEach((bk) => setMark(bk));
+    const txt = books.map((bk) => { const p = progressOf(bk.userData.t); return p ? p.memo.slice(0, 160) + p.at + p.head : ''; }).join('');
+    if (!txt || !document.fonts || !document.fonts.load) return;
+    if (document.fonts.check(`400 26px "Nanum Pen Script"`, txt + '제장…')) return;
+    try { await Promise.race([document.fonts.load(`400 26px "Nanum Pen Script"`, txt + '제장…'), new Promise((r) => setTimeout(r, 3000))]); } catch (e) { return; }
+    books.forEach((bk) => setMark(bk, true));
+  }
+
+  // 휘리릭 넘어가는 쪽들(책갈피까지): 지나온 공간마다 "기록 n" 한 장씩
+  const riffle = [];
+  function clearRiffle() {
+    riffle.forEach((pg) => {
+      if (pg.parent) pg.parent.remove(pg);
+      pg.children.forEach((m) => { m.material.map.dispose(); m.material.dispose(); m.geometry.dispose(); });
+    });
+    riffle.length = 0;
+  }
+  function buildRiffle(bk, titles) {
+    clearRiffle();
+    const n = Math.max(8, titles.length * 2);
+    for (let j = 0; j < n; j++) {
+      const grp = new THREE.Group(); grp.position.set(-W / 2, 0, D / 2 - 0.004 + 0.0012 * (n - j));
+      const fi = j >> 1, on = j % 2 === 0 && titles[fi];
+      const fc = canvas(256, 368, () => {}); drawPage(fc, on ? `기록 ${fi + 1}` : '', on ? titles[fi] : '', { short: true });
+      const bc = canvas(256, 368, () => {}); drawPage(bc, '', '', { short: true, left: true });
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.012, H - 0.012), new THREE.MeshBasicMaterial({ map: tex(fc) }));
+      front.position.x = W / 2;
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.012, H - 0.012), new THREE.MeshBasicMaterial({ map: tex(bc) }));
+      back.position.set(W / 2, 0, -0.0005); back.rotation.y = Math.PI;
+      grp.add(front, back); bk.add(grp); riffle.push(grp);
+    }
+  }
+
   function makeBook(t, i, icon) {
     const g = new THREE.Group();
     const bg = new THREE.MeshBasicMaterial({ color: t.cover.bg });
@@ -205,7 +306,7 @@ G.Library3D = (() => {
     const cover = new THREE.Mesh(new THREE.BoxGeometry(W + 0.008, H + 0.012, 0.012), [bg, bg, bg, bg, new THREE.MeshBasicMaterial({ map: tex(coverCanvas(t, icon)) }), new THREE.MeshBasicMaterial({ map: tex(endCanvas(t)) })]);
     cover.position.x = W / 2 + 0.004; outline(cover); pivot.add(cover);
     const n = list.length, x0 = -(n - 1) * 0.095 / 2;
-    g.userData = { t, i, pivot, page, pageT, mode: 'shelf', shelf: { pos: new THREE.Vector3(x0 + i * 0.095, SH.rows[2] + 0.03 + H * SHELF_S / 2, -2.53 - W * SHELF_S / 2 - 0.01), rotY: Math.PI / 2, s: SHELF_S } };
+    g.userData = { t, i, pivot, page, pageT, mark: null, markKey: null, mode: 'shelf', shelf: { pos: new THREE.Vector3(x0 + i * 0.095, SH.rows[2] + 0.03 + H * SHELF_S / 2, -2.53 - W * SHELF_S / 2 - 0.01), rotY: Math.PI / 2, s: SHELF_S } };
     g.traverse((m) => { if (m.isMesh) m.userData.book = g; });
     scene.add(g); books.push(g); putOnShelf(g);
   }
@@ -337,8 +438,10 @@ G.Library3D = (() => {
   function showInfo(on) { const el = $('lib-info'); if (el) el.classList.toggle('off', !on); }
   function fillInfo(i) {
     if (i === shownIdx || !list[i]) return; shownIdx = i;
-    const t = list[i], ch = G.Themes.stages(t.id);
-    const state = (G.Screens.stateLine && G.Screens.stateLine(t)) || (t.legacy ? '연습 사건' : '새 사건');
+    const t = list[i], ch = G.Themes.stages(t.id), p = progressOf(t), done = solved(t);
+    const state = p ? (p.ch ? `제${p.ch}장에 책갈피` : '책갈피') : (G.Screens.stateLine && G.Screens.stateLine(t)) || (t.legacy ? '연습 사건' : '새 사건');
+    const hint = $('lib-hint');
+    if (hint) hint.textContent = p ? '누르면 책갈피 끼운 쪽이 펼쳐집니다' : done ? '누르면 사건 파일을 봅니다' : '책을 누르면 사건 속으로 들어갑니다';
     $('lib-kick').textContent = `${(G.COUNTRY && G.COUNTRY[t.country]) || ''} · ${t.year} · ${t.authorKo}`;
     $('lib-name').textContent = t.title;
     $('lib-sub').innerHTML = `<b>${'★'.repeat(t.diff)}${'☆'.repeat(5 - t.diff)}</b> · ${ch ? `총 ${ch.length}장` : `방 ${t.rooms.length}`} · ${G.UI.esc(state)}${G.Shop && G.Shop.owns(t.id) ? ' · <em>소장</em>' : ''}`;
@@ -370,6 +473,7 @@ G.Library3D = (() => {
   async function booksOut(id, focus) {
     await ready;
     if (!alive(id)) return;
+    refreshMarks();
     phase = 'out';
     RING.angle = RING.target = -focus * STEP;
     const jobs = books.map((bk, i) => wait(i * 0.045).then(() => alive(id) && flyOut(bk, id)));
@@ -396,6 +500,7 @@ G.Library3D = (() => {
   async function ringNow(id, focus) {
     await ready;
     if (!alive(id)) return;
+    refreshMarks();
     RING.angle = RING.target = -focus * STEP;
     books.forEach((bk) => { bk.userData.pivot.rotation.y = 0; bk.rotation.x = 0; bk.userData.mode = 'ring'; });
     phase = 'ring'; shownIdx = -1; fillInfo(frontIndex()); showInfo(true);
@@ -419,27 +524,132 @@ G.Library3D = (() => {
     return [`제 ${k + 1} 장`, (st[k] && st[k].title) || ''];
   }
 
-  async function choose(i) {
-    if (phase !== 'ring') return;
-    const id = ++run; phase = 'chosen'; showInfo(false);
-    const bk = books[i], t = list[i];
-    const [ph, pt] = pageText(t); drawPage(bk.userData.page, ph, pt); bk.userData.pageT.needsUpdate = true;
+  const snd = (name) => { try { if (G.Sound && G.Sound.play) G.Sound.play(name); } catch (e) { /* 소리 없음 */ } };
+  function setVortexColors(t) {
     accentC.set(t.cover.accent);
     diskMat.uniforms.uA.value.set(t.cover.accent).lerp(new THREE.Color(0xffffff), 0.15);
     diskMat.uniforms.uB.value.set(t.cover.bg).lerp(new THREE.Color(t.cover.accent), 0.35);
+  }
+  // 고른 책을 앞으로 가져와 펼친다(다른 책은 책장으로 돌아간다)
+  async function bringOpen(i, id) {
+    const bk = books[i];
     books.forEach((o, j) => { if (o !== bk) backToShelf(o, Math.abs(wrapA((j - i) * STEP)) * 0.06, id); });
-    if (G.Sound && G.Sound.sfx) { try { G.Sound.sfx('open'); } catch (e) { /* 소리 없음 */ } }
     bk.userData.mode = 'fly';
     const S = portrait ? 1.42 : 1.5, to = new THREE.Vector3(W / 2 * S, portrait ? 1.5 : 1.42, 1.3);
     const from = bk.position.clone(), r0 = bk.rotation.y, s0 = bk.scale.x;
-    heroView('front');
     await tween(0.95, (k) => {
       bk.position.lerpVectors(from, to, k); bk.position.y += Math.sin(k * Math.PI) * 0.15;
       bk.rotation.y = r0 + wrapA(0 - r0) * k; bk.scale.setScalar(lerp(s0, S, k));
     }, ease.io);
     if (!alive(id)) return;
+    snd('flip');
     await tween(0.85, (k) => { bk.userData.pivot.rotation.y = -Math.PI * 0.93 * k; }, ease.back);
+  }
+
+  async function choose(i) {
+    if (phase !== 'ring') return;
+    const t = list[i];
+    setVortexColors(t);
+    const p = progressOf(t);
+    if (p) { reenter(i, p); return; }
+    const id = ++run; phase = 'chosen'; showInfo(false);
+    const bk = books[i];
+    const [ph, pt] = pageText(t); drawPage(bk.userData.page, ph, pt); bk.userData.pageT.needsUpdate = true;
+    heroView('front');
+    await bringOpen(i, id);
     if (!alive(id)) return;
+    suckIn(i, id);
+  }
+
+  // 하던 책: 책이 펼쳐지고 지나온 쪽들이 촤라락 넘어가다 책갈피 쪽에서 멈춘다 → 책갈피 카드
+  let bmCtx = null;
+  async function reenter(i, p) {
+    const id = ++run; phase = 'chosen'; showInfo(false);
+    const bk = books[i], t = list[i];
+    bmCtx = { i, t, p };
+    setMark(bk);
+    drawPage(bk.userData.page, '', ''); bk.userData.pageT.needsUpdate = true;   // 펼치는 동안은 빈 쪽(책갈피 쪽은 넘긴 뒤에 드러난다)
+    heroView('back');
+    await bringOpen(i, id);
+    if (!alive(id)) return;
+    drawPage(bk.userData.page, p.head + (p.chTitle ? ` · ${p.chTitle}` : ''), '여기서 멈췄다', { sub: p.at });
+    bk.userData.pageT.needsUpdate = true;
+    buildRiffle(bk, p.done);
+    await Promise.all(riffle.map((pg, j) => wait(j * (0.05 + j * 0.006)).then(() => {
+      if (!alive(id)) return null;
+      if (j % 3 === 0) snd('flip');
+      return tween(0.32 + j * 0.02, (k) => { pg.rotation.y = -Math.PI * (0.9 - j * 0.004) * k; }, ease.out);
+    })));
+    if (!alive(id)) return;
+    // 책갈피가 쪽 사이에서 솟아올라 멈춘 쪽 위에 눕는다
+    const mk = bk.userData.mark;
+    if (mk) {
+      const y0 = mk.position.y;
+      await tween(0.5, (k) => { mk.position.set(W * 0.34, lerp(y0, H / 2 - 0.01, k), D / 2 + 0.004); mk.rotation.z = -0.12 * k; }, ease.back);
+      if (!alive(id)) return;
+    }
+    phase = 'bookmark';
+    $('lib-bm-ch').textContent = p.head + (p.chTitle ? ` · ${p.chTitle}` : '');
+    $('lib-bm-at').textContent = p.at ? `${p.at}에서 멈췄습니다` : '여기서 멈췄습니다';
+    $('lib-bm').hidden = false;
+    try { $('lib-bm-go').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+  }
+  function openNote() {
+    if (!bmCtx) return;
+    const { t, p } = bmCtx, box = $('lib-note-lines');
+    box.textContent = p.memo || '아직 적은 것이 없습니다.\n게임 안 수첩(메모)에 적은 내용이 여기에 그대로 남습니다.';
+    box.classList.toggle('empty', !p.memo);
+    const sk = G.Save.loadDrawing(t.id, 'note', 'sketch'), img = $('lib-note-sketch');
+    img.hidden = !sk; if (sk) img.src = sk; else img.removeAttribute('src');
+    $('lib-bm').hidden = true; $('lib-note').hidden = false;
+    try { $('lib-note-close').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+  }
+  function closeNote() {
+    $('lib-note').hidden = true;
+    if (phase !== 'bookmark') return;
+    $('lib-bm').hidden = false;
+    try { $('lib-bm-note').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+  }
+  function hideSheets() { const a = $('lib-bm'), b = $('lib-note'); if (a) a.hidden = true; if (b) b.hidden = true; }
+  // "여기서부터 이어 하기"
+  function goOn() {
+    if (phase !== 'bookmark' || !bmCtx) return;
+    hideSheets();
+    suckIn(bmCtx.i, ++run);
+  }
+  // "서재로": 책을 덮고 다시 둘러선다
+  async function backToRing() {
+    if (phase !== 'bookmark' || !bmCtx) return;
+    const i = bmCtx.i, id = ++run, bk = books[i], u = bk.userData;
+    hideSheets(); phase = 'out';
+    clearRiffle(); if (u.mark) homeMark(u.mark);
+    const r0 = u.pivot.rotation.y;
+    await tween(0.45, (k) => { u.pivot.rotation.y = r0 * (1 - k); }, ease.io);
+    if (!alive(id)) return;
+    heroView('back');
+    RING.angle = RING.target = -i * STEP;
+    await Promise.all(books.map((o, j) => (o.userData.mode === 'shelf'
+      ? wait(Math.abs(wrapA((j - i) * STEP)) * 0.04).then(() => alive(id) && flyOut(o, id))
+      : flyTo(o, id))));
+    if (!alive(id)) return;
+    phase = 'ring'; shownIdx = -1; fillInfo(frontIndex()); showInfo(true);
+  }
+  async function flyTo(bk, id) {
+    bk.userData.mode = 'fly';
+    const from = bk.position.clone(), r0 = bk.rotation.y, s0 = bk.scale.x;
+    await tween(0.8, (k) => {
+      const t = ringSlot(bk.userData.i);
+      bk.position.lerpVectors(from, t.pos, k); bk.position.y += Math.sin(k * Math.PI) * 0.2;
+      bk.rotation.y = r0 + wrapA(t.rotY - r0) * k; bk.scale.setScalar(lerp(s0, t.s, k));
+    }, ease.io);
+    if (!alive(id)) return;
+    bk.rotation.x = 0; bk.userData.mode = 'ring';
+  }
+
+  // 회오리: 펼친 책 위에 그 책 색의 블랙홀이 생기고 탐정이 빨려 들어간다 → onPick
+  async function suckIn(i, id) {
+    const bk = books[i], t = list[i];
+    heroView('front');
     phase = 'vortex';
     const c = bk.localToWorld(new THREE.Vector3(-W / 2, 0, D / 2 + 0.03));
     vortex.position.copy(c); vortex.visible = true; spin = 1; setGrow(0);
@@ -498,7 +708,8 @@ G.Library3D = (() => {
 
   function resetWorld() {
     tweens = []; walking = false;
-    books.forEach(putOnShelf);
+    hideSheets(); clearRiffle(); bmCtx = null;
+    books.forEach((bk) => { putOnShelf(bk); if (bk.userData.mark) homeMark(bk.userData.mark); });
     vortex.visible = false; setGrow(0); spin = 1;
     scraps.forEach((s) => { s.m.visible = false; });
     heroReset(); heroView('back'); hero.position.copy(heroB());
@@ -545,9 +756,17 @@ G.Library3D = (() => {
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     $('lib-prev').onclick = () => { if (phase === 'ring') RING.target += STEP; };
     $('lib-next').onclick = () => { if (phase === 'ring') RING.target -= STEP; };
+    $('lib-bm-go').onclick = goOn;
+    $('lib-bm-back').onclick = backToRing;
+    $('lib-bm-note').onclick = openNote;
+    $('lib-note-close').onclick = closeNote;
     window.addEventListener('keydown', (e) => {
       if (!running || (G.UI && G.UI.isOpen && G.UI.isOpen())) return;
       if (phase === 'walk' && (e.key === ' ' || e.key === 'Enter')) { skipWalk(); return; }
+      if (phase === 'bookmark') {   // 단추는 Enter·Space 로 누른다. Esc: 노트 덮기 → 서재로
+        if (e.key === 'Escape') { if (!$('lib-note').hidden) closeNote(); else backToRing(); }
+        return;
+      }
       if (phase !== 'ring') return;
       if (e.key === 'ArrowLeft') RING.target += STEP;
       else if (e.key === 'ArrowRight') RING.target -= STEP;
@@ -635,6 +854,8 @@ G.Library3D = (() => {
           document.fonts.load('700 60px "Noto Serif JP"', cjk),
           document.fonts.load('700 40px "Gowun Batang"', ko),
           document.fonts.load('400 24px "Gowun Batang"', ko),
+          document.fonts.load('400 18px "Gowun Batang"', '기록여기서멈췄다번째공간'),
+          document.fonts.load(`400 40px "Nanum Pen Script"`, '제0123456789장책갈피번째공간…'),
         ]);
       })();
       await Promise.race([fonts.catch(() => {}), new Promise((r) => setTimeout(r, 3500))]);
@@ -651,9 +872,13 @@ G.Library3D = (() => {
     resetWorld(); layout();
     const focusId = opts.focus !== undefined ? opts.focus : null;
     focusIdx = typeof focusId === 'number' ? focusId : Math.max(0, list.findIndex((t) => t.id === focusId));
-    if (opts.walk) walkIn(id); else { phase = 'idle'; ringNow(id, focusIdx); }
+    if (opts.walk) walkIn(id);
+    else {
+      phase = 'idle';
+      ringNow(id, focusIdx).then(() => { if (opts.open && alive(id) && phase === 'ring') choose(focusIdx); });
+    }
   }
-  function stop() { running = false; cancelAnimationFrame(raf); ++run; tweens = []; walking = false; }
+  function stop() { running = false; cancelAnimationFrame(raf); ++run; tweens = []; walking = false; hideSheets(); }
   function screen(name) {
     if (name === 'library') return;
     if (running) stop();
@@ -668,6 +893,7 @@ G.Library3D = (() => {
   // 점검용: 화면이 가려져 프레임이 느릴 때 시간을 흘린다
   api._advance = (s) => { for (let i = 0; i < s * 60; i++) update(1 / 60); if (renderer) renderer.render(scene, camera); return phase; };
   api._choose = (i) => choose(i);
+  api._marks = () => books.filter((bk) => bk.userData.mark).map((bk) => bk.userData.t.id);
   api._cam = () => ({ pos: camera.position.toArray(), fov: camera.fov, aspect: camera.aspect, base: base.pos.toArray(), cam: cam.pos.toArray(), hero: hero.position.toArray() });
   return api;
 })();

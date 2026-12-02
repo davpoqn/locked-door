@@ -148,11 +148,12 @@ G.Screens = (() => {
   // 앞에 세울 책: 지금 테마 → 마지막으로 한 테마.
   function renderLibrary(prev) {
     if (!renderLibrary.indexed) { renderLibrary.indexed = true; G.loadAllRoomIndexes(() => {}); }
-    const walk = api.walkNext || prev === 'intro';
+    const open = api.openNext; api.openNext = null;   // 처음 화면의 "이어하기": 그 책을 바로 펼친다
+    const walk = !open && (api.walkNext || prev === 'intro');
     api.walkNext = false;
     const last = G.Save.data.last;
     G.Library3D.onPick = enter;
-    G.Library3D.show({ walk, focus: themeId || (last && last.theme) || null });
+    G.Library3D.show({ walk, focus: open || themeId || (last && last.theme) || null, open: !!open });
   }
   // 책을 고르면(회오리 연출 뒤) 사건 파일을 거치지 않고 이어할 공간으로 바로 들어간다.
   // 이어할 곳: 마지막에 있던 공간 → 지금 도전할 공간. 모두 풀었으면 사건 파일(사건의 전모 보기)로.
@@ -365,7 +366,7 @@ G.Screens = (() => {
     return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
   }
 
-  const api = { show, renderCase, showArchive, showEnding, settings, fmtTime, cover, stateLine, enter, walkNext: false, set themeId(v) { themeId = v; }, get themeId() { return themeId; } };
+  const api = { show, renderCase, showArchive, showEnding, settings, fmtTime, cover, stateLine, enter, walkNext: false, openNext: null, set themeId(v) { themeId = v; }, get themeId() { return themeId; } };
   return api;
 })();
 

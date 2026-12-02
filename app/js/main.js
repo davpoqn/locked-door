@@ -16,7 +16,8 @@
   const refit = () => { G.Room.fit(); G.Space.resize(); };
   window.addEventListener('orientationchange', () => setTimeout(refit, 200));
   window.addEventListener('resize', () => G.Space.resize());
-  $('btn-continue').onclick = () => { const l = G.Save.data.last; G.Play.start(l.theme, l.stage); };
+  // 이어하기: 서재에서 그 책을 바로 펼친다(촤라락 → 책갈피 → "여기서부터 이어 하기")
+  $('btn-continue').onclick = () => { const l = G.Save.data.last; G.Screens.openNext = l.theme; G.Screens.show('library'); };
   document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => G.Screens.show(b.dataset.go); });
   $('btn-leave').onclick = () => G.Play.leave();
   $('play-phase').onclick = () => G.Play.cur && G.Play.cyclePhase();

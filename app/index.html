@@ -7,9 +7,9 @@
 <title>잠긴 문</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link id="font-web" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
+<link id="font-web" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/fonts.css?v=2">
-<link rel="stylesheet" href="css/style.css?v=23">
+<link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body>
 
@@ -47,9 +47,23 @@
       <p id="lib-kick"></p>
       <h1 id="lib-name"></h1>
       <p id="lib-sub"></p>
-      <p class="lib-hint">책을 누르면 사건 속으로 들어갑니다</p>
+      <p id="lib-hint" class="lib-hint">책을 누르면 사건 속으로 들어갑니다</p>
     </div>
     <button id="lib-next" class="lib-arrow" aria-label="다음 책">›</button>
+  </div>
+  <!-- 하던 책을 다시 펼쳤을 때: 책갈피 카드와 추리 노트 -->
+  <div id="lib-bm" class="lib-sheet lib-paper bottom" hidden aria-live="polite">
+    <p class="k">책 갈 피</p>
+    <h3 id="lib-bm-ch"></h3>
+    <p class="at" id="lib-bm-at"></p>
+    <div class="lib-btns"><button class="lib-plain" id="lib-bm-note">추리 노트 보기</button><button class="lib-solid" id="lib-bm-go">여기서부터 이어 하기</button><button class="lib-plain" id="lib-bm-back">서재로</button></div>
+  </div>
+  <div id="lib-note" class="lib-sheet lib-paper mid" hidden role="dialog" aria-label="추리 노트">
+    <h3>추리 노트</h3>
+    <div class="lines" id="lib-note-lines"></div>
+    <img id="lib-note-sketch" class="sketch" alt="수첩에 그린 그림" hidden>
+    <small>게임 안 수첩(메모·그리기)에 적은 그대로입니다. 사건 속에서 이어 적을 수 있습니다.</small>
+    <div class="lib-btns"><button class="lib-solid" id="lib-note-close">덮기</button></div>
   </div>
 </section>
 
@@ -201,15 +215,15 @@
 <script src="js/tools.js?v=10"></script>
 <script src="js/locks.js?v=8"></script>
 <script src="js/shop.js?v=5"></script>
-<script src="js/credits.js?v=3"></script>
-<script src="js/screens.js?v=23"></script>
-<script src="js/library3d.js?v=4"></script>
+<script src="js/credits.js?v=4"></script>
+<script src="js/screens.js?v=24"></script>
+<script src="js/library3d.js?v=5"></script>
 <script src="themes/index.js?v=7"></script>
 <script src="themes/catalog.js?v=11"></script>
 <script src="themes/apartment13/stage01.js?v=7"></script>
 <script src="themes/apartment13/stage02.js?v=7"></script>
 <script src="themes/apartment13/stage03.js?v=7"></script>
 <script src="themes/apartment13/stage04.js?v=7"></script>
-<script src="js/main.js?v=10"></script>
+<script src="js/main.js?v=11"></script>
 </body>
 </html>

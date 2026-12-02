@@ -698,3 +698,25 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 
 /* 이야기 글(이야기 조각·장 시작·결말)은 고운바탕 */
 .fragment, .modal.story .modal-body, .ending-body { font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; }
+
+/* 하던 책을 다시 펼쳤을 때: 책갈피 카드와 추리 노트(서재 화면 안, 3D 책 위에 뜬다) */
+.lib-paper { background: #f3ead8; color: #2a2016; border-radius: 6px; box-shadow: 0 18px 50px rgba(0,0,0,.6), inset 0 0 0 1px rgba(90,60,30,.25); }
+.lib-sheet { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); }
+.lib-sheet.bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+.lib-sheet.mid { top: 50%; transform: translate(-50%, -50%); max-height: calc(100% - 120px); display: flex; flex-direction: column; }
+.lib-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.lib-solid { background: #e6b04a; color: #241703; border: 0; border-radius: 999px; padding: 10px 20px; min-height: 44px; font-weight: 700; font-size: 15px; }
+.lib-plain { background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 999px; padding: 9px 18px; min-height: 44px; font-size: 14px; opacity: .85; }
+.lib-solid:focus-visible, .lib-plain:focus-visible { outline: 2px solid #8a2c24; outline-offset: 2px; }
+#lib-bm { padding: 16px 18px 14px; text-align: center; }
+#lib-bm .k { margin: 0; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-size: 12px; color: #8a6a3a; letter-spacing: .3em; }
+#lib-bm h3 { margin: 6px 0 2px; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-weight: 700; font-size: 24px; letter-spacing: .04em; text-wrap: balance; }
+#lib-bm .at { margin: 0 0 12px; color: #6b5536; font-size: 14px; }
+#lib-note { padding: 22px 24px 16px; z-index: 6; }
+#lib-note h3 { margin: 0 0 4px; font: 400 30px "Nanum Pen Script", "Gowun Dodum", cursive; color: #8a2c24; }
+#lib-note .lines { flex: 1 1 auto; min-height: 6em; overflow-y: auto; font: 400 25px/34px "Nanum Pen Script", "Gowun Dodum", cursive; white-space: pre-wrap; overflow-wrap: anywhere; color: #22303f;
+  background: repeating-linear-gradient(transparent 0 33px, rgba(90,120,160,.28) 33px 34px); background-attachment: local; }
+#lib-note .lines.empty { color: #6b5536; }
+#lib-note .sketch { display: block; max-width: 100%; max-height: 30vh; margin: 8px auto 0; object-fit: contain; border: 1px dashed rgba(90,60,30,.35); border-radius: 4px; }
+#lib-note .sketch[hidden] { display: none; }
+#lib-note small { display: block; margin: 10px 0 12px; font-size: 12px; color: #6b5536; }
