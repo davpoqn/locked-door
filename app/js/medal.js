@@ -3,6 +3,8 @@
 //   G.Medal.ribbon(book, attrs)        책 하나의 약장(viewBox 0 0 60 20). book = { bg, accent, ink, diff } 또는 'season'
 //   G.Medal.rack(books, earned, season) 약장 판 그룹(4개씩 다섯 줄, 맨 앞은 시즌 약장). 같은 문서에 defs() 가 있어야 한다.
 //   G.Medal.wear(figureSvg, opts)      탐정 그림(앞모습)에 약장(왼쪽 가슴)과 훈장(목)을 단다. 한 장으로 완결된 SVG를 돌려준다.
+//   G.Medal.progress()                 지금 진행: { books, earned(i), season, count, total, key }(원작 19권, 연습 사건 빼고)
+//   G.Medal.dress(figureSvg)           지금 진행만큼 약장·훈장을 단 탐정 그림
 // 색: 표지 색은 catalog.js 의 cover {bg, ink, accent}.
 window.G = window.G || {};
 
@@ -170,5 +172,16 @@ G.Medal = (() => {
     return figure.replace(/^(<svg[^>]*>)/, `$1${defs()}`).replace(/<\/g><\/svg>$/, `${rackG}${neck}</g></svg>`);
   }
 
-  return { svg, ribbon, rack, wear, defs, bookStripes, SEASON };
+  // 지금 진행으로 본 약장: 원작 19권(연습 사건은 빼고). 해결한 책마다 약장 하나, 다 모으면 시즌 1 명탐정 훈장.
+  function progress() {
+    const list = (G.CATALOG || []).filter((t) => !t.legacy);
+    const books = list.map((t) => Object.assign({}, t.cover, { diff: t.diff }));
+    const done = list.map((t) => !!(G.Themes && G.Themes.solved && G.Themes.solved(t.id)));
+    const season = !!(G.Save && G.Save.data && G.Save.data.medal && G.Save.data.medal.s1);
+    return { books, earned: (i) => done[i], season, count: done.filter(Boolean).length, total: list.length, key: done.map((d) => (d ? 1 : 0)).join('') + (season ? 'M' : '') };
+  }
+  // 탐정 앞모습에 지금 진행만큼 약장·훈장을 달아 준다
+  const dress = (figure) => { const p = progress(); return wear(figure, p); };
+
+  return { svg, ribbon, rack, wear, defs, bookStripes, SEASON, progress, dress };
 })();

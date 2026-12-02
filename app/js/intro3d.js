@@ -25,7 +25,7 @@ G.Intro3D = (() => {
 
   function refreshHero() {
     const el = document.getElementById('intro-hero');
-    if (el && G.Detective) el.innerHTML = G.Detective.svg(G.Avatar.sex());
+    if (el && G.Detective) { const fig = G.Detective.svg(G.Avatar.sex()); el.innerHTML = G.Medal && G.Medal.dress ? G.Medal.dress(fig) : fig; }   // 해결한 책만큼 약장
   }
 
   function init() {
@@ -136,6 +136,7 @@ G.Intro3D = (() => {
 
   function start() {
     try { if (!renderer) init(); } catch (e) { console.warn('인트로 3D 실패', e); return; }
+    refreshHero();   // 해결한 책이 늘었으면 약장도 늘어 있다
     if (running) return;
     running = true; resize(); requestAnimationFrame(loop);
   }

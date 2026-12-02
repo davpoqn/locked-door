@@ -34,7 +34,7 @@ G.Library3D = (() => {
   const books = [];
   let phase = 'idle', run = 0, tweens = [], focusIdx = 0;
   let hero, heroMat, glow, dust, vortex, diskMat, coreMat, pMat, pGeo, pts, dotT;
-  const heroTex = { m: {}, f: {} };
+  const heroTex = {}, heroBack = {};   // 앞모습은 성별+약장 진행마다, 뒷모습은 성별마다
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 45, roll: 0, shake: 0 };
   const base = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 1.2, -1), fov: 45 };
   let portrait = false;
@@ -404,15 +404,20 @@ G.Library3D = (() => {
   const HERO_H = 1.75 * 440 / 400, FEET = { x: 100 / 220, y: 1 - 424 / 440 };
   const sex = () => (G.Avatar && G.Avatar.sex ? G.Avatar.sex() : 'm');
   async function heroTexture(svg) { const img = await loadImg(svg); return tex(canvas(440, 880, (x) => { if (img) x.drawImage(img, 0, 0, 440, 880); })); }
+  const medal = () => (G.Medal && G.Medal.progress ? G.Medal.progress() : { count: 0, total: 0, season: false, key: '' });
+  const heroKey = (s) => `${s}:${medal().key}`;
   async function loadHero(s) {
-    if (heroTex[s].front) return;
-    heroTex[s].front = await heroTexture(G.Detective.svg(s));
-    heroTex[s].back = await heroTexture(G.Detective.backSvg(s));
+    const k = heroKey(s);
+    if (heroTex[k]) return;
+    const fig = G.Detective.svg(s);
+    if (!heroBack[s]) heroBack[s] = await heroTexture(G.Detective.backSvg(s));
+    heroTex[k] = await heroTexture(G.Medal && G.Medal.dress ? G.Medal.dress(fig) : fig);
   }
   let heroSide = 'back';
   function heroView(view) {
     heroSide = view;
-    const t = heroTex[sex()][view]; if (t && heroMat.map !== t) { heroMat.map = t; heroMat.needsUpdate = true; }
+    const s = sex(), t = view === 'back' ? heroBack[s] : heroTex[heroKey(s)];
+    if (t && heroMat.map !== t) { heroMat.map = t; heroMat.needsUpdate = true; }
   }
   function heroReset() { hero.center.set(FEET.x, FEET.y); hero.scale.set(HERO_H / 2, HERO_H, 1); heroMat.rotation = 0; heroMat.opacity = 1; hero.visible = true; hero.position.y = 0; }
   const HERO_A = new THREE.Vector3(-3.6, 0, 2.6);
@@ -560,6 +565,7 @@ G.Library3D = (() => {
     await Promise.all(jobs);
     if (!alive(id)) return;
     phase = 'ring'; shownIdx = -1; fillInfo(frontIndex()); showInfo(true);
+    if (needBadge()) badgeScene();
   }
   async function flyOut(bk, id) {
     const s = bk.userData.shelf; bk.userData.mode = 'fly';
@@ -583,6 +589,7 @@ G.Library3D = (() => {
     RING.angle = RING.target = -focus * STEP;
     books.forEach((bk) => { bk.userData.pivot.rotation.y = 0; bk.rotation.x = 0; bk.userData.mode = 'ring'; });
     phase = 'ring'; shownIdx = -1; fillInfo(frontIndex()); showInfo(true);
+    if (needBadge()) badgeScene();
   }
   function backToShelf(bk, delay, id) {
     bk.userData.mode = 'fly';
@@ -691,7 +698,7 @@ G.Library3D = (() => {
     try { $('lib-bm-note').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
   }
   function hideSheets() {
-    ['lib-bm', 'lib-note', 'lib-last', 'lib-rec', 'lib-bubble'].forEach((k) => { const el = $(k); if (el) el.hidden = true; });
+    ['lib-bm', 'lib-note', 'lib-last', 'lib-rec', 'lib-bubble', 'lib-badge', 'lib-fly'].forEach((k) => { const el = $(k); if (el) el.hidden = true; });
     const rv = $('lib-reveal'); if (rv) rv.classList.add('off');
   }
   // "여기서부터 이어 하기"
@@ -716,6 +723,7 @@ G.Library3D = (() => {
       : flyTo(o, id))));
     if (!alive(id)) return;
     phase = 'ring'; shownIdx = -1; fillInfo(frontIndex()); showInfo(true);
+    if (needBadge()) badgeScene();
   }
   async function flyTo(bk, id) {
     bk.userData.mode = 'fly';
@@ -753,10 +761,63 @@ G.Library3D = (() => {
     const st = G.Themes.stages(t.id), d = new Date(info.at), who = info.by || playerName();
     $('lib-rec-dl').innerHTML = `<dt>사건</dt><dd>${esc(t.title)} · ${st ? `총 ${st.length}장, ` : ''}공간 ${t.rooms.length}곳</dd>
       ${t.legacy ? '' : `<dt>원작</dt><dd lang="und">${esc(t.original)}</dd><dt>작가</dt><dd>${esc(t.authorKo)} (${esc(t.author)}), ${t.year}</dd>`}
-      <dt>해결</dt><dd>${dstr(d)} ${tstr(d)}</dd><dt>탐정</dt><dd>${esc(who)}</dd>`;
+      <dt>해결</dt><dd>${dstr(d)} ${tstr(d)}</dd><dt>탐정</dt><dd>${esc(who)}</dd>${ribbonRow(t, drop)}`;
     $('lib-rec-slot').innerHTML = `<div class="lib-stamp${drop ? ' drop' : ''}">${stampSvgHtml(d, who)}</div>`;
     $('lib-rec').hidden = false;
   }
+  function ribbonRow(t, drop) {
+    if (t.legacy || !G.Medal || !G.Medal.ribbon) return '';
+    const m = medal(), all = m.total && m.count >= m.total;
+    const note = drop ? (all ? `+1 · 약장 ${m.total}개를 다 모았습니다` : '+1 · 코트 가슴에 달렸습니다') : '코트 가슴에 달려 있습니다';
+    return `<dt>약장</dt><dd><span class="lib-rib">${G.Medal.ribbon(Object.assign({}, t.cover, { diff: t.diff }), 'width="54" height="19" aria-hidden="true"')}</span>${note}</dd>`;
+  }
+  // 위쪽 "도장 n / 19"
+  function updateCount(pop) {
+    const el = $('lib-count'); if (!el) return;
+    const m = medal();
+    if (!m.total) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = m.season ? `<span class="medal-dot" aria-hidden="true"></span>명탐정 · 도장 <b>${m.count}</b> / ${m.total}` : `도장 <b>${m.count}</b> / ${m.total}`;
+    if (pop) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  }
+  const needBadge = () => { const m = medal(); return m.total > 0 && m.count >= m.total && !m.season; };
+  // 원작 19권을 다 해결하면: 책들이 한 바퀴 돌고 시즌 1 명탐정 훈장 → "훈장 걸기" → 훈장이 탐정의 목으로 → 걸어 나온다
+  async function badgeScene() {
+    const id = ++run; phase = 'badge'; showInfo(false); hideSheets();
+    const a0 = RING.angle;
+    await tween(2.2, (k) => { RING.target = RING.angle = a0 - TAU * ease.io(k); }, ease.lin);
+    if (!alive(id)) return;
+    RING.angle = RING.target = a0;
+    $('lib-medal').innerHTML = G.Medal.svg('aria-hidden="true"');
+    const bd = $('lib-badge'); bd.hidden = false; bd.classList.remove('in'); void bd.offsetWidth; bd.classList.add('in');
+    try { $('lib-badge-wear').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+    await click($('lib-badge-wear'));
+    if (!alive(id)) return;
+    G.Save.data.medal = Object.assign({}, G.Save.data.medal, { s1: Date.now() }); G.Save.persist();
+    const host = cv.getBoundingClientRect(), r = $('lib-medal').getBoundingClientRect();
+    const fly = $('lib-fly'); fly.innerHTML = G.Medal.svg('width="100%" height="100%"', false);
+    Object.assign(fly.style, { left: `${r.left - host.left}px`, top: `${r.top - host.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    fly.hidden = false; bd.hidden = true;
+    heroView('front');
+    const neck = hero.position.clone().add(new THREE.Vector3(0, 1.11, 0)).project(camera);
+    const tx = ((neck.x + 1) / 2) * cv.clientWidth, ty = ((1 - neck.y) / 2) * cv.clientHeight;
+    requestAnimationFrame(() => Object.assign(fly.style, { left: `${tx - 9}px`, top: `${ty - 22}px`, width: '18px', height: '29px' }));
+    await wait(1.0);
+    fly.hidden = true;
+    await refreshHero(); heroView('front');
+    if (!alive(id)) return;
+    snd('surprise');
+    // 훈장을 단 탐정이 책들 앞으로 걸어 나온다
+    const from = hero.position.clone(), to = portrait ? new THREE.Vector3(-0.72, 0, 1.55) : new THREE.Vector3(-1.55, 0, 1.0);
+    await tween(0.9, (k) => { hero.position.lerpVectors(from, to, k); hero.position.y = Math.abs(Math.sin(k * Math.PI * 4)) * 0.05; }, ease.io);
+    if (!alive(id)) return;
+    await tween(0.35, (k) => { hero.position.y = Math.sin(k * Math.PI) * 0.18; }, ease.lin);
+    if (!alive(id)) return;
+    phase = 'ring'; shownIdx = -1; fillInfo(frontIndex());
+    $('lib-kick').textContent = `시즌 1 명탐정 훈장 · 약장 ${medal().total + 1}개`;
+    showInfo(true); updateCount(true);
+  }
+
   // 마지막 장(결말 글). again: 기록 카드에서 다시 읽기
   function showLastPage(t, again) {
     return new Promise((res) => {
@@ -928,6 +989,7 @@ G.Library3D = (() => {
     const rec = $('lib-rec'); rec.classList.remove('thud'); void rec.offsetWidth; rec.classList.add('thud');
     cam.shake = reduce ? 0 : 0.025; tween(0.3, (k) => { cam.shake = reduce ? 0 : 0.025 * (1 - k); }, ease.lin);
     refreshCover(bk, true);
+    updateCount(true); refreshHero();
     await wait(0.5);
     if (!alive(id)) return;
     recButtons('clear');
@@ -1196,7 +1258,7 @@ G.Library3D = (() => {
     init();
     running = true; cancelAnimationFrame(raf); clock.getDelta(); frame();
     const id = ++run;
-    resetWorld(); layout();
+    resetWorld(); layout(); updateCount(false); refreshHero();
     const focusId = opts.focus !== undefined ? opts.focus : null;
     focusIdx = typeof focusId === 'number' ? focusId : Math.max(0, list.findIndex((t) => t.id === focusId));
     if (opts.clear) {   // 방금 사건을 해결했다: 책에서 튕겨 나오는 장면
@@ -1224,6 +1286,7 @@ G.Library3D = (() => {
   api._advance = (s) => { for (let i = 0; i < s * 60; i++) update(1 / 60); if (renderer) renderer.render(scene, camera); return phase; };
   api._choose = (i) => choose(i);
   api._clear = (i) => clearScene(i);
+  api._badge = () => badgeScene();
   api._marks = () => books.filter((bk) => bk.userData.mark).map((bk) => bk.userData.t.id);
   api._cam = () => ({ pos: camera.position.toArray(), fov: camera.fov, aspect: camera.aspect, base: base.pos.toArray(), cam: cam.pos.toArray(), hero: hero.position.toArray() });
   return api;
