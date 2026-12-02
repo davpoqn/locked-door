@@ -6,7 +6,7 @@ G.registerRoom('13-kokushikan', 8, {
   title: '무구실',
   place: '武具室',
   intro: '1월 30일 오후, 며칠 만에 갠 하늘. 본관 정면 2층 玄武岩 방에서 화살 한 대가 창살에 박혔다.',
-  size: [8.4, 6], height: 4.5, view: 'fp', stand: [4.2, 2.0], face: 's',
+  size: [8.4, 6], height: 4.5, view: 'fp', stand: [2.6, 2.2], face: 's',   // 서는 자리: 등 높은 의자가 가운데를 막아 옮김(qa-1127)
   floor: '#57534d', floorTile: 0.9, floorStyle: 'tile', wall: '#3e3d3b', skirting: 0x2e2c2a,
   mood: 'day',
   ambience: ['wind'],

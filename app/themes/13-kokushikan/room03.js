@@ -12,7 +12,7 @@ G.registerRoom('13-kokushikan', 3, {
   mood: 'lamp',
   ambience: ['wind'],
   lights: [
-    { at: [6.7, 1.3, 10.2], color: '#c08040', power: 0.9, range: 3.5 },
+    { at: [6.7, 1.3, 10.2], color: '#c08040', power: 1.6, range: 9 },   // 첫 화면이 매우 어두워(11/255) 올림(qa-1127)
     { at: [4.5, 1.0, 9.3], color: '#a8d8f0', power: 0.7, range: 2.5, if: 'uvon' },
   ],
   start: [4.5, 3.4],

@@ -4,7 +4,7 @@ G.registerRoom('12-crystal-stopper', 10, {
   title: '호텔 객실',
   place: '클라리스의 방',
   intro: '3월 6일 밤, 트로카데로 근처 프랭클린 호텔. "오드랑 부인"의 방은 비었고, 탁자에 개봉된 편지 한 통이 남았다.',
-  view: 'fp', stand: [2.6, 2.4], face: 'e',
+  view: 'fp', stand: [2.6, 2.4], face: 'n',   // 첫 방향: 북쪽(창과 글쓰기 탁자). 동쪽은 벽만 보였다(qa-1127)
   size: [3.6, 4.2], height: 3.1, cut: 's',
   floor: '#7a2a24', floorTile: 0.5, floorStyle: 'boards', wall: '#c9b48a', skirting: 0x4e3524,
   mood: 'lamp',

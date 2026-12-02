@@ -12,7 +12,7 @@ G.registerRoom('13-kokushikan', 2, {
   mood: 'lamp',
   ambience: ['clock', 'wind'],
   lights: [
-    { at: [4.0, 2.4, 1.2], color: '#ffb35c', power: 1.2, range: 6 },
+    { at: [6, 3.2, 4], color: '#ffb35c', power: 1.6, range: 16 },   // 조감이 거의 검어(9/255) 안쪽으로 옮기고 올림(qa-1127)
     { at: [14.0, 5.0, 3.0], color: '#ffd8a0', power: 1.3, range: 9, if: 'l4' },
   ],
   flags: { l1: true, l2: true, l3: true, l4: true },
