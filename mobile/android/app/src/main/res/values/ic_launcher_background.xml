@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- 적응형 아이콘 바탕(남색)과 안드로이드 12+ 첫 화면 바탕(서재의 밤색). 그림: tools/make_icons.mjs -->
+    <color name="ic_launcher_background">#16213F</color>
+    <color name="splash_background">#0D0A08</color>
 </resources>

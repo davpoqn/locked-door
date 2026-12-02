@@ -5,6 +5,8 @@
 !/tools/
 /tools/*
 !/tools/build_web.mjs
+!/tools/make_icons.mjs
+!/tools/icon_art.mjs
 !/.github/
 !/.gitignore
 

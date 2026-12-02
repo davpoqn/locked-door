@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+    <defs>
+      <radialGradient id="bgG" cx=".5" cy=".46" r=".72"><stop offset="0" stop-color="#2c3a6e"/><stop offset=".55" stop-color="#16213f"/><stop offset="1" stop-color="#0a0f1f"/></radialGradient>
+      <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#4f6cc0" stop-opacity=".55"/><stop offset="1" stop-color="#4f6cc0" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1024" height="1024" fill="url(#bgG)"/>
+    <circle cx="512" cy="560" r="420" fill="url(#glow)"/>
+  <g transform="translate(512 512) scale(0.92) translate(-512 -548)">
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- 책장(종이) 두께: 표지 뒤로 오른쪽·아래가 보인다 -->
+    <rect x="322" y="250" width="424" height="618" rx="20" fill="#f3ead8" stroke="#1f1b24" stroke-width="16"/>
+    <path d="M352 856 H726 M736 282 V840" stroke="#c9b896" stroke-width="5"/>
+    <path d="M352 842 H722 M722 290 V832" stroke="#c9b896" stroke-width="4"/>
+    <!-- 책등 -->
+    <rect x="262" y="226" width="64" height="626" rx="18" fill="#7a1218" stroke="#1f1b24" stroke-width="16"/>
+    <path d="M276 300 H312 M276 312 H312 M276 766 H312 M276 778 H312" stroke="#e6b04a" stroke-width="6"/>
+    <!-- 앞표지 -->
+    <rect x="300" y="226" width="424" height="626" rx="22" fill="#b8202e" stroke="#1f1b24" stroke-width="16"/>
+    <rect x="336" y="262" width="352" height="554" rx="10" fill="none" stroke="#e6b04a" stroke-width="9"/>
+    <rect x="354" y="280" width="316" height="518" rx="6" fill="none" stroke="#e6b04a" stroke-width="3" stroke-opacity=".8"/>
+    <path d="M512 300 l18 18 -18 18 -18 -18z" fill="#e6b04a" stroke="#1f1b24" stroke-width="5"/>
+    <path d="M512 778 l14 14 -14 14 -14 -14z" fill="#e6b04a" stroke="#1f1b24" stroke-width="5"/>
+    <!-- 쇠사슬 X -->
+    <ellipse cx="318.0" cy="318.0" rx="29" ry="17" transform="rotate(49.9 318.0 318.0)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="318.0" cy="318.0" rx="29" ry="17" transform="rotate(49.9 318.0 318.0)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="347.8" cy="353.4" rx="27" ry="7" transform="rotate(49.9 347.8 353.4)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="377.7" cy="388.8" rx="29" ry="17" transform="rotate(49.9 377.7 388.8)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="377.7" cy="388.8" rx="29" ry="17" transform="rotate(49.9 377.7 388.8)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="407.5" cy="424.2" rx="27" ry="7" transform="rotate(49.9 407.5 424.2)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="437.4" cy="459.5" rx="29" ry="17" transform="rotate(49.9 437.4 459.5)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="437.4" cy="459.5" rx="29" ry="17" transform="rotate(49.9 437.4 459.5)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="467.2" cy="494.9" rx="27" ry="7" transform="rotate(49.9 467.2 494.9)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="497.1" cy="530.3" rx="29" ry="17" transform="rotate(49.9 497.1 530.3)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="497.1" cy="530.3" rx="29" ry="17" transform="rotate(49.9 497.1 530.3)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="526.9" cy="565.7" rx="27" ry="7" transform="rotate(49.9 526.9 565.7)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="556.8" cy="601.1" rx="29" ry="17" transform="rotate(49.9 556.8 601.1)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="556.8" cy="601.1" rx="29" ry="17" transform="rotate(49.9 556.8 601.1)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="586.6" cy="636.5" rx="27" ry="7" transform="rotate(49.9 586.6 636.5)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="616.5" cy="671.8" rx="29" ry="17" transform="rotate(49.9 616.5 671.8)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="616.5" cy="671.8" rx="29" ry="17" transform="rotate(49.9 616.5 671.8)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="646.3" cy="707.2" rx="27" ry="7" transform="rotate(49.9 646.3 707.2)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="676.2" cy="742.6" rx="29" ry="17" transform="rotate(49.9 676.2 742.6)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="676.2" cy="742.6" rx="29" ry="17" transform="rotate(49.9 676.2 742.6)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="706.0" cy="778.0" rx="27" ry="7" transform="rotate(49.9 706.0 778.0)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/>
+    <ellipse cx="706.0" cy="318.0" rx="29" ry="17" transform="rotate(130.1 706.0 318.0)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="706.0" cy="318.0" rx="29" ry="17" transform="rotate(130.1 706.0 318.0)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="676.2" cy="353.4" rx="27" ry="7" transform="rotate(130.1 676.2 353.4)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="646.3" cy="388.8" rx="29" ry="17" transform="rotate(130.1 646.3 388.8)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="646.3" cy="388.8" rx="29" ry="17" transform="rotate(130.1 646.3 388.8)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="616.5" cy="424.2" rx="27" ry="7" transform="rotate(130.1 616.5 424.2)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="586.6" cy="459.5" rx="29" ry="17" transform="rotate(130.1 586.6 459.5)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="586.6" cy="459.5" rx="29" ry="17" transform="rotate(130.1 586.6 459.5)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="556.8" cy="494.9" rx="27" ry="7" transform="rotate(130.1 556.8 494.9)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="526.9" cy="530.3" rx="29" ry="17" transform="rotate(130.1 526.9 530.3)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="526.9" cy="530.3" rx="29" ry="17" transform="rotate(130.1 526.9 530.3)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="497.1" cy="565.7" rx="27" ry="7" transform="rotate(130.1 497.1 565.7)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="467.2" cy="601.1" rx="29" ry="17" transform="rotate(130.1 467.2 601.1)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="467.2" cy="601.1" rx="29" ry="17" transform="rotate(130.1 467.2 601.1)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="437.4" cy="636.5" rx="27" ry="7" transform="rotate(130.1 437.4 636.5)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="407.5" cy="671.8" rx="29" ry="17" transform="rotate(130.1 407.5 671.8)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="407.5" cy="671.8" rx="29" ry="17" transform="rotate(130.1 407.5 671.8)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="377.7" cy="707.2" rx="27" ry="7" transform="rotate(130.1 377.7 707.2)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="347.8" cy="742.6" rx="29" ry="17" transform="rotate(130.1 347.8 742.6)" fill="none" stroke="#1f1b24" stroke-width="22"/>
+           <ellipse cx="347.8" cy="742.6" rx="29" ry="17" transform="rotate(130.1 347.8 742.6)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="318.0" cy="778.0" rx="27" ry="7" transform="rotate(130.1 318.0 778.0)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/>
+    <!-- 자물쇠 -->
+    <path d="M446 600 V518 a66 66 0 0 1 132 0 V600" fill="none" stroke="#1f1b24" stroke-width="50"/>
+    <path d="M446 600 V518 a66 66 0 0 1 132 0 V600" fill="none" stroke="#9aa3b2" stroke-width="26"/>
+    <path d="M462 512 a50 50 0 0 1 34 -40" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="8"/>
+    <rect x="398" y="574" width="228" height="190" rx="32" fill="#e6b04a" stroke="#1f1b24" stroke-width="16"/>
+    <rect x="398" y="574" width="228" height="58" rx="32" fill="#fff1bf" fill-opacity=".55"/>
+    <path d="M412 724 H612" stroke="#a8742f" stroke-width="10" stroke-opacity=".7"/>
+    <circle cx="512" cy="652" r="25" fill="#1f1b24"/>
+    <path d="M500 664 L490 716 H534 L524 664 Z" fill="#1f1b24"/>
+    <!-- 탐정의 중절모(책 오른쪽 위 모서리에 비스듬히) -->
+    <g transform="rotate(14 668 236)">
+      <ellipse cx="668" cy="262" rx="158" ry="40" fill="#c99a52" stroke="#1f1b24" stroke-width="16"/>
+      <path d="M574 256 C568 180 596 128 640 130 C654 120 682 120 696 130 C740 128 768 180 762 256 Z" fill="#c99a52" stroke="#1f1b24" stroke-width="16"/>
+      <path d="M668 134 C660 160 662 186 670 204" fill="none" stroke="#8a6233" stroke-width="9"/>
+      <path d="M578 222 C640 238 700 238 758 222 L760 252 C700 268 640 268 576 252 Z" fill="#4a2e1c" stroke="#1f1b24" stroke-width="12"/>
+      <path d="M520 266 C600 286 740 286 820 262" fill="none" stroke="#e8c48a" stroke-width="6" stroke-opacity=".7"/>
+    </g>
+  </g></g></svg>

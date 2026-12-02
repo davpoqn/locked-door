@@ -18,5 +18,7 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <!-- 안드로이드 12+ 는 시스템 첫 화면(가운데 앱 아이콘)을 먼저 띄운다: 바탕을 어두운 서재색으로 -->
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
     </style>
 </resources>
