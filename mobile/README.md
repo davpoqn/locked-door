@@ -28,7 +28,7 @@ powershell -ExecutionPolicy Bypass -File D:\brain-survival-game\mobile\build-apk
 3. 설치 후 "잠긴 문"을 연다.
 
 ## 시험 앱에서 알아 둘 것
-- three.js와 글꼴은 인터넷에서 불러온다. 인터넷이 꺼져 있으면 화면이 뜨지 않거나 글꼴이 바뀐다. 출시 전에 앱 안에 넣을 예정이다.
+- three.js와 글꼴(Pretendard, Cormorant)은 앱 안에 들어 있어 인터넷 없이도 된다. 일본어 표지 제목 글꼴(Noto Serif JP)만 인터넷이 있을 때 받아 쓰고, 없으면 기기의 명조체로 보인다.
 - 광고·결제는 확인 창으로 흉내만 낸다(G.WEBTEST). 실제로 돈이 나가지 않는다.
 - 앱 id `com.lockeddoor.app` 은 시험용이다. 스토어에 올리기 전에 정식 id와 서명 키를 정해야 한다.
 - 진행 기록은 앱 안에만 저장된다. 웹 시험판과는 이어지지 않는다(설정의 저장 코드로 옮길 수 있다).

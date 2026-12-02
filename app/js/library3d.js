@@ -134,7 +134,7 @@ G.Library3D = (() => {
       const kick = `${(G.COUNTRY && G.COUNTRY[t.country]) || ''} · ${t.year}`;
       if (latin) {
         x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-        x.fillStyle = c.accent; x.font = '600 24px "Noto Serif KR", serif'; x.fillText(kick, w / 2, 116);
+        x.fillStyle = c.accent; x.font = '600 24px "Pretendard Variable", Pretendard, sans-serif'; x.fillText(kick, w / 2, 116);
         x.fillRect(w / 2 - 60, 140, 120, 1.6);
         x.fillStyle = c.ink; x.font = '600 56px "Cormorant Garamond", Georgia, serif';
         const lines = []; let cur = '';
@@ -146,13 +146,13 @@ G.Library3D = (() => {
         if (icon) x.drawImage(icon, w / 2 - 62, 432, 124, 124);
         x.fillStyle = c.ink; x.font = 'italic 600 32px "Cormorant Garamond", Georgia, serif'; x.fillText(t.author, w / 2, 648);
       } else {
-        x.textAlign = 'left'; x.fillStyle = c.accent; x.font = '600 24px "Noto Serif KR", serif'; x.fillText(kick, 76, 108);
+        x.textAlign = 'left'; x.fillStyle = c.accent; x.font = '600 24px "Pretendard Variable", Pretendard, sans-serif'; x.fillText(kick, 76, 108);
         const chars = [...t.original].filter((ch) => ch !== ' '), n = chars.length;
         const size = n <= 2 ? 116 : n <= 4 ? 88 : n <= 5 ? 74 : n <= 7 ? 60 : 50;
         x.textAlign = 'center'; x.textBaseline = 'top'; x.fillStyle = c.ink;
-        x.font = `700 ${size}px "Noto Serif JP", "Noto Serif KR", serif`;
+        x.font = `700 ${size}px "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif`;
         chars.forEach((ch, i) => x.fillText(ch, 392, 148 + i * size * 1.03));
-        x.globalAlpha = 0.92; x.font = '700 34px "Noto Serif JP", "Noto Serif KR", serif';
+        x.globalAlpha = 0.92; x.font = '700 34px "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif';
         [...t.author].filter((ch) => ch !== ' ').forEach((ch, i) => x.fillText(ch, 150, 176 + i * 38));
         x.globalAlpha = 1;
         if (icon) x.drawImage(icon, w / 2 - 58, 560, 116, 116);
@@ -165,7 +165,7 @@ G.Library3D = (() => {
       x.fillStyle = c.bg; x.fillRect(0, 0, w, h);
       const sg = x.createLinearGradient(0, 0, w, 0); sg.addColorStop(0, 'rgba(0,0,0,.35)'); sg.addColorStop(0.45, 'rgba(255,255,255,.08)'); sg.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = sg; x.fillRect(0, 0, w, h);
       x.fillStyle = c.accent; [40, 52, h - 58, h - 46].forEach((y) => x.fillRect(8, y, w - 16, 4));
-      x.fillStyle = c.ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 40px "Noto Serif KR", serif';
+      x.fillStyle = c.ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 40px "Pretendard Variable", Pretendard, sans-serif';
       const chars = [...t.title].filter((ch) => ch !== ' '), step = Math.min(46, 400 / chars.length);
       const y0 = h / 2 - (chars.length - 1) * step / 2;
       chars.forEach((ch, i) => x.fillText(ch, w / 2, y0 + i * step));
@@ -177,8 +177,8 @@ G.Library3D = (() => {
     x.fillStyle = '#f2e8d2'; x.fillRect(0, 0, w, h);
     const g = x.createLinearGradient(0, 0, 60, 0); g.addColorStop(0, 'rgba(90,60,30,.28)'); g.addColorStop(1, 'rgba(90,60,30,0)'); x.fillStyle = g; x.fillRect(0, 0, 60, h);
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    if (head) { x.fillStyle = '#8a6a3a'; x.font = '600 18px "Noto Serif KR", serif'; x.fillText(head, w / 2, 86); }
-    if (title) { x.fillStyle = '#2a2016'; x.font = '900 30px "Noto Serif KR", serif'; x.fillText(title, w / 2, 132); }
+    if (head) { x.fillStyle = '#8a6a3a'; x.font = '600 18px "Pretendard Variable", Pretendard, sans-serif'; x.fillText(head, w / 2, 86); }
+    if (title) { x.fillStyle = '#2a2016'; x.font = '900 30px "Pretendard Variable", Pretendard, sans-serif'; x.fillText(title, w / 2, 132); }
     x.fillStyle = 'rgba(42,32,22,.22)';
     for (let i = 0; i < 15; i++) x.fillRect(52, 186 + i * 22, w - 104 - (i % 5 === 4 ? 90 : (i * 17) % 30), 6);
   }
@@ -633,8 +633,8 @@ G.Library3D = (() => {
           document.fonts.load('600 56px "Cormorant Garamond"', list.map((t) => t.original).join(' ')),
           document.fonts.load('italic 600 32px "Cormorant Garamond"', list.map((t) => t.author).join(' ')),
           document.fonts.load('700 60px "Noto Serif JP"', cjk),
-          document.fonts.load('900 40px "Noto Serif KR"', ko),
-          document.fonts.load('600 24px "Noto Serif KR"', ko),
+          document.fonts.load('900 40px "Pretendard Variable"', ko),
+          document.fonts.load('600 24px "Pretendard Variable"', ko),
         ]);
       })();
       await Promise.race([fonts.catch(() => {}), new Promise((r) => setTimeout(r, 3500))]);

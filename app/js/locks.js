@@ -18,9 +18,21 @@ G.Locks = (() => {
     // 선택형(choice): 칸마다 정해진 보기(방향, 별자리, 이름 등)를 눌러 돌린다. 답은 보기 배열.
     const choice = L.type === 'choice';
     const optsOf = (i) => (L.slotOptions && L.slotOptions[i]) || L.options || [];
-    const values = L.labels.map(() => 0);
+    // 칸마다 처음 보이는 보기: 자물쇠 id 로 정해지는 자리(매번 같다). 정답이면 한 칸 옆으로 옮긴다.
+    // 방 데이터에서 정답을 첫 보기에 둔 자물쇠가 많아, 0번에서 시작하면 "입력"만 눌러도 열렸다.
+    const startAt = (i) => {
+      const opts = optsOf(i), n = opts.length;
+      if (n < 2) return 0;
+      let h = 7;
+      for (const ch of `${L.id}:${i}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      let k = h % n;
+      const ans = Array.isArray(L.answer) ? L.answer[i] : null;
+      if (ans !== null && opts[k] === ans) k = (k + 1) % n;
+      return k;
+    };
+    const values = L.labels.map((_, i) => (choice ? startAt(i) : 0));
     const slots = L.labels.map((lab, i) => (choice
-      ? `<label class="lock-slot choice"><span>${lab}</span><button type="button" class="lock-pick" data-i="${i}">${optsOf(i)[0]}</button></label>`
+      ? `<label class="lock-slot choice"><span>${lab}</span><button type="button" class="lock-pick" data-i="${i}">${optsOf(i)[values[i]]}</button></label>`
       : `<label class="lock-slot"><span>${lab}</span>
       <input data-i="${i}" maxlength="1" inputmode="${L.type === 'digits' ? 'numeric' : 'text'}" autocomplete="off"></label>`)).join('');
 

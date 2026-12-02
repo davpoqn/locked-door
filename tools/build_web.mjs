@@ -36,7 +36,7 @@ for (const rel of files) {
   if (rel === 'index.html') {
     let html = fs.readFileSync(from, 'utf8');
     const flag = '<script>window.G = window.G || {}; G.WEBTEST = true;</script>\n';
-    html = html.replace('<script src="https://cdnjs', flag + '<script src="https://cdnjs');
+    html = html.replace('<script src="vendor/three.min.js', flag + '<script src="vendor/three.min.js');
     if (artifact) {
       // 아티팩트는 올릴 때 doctype·html·head·body 뼈대를 씌운다. 우리 것은 빼고 내용만 둔다.
       html = html.replace(/<!doctype html>\s*/i, '').replace(/<html[^>]*>\s*/i, '').replace(/<\/html>\s*/i, '')
