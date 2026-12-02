@@ -12,6 +12,15 @@
   - Secrets를 넣고 수동으로 돌리면 서명해서 TestFlight에 바로 올린다.
 - GitHub 비공개 저장소에는 게임 코드만 올린다(`app/`, `mobile/`, `tools/build_web.mjs`). 설계 문서는 올리지 않는다.
 
+## 2026-12-02 진행
+- Apple 개발자 가입 승인됨.
+- 앱 ID `com.lockeddoor.app`(설명 Locked Door) 등록. App Store Connect 앱 "잠긴 문" 생성(iOS, 한국어, SKU lockeddoor-001).
+- API 키(관리자)는 사용자가 만들었다. 키 파일은 저장소 밖 `D:\apple api key`에 있다.
+- GitHub Secrets 4개는 사용자가 `mobile/set-ios-secrets.ps1`로 넣었다(값은 화면에 찍지 않는다).
+- TestFlight 내부 그룹 "개발자"를 만들고 계정 소유자를 테스터로 넣었다. 자동 배포가 켜져 있어 새 빌드가 바로 간다.
+- 첫 서명 빌드는 "Your team has no devices"로 실패했다. 자동 서명 아카이브가 개발용 프로필을 찾기 때문이다.
+  - 아카이브는 서명 없이 만들고, 서명은 내보내기(앱스토어 배포용, 기기 필요 없음)에서 하도록 바꿨다.
+
 ## 직접 하실 것 (계정·결제·키는 본인만 할 수 있다)
 1. **Apple 개발자 프로그램 가입**
    - https://developer.apple.com/programs/ 에서 개인으로 가입한다. 1년 99달러이고, 승인에 보통 하루~이틀 걸린다.
