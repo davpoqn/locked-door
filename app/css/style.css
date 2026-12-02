@@ -805,3 +805,21 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 .bag-item.note { border-color: #c99a52; box-shadow: 0 0 0 2px rgba(230,176,74,.25); }
 .bag-item.note .ic svg { display: block; margin: 0 auto; }
 .bag-item.note em { display: block; margin-top: 2px; font-style: normal; font-size: 11px; color: #8a2c24; }
+
+/* 책갈피 카드: 이어 하기를 맨 위 한 줄로 */
+.lib-solid.wide { flex: 1 0 100%; }
+.lib-plain:disabled { opacity: .3; cursor: default; }
+/* 지나온 기록(책 넘겨 보기) */
+#lib-pages { padding: 24px 24px 16px; z-index: 6; background: linear-gradient(90deg, rgba(90,60,30,.18), transparent 40px), #f3ead8; touch-action: pan-y; }
+#lib-pages .k { margin: 0; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-size: 12px; color: #8a6a3a; letter-spacing: .12em; text-align: center; }
+#lib-pages h3 { margin: 6px 0 12px; text-align: center; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-weight: 700; font-size: 22px; text-wrap: balance; }
+#lib-pages .text { flex: 1 1 auto; min-height: 6em; overflow-y: auto; padding-right: 6px; margin-bottom: 12px; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-size: 15px; line-height: 1.85;
+  scrollbar-width: thin; scrollbar-color: rgba(90,60,30,.45) transparent; }
+#lib-pages .text p { margin: 0 0 14px; }
+#lib-pages.flip-r .text, #lib-pages.flip-r h3 { animation: libFlipR .35s ease-out; }
+#lib-pages.flip-l .text, #lib-pages.flip-l h3 { animation: libFlipL .35s ease-out; }
+@keyframes libFlipR { 0% { transform: translateX(28px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes libFlipL { 0% { transform: translateX(-28px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* 게임 안 공간 지도(창) */
+.modal.map .map-note { margin: 0 0 10px; color: var(--dim); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { #lib-pages.flip-r .text, #lib-pages.flip-r h3, #lib-pages.flip-l .text, #lib-pages.flip-l h3 { animation: none; } }

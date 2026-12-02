@@ -1,4 +1,6 @@
-// 화면 전환(서재 → 사건 파일 → 방), 공용 창(UI), 방 진행(Play).
+// 화면 전환(처음 → 서재 → 방), 공용 창(UI), 방 진행(Play).
+// 사건 파일 화면은 없앴다(2026-12-02): 공간 지도는 게임 안 지도 단추, 지나온 기록(이야기 조각)은 서재의 책 넘겨 보기,
+// 작품 정보는 마지막 장·사건 기록 카드. 게임에서 나가면 책이 덮이며 서재로 돌아간다.
 // 방은 두 종류다: 실제 치수 방(G.ROOMS, space.js)과 칸 좌표 연습 사건(G.STAGES, room.js).
 window.G = window.G || {};
 
@@ -95,8 +97,8 @@ G.Themes = (() => {
 // ---------- 화면 ----------
 G.Screens = (() => {
   const $ = (id) => document.getElementById(id);
-  const ALIAS = { themes: 'library', stages: 'case' };
-  let themeId = null, tab = 'rooms', current = 'intro';
+  const ALIAS = { themes: 'library', stages: 'library', case: 'library', ending: 'library' };   // 예전 화면 이름은 서재로
+  let themeId = null, current = 'intro';
 
   function show(name) {
     name = ALIAS[name] || name;
@@ -109,7 +111,6 @@ G.Screens = (() => {
     if (name !== 'avatar' && G.Customize) G.Customize.close();
     if (name === 'intro') renderIntro();
     if (name === 'library') renderLibrary(prev);
-    if (name === 'case') renderCase(themeId);
   }
 
   function renderIntro() {
@@ -117,39 +118,6 @@ G.Screens = (() => {
     $('btn-continue').hidden = !(last && (G.Themes.roomData(last.theme, last.stage) || G.catalog(last.theme)));
   }
 
-  // ----- 표지 -----
-  function cover(t, big) {
-    if (!t.legacy && !G.Themes.solved(t.id)) return hiddenCover(t, big);
-    const vert = t.script === 'jp' || t.script === 'kr';
-    const style = `--bg:${t.cover.bg};--ink:${t.cover.ink};--ac:${t.cover.accent};--len:${[...t.original].length}`;
-    const kicker = `${G.COUNTRY[t.country] || ''} · ${t.year}`;
-    return `<div class="cover ${vert ? 'vert' : 'latin'}${big ? ' big' : ''}" style="${style}">
-      <div class="cv-in">
-        <span class="cv-kick">${kicker}</span>
-        <div class="cv-title">${G.UI.esc(t.original)}</div>
-        <div class="cv-icon">${G.ICON(t.icon)}</div>
-        <div class="cv-author">${G.UI.esc(t.author)}</div>
-      </div>
-    </div>`;
-  }
-
-  // 해결 전 표지: 한국어 사건 이름과 나라·시대만(원제·작가는 해결하면 드러난다)
-  function hiddenCover(t, big) {
-    const style = `--bg:${t.cover.bg};--ink:${t.cover.ink};--ac:${t.cover.accent};--len:${[...t.title].length}`;
-    return `<div class="cover vert hide${big ? ' big' : ''}" style="${style}">
-      <div class="cv-in">
-        <span class="cv-kick">${G.COUNTRY[t.country] || ''} · ${G.UI.esc(String(t.era || '').split(',')[0])}</span>
-        <div class="cv-title">${G.UI.esc(t.title)}</div>
-        <div class="cv-icon">${G.ICON(t.icon)}</div>
-        <div class="cv-author">원작 · ? ? ?</div>
-      </div>
-    </div>`;
-  }
-  function progress(t) {
-    const save = G.Save.theme(t.id);
-    const done = Object.keys(save.cleared).length;
-    return { done, total: t.rooms.length };
-  }
   // 이어하기 지점: 마지막으로 있던 공간(없으면 null)
   function resumeAt(t) {
     const save = G.Save.theme(t.id);
@@ -163,7 +131,6 @@ G.Screens = (() => {
     const i = save.at !== undefined ? t.rooms.findIndex((r) => r.n === save.at) : -1;
     return i >= 0 ? `${i + 1}번째 공간 진행 중` : '';
   }
-  const stars = (n) => '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i>';
 
   // ----- 서재: 3D 책장(js/library3d.js) -----
   // 처음 화면에서 "서재로 들어가기"로 오면 탐정이 걸어 들어오는 장면부터, 그 밖에는 책이 둘러선 채로 연다.
@@ -172,30 +139,28 @@ G.Screens = (() => {
     if (!renderLibrary.indexed) { renderLibrary.indexed = true; G.loadAllRoomIndexes(() => {}); }
     const open = api.openNext; api.openNext = null;   // 처음 화면의 "이어하기": 그 책을 바로 펼친다
     const clear = api.clearNext; api.clearNext = null;   // 방금 해결한 사건: 책에서 튕겨 나오는 장면
-    const walk = !open && !clear && (api.walkNext || prev === 'intro');
+    const close = api.closeNext; api.closeNext = null;   // 게임에서 나왔다: 펼친 책이 덮이며 둘러선다
+    const walk = !open && !clear && !close && (api.walkNext || prev === 'intro');
     api.walkNext = false;
     const last = G.Save.data.last;
     G.Library3D.onPick = enter;
-    G.Library3D.onCase = (id) => { themeId = id; tab = 'rooms'; const t = G.Themes.get(id); if (t && !t.legacy) G.loadRooms(id, () => show('case')); else show('case'); };
-    G.Library3D.show({ walk, focus: clear || open || themeId || (last && last.theme) || null, open: !!open, clear });
+    G.Library3D.show({ walk, focus: clear || close || open || themeId || (last && last.theme) || null, open: !!open, clear, close });
   }
-  // 책을 고르면(회오리 연출 뒤) 사건 파일을 거치지 않고 이어할 공간으로 바로 들어간다.
-  // 이어할 곳: 마지막에 있던 공간 → 지금 도전할 공간. 모두 풀었으면 사건 파일(사건의 전모 보기)로.
+  // 책을 고르면(회오리 연출 뒤) 이어할 공간으로 바로 들어간다.
+  // 이어할 곳: 마지막에 있던 공간 → 지금 도전할 공간. (다 푼 책은 서재에서 사건 기록 카드를 보여 주므로 여기로 오지 않는다)
   function enter(id) {
     const t = G.Themes.get(id);
     if (!t) return show('library');
-    themeId = id; tab = 'rooms';
+    themeId = id;
     const go = () => {
-      const save = G.Save.theme(id);
-      if (t.rooms.length && t.rooms.every((r) => save.cleared[r.n])) return show('case');
-      const r = resumeAt(t) || t.rooms.find((x) => ['current', 'demo'].includes(roomStatus(t, x)));
-      if (!r) return show('case');
+      const r = resumeAt(t) || t.rooms.find((x) => ['current', 'demo'].includes(roomStatus(t, x))) || t.rooms.find((x) => roomStatus(t, x) === 'cleared');
+      if (!r) { G.UI.toast('이 사건의 공간은 아직 만들고 있습니다.', 3200); return show('library'); }
       G.Play.start(id, r.n);
     };
     if (t.legacy) go(); else G.loadRooms(id, go);
   }
 
-  // ----- 사건 파일 -----
+  // ----- 공간 상태(지도) -----
   function roomStatus(t, r) {
     const save = G.Save.theme(t.id);
     const data = G.Themes.roomData(t.id, r.n);
@@ -207,75 +172,11 @@ G.Screens = (() => {
     return prevDone ? 'current' : 'locked';
   }
 
-  function renderCase(id) {
-    const t = G.Themes.get(id);
-    if (!t) return show('library');
-    if (!t.legacy && !renderCase.loaded[id]) { renderCase.loaded[id] = true; G.loadRooms(id, () => { if (G.Screens.themeId === id && $('screen-case').classList.contains('active')) renderCase(id); }); }
-    $('case-title').textContent = t.title;
-    const p = progress(t);
-    $('case-side').innerHTML = `
-      ${cover(t, true)}
-      <h2 class="case-name">${t.title}</h2>
-      <p class="case-orig">${t.legacy || G.Themes.solved(t.id) ? `${G.UI.esc(t.original)} · ${t.authorKo}, ${t.year}` : '원작은 사건을 해결하면 드러납니다'}</p>
-      <dl class="case-facts">
-        <dt>무대</dt><dd>${t.era}</dd>
-        <dt>난이도</dt><dd class="diff">${stars(t.diff)}</dd>
-        ${G.Themes.stages(t.id) ? `<dt>장</dt><dd>총 ${G.Themes.stages(t.id).length}장` : `<dt>방</dt><dd>${t.rooms.length}곳`}${stateLine(t) ? ` · ${stateLine(t)}` : ''}</dd>
-        ${spent(t) ? `<dt>들인 시간</dt><dd>${fmtTime(spent(t))}</dd>` : ''}
-      </dl>
-      <p class="case-hook">${t.hook}</p>
-      ${t.legacy ? '' : `<button class="btn wide rec-open" id="btn-case-record">탐정의 기록${G.Shop.has('record:' + t.id) ? '' : ` <small>${G.Shop.won(G.Shop.price('record:' + t.id))}</small>`}</button>`}`;
-    const rb = $('btn-case-record'); if (rb) rb.onclick = () => G.Record.open(t.id);
-    if (G.Shop.owns(t.id)) $('case-side').querySelector('.case-name').insertAdjacentHTML('beforeend', ' <i class="owned-tag">소장</i>');
-    if (!['rooms', 'records', 'about'].includes(tab)) tab = 'rooms';
-    document.querySelectorAll('[data-tab]').forEach((b) => {
-      b.classList.toggle('on', b.dataset.tab === tab);
-      b.onclick = () => { tab = b.dataset.tab; renderCase(id); };
-    });
-    const panel = $('case-panel');
-    if (tab === 'rooms') panel.innerHTML = roomsHtml(t);
-    else if (tab === 'records') panel.innerHTML = fragmentsHtml(t);
-    else panel.innerHTML = aboutHtml(t);
-    panel.querySelectorAll('[data-room]').forEach((b) => {
-      b.onclick = () => {
-        const r = t.rooms.find((x) => x.n === +b.dataset.room);
-        const s = roomStatus(t, r);
-        if (s === 'designed') return G.UI.toast('공간과 소품은 설계를 마쳤고, 퍼즐을 만들고 있는 방입니다.');
-        if (s === 'locked') return G.UI.toast('앞 방을 먼저 열어야 합니다.');
-        G.Play.start(t.id, r.n);
-      };
-    });
-    const end = $('btn-case-ending');
-    if (end) end.onclick = () => showEnding(t.id);
-  }
-
-  renderCase.loaded = {};
   // 새 방식 테마에서 공간마다 머문 시간의 합(플레이 화면에는 시간을 띄우지 않는다)
   function spent(t) {
     if (t.legacy) return 0;
     const sv = G.Save.theme(t.id);
     return Object.values(sv.states || {}).reduce((a, s) => a + ((s && s.elapsed) || 0), 0);
-  }
-
-  function roomsHtml(t) {
-    const save = G.Save.theme(t.id);
-    const acts = ['기', '승', '전', '결'];
-    const LABEL = { cleared: '지나옴', current: '도전', locked: '잠김', designed: '준비 중', demo: '시범 · 자유 조사' };
-    const html = acts.map((a) => {
-      const rs = t.rooms.filter((r) => r.act === a);
-      if (!rs.length) return '';
-      return `<section class="act-group"><h4><span>${a}</span>${G.ACTS[a].split(' · ')[1]}</h4><ol>${rs.map((r) => {
-        const s = roomStatus(t, r);
-        const playing = s === 'current' && save.states[r.n] && save.states[r.n].elapsed > 1;
-        const right = `<span class="badge ${s}">${playing ? '이어서' : LABEL[s]}</span>`;
-        return `<li><button class="room-row ${s}" data-room="${r.n}"><span class="rn">${r.n}</span><span class="rt"><b>${s === 'locked' ? '???' : r.title}</b></span>${right}</button></li>`;
-      }).join('')}</ol></section>`;
-    }).join('');
-    const allDone = t.rooms.every((r) => save.cleared[r.n]);
-    const at = resumeAt(t), ai = at ? t.rooms.indexOf(at) : -1;
-    const ak = at ? G.Themes.chapterOf(t.id, at.n) : -1;
-    const resume = at && !allDone ? `<button class="btn primary wide resume" data-room="${at.n}">이어서 하기 · ${ak >= 0 ? `제${ak + 1}장` : `${ai + 1}번째 공간`}, ${G.UI.esc(at.title)}</button>` : '';
-    return resume + mapHtml(t) + html + (allDone ? '<button class="btn primary wide" id="btn-case-ending">사건의 전모 보기</button>' : '');
   }
 
   // 공간 지도: 연 곳(지나온 곳, 지금 갈 곳, 들어가 본 곳)만 배치도처럼 이어 그린다. 누르면 그 공간으로 간다.
@@ -285,7 +186,7 @@ G.Screens = (() => {
     const save = G.Save.theme(t.id), esc = G.UI.esc;
     const shown = t.rooms.map((r) => { const s = roomStatus(t, r); return s === 'cleared' || s === 'current' || s === 'demo' || !!save.states[r.n]; });
     if (!shown.includes(true)) return '';
-    const head = '<h4>공간 지도 <small>지나온 곳은 언제든 다시 갈 수 있습니다</small></h4>';
+    const head = '<p class="map-note">지나온 곳은 언제든 다시 갈 수 있습니다. 누르면 그 공간으로 갑니다.</p>';
     const ch = G.Themes.stages(t.id);
     if (!ch) return `<div class="space-map">${head}${mapSvg(t, t.rooms.map((r, i) => i), shown, t.rooms.length)}</div>`;
     const groups = ch.map((c, k) => ({ k, c, idx: t.rooms.map((r, i) => ((c.rooms || []).includes(r.n) ? i : -1)).filter((i) => i >= 0) }))
@@ -335,21 +236,52 @@ G.Screens = (() => {
     return parts || '<p class="empty">방을 열 때마다 이야기 조각이 하나씩 쌓입니다.</p>';
   }
 
-  function aboutHtml(t) {
-    return `<div class="about">
-      <p class="lead">${t.hook}</p>
-      <dl class="case-facts">
-        ${t.legacy || G.Themes.solved(t.id) ? `<dt>원작</dt><dd>${G.UI.esc(t.original)}</dd>
-        <dt>작가</dt><dd>${G.UI.esc(t.author)} (${t.authorKo})</dd>
-        <dt>발표</dt><dd>${t.year}</dd>` : '<dt>원작</dt><dd>사건을 해결하면 드러납니다</dd>'}
-        <dt>무대</dt><dd>${t.era}</dd>
-      </dl>
-      ${t.legacy ? '<p>원작 없이 만든 연습용 사건입니다. 조작과 도구를 익히기 좋습니다.</p>'
-        : '<p>원작은 저작권이 끝난 공개 원문으로 처음부터 끝까지 읽고, 책에 적힌 공간과 물건을 실제 치수로 옮겼습니다. 줄거리는 방을 열 때마다 조금씩 드러납니다.</p>'}
-    </div>`;
+  function showArchive() { const t = G.Themes.get(themeId); G.UI.modal({ title: '지나온 기록', cls: 'story', html: fragmentsHtml(t), actions: [{ label: '공간 지도', onClick: mapModal }, { label: '닫기', primary: true }] }); }
+  // 게임 안 지도 단추: 지금까지 연 공간을 지도로 보여 주고, 누르면 그 공간으로 간다(사건 파일의 공간 지도를 옮겼다)
+  function mapModal() {
+    const cur = G.Play.cur; if (!cur) return;
+    const t = G.Themes.get(cur.themeId); if (!t) return;
+    const map = mapHtml(t) || '<p class="empty">아직 지도에 그릴 공간이 없습니다.</p>';
+    G.UI.modal({
+      title: '공간 지도', cls: 'map',
+      html: map,
+      actions: [{ label: '지나온 기록', onClick: showArchive }, { label: '닫기', primary: true }],
+      after: (body) => body.querySelectorAll('[data-room]').forEach((b) => {
+        const go = () => {
+          const n = +b.dataset.room, r = t.rooms.find((x) => x.n === n), st = r ? roomStatus(t, r) : '';
+          if (n === cur.n) { G.UI.hide(); return G.UI.toast('지금 이 공간에 있습니다.'); }
+          if (st === 'designed') return G.UI.toast('아직 만들고 있는 공간입니다.');
+          if (st === 'locked') return G.UI.toast('앞 공간을 먼저 열어야 합니다.');
+          G.UI.hide(); G.Save.persist(); G.Play.start(t.id, n);
+        };
+        b.onclick = go;
+        b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+      }),
+    });
   }
-
-  function showArchive() { const t = G.Themes.get(themeId); G.UI.modal({ title: '기록 보관함', html: fragmentsHtml(t) }); }
+  // 서재의 "지나온 기록"(책 넘겨 보기): 방 데이터를 불러와 연 공간의 이야기 조각을 순서대로 넘긴다
+  function fragmentsOf(id, cb) {
+    const t = G.Themes.get(id);
+    if (!t) return cb([]);
+    const list = () => {
+      const save = G.Save.theme(id);
+      cb(t.rooms.filter((r) => save.cleared[r.n]).map((r, k) => {
+        const d = G.Themes.roomData(id, r.n), f = d && d.fragment;
+        return f && (f.title || f.text) ? { n: r.n, k: k + 1, place: r.title, title: f.title || '', text: f.text || '' } : null;
+      }).filter(Boolean));
+    };
+    if (t.legacy) list(); else G.loadRooms(id, list);
+  }
+  // 게임에서 나가기: 펼친 책이 덮이며 서재로(하던 책에는 책갈피가 꽂힌다)
+  function leaveTo(id) {
+    themeId = id || themeId;
+    const tt = $('toast'); if (tt) tt.hidden = true;   // 게임 안 안내가 서재까지 따라오지 않게
+    const veil = $('warp-veil');
+    if (veil) { veil.classList.remove('fade'); veil.style.opacity = 1; veil.hidden = false; const sp = veil.querySelector('span'); if (sp) sp.textContent = '서재로'; }
+    api.closeNext = themeId;
+    show('library');
+  }
+  const spentOf = (id) => { const t = G.Themes.get(id); return t ? spent(t) : 0; };
 
   // 엔딩 글: 카탈로그 항목의 ending, 없으면 방 데이터 중 ending 이 있는 마지막 방
   function endingNow(t) {
@@ -374,14 +306,6 @@ G.Screens = (() => {
     show('library');
   }
   const playerName = () => (G.Save.data && G.Save.data.name) || '무명 탐정';
-
-  function showEnding(id) {
-    const t = G.Themes.get(id);
-    $('ending-title').textContent = t.title;
-    const ending = endingNow(t);
-    $('ending-body').innerHTML = fragmentsHtml(t) + `<div class="fragment"><h4>${ending.title}</h4><p>${ending.text}</p></div>`;
-    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-ending'));
-  }
 
   // ----- 설정: 저장 내보내기·불러오기·초기화 -----
   function settings() {
@@ -418,7 +342,7 @@ G.Screens = (() => {
     return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
   }
 
-  const api = { show, renderCase, showArchive, showEnding, endingOf, finish, playerName, settings, fmtTime, cover, stateLine, enter, walkNext: false, openNext: null, clearNext: null, set themeId(v) { themeId = v; }, get themeId() { return themeId; } };
+  const api = { show, showArchive, mapModal, fragmentsOf, leaveTo, spentOf, endingOf, finish, playerName, settings, fmtTime, stateLine, enter, walkNext: false, openNext: null, clearNext: null, closeNext: null, set themeId(v) { themeId = v; }, get themeId() { return themeId; } };
   return api;
 })();
 
@@ -510,7 +434,7 @@ G.Play = (() => {
     const meta = G.Themes.get(themeId);
     const r = meta && meta.rooms.find((x) => x.n === n);
     $('play-title').textContent = `${n}. ${stage.title || (r && r.title) || ''}`;
-    // 새 방식 공간은 위 가운데의 방 번호·제목·시간 칩을 두지 않는다(장소 이름은 들어올 때만 떴다 사라진다. 들인 시간은 사건 파일에).
+    // 새 방식 공간은 위 가운데의 방 번호·제목·시간 칩을 두지 않는다(장소 이름은 들어올 때만 떴다 사라진다. 들인 시간은 사건 기록 카드에).
     const hc = document.querySelector('.hud-center'); if (hc) hc.classList.toggle('metric', metric);
     if (metric) { G.Space.resize(); G.Space.start(stage, st, examine, cond); } else G.Room.start(stage, st, examine);
     const fp = metric && G.Space.mode === 'fp';
@@ -960,7 +884,7 @@ G.Play = (() => {
   }
 
   // 결론 자물쇠를 풀면: 이야기 조각을 짧게 보여 주고 다음 공간으로 바로 넘어간다(장소 이름과 함께). 마지막 공간이면 엔딩.
-  // 푼 공간의 상태는 지우지 않는다. 지나온 곳은 사건 파일의 공간 지도에서 언제든 다시 간다.
+  // 푼 공간의 상태는 지우지 않는다. 지나온 곳은 게임 안 지도 단추(공간 지도)에서 언제든 다시 간다.
   function solve(obj) {
     const { themeId, n, stage, st } = cur;
     if (stage.demo) return;
@@ -977,7 +901,7 @@ G.Play = (() => {
     const next = t.rooms[idx + 1];
     const nextMade = next && G.Themes.roomData(themeId, next.n);
     const allDone = t.rooms.every((r) => save.cleared[r.n]);
-    const actions = [{ label: '사건 파일로', onClick: leave }];
+    const actions = [{ label: '서재로', onClick: leave }];
     if (allDone) actions.push({ label: '사건 해결', primary: true, onClick: () => { cur = null; G.Screens.finish(themeId); } });
     else if (nextMade) actions.push({ label: '다음 방', primary: true, onClick: () => start(themeId, next.n) });
     const f = stage.fragment || { title: '', text: '' };
@@ -1020,7 +944,7 @@ G.Play = (() => {
       G.UI.modal({
         title: f.title || '', cls: 'story',
         html: `<div class="fragment"><p>${f.text || ''}</p></div>`,
-        actions: [{ label: !next ? '사건의 끝으로' : !made ? '사건 파일로' : ch ? '다음 장으로' : '다음 공간으로', primary: true }],
+        actions: [{ label: !next ? '사건의 끝으로' : !made ? '서재로' : ch ? '다음 장으로' : '다음 공간으로', primary: true }],
         close: go,   // 버튼·닫기·바깥 누르기 모두 다음으로
       });
     } else go();
@@ -1028,8 +952,9 @@ G.Play = (() => {
 
   function leave() {
     if (cur) G.Save.persist();
+    const id = cur && cur.themeId;
     cur = null; engine = null;
-    G.Screens.show('case');
+    G.Screens.leaveTo(id);
   }
 
   // ---------- 힌트(새 방식 방): 힌트 1·2 무료 → 힌트 3부터 보상형 광고 또는 결제 → 정답 보기(결제) ----------

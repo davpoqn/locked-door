@@ -7,7 +7,9 @@
 //   G.Library3D.show({ walk, focus, open })  서재를 연다. walk=true 면 걸어 들어오는 장면부터,
 //                                            open=true 면 둘러선 뒤 focus 책을 바로 고른다(처음 화면의 "이어하기").
 //   G.Library3D.show({ clear: 테마 })         방금 해결한 사건: 책에서 튕겨 나와 헥헥 → 마지막 장 → 책을 덮으면 원작 공개 → 이름 → 도장.
-//   해결한 책을 고르면 덮인 채 앞으로 나와 사건 기록 카드(도장)를 보여 준다. onCase(테마)는 그 카드의 "사건 파일".
+//   G.Library3D.show({ close: 테마 })         게임에서 나왔다: 펼친 책(멈춘 쪽, 책갈피)이 덮이고 다시 둘러선다.
+//   해결한 책을 고르면 덮인 채 앞으로 나와 사건 기록 카드(도장)를 보여 준다.
+//   "지나온 기록"(책갈피 카드·기록 카드): 연 공간의 이야기 조각을 한 장씩 넘겨 본다(G.Screens.fragmentsOf).
 // 해결 전 표지와 이름표에는 한국어 사건 이름과 나라·시대만 보인다(원제·작가는 해결하면 드러난다).
 //   G.Library3D.screen(name)            화면이 바뀔 때 Screens 가 알린다(번쩍임 걷기·멈추기).
 //   G.Library3D.refreshHero()           탐정을 바꿨을 때
@@ -265,8 +267,10 @@ G.Library3D = (() => {
     const save = G.Save.theme(t.id);
     const st = G.Themes.stages(t.id);
     // 장 묶음(themes/<테마>/index.js)이 아직 안 왔으면 저장해 둔 장 번호로
-    const k = st ? G.Themes.chapterNow(t.id) : typeof save.chapter === 'number' ? save.chapter : -1;
     const room = save.at !== undefined ? t.rooms.find((r) => r.n === save.at) : null;
+    // 책갈피는 멈춘 곳(마지막 공간)의 장에 꽂는다. 지도로 앞 공간에 다녀왔으면 그 장. 장 정보가 없으면 저장해 둔 장 번호.
+    const atCh = st && room ? G.Themes.chapterOf(t.id, room.n) : -1;
+    const k = atCh >= 0 ? atCh : st ? G.Themes.chapterNow(t.id) : typeof save.chapter === 'number' ? save.chapter : -1;
     const done = t.rooms.filter((r) => save.cleared[r.n]);
     if (!room && k < 0 && !done.length) return null;
     const ri = room ? t.rooms.indexOf(room) : -1;
@@ -581,7 +585,7 @@ G.Library3D = (() => {
     if (!alive(id)) return;
     bk.rotation.x = 0; bk.userData.mode = 'ring';
   }
-  // 둘러선 상태로 바로(사건 파일에서 돌아올 때)
+  // 둘러선 상태로 바로(설정·처음 화면 등에서 돌아올 때)
   async function ringNow(id, focus) {
     await ready;
     if (!alive(id)) return;
@@ -698,7 +702,7 @@ G.Library3D = (() => {
     try { $('lib-bm-note').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
   }
   function hideSheets() {
-    ['lib-bm', 'lib-note', 'lib-last', 'lib-rec', 'lib-bubble', 'lib-badge', 'lib-fly'].forEach((k) => { const el = $(k); if (el) el.hidden = true; });
+    ['lib-bm', 'lib-note', 'lib-pages', 'lib-last', 'lib-rec', 'lib-bubble', 'lib-badge', 'lib-fly'].forEach((k) => { const el = $(k); if (el) el.hidden = true; });
     const rv = $('lib-reveal'); if (rv) rv.classList.add('off');
   }
   // "여기서부터 이어 하기"
@@ -761,9 +765,13 @@ G.Library3D = (() => {
     const st = G.Themes.stages(t.id), d = new Date(info.at), who = info.by || playerName();
     $('lib-rec-dl').innerHTML = `<dt>사건</dt><dd>${esc(t.title)} · ${st ? `총 ${st.length}장, ` : ''}공간 ${t.rooms.length}곳</dd>
       ${t.legacy ? '' : `<dt>원작</dt><dd lang="und">${esc(t.original)}</dd><dt>작가</dt><dd>${esc(t.authorKo)} (${esc(t.author)}), ${t.year}</dd>`}
-      <dt>해결</dt><dd>${dstr(d)} ${tstr(d)}</dd><dt>탐정</dt><dd>${esc(who)}</dd>${ribbonRow(t, drop)}`;
+      <dt>해결</dt><dd>${dstr(d)} ${tstr(d)}</dd>${spentRow(t)}<dt>탐정</dt><dd>${esc(who)}</dd>${ribbonRow(t, drop)}`;
     $('lib-rec-slot').innerHTML = `<div class="lib-stamp${drop ? ' drop' : ''}">${stampSvgHtml(d, who)}</div>`;
     $('lib-rec').hidden = false;
+  }
+  function spentRow(t) {
+    const sec = G.Screens && G.Screens.spentOf ? G.Screens.spentOf(t.id) : 0;
+    return sec > 0 ? `<dt>들인 시간</dt><dd>${G.Screens.fmtTime(sec)}</dd>` : '';
   }
   function ribbonRow(t, drop) {
     if (t.legacy || !G.Medal || !G.Medal.ribbon) return '';
@@ -854,7 +862,7 @@ G.Library3D = (() => {
   }
   function recButtons(mode) {   // mode: 'clear'(방금 해결: 서재로만) | 'view'(다시 볼 때)
     $('lib-rec-last').hidden = mode !== 'view';
-    $('lib-rec-case').hidden = mode !== 'view';
+    $('lib-rec-pages').hidden = mode !== 'view';
     $('lib-rec-btns').style.visibility = 'visible';
   }
   // 해결한 책을 고르면: 앞으로 나와(덮인 채) 사건 기록 카드
@@ -877,10 +885,77 @@ G.Library3D = (() => {
     await showLastPage(bmCtx.t, true);
     if (phase === 'record') $('lib-rec').hidden = false;
   }
-  function toCase() {
-    if (phase !== 'record' || !bmCtx) return;
-    const t = bmCtx.t; hideSheets(); phase = 'idle';
-    if (api.onCase) api.onCase(t.id);
+  // ───────── 지나온 기록: 책 넘겨 보기(연 공간의 이야기 조각) ─────────
+  let pages = [], pageAt = 0, pagesBack = null;
+  const parasHtml = (txt) => String(txt || '').split(/(?:<br\s*\/?>\s*){2,}|\n\s*\n/).map((x) => x.trim()).filter(Boolean).map((x) => `<p>${x}</p>`).join('');
+  function openPages() {
+    if (!bmCtx || !['bookmark', 'record'].includes(phase)) return;
+    const back = phase === 'bookmark' ? 'lib-bm' : 'lib-rec', want = phase;
+    G.Screens.fragmentsOf(bmCtx.t.id, (list) => {
+      if (phase !== want) return;
+      pages = list; pageAt = 0; pagesBack = back;
+      $(back).hidden = true; $('lib-note').hidden = true;
+      renderPage(0);
+      $('lib-pages').hidden = false;
+      try { $('lib-pg-close').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+    });
+  }
+  function renderPage(dir) {
+    const box = $('lib-pages'), prev = $('lib-pg-prev'), next = $('lib-pg-next');
+    if (!pages.length) {
+      $('lib-pg-k').textContent = '지 나 온 기 록';
+      $('lib-pg-title').textContent = '아직 기록이 없습니다';
+      $('lib-pg-text').innerHTML = '<p>공간을 열 때마다 이야기 조각이 한 장씩 쌓입니다.</p>';
+      prev.disabled = true; next.disabled = true;
+      return;
+    }
+    const pg = pages[pageAt];
+    $('lib-pg-k').textContent = `기록 ${pageAt + 1} / ${pages.length} · ${pg.place}`;
+    $('lib-pg-title').textContent = pg.title;
+    $('lib-pg-text').innerHTML = parasHtml(pg.text);
+    $('lib-pg-text').scrollTop = 0;
+    prev.disabled = pageAt === 0; next.disabled = pageAt >= pages.length - 1;
+    if (dir) { box.classList.remove('flip-l', 'flip-r'); void box.offsetWidth; box.classList.add(dir > 0 ? 'flip-r' : 'flip-l'); snd('flip'); }
+  }
+  function flipPage(d) { const n = pageAt + d; if (n < 0 || n >= pages.length) return; pageAt = n; renderPage(d); }
+  function closePages() {
+    $('lib-pages').hidden = true;
+    if (pagesBack && (phase === 'bookmark' || phase === 'record')) $(pagesBack).hidden = false;
+  }
+  const pagesOpen = () => !$('lib-pages').hidden;
+
+  // ───────── 게임에서 나왔을 때: 펼친 책(멈춘 쪽, 책갈피)이 덮이며 다시 둘러선다 ─────────
+  async function closeScene(i) {
+    const id = ++run; resetWorld(); phase = 'chosen'; showInfo(false);
+    refreshMarks(); books.forEach((b) => refreshCover(b));
+    const bk = books[i], t = list[i], u = bk.userData, p = progressOf(t);
+    u.mode = 'fly';
+    const S = portrait ? 1.42 : 1.5;
+    bk.position.set(W / 2 * S, portrait ? 1.5 : 1.42, 1.3); bk.rotation.set(0, 0, 0); bk.scale.setScalar(S); u.pivot.rotation.y = -Math.PI * 0.93;
+    if (p) drawPage(u.page, p.head + (p.chTitle ? ` · ${p.chTitle}` : ''), '여기서 멈췄다', { sub: p.at }); else drawPage(u.page, '', '');
+    u.pageT.needsUpdate = true;
+    const mk = u.mark;
+    if (mk) { mk.position.set(W * 0.34, H / 2 - 0.01, D / 2 + 0.004); mk.rotation.z = -0.12; }
+    heroView('back');
+    const veil = $('warp-veil');
+    veilText('서재로'); veil.classList.remove('fade'); veil.hidden = false; veil.style.opacity = 1;
+    await tween(0.5, (k) => { veil.style.opacity = 1 - k; }, ease.out);
+    veil.hidden = true;
+    if (!alive(id)) return;
+    await wait(0.3);
+    if (!alive(id)) return;
+    // 책갈피가 쪽 사이로 들어가고 책이 덮인다
+    if (mk) { const a = mk.position.clone(), b = new THREE.Vector3(W * 0.12, H / 2 + 0.035, D / 2 - 0.035); tween(0.4, (k) => { mk.position.lerpVectors(a, b, k); mk.rotation.z = -0.12 * (1 - k); }, ease.io); }
+    snd('flip');
+    await tween(0.6, (k) => { u.pivot.rotation.y = -Math.PI * 0.93 * (1 - k); }, ease.io);
+    if (!alive(id)) return;
+    if (mk) homeMark(mk);
+    RING.angle = RING.target = -i * STEP;
+    phase = 'out';
+    await Promise.all(books.map((o, j) => (o === bk ? flyTo(o, id) : wait(Math.abs(wrapA((j - i) * STEP)) * 0.04).then(() => alive(id) && flyOut(o, id)))));
+    if (!alive(id)) return;
+    phase = 'ring'; shownIdx = -1; fillInfo(frontIndex()); showInfo(true);
+    if (needBadge()) badgeScene();
   }
 
   // ───────── 다 깼을 때: 책에서 튕겨 나와 헥헥 → 마지막 장 → 책을 덮으면 원작 공개 → 도장 ─────────
@@ -1120,10 +1195,23 @@ G.Library3D = (() => {
     $('lib-note-close').onclick = closeNote;
     $('lib-rec-back').onclick = recBack;
     $('lib-rec-last').onclick = rereadLast;
-    $('lib-rec-case').onclick = toCase;
+    $('lib-rec-pages').onclick = openPages;
+    $('lib-bm-pages').onclick = openPages;
+    $('lib-pg-close').onclick = closePages;
+    $('lib-pg-prev').onclick = () => flipPage(-1);
+    $('lib-pg-next').onclick = () => flipPage(1);
+    {   // 넘겨 보기: 좌우로 밀어도 넘어간다
+      let sx = null;
+      $('lib-pages').addEventListener('pointerdown', (e) => { sx = e.clientX; });
+      $('lib-pages').addEventListener('pointerup', (e) => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) flipPage(dx < 0 ? 1 : -1); });
+    }
     window.addEventListener('keydown', (e) => {
       if (!running || (G.UI && G.UI.isOpen && G.UI.isOpen())) return;
       if (phase === 'walk' && (e.key === ' ' || e.key === 'Enter')) { skipWalk(); return; }
+      if ((phase === 'bookmark' || phase === 'record') && pagesOpen()) {   // 지나온 기록: ← → 로 넘기고 Esc 로 덮는다
+        if (e.key === 'ArrowLeft') flipPage(-1); else if (e.key === 'ArrowRight') flipPage(1); else if (e.key === 'Escape') closePages();
+        return;
+      }
       if (phase === 'bookmark') {   // 단추는 Enter·Space 로 누른다. Esc: 노트 덮기 → 서재로
         if (e.key === 'Escape') { if (!$('lib-note').hidden) closeNote(); else backToRing(); }
         return;
@@ -1264,6 +1352,9 @@ G.Library3D = (() => {
     if (opts.clear) {   // 방금 사건을 해결했다: 책에서 튕겨 나오는 장면
       phase = 'idle';
       ready.then(() => { if (!alive(id)) return; const ci = list.findIndex((t) => t.id === opts.clear); if (ci >= 0) clearScene(ci); else ringNow(id, focusIdx); });
+    } else if (opts.close) {   // 게임에서 나왔다: 펼친 책이 덮이며 둘러선다
+      phase = 'idle';
+      ready.then(() => { if (!alive(id)) return; const ci = list.findIndex((t) => t.id === opts.close); if (ci >= 0) closeScene(ci); else ringNow(id, focusIdx); });
     } else if (opts.walk) walkIn(id);
     else {
       phase = 'idle';
@@ -1281,7 +1372,7 @@ G.Library3D = (() => {
     await loadHero(sex());
     heroView(heroSide);
   }
-  const api = { show, stop, screen, refreshHero, onPick: null, onCase: null, get phase() { return phase; } };
+  const api = { show, stop, screen, refreshHero, onPick: null, get phase() { return phase; } };
   // 점검용: 화면이 가려져 프레임이 느릴 때 시간을 흘린다
   api._advance = (s) => { for (let i = 0; i < s * 60; i++) update(1 / 60); if (renderer) renderer.render(scene, camera); return phase; };
   api._choose = (i) => choose(i);

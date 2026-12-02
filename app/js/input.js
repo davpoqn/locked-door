@@ -9,7 +9,7 @@ G.Input = (() => {
     KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down',
     KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   };
-  const SHORTCUTS = { KeyE: 'act', Space: 'act', Enter: 'act', KeyI: 'bag', KeyM: 'memo', KeyP: 'pen', Escape: 'escape' };
+  const SHORTCUTS = { KeyE: 'act', Space: 'act', Enter: 'act', KeyI: 'bag', KeyM: 'memo', KeyP: 'pen', KeyJ: 'map', Escape: 'escape' };
 
   function on(name, fn) { handlers[name] = fn; }
   function emit(name) { if (handlers[name]) handlers[name](); }

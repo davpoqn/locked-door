@@ -29,6 +29,7 @@
   const tools = {
     bag: () => (G.UI.isOpen() ? G.UI.hide() : G.Bag.open()),
     memo: () => G.Memo.toggle(),
+    map: () => (G.UI.isOpen() ? G.UI.hide() : G.Screens.mapModal()),
     pen: () => G.Pen.toggle(),
     hint: () => G.Play.hint(),
     zoom: () => { const e = G.Play.cur && G.Play.cur.metric ? G.Space : G.R3D; e.zoomBy(e.zoom > 0.5 ? -1 : 1); },
@@ -44,6 +45,7 @@
   G.Input.on('bag', () => { if (playing() && !G.Memo.open && !G.Pen.open && !G.Inspect.open) tools.bag(); });
   G.Input.on('memo', () => { if (playing() && !G.Inspect.open) tools.memo(); });
   G.Input.on('pen', () => { if (playing()) tools.pen(); });
+  G.Input.on('map', () => { if (playing() && !G.Memo.open && !G.Pen.open && !G.Inspect.open) tools.map(); });
   G.Input.on('escape', () => {
     if (G.Inspect.open) G.Inspect.close();
     else if (G.Pen.open) G.Pen.hide();
