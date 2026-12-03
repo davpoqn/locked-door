@@ -193,15 +193,15 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
       country: 'jp', script: 'jp', diff: 2, icon: 'eye', cover: { bg: '#2b2118', ink: '#ead8b6', accent: '#b88a4a' },
       era: '1925년 봄, 도쿄의 하숙집', hook: '벽장 천장판 하나가 들렸다. 그 위로 하숙집 전체가 이어져 있었다.',
       rooms: R(`0|기|아사쿠사 뒷골목
-        1|기|삼로의 방
+        1|기|사부로의 방
         2|승|천장 위 서쪽 동
         3|승|옹이구멍
         4|승|엔도의 방
-        5|승|삼로의 방, 밤
+        5|승|사부로의 방, 밤
         6|전|그날 밤의 천장 위
         7|전|이튿날 아침의 복도
         8|전|엔도의 방 현장 검증
-        9|결|삼로의 방, 마지막`),
+        9|결|사부로의 방, 마지막`),
     },
     {
       id: '09-greene', title: '그린 저택', original: 'The Greene Murder Case', author: 'S. S. Van Dine', authorKo: 'S. S. 반 다인', year: 1928,
