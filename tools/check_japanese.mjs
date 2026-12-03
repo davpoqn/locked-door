@@ -2,6 +2,7 @@
 //   node tools/check_japanese.mjs                 모든 테마 + 공통 js
 //   node tools/check_japanese.mjs 04-injuu        테마 하나
 //   node tools/check_japanese.mjs --sum           테마별 개수만
+// 테마마다 app/themes/<테마>/*.js 와 app/js/props/<테마>.js(3D 소품 표면에 그리는 글자)를 본다.
 // 찾는 것: 가나(ぁ-ゟ゠-ヿ), 한자(一-鿿), 일본식 낫표 「」, 일본 문장부호 、。・, 전각 영숫자(！-～).
 // 『』(책 제목)은 한국어에서도 쓰므로 허용한다. 주석(// … 와 /* … */)은 보지 않는다.
 // catalog.js 의 original(원제)·author(원어 저자명)은 표지 장식이라 허용한다. js/reactions.js 의 낱말 목록은 소품 이름 분류용(화면에 안 나옴)이라 뺀다.
@@ -48,6 +49,9 @@ const targets = [];
 for (const t of themes) {
   if (only && t !== only) continue;
   for (const f of fs.readdirSync(path.join(themesDir, t)).filter((x) => x.endsWith('.js')).sort()) targets.push([t, path.join(themesDir, t, f)]);
+  // 그 테마의 3D 소품 그림(장부·간판·번호판 등 물체 표면 글자)
+  const pf = path.join(root, 'app', 'js', 'props', t + '.js');
+  if (fs.existsSync(pf)) targets.push([t, pf]);
 }
 if (!only) {
   for (const f of ['themes/catalog.js', 'themes/index.js']) targets.push(['(공통)', path.join(root, 'app', f)]);
