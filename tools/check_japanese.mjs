@@ -39,6 +39,8 @@ function scan(file) {
     if (file.endsWith('catalog.js')) s = s.replace(/\b(original|author):\s*'[^']*'/g, '');
     // 소품 파일의 desc(설계 메모)·room(배치 메모)은 소품 목록 도구에서만 보인다(화면에 안 나옴)
     if (/[\\/]props[\\/]/.test(file)) s = s.replace(/\b(desc|room):\s*'(?:\\.|[^'\\])*'/g, '').replace(/\b(desc|room):\s*"(?:\\.|[^"\\])*"/g, '').replace(/\b(desc|room):\s*`(?:\\.|[^`\\])*`/g, '');
+    // 세로쓰기 구두점 처리 같은 코드 속 문장부호 묶음('、。」』）' 등)은 글이 아니다
+    s = s.replace(/(['"])[、。，．」』）「『（・ー〜\s]+\1/g, "''");
     const m = s.match(RE);
     if (m) hits.push({ line: i + 1, n: m.length, text: s.trim().slice(0, 160) });
   });
