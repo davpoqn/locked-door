@@ -14,11 +14,11 @@ G.registerRoom('14-main', 11, {
   start: [3.2, 3.9],
   startItems: ['peter'],
   items: {
-    peter: { name: '존 피터의 명함', icon: '📇', look: '「John Peter, Attorney-at-Law & Private Investigator, Los Angeles」. 『동양의 신비와 범죄』의 저자. 재작년 봄 미국에 갔을 때 사귄 사람이다. 샌프란시스코 쪽 일이라면 그가 가장 빨리 알아낸다.' },
-    hwcard: { name: '황세민의 명함', model: 'iseonbae-myeongham', look: '「惠星專門學校 校長 黃世民」. 뒷면에 영문으로 Sei-Min Hwang. 집 주소는 없다.' },
+    peter: { name: '존 피터의 명함', icon: '📇', look: '‘John Peter, Attorney-at-Law & Private Investigator, Los Angeles’. 『동양의 신비와 범죄』의 저자. 재작년 봄 미국에 갔을 때 사귄 사람이다. 샌프란시스코 쪽 일이라면 그가 가장 빨리 알아낸다.' },
+    hwcard: { name: '황세민의 명함', model: 'iseonbae-myeongham', look: '‘혜성전문학교 교장 황세민’. 뒷면에 영문으로 Sei-Min Hwang. 집 주소는 없다.' },
     anderson: {
       name: '윌리엄 앤더슨의 영문 편지 두 통', model: 'yeongmun-pyeonji',
-      look: `<div class="paper">같은 필적, 발신 「Rev. William Anderson, 357 The Embarcadero, San Francisco」.
+      look: `<div class="paper">같은 필적, 발신 ‘Rev. William Anderson, 357 The Embarcadero, San Francisco’.
 <i>Dear Mr. Hwang,</i> … I regret I cannot send the sum you ask (about five hundred thousand yen) for your college … You know my heart is with you, as it has been since the night you first knocked at my door from the wharf. I have never asked about your years at sea, and I never shall …
 <small>(뜻: 학교를 구할 50만원은 보낼 수 없다. 그러나 나는 늘 당신 편이다. 부두에서 처음 내 문을 두드린 그 밤부터. 바다에서 지낸 세월은 묻지 않았고, 앞으로도 묻지 않겠다.)</small>
 둘째 편지에 한 줄 더. <i>… since the day you became an American citizen …</i></div>`,
@@ -30,7 +30,7 @@ G.registerRoom('14-main', 11, {
       actions: [{ label: '가운데 서랍을 연다', if: '!drawer', set: 'drawer', say: '서랍 안에 조그만 손금고. 숫자 바퀴 셋짜리 자물쇠가 달렸다.' }] },
     { id: 'blot', model: 'golmok-yakdo', at: [2.6, 2.3], y: 0.95, rot: 180, name: '압지철',
       look: '편지를 쓰고 눌러 말린 압지에 잉크가 거꾸로 찍혀 있다. <span style="display:inline-block;transform:scaleX(-1)">Rev. William Anderson, 357 The Embarcadero</span>',
-      actions: [{ label: '검은 유리창에 비추어 읽는다', if: 'dark&!mirror', set: 'mirror', say: '커튼을 내려 어두워진 유리창에 압지를 대니 글자가 바로 선다. 「Rev. William Anderson, 357 The Embarcadero, San Francisco」. 교장이 가장 자주 쓰는 주소다.' }] },
+      actions: [{ label: '검은 유리창에 비추어 읽는다', if: 'dark&!mirror', set: 'mirror', say: '커튼을 내려 어두워진 유리창에 압지를 대니 글자가 바로 선다. ‘Rev. William Anderson, 357 The Embarcadero, San Francisco’. 교장이 가장 자주 쓰는 주소다.' }] },
     { id: 'cards', model: 'iseonbae-myeongham', at: [3.7, 2.3], y: 0.95, rot: 180, take: 'hwcard', name: '명함갑', look: '교장의 명함이 한 갑. 하나쯤 없어져도 모를 것이다.' },
     { id: 'safe', model: 'songeumgo', at: [3.15, 2.1], y: 0.62, rot: 180, if: 'drawer', state: { open: 'safe_open' }, name: '서랍 속 손금고',
       look: '손바닥만 한 무쇠 수금고. 숫자 바퀴가 셋이다.',
@@ -66,6 +66,6 @@ G.registerRoom('14-main', 11, {
   ],
   fragment: {
     title: '미국 귀화인',
-    text: '「로스안젤스, 존 피터. 샌프란시스코 해안통 357번지의 윌리엄 앤더슨과 경성 청운정의 혜전 교장 황세민의 관계를 상세히 보고하라. 유불란.」 서생이 광화문국으로 뛰었다. 부청 호적과에 들러 보니 황세민의 국적은 조선이 아니라 미국이었다.<br><br>저녁, 청운정 조그만 양옥 앞. 우편배달부가 나를 주인으로 알고 엽서 한 장을 내밀었다. 「오늘밤 열시 정각에 귀하를 방문할 예정이오니 준비는 착실히 해 두었을 것으로 믿습니다.」 서명도 주소도 없었다.',
+    text: '“로스안젤스, 존 피터. 샌프란시스코 해안통 357번지의 윌리엄 앤더슨과 경성 청운정의 혜전 교장 황세민의 관계를 상세히 보고하라. 유불란.” 서생이 광화문국으로 뛰었다. 부청 호적과에 들러 보니 황세민의 국적은 조선이 아니라 미국이었다.<br><br>저녁, 청운정 조그만 양옥 앞. 우편배달부가 나를 주인으로 알고 엽서 한 장을 내밀었다. “오늘밤 열시 정각에 귀하를 방문할 예정이오니 준비는 착실히 해 두었을 것으로 믿습니다.” 서명도 주소도 없었다.',
   },
 });

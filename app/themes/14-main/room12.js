@@ -15,7 +15,7 @@ G.registerRoom('14-main', 12, {
   startItems: ['locket', 'photo2', 'memo12'],
   items: {
     locket: { name: '호박 로켓', model: 'hobak-locket', look: '수집실 불상 뒤에서 나온 로켓. 머리를 길게 땋은 처녀의 사진.' },
-    photo2: { name: '명함판 처녀 사진', model: 'myeonghampan-sajin', look: '남수의 수첩에 끼워져 있던, 근 삼십 년 전의 부옇게 바랜 사진. 뒷면에 「平壤 ××寫眞館」 도장.' },
+    photo2: { name: '명함판 처녀 사진', model: 'myeonghampan-sajin', look: '남수의 수첩에 끼워져 있던, 근 삼십 년 전의 부옇게 바랜 사진. 뒷면에 ‘평양 ××사진관’ 도장.' },
     memo12: {
       name: '커튼 뒤에서 적은 것', icon: '📓',
       look: `<div class="paper">10시 10분, 초인종 세 번. 대답이 없자 현관문을 드르륵 열고 들어온 사나이.
@@ -27,7 +27,7 @@ G.registerRoom('14-main', 12, {
     },
     peterwire: {
       name: '존 피터의 답전', model: 'jeonbo',
-      look: `<div class="paper">발신 샌프란시스코. 「윌리엄·엔더─슨은 당시의 명망있는 목사 ── 二十年 전까지 남지나해(南支那海)에서 해적생활을 계속하던 황(세민) ── 상세한 것은 후보로 ── 피─터」
+      look: `<div class="paper">발신 샌프란시스코. “윌리엄·엔더─슨은 당시의 명망있는 목사 ── 이십 년 전까지 남지나해에서 해적생활을 계속하던 황(세민) ── 상세한 것은 후보로 ── 피─터”
 <small>(남지나해 = 오늘의 남중국해)</small></div>`,
     },
   },
@@ -45,7 +45,7 @@ G.registerRoom('14-main', 12, {
     { id: 'desk', model: 'guseok-chaeksang', at: [3.85, 0.4], rot: 0, opts: { open: true }, name: '구석 책상',
       look: '맨 밑 서랍이 열쇠째 빠져 있다. 손수건 뭉치만 남았다. 황세민은 9시 괘종에 이 서랍에서 권총을 꺼냈다.' },
     { id: 'hwang', model: 'common:person', at: [1.4, 2.1], rot: 90, opts: { top: 'jacket', topColor: '#5a4a3a', bottom: 'pants', bottomColor: '#3a3028', hair: 'short', hairColor: '#cfcac0', skin: '#b88a62', height: 1.7 }, name: '황세민',
-      look: '머리가 절반 넘게 센, 노동자처럼 볕에 탄 얼굴. 팔걸이 의자 곁에 선 채 말이 없다. 내가 「부부암의 비밀」이라는 말을 꺼내자 그는 펄쩍 뛰었다. "모릅니다! 모릅니다!"',
+      look: '머리가 절반 넘게 센, 노동자처럼 볕에 탄 얼굴. 팔걸이 의자 곁에 선 채 말이 없다. 내가 ‘부부암의 비밀’이라는 말을 꺼내자 그는 펄쩍 뛰었다. "모릅니다! 모릅니다!"',
       lock: {
         id: 'guest', log: '밤 10시의 손님과 황세민을 따졌다. 두 사람은 옛 동료이고, 황세민의 옛 일은 해적이며, 손님을 알아볼 표지는 왼뺨 칼자국이다.', type: 'choice', labels: ['손님과 황세민', '황세민의 옛 일', '손님을 알아볼 표지'],
         slotOptions: [['옛 동료', '처음 본 사이', '빚쟁이와 빚진 이'], ['해적', '광부', '목사'], ['왼뺨 칼자국', '금니', '여섯 손가락']],
@@ -59,9 +59,9 @@ G.registerRoom('14-main', 12, {
     { id: 'curtain', model: 'yang-deulchang', at: [2.25, 3.9], rot: 180, opts: { curtain: 'closed', view: 'night' }, name: '뜰 쪽 들창과 커튼',
       look: '나는 이 커튼 뒤 들창 밖에 서 있었다. 추녀 끝 새초롱에서 새가 한 번 파닥였다.' },
     { id: 'brush', model: 'golmok-yakdo', at: [3.3, 0.45], y: 1.1, rot: 0, name: '붓글씨 연습지',
-      look: '책상 위에 황세민이 붓으로 써 내려간 옛 한시 몇 줄. 「月」자와 「夫」자의 삐침이 유난히 길게 휘었다.',
-      looks: [{ if: '$munho', text: '30년 전 「文豪」의 편지와 같은 손이다. 삐침도, 획을 끊는 버릇도.' }],
-      actions: [{ label: '문호의 편지를 나란히 놓고 견준다', if: 'has:munho&!$munho', set: '$munho', say: '×천 홍서방의 보따리에서 나온 30년 묵은 편지를 연습지 곁에 펼쳤다. 「月」의 마지막 삐침이 둘 다 길게 휘어 올라가고, 「夫」의 가로획을 끊는 버릇까지 같다. 30년 전 부부암에서 대동강에 떨어진 백문호가 이 붓을 쥐었다.' }] },
+      look: '책상 위에 황세민이 붓으로 써 내려간 옛 한시 몇 줄. ‘달 월’ 자와 ‘지아비 부’ 자의 삐침이 유난히 길게 휘었다.',
+      looks: [{ if: '$munho', text: '30년 전 ‘문호’의 편지와 같은 손이다. 삐침도, 획을 끊는 버릇도.' }],
+      actions: [{ label: '문호의 편지를 나란히 놓고 견준다', if: 'has:munho&!$munho', set: '$munho', say: '×천 홍서방의 보따리에서 나온 30년 묵은 편지를 연습지 곁에 펼쳤다. ‘달 월’ 자의 마지막 삐침이 둘 다 길게 휘어 올라가고, ‘지아비 부’ 자의 가로획을 끊는 버릇까지 같다. 30년 전 부부암에서 대동강에 떨어진 백문호가 이 붓을 쥐었다.' }] },
     { model: 'byeoksigye', at: [0, 1.4], rot: 90, opts: { time: [11, 40] }, deco: true },
     { model: 'palgeori-uija', at: [2.0, 1.9], rot: 45, deco: true },
     { model: 'yang-panmun', at: [4.5, 3.0], rot: -90, deco: true },

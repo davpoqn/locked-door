@@ -32,8 +32,8 @@
       ...lamps,
       { model: 'namdaemun', at: [8.0, 0.0], rot: 0, scale: 0.35, deco: true },
       { model: 'jeoncha-gwedo', at: [8.0, 11.0], rot: 0, deco: true },
-      { id: 'signal', model: 'gostop-singhogi', at: [8.0, 8.0], rot: 0, opts: { state: 'go' }, name: '「고오·스톱」 신호기',
-        look: '교통순경이 손으로 돌리는 STOP/GO 표지판 기둥. 순경의 수첩에 신호 주기가 적혀 있다. 「남북 GO 40초, 동서 GO 40초. 한 바퀴 80초.」',
+      { id: 'signal', model: 'gostop-singhogi', at: [8.0, 8.0], rot: 0, opts: { state: 'go' }, name: '‘고오·스톱’ 신호기',
+        look: '교통순경이 손으로 돌리는 STOP/GO 표지판 기둥. 순경의 수첩에 신호 주기가 적혀 있다. ‘남북 GO 40초, 동서 GO 40초. 한 바퀴 80초.’',
         lock: {
           id: 'wait', log: '신호 한 번에 경찰차가 멈춰 선 초를 셈했다. 동서 방향 GO 40초다.', type: 'digits', labels: ['십', '일'], answer: '40', maxTries: 3, button: '셈한다',
           prompt: '택시가 건너자마자 남북 신호가 STOP으로 돌아갔다. <b>뒤따르던 경찰차는 몇 초 동안 서 있었나.</b>',

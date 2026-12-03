@@ -16,7 +16,7 @@
     start: [8.0, 7.3],
     startItems: ['sucheop', 'photo2'],
     items: {
-      sucheop: { name: '남수의 수첩', model: 'namsu-sucheop', look: '어젯밤 남수의 피 묻은 포켓에서 내가 챙긴 수첩. 사진을 끼운 쪽에 남수의 글씨로 「부부암(夫婦岩)의 비밀」이 여기저기 너저분하게 가득하다. 어디를 다녀왔는지는 한 줄도 없다.' },
+      sucheop: { name: '남수의 수첩', model: 'namsu-sucheop', look: '어젯밤 남수의 피 묻은 포켓에서 내가 챙긴 수첩. 사진을 끼운 쪽에 남수의 글씨로 ‘부부암의 비밀’이 여기저기 너저분하게 가득하다. 어디를 다녀왔는지는 한 줄도 없다.' },
       photo2: { name: '명함판 처녀 사진', model: 'myeonghampan-sajin', look: '부옇게 바랜 시골 처녀의 상반신. 머리를 길게 땋아 늘였다. 근 삼십 년 전에 찍은 것이다. 수집실 불상 뒤 로켓 속 처녀와 같은 얼굴이다.' },
       ginkgo: {
         name: '은행잎 사이의 붉은 봉투', model: 'eunhaengip-hyeopbak',
