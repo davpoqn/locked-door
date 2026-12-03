@@ -190,7 +190,7 @@ G.Screens = (() => {
     if (data.demo) return 'demo';
     const idx = t.rooms.indexOf(r);
     const prevDone = idx === 0 || save.cleared[t.rooms[idx - 1].n];
-    return prevDone ? 'current' : 'locked';
+    return prevDone || G.FREE ? 'current' : 'locked';   // 자유 탐색(시험): 만든 공간은 모두 열려 있다
   }
 
   // 새 방식 테마에서 공간마다 머문 시간의 합(플레이 화면에는 시간을 띄우지 않는다)
@@ -207,7 +207,7 @@ G.Screens = (() => {
     const save = G.Save.theme(t.id), esc = G.UI.esc;
     const shown = t.rooms.map((r) => { const s = roomStatus(t, r); return s === 'cleared' || s === 'current' || s === 'demo' || !!save.states[r.n]; });
     if (!shown.includes(true)) return '';
-    const head = '<p class="map-note">지나온 곳은 언제든 다시 갈 수 있습니다. 누르면 그 공간으로 갑니다.</p>';
+    const head = `<p class="map-note">${G.FREE ? '모든 공간을 오갈 수 있습니다.' : '지나온 곳은 언제든 다시 갈 수 있습니다.'} 누르면 그 공간으로 갑니다.</p>`;
     const ch = G.Themes.stages(t.id);
     if (!ch) return `<div class="space-map">${head}${mapSvg(t, t.rooms.map((r, i) => i), shown, t.rooms.length)}</div>`;
     const groups = ch.map((c, k) => ({ k, c, idx: t.rooms.map((r, i) => ((c.rooms || []).includes(r.n) ? i : -1)).filter((i) => i >= 0) }))
@@ -343,6 +343,12 @@ G.Screens = (() => {
       },
       actions: [
         { label: G.Sound && G.Sound.muted ? '소리 켜기' : '소리 끄기', quiet: true, keep: true, onClick: () => { if (G.Sound) { G.Sound.setMute(!G.Sound.muted); G.UI.toast(G.Sound.muted ? '소리(효과음·환경음)를 껐습니다.' : '소리를 켰습니다.'); settings(); } } },
+        // 자유 탐색(시험): 모든 공간 열림 + 안내 끄기 + 돋보기(design/14). 저장에 남기고 다시 불러온다(주소의 ?free= 는 지워 설정이 따르게)
+        { label: `자유 탐색(시험): ${G.FREE ? '켜짐' : '꺼짐'}`, quiet: true, keep: true, onClick: () => {
+          G.Save.data.free = !G.FREE; G.Save.persist();
+          const q = location.search.replace(/([?&])free=[^&]*&?/, '$1').replace(/[?&]$/, '');
+          location.replace(location.pathname + q + location.hash);
+        } },
         { label: '출처와 저작권', quiet: true, onClick: () => { if (G.Credits) G.Credits.show(); } },
         { label: '모든 진행 지우기', quiet: true, keep: true, onClick: () => G.UI.modal({ title: '모든 진행 지우기', html: '<p>모든 테마의 진행과 메모가 지워집니다. 되돌릴 수 없습니다. 지울까요?</p>', actions: [
           { label: '취소', quiet: true, keep: true, onClick: () => settings() },
@@ -460,6 +466,7 @@ G.Play = (() => {
     if (metric) { G.Space.resize(); G.Space.start(stage, st, examine, cond); } else G.Room.start(stage, st, examine);
     const fp = metric && G.Space.mode === 'fp';
     const zb = document.querySelector('[data-tool=zoom]'); if (zb) zb.hidden = fp;   // 1인칭은 확대할 것이 없다
+    const mb = $('btn-mag'); if (mb) mb.hidden = !(G.FREE && metric);   // 자유 탐색(시험)의 돋보기
     document.body.classList.toggle('view-fp', fp);   // 1인칭 휴대폰: 방향 패드 대신 밀어서 돌린다
     refresh();
     if (!fp && !start.tipped && window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches) {
@@ -517,6 +524,11 @@ G.Play = (() => {
     const t = G.Save.theme(cur.themeId), view = G.Space.mode;
     const live = () => cur && $('screen-play').classList.contains('active');
     let at = 3600;   // 장소 이름이 사라진 뒤
+    if (G.FREE && !entered.free) {   // 자유 탐색(시험): 켜진 첫 공간에서 한 번
+      entered.free = true;
+      setTimeout(() => { if (live()) G.UI.toast('<small>자유 탐색(시험) · 모든 공간이 열려 있고 문으로 오갑니다. 오른쪽 위 돋보기를 켜고 화면을 누른 채 움직여 보세요.</small>', 6000); }, at);
+      at += 6400;
+    }
     t.how = t.how || {};
     if (!t.how[view]) {
       t.how[view] = true; G.Save.persist();
@@ -624,6 +636,7 @@ G.Play = (() => {
       journal(p, look);
       const acts = [{ label: p.lock.button || '자물쇠 풀기', primary: true, onClick: openLock }];
       (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => acts.push({ label: a.label, onClick: () => act(p, a) }));
+      if (isDoor(p)) acts.push({ label: DOOR_LABEL, onClick: () => openDoor(p) });
       acts.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
       G.Save.persist(); refresh();
       return G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look, actions: acts, focus: p });
@@ -634,9 +647,71 @@ G.Play = (() => {
     const actions = [];
     if (p.take && !st.flags['got_' + p.take]) actions.push({ label: '가져가기', primary: true, onClick: () => take(p) });
     (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => actions.push({ label: a.label, primary: !!a.primary, onClick: () => act(p, a) }));
+    if (isDoor(p)) actions.push({ label: DOOR_LABEL, primary: !actions.some((a) => a.primary), onClick: () => openDoor(p) });
     actions.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
     G.Save.persist(); refresh();
     G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look, actions, focus: p });
+  }
+
+  // ---------- 자유 탐색(시험, G.FREE): 문을 열고 이웃 공간으로(design/14) ----------
+  // 문 같은 소품: 모델 이름이 …-door·…-gate(열쇠 door-key 등은 아님), 또는 이름(괄호 뺀)이 "…문"·"…현관"으로 끝나는 것.
+  // 갈 곳은 테마 순서의 앞뒤 공간. 문 이름의 낱말이 한쪽 공간의 제목·장소와만 겹치면 그쪽으로 바로, 아니면 두 공간 이름을 고르게 한다.
+  const DOOR_LABEL = '문을 열고 들어간다';
+  const DOOR_MODEL = /(?:^|[-_])(door|doors|gate|gates|doorway|entrance)$/i;
+  function isDoor(p) {
+    if (!G.FREE || !cur || !cur.metric || !p || !p.model) return false;
+    if (DOOR_MODEL.test(p.model.split(':').pop())) return true;
+    const nm = String(p.name || '').replace(/\([^)]*\)/g, '').trim();
+    return /(문|현관)$/.test(nm) && !/(key|letter|paper|note|template)/i.test(p.model);
+  }
+  function doorWays() {
+    const { themeId, n } = cur;
+    const t = G.Themes.get(themeId);
+    if (!t) return [];
+    const i = t.rooms.findIndex((r) => r.n === n);
+    const made = (r) => !!r && ((G.ROOM_INDEX[themeId] || []).includes(r.n) || !!G.Themes.roomData(themeId, r.n));
+    return [t.rooms[i - 1], t.rooms[i + 1]].map((r, k) => (made(r) ? { r, back: k === 0, data: G.Themes.roomData(themeId, r.n) } : null)).filter(Boolean);
+  }
+  const placeText = (r, d) => `${r ? r.title : ''} ${d ? `${d.title || ''} ${d.place || ''}` : ''}`;
+  const doorWords = (s) => String(s || '').replace(/[()（）·,.]/g, ' ').split(/\s+/).map((w) => w.replace(/(문|쪽|의|과|와|으로|로)$/, '')).filter((w) => w.length >= 2);
+  function pickWay(p, ways) {
+    if (ways.length === 1) return ways[0];
+    const here = placeText(G.Themes.get(cur.themeId).rooms.find((r) => r.n === cur.n), cur.stage);
+    const words = doorWords(p.name).filter((w) => !here.includes(w));
+    const score = ways.map((w) => words.filter((x) => placeText(w.r, w.data).includes(x)).length);
+    // 현관·바깥으로 나가는 문: 실내에서, 이웃 중 바깥 공간이 하나뿐이면 그쪽
+    if (/현관|대문|정문|바깥|밖/.test(p.name || '') && !cur.stage.outdoor) {
+      const outs = ways.map((w) => !!(w.data && w.data.outdoor));
+      if (outs.filter(Boolean).length === 1) score[outs.indexOf(true)] += 1;
+    }
+    if (score[0] !== score[1]) return ways[score[0] > score[1] ? 0 : 1];
+    return null;
+  }
+  function openDoor(p) {
+    const ways = doorWays();
+    if (!ways.length) return G.UI.toast('문을 열어 보았지만, 이어진 공간은 아직 만들고 있다.');
+    const w = pickWay(p, ways);
+    if (w) return goThrough(w.r.n);
+    const esc = G.UI.esc;
+    G.UI.modal({
+      title: G.Space.nameOf(p), html: '<p>문 너머로 어디로 갈까?</p>',
+      actions: ways.map((x) => ({ label: x.back ? `← ${esc(x.r.title)}` : `${esc(x.r.title)} →`, primary: !x.back, onClick: () => goThrough(x.r.n) })),
+    });
+  }
+  // 문 열기 연출(시안): 삐걱 소리와 함께 화면이 어두워졌다가 다음 공간에서 밝아진다
+  function goThrough(n) {
+    if (!cur) return;
+    const themeId = cur.themeId;
+    sfx('creak');
+    G.Save.persist();
+    let v = $('door-veil');
+    if (!v) { v = document.createElement('div'); v.id = 'door-veil'; v.hidden = true; document.body.appendChild(v); }
+    v.hidden = false; v.classList.remove('out'); void v.offsetWidth; v.classList.add('in');
+    setTimeout(() => {
+      start(themeId, n);
+      v.classList.remove('in'); v.classList.add('out');
+      setTimeout(() => { v.hidden = true; v.classList.remove('out'); }, 560);
+    }, 380);
   }
 
   // ---------- 장식 소품: 들여다보기 창 + 반응 멘트(G.Reactions, 없으면 기본 멘트) ----------
@@ -777,6 +852,7 @@ G.Play = (() => {
       if (s) G.Inspect.fx(s.fx || 'shake');
       G.Inspect.peek(900);
     } }));
+    if (isDoor(p)) actions.push({ label: DOOR_LABEL, primary: true, onClick: () => { G.Inspect.close(); openDoor(p); } });   // 자유 탐색(시험)
     G.Inspect.show({ model: id, kind: def && def.kind, opts: G.Space.optsOf(p), title: G.Space.nameOf(p), html: html(said || lineOf('look')), actions });
     $('insp-body').onclick = (ev) => { const b = ev.target.closest && ev.target.closest('[data-dig]'); if (b) openItem(+b.dataset.dig); };
   }

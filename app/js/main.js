@@ -2,6 +2,9 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   G.Save.load();
+  // 자유 탐색(시험, design/14): 주소 ?free=1(켜기)·?free=0(끄기), 없으면 설정에 저장한 값. 켜면 모든 공간 열림 + 안내 끄기 + 돋보기.
+  { const q = new URLSearchParams(location.search).get('free'); G.FREE = q === '1' ? true : q === '0' ? false : !!G.Save.data.free; }
+  document.body.classList.toggle('free', G.FREE);
   G.Room.setup($('room'));
   G.Space.init($('space'));
   // 테마별 원작 소품(js/props/<테마>.js)은 그 테마의 방에 들어갈 때 불러온다(G.loadPropTheme).
@@ -35,6 +38,17 @@
     zoom: () => { const e = G.Play.cur && G.Play.cur.metric ? G.Space : G.R3D; e.zoomBy(e.zoom > 0.5 ? -1 : 1); },
   };
   document.querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => G.Play.cur && tools[b.dataset.tool](); });
+  // 자유 탐색(시험): 돋보기 단추. 같은 돋보기 그림이던 확대 단추는 네 모서리 그림으로 바꾼다.
+  const magBtn = $('btn-mag');
+  if (magBtn) magBtn.onclick = () => {
+    if (!G.Play.cur || !G.Play.cur.metric || G.UI.blocking()) return;
+    const on = G.Space.mag(!G.Space.magOn);
+    if (on && !magBtn.told) { magBtn.told = true; G.UI.toast('<small>화면을 누른 채 움직이면 그 자리를 확대해 봅니다. 다시 누르거나 Esc로 끕니다.</small>', 3600); }
+  };
+  if (G.FREE) {
+    const zb = document.querySelector('[data-tool=zoom]');
+    if (zb) { zb.title = '가까이/멀리 보기'; zb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+  }
 
   const playing = () => $('screen-play').classList.contains('active') && G.Play.cur;
   G.Input.on('act', () => {
@@ -51,6 +65,7 @@
     else if (G.Pen.open) G.Pen.hide();
     else if (G.Memo.open) G.Memo.hide();
     else if (G.UI.isOpen()) G.UI.hide();
+    else if (playing() && G.Space.magOn) G.Space.mag(false);   // 자유 탐색(시험): 돋보기 모드 끄기
     else if (playing() && G.Play.cur.metric) G.Space.back();   // 1인칭: 다가간 자리에서 물러난다
   });
 
@@ -74,7 +89,7 @@
       const n = eng.near;
       // 안내는 하나만: 물건 위 이름표가 이미 떠 있으니, 휴대폰에서는 아래 안내 대신 조사 버튼이 빛나고 글자가 바뀐다
       const verb = (G.Play.cur.metric && G.Space.verb) || '조사';
-      const ready = !!(n && !frozen);
+      const ready = !!(n && !frozen) && !G.FREE;   // 자유 탐색(시험): 조사 버튼이 빛나지 않고 "E 키로 조사" 안내도 없다
       if (actBtn) { actBtn.classList.toggle('ready', ready); if (actLabel && actLabel.textContent !== verb) actLabel.textContent = ready ? verb : '조사'; }
       if (ready && !coarse) {
         const name = n.name || G.Space.nameOf(n);

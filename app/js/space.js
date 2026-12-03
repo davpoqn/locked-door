@@ -143,11 +143,17 @@ G.Space = (() => {
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (!fpMode()) zoom = clamp(zoom + e.deltaY * 0.0011, 0, 1); }, { passive: false });
     canvas.addEventListener('pointerdown', (e) => {
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      // 자유 탐색(시험)의 돋보기 모드: 한 손가락은 렌즈, 두 손가락이 되면 렌즈를 접고 확대로
+      if (MAG.on && room && !G.UI.blocking()) {
+        if (pts.size === 1) { downAt = null; magStart(e); return; }
+        magEnd(false);
+      }
       if (pts.size === 1) downAt = { x: e.clientX, y: e.clientY, t: performance.now(), yaw: FP.yaw, pitch: FP.pitch, moved: false };
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; downAt = null; FP.drag = null; }
     });
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse') FP.mouse = { x: e.clientX, y: e.clientY };
+      if (MAG.press) { if (e.pointerId === MAG.press.id) { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); magMove(e.clientX, e.clientY); } return; }
       if (!pts.has(e.pointerId)) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2 && pinch0) { if (!fpMode()) { const [a, b] = [...pts.values()]; zoom = clamp(zoom0 - (Math.hypot(a.x - b.x, a.y - b.y) - pinch0) / 400, 0, 1); } return; }
@@ -163,6 +169,11 @@ G.Space = (() => {
       FP.pitchT = FP.pitch = clamp(downAt.pitch + dy * k * 0.6, PITCH[0], PITCH[1]);
     });
     const up = (e) => {
+      if (MAG.press && e.pointerId === MAG.press.id) {
+        MAG.x = e.clientX; MAG.y = e.clientY; magEnd(true);
+        pts.delete(e.pointerId); if (!pts.size) downAt = null;
+        return;
+      }
       if (downAt && pts.size === 1) {
         const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y, dt = performance.now() - downAt.t;
         if (!downAt.moved && Math.hypot(dx, dy) < 10 && dt < 600) onTapAt(e.clientX, e.clientY);
@@ -181,6 +192,7 @@ G.Space = (() => {
     };
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', (e) => {
+      if (MAG.press && e.pointerId === MAG.press.id) magEnd(false);
       pts.delete(e.pointerId); downAt = null;
       if (FP.drag) { FP.yawT = Math.round(FP.yaw / Q) * Q; FP.drag = null; }
     });
@@ -192,6 +204,7 @@ G.Space = (() => {
   function disposeTree(o) { o.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); }
 
   function clear() {
+    if (MAG.press) magEnd(false);
     [...roomG.children].forEach((c) => { if (c !== token) { roomG.remove(c); disposeTree(c); } });
     lightObjs.forEach((l) => { if (l.parent) l.parent.remove(l); }); lightObjs = [];   // 방 조명은 pivot 에 붙어 있다(scene.remove 로는 안 빠져 방을 옮길수록 쌓였다)
     entries = []; solids = []; wallBoxes = []; voidBoxes = []; bldgs = []; pickList = []; hiE = null; focusE = null; room = null; near = null; target = null;
@@ -202,7 +215,7 @@ G.Space = (() => {
     if (hands) hands.hidden = true;
     if (backBtn) backBtn.hidden = true;
   }
-  function stop() { clear(); if (G.Sound && G.Sound.ambience) G.Sound.ambience(null); }   // 공간을 나가면 환경음을 서서히 끈다
+  function stop() { clear(); magSet(false); if (G.Sound && G.Sound.ambience) G.Sound.ambience(null); }   // 공간을 나가면 환경음을 서서히 끈다
 
   const modelId = (m) => (m.includes(':') ? m : `${room.theme}:${m}`);
 
@@ -1184,11 +1197,13 @@ G.Space = (() => {
     lastT = time;
     if (fpMode()) drawFp(dt, time); else drawTop(dt, time);
     if (parts.length || entries.some((e) => e.wob || e.slide)) updateParts(dt);
-    if (near !== hiE) { setHighlight(hiE, false); setHighlight(near, true); hiE = near; }
+    // 자유 탐색(시험, G.FREE): 가까운 물건의 금빛 테두리·반짝이·이름표 같은 "여기 조사" 안내를 모두 끈다
+    if (G.FREE) { if (hiE) { setHighlight(hiE, false); hiE = null; } }
+    else if (near !== hiE) { setHighlight(hiE, false); setHighlight(near, true); hiE = near; }
     const fp = fpMode();
     for (const e of entries) {
       if (!e.sparkle) continue;
-      e.sparkle.visible = e.visible && !st.seen[e.id] && !(fp && FP.ap && FP.ap.e === e);
+      e.sparkle.visible = !G.FREE && e.visible && !st.seen[e.id] && !(fp && FP.ap && FP.ap.e === e);
       e.sparkle.position.set(e.center.x, e.top + (fp ? 0.1 : 0.22) + Math.sin(time / 300 + e.center.x) * 0.03, e.center.z);
       const sz = (fp ? 0.11 : 0.2) + Math.sin(time / 180 + e.center.z) * (fp ? 0.02 : 0.035); e.sparkle.scale.set(sz, sz, 1);
     }
@@ -1196,7 +1211,7 @@ G.Space = (() => {
 
     const lab = $('obj-label');
     if (lab) {
-      if (near && !focusE) {
+      if (near && !focusE && !G.FREE) {
         const sp = project(roomG.localToWorld(new V(near.center.x, near.top + (fp ? 0.05 : 0.12), near.center.z)));
         const r = canvas.getBoundingClientRect();
         lab.textContent = nameOf(near.p) + (fp && FP.ap && FP.ap.e === near ? ' · 눌러서 조사' : '');
@@ -1206,6 +1221,7 @@ G.Space = (() => {
       } else lab.hidden = true;
     }
     if (focusE) renderLens();
+    if (MAG.press) renderMag();
     if (fp) drawHands(dt, time);
   }
 
@@ -1317,9 +1333,10 @@ G.Space = (() => {
     hand(x, Wp * 0.17 + sway, Hp + 46 * k + bob + down, -1, k, 0.3, sleeve, skin);
     hand(x, Wp * 0.83 + sway - r * Wp * 0.13, Hp + 46 * k - bob + down - r * Hp * 0.2, 1, k * (1 + r * 0.08), -0.3 + r * 0.05, sleeve, skin);
     // 겨냥 고리(터치·키보드는 화면 가운데를 겨냥한다)
-    if (!FP.mouse && !FP.ap && !G.UI.blocking()) {
-      x.lineWidth = 2 * dpr; x.strokeStyle = near ? '#e3b55c' : 'rgba(235,228,210,.6)';
-      x.beginPath(); x.arc(Wp / 2, Hp / 2, (near ? 8 : 5) * dpr, 0, Math.PI * 2); x.stroke();
+    if (!FP.mouse && !FP.ap && !G.UI.blocking() && !MAG.press) {
+      const hot = near && !G.FREE;   // 자유 탐색(시험): 겨냥 고리가 물건 위에서 빛나지 않는다
+      x.lineWidth = 2 * dpr; x.strokeStyle = hot ? '#e3b55c' : 'rgba(235,228,210,.6)';
+      x.beginPath(); x.arc(Wp / 2, Hp / 2, (hot ? 8 : 5) * dpr, 0, Math.PI * 2); x.stroke();
     }
   }
 
@@ -1380,6 +1397,8 @@ G.Space = (() => {
   function focus(p) {
     const e = entries.find((x) => x.p === p || (p && p._id && x.id === p._id));
     if (!e || !lensRenderer) return;
+    if (MAG.press) magEnd(false);
+    if (lensRenderer.domElement.parentNode !== $('lens')) $('lens').appendChild(lensRenderer.domElement);   // 돋보기 렌즈에 빌려 줬던 캔버스를 되찾는다
     focusE = e;
     $('lens').hidden = false; $('lens-line').hidden = false;
     const lc0 = $('lens-canvas'); if (lc0) lc0.style.display = 'none';
@@ -1400,7 +1419,7 @@ G.Space = (() => {
   function unfocus() {
     focusE = null;
     if ($('lens')) { $('lens').hidden = true; $('lens-line').hidden = true; }
-    if (lensRenderer) lensRenderer.domElement.style.display = 'none';
+    if (lensRenderer && !(MAG.el && lensRenderer.domElement.parentNode === MAG.el)) lensRenderer.domElement.style.display = 'none';
     const lc0 = $('lens-canvas'); if (lc0) lc0.style.display = '';
   }
   function renderLens() {
@@ -1415,6 +1434,167 @@ G.Space = (() => {
     ln.setAttribute('x2', tp.x); ln.setAttribute('y2', tp.y);
     ci.setAttribute('cx', tp.x); ci.setAttribute('cy', tp.y);
     line.style.opacity = !tp.behind && Math.hypot(tp.x - cxl, tp.y - cyl) > r + 6 ? 1 : 0;
+  }
+
+  // ---------- 자유 탐색(시험, G.FREE): 돋보기 ----------
+  // 돋보기 모드에서 화면을 누르고 있으면 손가락 밑 자리를 약 2.5배로 당겨 본 둥근 렌즈가 따라온다(터치는 손가락에 가리지 않게 위로).
+  // 렌즈 가운데에 단서 소품이 있으면 렌즈 안에서만 금빛 테두리로 또렷해지고, 손을 떼면 조사한다. 없으면 렌즈만 닫힌다(글 없음).
+  // 그리는 곳은 조사 확대(focus)의 lensRenderer 캔버스를 빌려 쓴다(WebGL 문맥을 하나 더 만들지 않는다).
+  const MAG_ZOOM = 2.5;
+  const MAG = { on: false, press: null, el: null, cam: null, hit: null, size: 0, x: 0, y: 0, pickAt: 0 };
+  function magEl() {
+    if (MAG.el) return MAG.el;
+    const el = document.createElement('div');
+    el.id = 'mag-lens'; el.hidden = true;
+    el.innerHTML = '<i class="mag-aim"></i>';
+    document.body.appendChild(el);
+    MAG.el = el;
+    MAG.cam = new THREE.PerspectiveCamera(20, 1, 0.05, 300);
+    return el;
+  }
+  function magSet(on) {
+    MAG.on = !!on && !!lensRenderer;
+    if (!MAG.on && MAG.press) magEnd(false);
+    document.body.classList.toggle('mag-mode', MAG.on);
+    const b = $('btn-mag');
+    if (b) { b.classList.toggle('on', MAG.on); b.setAttribute('aria-pressed', MAG.on ? 'true' : 'false'); }
+    return MAG.on;
+  }
+  function magStart(e) {
+    const el = magEl();
+    MAG.press = { id: e.pointerId, touch: e.pointerType !== 'mouse' };
+    const s = Math.round(clamp(window.innerHeight * 0.38, 140, 460));
+    MAG.size = s;
+    el.style.width = el.style.height = s + 'px';
+    const c = lensRenderer.domElement;
+    if (c.parentNode !== el) el.insertBefore(c, el.firstChild);
+    c.style.display = 'block';
+    el.hidden = false;
+    lensRenderer.setSize(s, s, false);
+    MAG.pickAt = 0;
+    magMove(e.clientX, e.clientY);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* 이미 놓았다 */ }
+  }
+  function magMove(x, y) {
+    if (!MAG.press) return;
+    MAG.x = x; MAG.y = y;
+    const s = MAG.size;
+    let cy = y;
+    if (MAG.press.touch) { cy = y - s * 0.62; if (cy - s / 2 < 4) cy = y + s * 0.62; }   // 손가락에 가리지 않게 위로(자리가 없으면 아래로)
+    // 화면 가장자리에서는 렌즈 틀만 안으로 들인다(렌즈 속 장면은 그대로 손가락 밑 자리)
+    const cx = clamp(x, s / 2 + 2, Math.max(s / 2 + 2, window.innerWidth - s / 2 - 2));
+    cy = clamp(cy, s / 2 + 2, Math.max(s / 2 + 2, window.innerHeight - s / 2 - 2));
+    MAG.el.style.transform = `translate(${Math.round(cx - s / 2)}px, ${Math.round(cy - s / 2)}px)`;
+    const now = performance.now();
+    if (now - MAG.pickAt > 60) { MAG.pickAt = now; MAG.hit = magPick(x, y); MAG.el.classList.toggle('found', !!MAG.hit); }
+  }
+  // 렌즈 가운데(손가락 밑)의 단서 소품. 가운데 한 점이 빗나가도 렌즈 가운데 작은 원 안이면 찾는다.
+  function magPick(x, y) {
+    const r = ((MAG.size / 2) / MAG_ZOOM) * 0.22;
+    for (let k = -1; k < 8; k++) {
+      const dx = k < 0 ? 0 : Math.cos((k * Math.PI) / 4) * r, dy = k < 0 ? 0 : Math.sin((k * Math.PI) / 4) * r;
+      const h = pickAt(x + dx, y + dy);
+      if (h.e && h.e.interactive && h.e.visible) return h.e;
+    }
+    return null;
+  }
+  function magEnd(open) {
+    const p = MAG.press;
+    MAG.press = null;
+    if (MAG.el) { MAG.el.hidden = true; MAG.el.classList.remove('found'); }
+    const e = open && p && room ? magPick(MAG.x, MAG.y) : null;
+    MAG.hit = null;
+    if (!e || G.UI.blocking()) return;
+    if (fpMode()) {   // 1인칭: 다가간 뒤 손을 뻗어 조사
+      approach(e);
+      setTimeout(() => { if (room && FP.ap && FP.ap.e === e) touch(e); }, 620);
+    } else onExamine(e.p);
+  }
+  // 본 화면 카메라 자리에서, 손가락을 지나는 시선 쪽으로 화각만 좁혀(망원) 렌즈에 그린다
+  const _md = new V();
+  function renderMag() {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((MAG.x - r.left) / r.width) * 2 - 1, -((MAG.y - r.top) / r.height) * 2 + 1);
+    camera.updateMatrixWorld();
+    ray.setFromCamera(ndc, camera);
+    const f = r.height / 2 / Math.tan((camera.fov * Math.PI) / 360);   // 본 화면의 초점 거리(px)
+    const cam = MAG.cam;
+    cam.fov = (2 * Math.atan(MAG.size / 2 / MAG_ZOOM / f) * 180) / Math.PI;
+    cam.near = camera.near; cam.far = camera.far; cam.aspect = 1;
+    cam.updateProjectionMatrix();
+    cam.position.copy(camera.position);
+    cam.lookAt(_md.copy(camera.position).add(ray.ray.direction));
+    lensRenderer.render(scene, cam);
+    if (MAG.hit && MAG.hit.group) magOutline(MAG.hit, cam);
+  }
+  // 렌즈 속 단서의 외곽선: 그 소품의 메시만(층 1) 흰 실루엣으로 따로 그린 뒤, 실루엣 가장자리를 금빛으로 얹고 안쪽은 살짝 밝힌다.
+  // 소품 껍질(hull)은 1.8 cm 라 작은 물건은 테두리가 거의 안 보여서 화면 공간에서 따로 긋는다.
+  let magRT = null, magMask = null, magQuad = null, magQuadScene = null, magQuadCam = null;
+  const magMasks = new WeakMap();
+  // 실루엣 재질: 보통은 흰색 하나. 무늬에 투명이 있는 재질(손자국·발자국 그림 등)은 무늬의 알파대로 자른다.
+  function maskOf(mat) {
+    const m0 = Array.isArray(mat) ? mat[0] : mat;
+    if (!m0 || !m0.map || !(m0.transparent || m0.alphaTest > 0)) return magMask;
+    let k = magMasks.get(m0);
+    if (!k) {
+      k = new THREE.ShaderMaterial({
+        uniforms: { map: { value: m0.map }, uvT: { value: new THREE.Matrix3() } },
+        vertexShader: 'uniform mat3 uvT; varying vec2 vUv; void main() { vUv = (uvT * vec3(uv, 1.0)).xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { if (texture2D(map, vUv).a < 0.3) discard; gl_FragColor = vec4(1.0); }',
+        side: THREE.DoubleSide,
+      });
+      magMasks.set(m0, k);
+    }
+    if (m0.map.matrixAutoUpdate) m0.map.updateMatrix();
+    k.uniforms.uvT.value.copy(m0.map.matrix);
+    return k;
+  }
+  function magOutline(e, cam) {
+    const dpr = lensRenderer.getPixelRatio(), w = Math.max(1, Math.round(MAG.size * dpr));
+    if (!magRT) {
+      magRT = new THREE.WebGLRenderTarget(w, w);
+      magMask = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
+      magQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+        uniforms: { tMask: { value: magRT.texture }, px: { value: new THREE.Vector2() }, color: { value: new THREE.Color(0xffd36b) } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: [
+          'uniform sampler2D tMask; uniform vec2 px; uniform vec3 color; varying vec2 vUv;',
+          'void main() {',
+          '  float c = texture2D(tMask, vUv).r, m = c;',
+          '  for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) { if (i * i + j * j > 5) continue; m = max(m, texture2D(tMask, vUv + vec2(float(i), float(j)) * px).r); }',
+          '  float a = clamp(m - c, 0.0, 1.0);',
+          '  if (a < 0.01) discard;',
+          '  gl_FragColor = vec4(color, a);',
+          '}',
+        ].join('\n'),
+        transparent: true, depthTest: false, depthWrite: false,
+      }));
+      magQuad.frustumCulled = false;
+      magQuadScene = new THREE.Scene(); magQuadScene.add(magQuad);
+      magQuadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    }
+    if (magRT.width !== w) magRT.setSize(w, w);
+    magQuad.material.uniforms.px.value.set((1.6 * dpr) / w, (1.6 * dpr) / w);   // 테두리 두께 약 3 px(CSS)
+    // 그 소품의 메시만 층 1에 올리고 흰 재질로 바꿔 그린다(투명 무늬 종이·자국은 무늬 모양대로)
+    // 빛도 층 1에 함께 올린다: 빛 개수가 달라지면 three r128 이 ShaderMaterial(lights, 예: 3D 탐정 VRM)과 나눠 쓰는
+    // 빛 배열의 길이가 바뀌어 본 화면 그리기가 깨진다(shadowBias of undefined).
+    const ms = [], ls = [];
+    e.group.traverse((m) => { if (m.isMesh && !m.userData.hull && m.visible) { ms.push([m, m.material]); m.material = maskOf(m.material); m.layers.enable(1); } });
+    scene.traverse((o) => { if (o.isLight) { o.layers.enable(1); ls.push(o); } });
+    const bg = scene.background, au = lensRenderer.shadowMap.autoUpdate;
+    scene.background = null; lensRenderer.shadowMap.autoUpdate = false;
+    cam.layers.set(1);
+    lensRenderer.setRenderTarget(magRT);
+    lensRenderer.render(scene, cam);
+    lensRenderer.setRenderTarget(null);
+    cam.layers.set(0);
+    scene.background = bg; lensRenderer.shadowMap.autoUpdate = au;
+    ms.forEach(([m, mat]) => { m.material = mat; m.layers.disable(1); });
+    ls.forEach((o) => o.layers.disable(1));
+    const ac = lensRenderer.autoClear;
+    lensRenderer.autoClear = false;
+    lensRenderer.render(magQuadScene, magQuadCam);
+    lensRenderer.autoClear = ac;
   }
 
   // 꾸미기를 바꾸면 말의 모자 색·손 색을 다시 맞춘다
@@ -1459,6 +1639,7 @@ G.Space = (() => {
     get near() { return near ? near.p : null; }, get zoom() { return zoom; }, get canvas() { return canvas; },
     get mode() { return mode; }, get approached() { return !!FP.ap; }, get stand() { return [FP.stand.x, FP.stand.z, FP.yaw]; },
     get verb() { return fpMode() && !(FP.ap && near === FP.ap.e) ? '다가가기' : '조사'; },
+    mag: magSet, get magOn() { return MAG.on; },   // 자유 탐색(시험)의 돋보기 모드
     // 점검용(콘솔·자동 검사): 장면, 카메라, 그리는 곳, 소품 목록
     get debug() { return { scene, camera, renderer, roomG, entries, room, W, D }; },
   };

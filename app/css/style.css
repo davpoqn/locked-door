@@ -843,3 +843,24 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
   #rotate-hint .rot-ic { width: 54px; height: 90px; border: 4px solid #e6b04a; border-radius: 12px; animation: rotHint 2.4s ease-in-out infinite; }
 }
 @keyframes rotHint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+
+/* ---------- 자유 탐색(시험, design/14): 돋보기 단추·렌즈, 문 열기 어둠 ---------- */
+#btn-mag { width: 48px; height: 48px; }
+#btn-mag svg { width: 26px; height: 26px; }
+#btn-mag.on { background: radial-gradient(circle at 35% 30%, #ffd36b, #e29b22); color: #2a1700; border-color: #0b0d12;
+  box-shadow: 0 0 0 3px rgba(255,211,107,.5), 0 4px 14px rgba(0,0,0,.45); }
+body.mag-mode #space { cursor: zoom-in; }
+#mag-lens { position: fixed; left: 0; top: 0; z-index: 8; border-radius: 50%; overflow: hidden; pointer-events: none; background: #0b0d12;
+  border: 6px solid #c9922f; will-change: transform;
+  box-shadow: 0 0 0 2px #4a320c, inset 0 0 0 2px rgba(255,236,190,.6), 0 16px 40px rgba(0,0,0,.6); transition: border-color .15s, box-shadow .15s; }
+#mag-lens canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: saturate(.8) brightness(.93) blur(.6px); transition: filter .12s; }
+#mag-lens.found canvas { filter: none; }   /* 단서가 가운데에 오면 초점이 맞듯 또렷해진다 */
+#mag-lens::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 30% 24%, rgba(255,255,255,.16), rgba(255,255,255,0) 32%), radial-gradient(circle, rgba(0,0,0,0) 62%, rgba(8,6,2,.45) 100%); }
+#mag-lens .mag-aim { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; z-index: 1;
+  border: 1.5px solid rgba(255,245,220,.45); }
+#mag-lens.found { border-color: #ffd36b; box-shadow: 0 0 0 2px #4a320c, inset 0 0 0 2px rgba(255,236,190,.8), 0 0 26px rgba(255,211,107,.55), 0 16px 40px rgba(0,0,0,.6); }
+#door-veil { position: fixed; inset: 0; z-index: 45; background: #05060a; opacity: 0; pointer-events: none; transition: opacity .36s ease-in; }
+#door-veil.in { opacity: 1; }
+#door-veil.out { opacity: 0; transition: opacity .55s ease-out; }
+@media (prefers-reduced-motion: reduce) { #door-veil, #door-veil.out { transition-duration: .01s; } #mag-lens { transition: none; } }
