@@ -84,8 +84,8 @@
   function rng(seed) { let s = (seed >>> 0) || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
 
   // ---------- 글자·종이 ----------
-  const MIN = '"Yu Mincho","YuMincho","Hiragino Mincho ProN","MS Mincho",serif';
-  const GOTH = '"Yu Gothic","Hiragino Sans","MS Gothic",sans-serif';
+  const MIN = '"Gowun Batang","AppleMyungjo","Batang",serif';      // 글자를 한국어로 옮겨 한글 글꼴로(12-03)
+  const GOTH = '"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
   function wrapV(str, n) {           // n 자씩 자르되 、。」 로 시작하는 줄은 만들지 않는다
     const out = [];
     str.split('\n').forEach((para) => {
@@ -93,7 +93,7 @@
       if (!ch.length) { out.push(''); return; }
       while (i < ch.length) {
         const seg = ch.slice(i, i + n); i += n;
-        while (i < ch.length && '、。」』）'.includes(ch[i])) { seg.push(ch[i]); i++; }
+        while (i < ch.length && '\u3001\u3002\u300d\u300f\uff09,'.includes(ch[i])) { seg.push(ch[i]); i++; }
         out.push(seg.join(''));
       }
     });
@@ -110,9 +110,9 @@
       for (const ch of line) {
         if (ch === ' ' || ch === '　') { y += lh; continue; }
         const j = o.hand ? (r() - 0.5) * s * 0.12 : 0;
-        if ('、。，．'.includes(ch)) x.fillText(ch, cx + s * 0.32, y - s * 0.3);
-        else if ('ー―…「」『』（）〜：-'.includes(ch)) { x.save(); x.translate(cx + j, y); x.rotate(HP); x.fillText(ch, 0, 0); x.restore(); }
-        else if ('ゃゅょっぁぃぅぇぉャュョッァィゥェォ'.includes(ch)) x.fillText(ch, cx + s * 0.12, y - s * 0.1);
+        if ('\u3001\u3002\uff0c\uff0e,'.includes(ch)) x.fillText(ch, cx + s * 0.32, y - s * 0.3);
+        else if ('\u30fc\u2015\u2026\u300c\u300d\u300e\u300f\uff08\uff09\u301c\uff1a-'.includes(ch)) { x.save(); x.translate(cx + j, y); x.rotate(HP); x.fillText(ch, 0, 0); x.restore(); }
+        else if ('\u3083\u3085\u3087\u3063\u3041\u3043\u3045\u3047\u3049\u30e3\u30e5\u30e7\u30c3\u30a1\u30a3\u30a5\u30a7\u30a9'.includes(ch)) x.fillText(ch, cx + s * 0.12, y - s * 0.1);
         else if (o.hand) { x.save(); x.translate(cx + j, y); x.rotate((r() - 0.5) * 0.14); x.fillText(ch, 0, 0); x.restore(); }
         else x.fillText(ch, cx, y);
         y += lh;
@@ -199,9 +199,9 @@
   // ---------- 화폐(지폐·동전) ----------
   // 지폐: 원작 下 「二十圓、十圓ではなくて、二十團、十團であった」. 도안은 고증 추정(초상·무늬는 실존 지폐를 본뜨지 않은 일반형).
   const NOTE = {
-    20: { w: 0.155, d: 0.093, ink: '#5e4c66', tint: '#d8cfd8', num: '二十', small: '貳拾' },
-    10: { w: 0.142, d: 0.085, ink: '#4c5a40', tint: '#d6d8c6', num: '十', small: '拾' },
-    5: { w: 0.13, d: 0.078, ink: '#3e5264', tint: '#ced6dc', num: '五', small: '五' },
+    20: { w: 0.155, d: 0.093, ink: '#5e4c66', tint: '#d8cfd8', num: '20', small: '20' },
+    10: { w: 0.142, d: 0.085, ink: '#4c5a40', tint: '#d6d8c6', num: '10', small: '10' },
+    5: { w: 0.13, d: 0.078, ink: '#3e5264', tint: '#ced6dc', num: '5', small: '5' },
   };
   function noteTex(v, unit, seed = 1) {
     const N = NOTE[v];
@@ -211,7 +211,7 @@
       for (let i = 0; i < 70; i++) { x.beginPath(); x.ellipse(w / 2, h / 2, 40 + i * 3.4, 20 + i * 2.1, 0, 0, 7); x.stroke(); }
       x.globalAlpha = 1; x.lineWidth = 6; x.strokeRect(10, 10, w - 20, h - 20); x.lineWidth = 2; x.strokeRect(22, 22, w - 44, h - 44);
       for (let i = 0; i < 44; i++) { x.beginPath(); x.arc(28 + i * 10.6, 16, 4, 0, PI); x.stroke(); x.beginPath(); x.arc(28 + i * 10.6, h - 16, 4, PI, 0); x.stroke(); }
-      x.fillStyle = N.ink; x.font = `bold 30px ${MIN}`; rtl(x, '日本銀行兌換券', w / 2, 46, 34);
+      x.fillStyle = N.ink; x.font = `bold 30px ${MIN}`; rtl(x, '일본은행태환권', w / 2, 46, 34);
       // 초상 타원(가운데 왼쪽)
       x.fillStyle = '#efe8d8'; x.beginPath(); x.ellipse(150, 160, 62, 78, 0, 0, 7); x.fill(); x.strokeStyle = N.ink; x.lineWidth = 3; x.stroke();
       x.fillStyle = N.ink; x.globalAlpha = 0.75; x.beginPath(); x.ellipse(150, 140, 26, 32, 0, 0, 7); x.fill();
@@ -222,10 +222,10 @@
         const t = N.num + unit, s = big ? (Array.from(t).length > 2 ? 52 : 64) : 26;
         vwrite(x, [t], { right: cx, top: big ? 84 : 96, size: s, lh: 1.08, weight: 'bold', color: N.ink });
       });
-      vwrite(x, [`此券引換ニ金貨${N.small}${unit}相渡可申候`], { right: 268, top: 78, size: 15, lh: 1.05, color: N.ink });
-      x.font = `bold 20px ${MIN}`; x.fillStyle = N.ink; rtl(x, '日本銀行', 300, 262, 22);
+      vwrite(x, [`금화 ${N.small}${unit}과 바꿔 줌`], { right: 268, top: 78, size: 15, lh: 1.05, color: N.ink });
+      x.font = `bold 20px ${MIN}`; x.fillStyle = N.ink; rtl(x, '일본은행', 300, 262, 22);
       x.font = `16px serif`; x.fillText(`No ${String(100000 + Math.floor(rng(seed + v)() * 800000))}`, 120, 270);
-      x.fillStyle = 'rgba(170,40,30,.8)'; x.fillRect(320, 220, 30, 30); x.fillStyle = N.tint; x.font = `bold 13px ${MIN}`; x.fillText('総裁', 335, 235);
+      x.fillStyle = 'rgba(170,40,30,.8)'; x.fillRect(320, 220, 30, 30); x.fillStyle = N.tint; x.font = `bold 13px ${MIN}`; x.fillText('총재', 335, 235);
     });
   }
   function note(v, unit, seed, o = {}) {        // 지폐 한 장(눕힘)
@@ -239,7 +239,7 @@
     add(g, Q(N.w, th, N.d, 0xd9d3c3, 0, th / 2, 0, { t: 0.0008 }), flat(N.w, N.d, noteTex(v, unit, seed), 0, th + 0.0002, 0));
     add(g, Q(0.034, th + 0.0012, N.d + 0.002, 0xe9e2cc, 0.02, th / 2, 0, { ink: false }), flat(0.034, N.d, TX('obifuu', 64, 160, (x, w, h) => {
       x.fillStyle = '#ebe4cd'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(160,40,30,.75)'; x.beginPath(); x.arc(32, 48, 18, 0, 7); x.fill();
-      x.fillStyle = '#ebe4cd'; x.font = `bold 13px ${MIN}`; x.textAlign = 'center'; x.fillText('銀行', 32, 52); x.fillStyle = '#2a2420'; x.font = `16px ${MIN}`; x.fillText('百枚', 32, 110);
+      x.fillStyle = '#ebe4cd'; x.font = `bold 13px ${MIN}`; x.textAlign = 'center'; x.fillText('은행', 32, 52); x.fillStyle = '#2a2420'; x.font = `16px ${MIN}`; x.fillText('100장', 32, 110);
     }), 0.02, th + 0.0009, 0));
     return g;
   }
@@ -254,8 +254,8 @@
       x.fillStyle = 'rgba(55,30,15,.85)'; x.textAlign = 'center'; x.textBaseline = 'middle';
       const arcText = (t, r, a0, step, sz, up) => { Array.from(t).forEach((c, i) => { const a = a0 + i * step; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(a + (up ? HP : -HP)); x.font = `bold ${sz}px ${MIN}`; x.fillText(c, 0, 0); x.restore(); }); };
       if (kind === 'dragon') {
-        arcText('大日本', 92, -HP - 0.42, 0.42, 24, true);
-        arcText('明治十年', 92, -HP + 0.62, 0.3, 18, true);
+        arcText('대일본', 92, -HP - 0.42, 0.42, 24, true);
+        arcText('메이지10년', 92, -HP + 0.62, 0.26, 18, true);
         arcText('NES OWT', 92, HP - 0.55, 0.18, 17, false);
         x.strokeStyle = 'rgba(55,30,15,.85)'; x.lineWidth = 7; x.lineCap = 'round';
         x.beginPath(); for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * PI * 3.4 - 0.6, r = 56 - t * 40; const px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
@@ -263,12 +263,12 @@
         x.fillStyle = 'rgba(55,30,15,.85)'; x.beginPath(); x.ellipse(176, 110, 13, 8, -0.5, 0, 7); x.fill(); x.beginPath(); x.arc(128, 128, 9, 0, 7); x.fill();
       } else if (kind === 'kiku') {
         x.save(); x.translate(128, 56); for (let i = 0; i < 16; i++) { x.rotate(PI / 8); x.beginPath(); x.ellipse(0, -10, 3.4, 9, 0, 0, 7); x.fill(); } x.restore();
-        x.font = `bold 64px ${MIN}`; x.fillText('二', 128, 112); x.fillText('錢', 128, 176);
+        x.font = `bold 64px ${MIN}`; x.fillText('2', 128, 112); x.fillText('전', 128, 176);
         x.strokeStyle = 'rgba(55,30,15,.8)'; x.lineWidth = 3;
         [-1, 1].forEach((s) => { x.beginPath(); x.arc(128 + s * 6, 140, 76, s > 0 ? -0.9 : PI - 0.9 * -1, s > 0 ? 1.4 : PI - 1.4); x.stroke(); for (let i = 0; i < 6; i++) { const a = (s > 0 ? -0.6 : PI + 0.6) + s * i * 0.3; x.beginPath(); x.ellipse(128 + s * 6 + Math.cos(a) * 76, 140 + Math.sin(a) * 76, 4, 9, a, 0, 7); x.fill(); } });
       } else if (kind === 'one') {
-        x.font = `bold 58px ${MIN}`; x.fillText('一', 128, 108); x.fillText('錢', 128, 166);
-        arcText('大日本', 96, -HP - 0.36, 0.36, 22, true);
+        x.font = `bold 58px ${MIN}`; x.fillText('1', 128, 108); x.fillText('전', 128, 166);
+        arcText('대일본', 96, -HP - 0.36, 0.36, 22, true);
         x.strokeStyle = 'rgba(55,30,15,.8)'; x.lineWidth = 3; x.beginPath(); x.arc(128, 136, 70, 0.3, PI - 0.3); x.stroke();
       }
       // 닳은 자국·때
@@ -291,7 +291,7 @@
   }
   function bail(g, x, y, z, w = 0.025) { add(g, S(w * 2.2, 0.012, 0.006, C.brass, x, y + 0.016, z), tor(w, 0.003, C.brass, x, y + 0.004, z + 0.008, { arc: PI, rz: PI, t: 0.0015 })); }
   R('shihainin-tsukue', {
-    name: '지배인 両袖机', room: '0 電気工場 支配人室', kind: 'floor', size: [1.5, 0.82, 0.8],
+    name: '지배인 양쪽 서랍 책상', room: '0 電気工場 支配人室', kind: 'floor', size: [1.5, 0.82, 0.8],
     desc: '원작 上: 신사가 支配人 앞 의자에 앉아 30분 대담한 방. 다이쇼기 사무소의 떡갈나무 両袖机(높이 74cm), 양쪽 서랍 셋씩·가운데 서랍, 상판에 녹색 라사 깔개·압지·놋쇠 잉크스탠드·서류함. 고증 추정. 상태: o.open 이면 가운데 서랍이 열린다.',
     build: (o = {}) => {
       const g = new THREE.Group(), k = C.oak, kd = C.oakD, fr = 0x8a6240;
@@ -353,7 +353,7 @@
     return g;
   }
   R('takujou-denwa', {
-    name: '卓上 전화기', room: '0 電気工場 支配人室', kind: 'hand', size: [0.15, 0.35, 0.18],
+    name: '탁상 전화기', room: '0 電気工場 支配人室', kind: 'hand', size: [0.15, 0.35, 0.18],
     desc: '원작 上: 도난 뒤 「直ちに新聞社へ電話をかけて見ると」 그런 기자는 없다는 답. 다이쇼기 도쿄 회사의 촛대형 卓上 共電式 전화기(검은 칠 받침, 송화구, 걸쇠에 건 수화기, 면 코드). 고증 추정. 상태 없음.',
     build: () => phone(),
   });
@@ -362,7 +362,7 @@
     return TX('matchbox', 160, 100, (x, w, h) => {
       x.fillStyle = '#c9a65a'; x.fillRect(0, 0, w, h); x.fillStyle = '#8a2a22'; x.fillRect(8, 8, w - 16, h - 16);
       x.fillStyle = '#e9d9a8'; x.beginPath(); x.arc(52, 50, 26, 0, 7); x.fill(); x.fillStyle = '#2a2420'; x.beginPath(); x.moveTo(40, 58); x.quadraticCurveTo(52, 30, 66, 48); x.lineTo(60, 62); x.fill();
-      x.fillStyle = '#e9d9a8'; x.font = `bold 18px ${MIN}`; x.textAlign = 'center'; x.fillText('安全燐寸', 116, 46); x.font = '10px serif'; x.fillText('SAFETY MATCHES', 116, 66);
+      x.fillStyle = '#e9d9a8'; x.font = `bold 18px ${MIN}`; x.textAlign = 'center'; x.fillText('안전성냥', 116, 46); x.font = '10px serif'; x.fillText('SAFETY MATCHES', 116, 66);
     });
   }
   function matchBox(o = {}) {
@@ -389,7 +389,7 @@
   });
 
   R('takujou-haizara', {
-    name: '탁상 재떨이와 燐寸', room: '0 電気工場 支配人室', kind: 'hand', size: [0.16, 0.06, 0.14],
+    name: '탁상 재떨이와 성냥', room: '0 電気工場 支配人室', kind: 'hand', size: [0.16, 0.06, 0.14],
     desc: '원작 上: 신사는 「卓上の灰皿に添えてあった燐寸を」 능숙하게 그어 푸른 연기를 支配人 코앞에 뿜는다. 놋쇠 받침 재떨이에 성냥갑을 세워 꽂는 燐寸立て, 재와 FIGARO 꽁초. 상태: o.butt=false 면 꽁초를 치운다.',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -406,10 +406,10 @@
   function meishiTex() {
     return TX('meishi', 220, 364, (x, w, h) => {
       agePaper(x, w, h, '#f1ede2', 71, 2);
-      vwrite(x, ['東京朝日新聞'], { right: 186, top: 40, size: 17, lh: 1.05 });
-      vwrite(x, ['社会部記者'], { right: 160, top: 66, size: 17, lh: 1.05 });
-      vwrite(x, ['澤　田　信　吉'], { right: 108, top: 70, size: 34, lh: 1.02, weight: 'bold' });
-      vwrite(x, ['電話銀座'], { right: 40, top: 230, size: 12, lh: 1.05 });
+      vwrite(x, ['도쿄아사히신문'], { right: 186, top: 40, size: 17, lh: 1.05 });
+      vwrite(x, ['사회부 기자'], { right: 160, top: 66, size: 17, lh: 1.05 });
+      vwrite(x, ['사와다 신키치'], { right: 108, top: 70, size: 34, lh: 1.02, weight: 'bold' });
+      vwrite(x, ['전화 긴자'], { right: 40, top: 230, size: 12, lh: 1.05 });
     });
   }
   R('kisha-meishi', {
@@ -419,7 +419,7 @@
   });
 
   R('bifuteki-zen', {
-    name: '洋食屋 배달 ビフテキ', room: '0 電気工場 支配人室', kind: 'hand', size: [0.42, 0.048, 0.3],
+    name: '양식집 배달 비프스테이크', room: '0 電気工場 支配人室', kind: 'hand', size: [0.42, 0.048, 0.3],
     desc: '원작 上: 신사가 사라진 뒤 支配人은 「近所の洋食屋から取寄せたビフテキを頬張って」 있다가 도난 소식을 듣는다. 검은 칠 배달 쟁반에 흰 접시의 비프스테이크·감자·완두, 포크·나이프, 빵 접시. 고증 추정. 상태: o.eaten 이면 반쯤 먹었다.',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -500,7 +500,7 @@
     return g;
   }
   R('jimusho-pendant', {
-    name: '사무소 乳白 유리 매단 전등', room: '0 電気工場 支配人室 / 1 応接間', kind: 'floor', size: [0.3, 0.85, 0.3],
+    name: '사무소 젖빛 유리 매단 전등', room: '0 電気工場 支配人室 / 1 応接間', kind: 'floor', size: [0.3, 0.85, 0.3],
     desc: '다이쇼기 회사 사무실의 코드 매단 전등: 사기 천장 꽃받침, 놋쇠 소켓, 乳白 유리 구형 갓(32燭 전구). 밑면 y=0, 천장 3.0m면 2.15m에 단다. 고증 추정. 상태: o.lit 이면 켜진다(원작의 사건은 낮이라 기본 꺼짐).',
     build: (o = {}) => pendantGlobe(o),
   });
@@ -512,13 +512,13 @@
     return TX('bukuro-' + k, 180, 330, (x, w, h) => {
       agePaper(x, w, h, '#b9925e', 80 + n, 4, '70,50,20');
       x.strokeStyle = 'rgba(60,40,20,.8)'; x.lineWidth = 2; x.strokeRect(12, 50, w - 24, h - 70);
-      vwrite(x, ['給料袋'], { right: w / 2, top: 10, size: 30, lh: 1.05, weight: 'bold', color: '#3a2414' });
-      [['職工番號', `第${'〇一二三四五六七八九'[n % 10]}${'〇一二三四五六七八九'[(n * 3) % 10]}號`], ['氏名', ''], ['大正十一年三月分', ''], ['支給額', '金　　圓　　錢']].forEach(([a, b], i) => {
+      vwrite(x, ['급료봉투'], { right: w / 2, top: 10, size: 30, lh: 1.05, weight: 'bold', color: '#3a2414' });
+      [['직공 번호', `제${n % 10}${(n * 3) % 10}호`], ['이름', ''], ['다이쇼 11년 3월분', ''], ['지급액', '금  엔  전']].forEach(([a, b], i) => {
         const cx = w - 34 - i * 38; x.beginPath(); x.moveTo(cx - 19, 50); x.lineTo(cx - 19, h - 20); x.stroke();
         vwrite(x, [a], { right: cx, top: 60, size: 14, lh: 1.05, color: '#3a2414' });
         if (b) vwrite(x, [b], { right: cx, top: 170, size: 14, lh: 1.05, color: '#3a2414' });
       });
-      vwrite(x, [['山田', '佐藤', '鈴木', '高橋', '中村'][n % 5] + ['作造', '金次', '留吉', '徳松', '辰三'][(n * 2) % 5]], { right: w - 72, top: 150, size: 18, lh: 1.05, hand: true, seed: n, color: '#1d1a24' });
+      vwrite(x, [['야마다', '사토', '스즈키', '다카하시', '나카무라'][n % 5] + ['사쿠조', '긴지', '도메키치', '도쿠마쓰', '다쓰조'][(n * 2) % 5]], { right: w - 72, top: 150, size: 18, lh: 1.05, hand: true, seed: n, color: '#1d1a24' });
     });
   }
   function bukuroStack(n, seed, tilt = 0) {
@@ -527,7 +527,7 @@
     g.rotation.y = tilt; return g;
   }
   R('kyuryo-bukuro', {
-    name: '給料袋', room: '1 応接間(임시 賃銀計算室)', kind: 'hand', size: [0.24, 0.013, 0.22],
+    name: '급료 봉투', room: '1 応接間(임시 賃銀計算室)', kind: 'hand', size: [0.24, 0.013, 0.22],
     desc: '원작 上: 賃銀計算係 10여 명이 1만에 가까운 직공의 タイム・カード로 임금을 계산해 「山の様な給料袋」에 지폐를 넣는다. 갈색 크라프트 봉투에 활판 양식(職工番號·氏名·大正十一年三月分·支給額). 이름과 번호는 고증 추정. 상태 없음(한 묶음과 낱장 둘).',
     build: () => {
       const g = new THREE.Group(); const s = bukuroStack(6, 1, 0.08); s.position.set(-0.04, 0, 0); g.add(s);
@@ -540,7 +540,7 @@
     return TX('tcard-' + n, 180, 400, (x, w, h) => {
       agePaper(x, w, h, '#ece6d2', 90 + n, 3);
       x.fillStyle = '#2a2a4a'; x.font = `bold 18px serif`; x.textAlign = 'center'; x.fillText('TIME CARD', w / 2, 24);
-      x.font = `14px ${MIN}`; x.fillText(`番號 ${1200 + n * 37}　氏名`, w / 2, 46);
+      x.font = `14px ${MIN}`; x.fillText(`번호 ${1200 + n * 37}  이름`, w / 2, 46);
       x.strokeStyle = 'rgba(60,60,90,.7)'; x.lineWidth = 1;
       const top = 60, rh = 10.5;
       for (let i = 0; i <= 31; i++) { x.beginPath(); x.moveTo(10, top + i * rh); x.lineTo(w - 10, top + i * rh); x.stroke(); }
@@ -552,7 +552,7 @@
     });
   }
   R('time-card', {
-    name: 'タイム・カード 묶음', room: '1 応接間(임시 賃銀計算室)', kind: 'hand', size: [0.16, 0.004, 0.21],
+    name: '출근 카드 묶음', room: '1 応接間(임시 賃銀計算室)', kind: 'hand', size: [0.16, 0.004, 0.21],
     desc: '원작 上 「一万に近い職工のタイム・カード」. 영문 TIME CARD 머리에 번호·이름 칸, 1~31일 줄에 보라색 출퇴근 각인. 서식은 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group();
@@ -567,13 +567,13 @@
     build: (o = {}) => {
       const g = new THREE.Group();
       const list = o.only5 ? [[5, 0, 0, 0]] : [[20, -0.085, 0, 0], [10, 0.085, 0, 0], [5, -0.08, 0.012, 0.05], [5, 0.08, 0.012, -0.05]];
-      list.forEach(([v, x, y, z], i) => { const b = bundle(v, '圓', 11 + i); b.position.set(x, y, z); b.rotation.y = (i % 2 ? -1 : 1) * 0.06; g.add(b); });
+      list.forEach(([v, x, y, z], i) => { const b = bundle(v, '엔', 11 + i); b.position.set(x, y, z); b.rotation.y = (i % 2 ? -1 : 1) * 0.06; g.add(b); });
       return g;
     },
   });
 
   R('shina-kaban', {
-    name: '가장 큰 支那鞄', room: '1 応接間(임시 賃銀計算室)', kind: 'floor', size: [0.78, 0.46, 0.44],
+    name: '가장 큰 가죽 가방', room: '1 応接間(임시 賃銀計算室)', kind: 'floor', size: [0.78, 0.46, 0.44],
     desc: '원작 上 「一番の支那鞄に一杯」 — 그날 은행에서 찾은 지폐를 가득 넣은 가장 큰 支那鞄(돼지가죽 상자형 가방). 붉은 갈색 가죽, 놋쇠 모서리쇠·자물쇠, 가죽 띠 둘과 손잡이. 상태: o.open 이면 뚜껑이 열린다, o.robbed 이면 20엔·10엔 다발 자리가 비고 5엔 다발만 남는다.',
     build: (o = {}) => {
       const g = new THREE.Group(), l = C.leatherR, W = 0.76, H = 0.3, D = 0.42;
@@ -581,7 +581,7 @@
       if (o.open) {
         add(g, S(W - 0.04, 0.005, D - 0.04, 0xb89a72, 0, 0.03, 0, { edges: false }));
         const cells = [[-0.24, -0.09, 20], [-0.08, -0.09, 20], [0.08, -0.09, 10], [0.24, -0.09, 10], [-0.24, 0.09, 5], [-0.08, 0.09, 5], [0.08, 0.09, 20], [0.24, 0.09, 10]];
-        cells.forEach(([x, z, v], i) => { if (o.robbed && v !== 5) return; for (let k = 0; k < 4; k++) { const b = bundle(v, '圓', 30 + i * 4 + k, { th: 0.012 }); b.rotation.y = HP; b.position.set(x, 0.035 + k * 0.0125, z); b.scale.set(1, 1, 1); g.add(b); } });
+        cells.forEach(([x, z, v], i) => { if (o.robbed && v !== 5) return; for (let k = 0; k < 4; k++) { const b = bundle(v, '엔', 30 + i * 4 + k, { th: 0.012 }); b.rotation.y = HP; b.position.set(x, 0.035 + k * 0.0125, z); b.scale.set(1, 1, 1); g.add(b); } });
       }
       const lid = new THREE.Group();
       add(lid, B(W, 0.14, D, l, 0, 0.07, D / 2, { t: 0.006 }), B(W + 0.01, 0.02, D + 0.01, 0x4a2414, 0, 0.0, D / 2, { t: 0.004 }));
@@ -619,13 +619,13 @@
     return g;
   }
   R('soroban', {
-    name: '주판(1·5玉)', room: '1 応接間(임시 賃銀計算室)', kind: 'hand', size: [0.33, 0.016, 0.075],
+    name: '주판(위 한 알·아래 다섯 알)', room: '1 応接間(임시 賃銀計算室)', kind: 'hand', size: [0.33, 0.016, 0.075],
     desc: '賃銀計算係의 주판. 다이쇼기 표준인 위 1알·아래 5알, 17자리, 흑단색 틀과 대나무 살. 원작은 「賃銀計算係」만 적음 — 고증 추정. 상태 없음.',
     build: () => soroban(),
   });
 
   R('keisan-dai', {
-    name: '임시 계산 탁자(給料袋 더미)', room: '1 応接間(임시 賃銀計算室)', kind: 'floor', size: [2.4, 0.86, 0.9],
+    name: '임시 계산 탁자(급료 봉투 더미)', room: '1 応接間(임시 賃銀計算室)', kind: 'floor', size: [2.4, 0.86, 0.9],
     desc: '원작 上: 사무실 개축 중이라 支配人室 옆 応接間을 임시 계산실로 썼다. 응접실 가구를 밀어내고 들인 긴 탁자 두 개에 흰 천, 위에 산더미 같은 給料袋·タイム・カード 상자·주판·잉크병·帳簿. 점심시간에 모두 食堂으로 가 「約半時間」 비었다. 고증 추정. 상태: o.lunch 이면 의자를 뒤로 밀어 둔 빈자리 모습(펜을 놓아 둠).',
     build: (o = {}) => {
       const g = new THREE.Group(), k = 0x6a4a30;
@@ -673,7 +673,7 @@
     return TX('road', 256, 256, (x, w, h) => { x.fillStyle = '#7a6a55'; x.fillRect(0, 0, w, h); const r = rng(23); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${r() > 0.5 ? '40,34,28' : '170,156,130'},${0.2 + r() * 0.4})`; x.beginPath(); x.arc(r() * w, r() * h, 0.8 + r() * 2.6, 0, 7); x.fill(); } x.fillStyle = 'rgba(40,30,20,.25)'; x.fillRect(0, 120, w, 10); });
   }
   R('mikage-shikiishi', {
-    name: '旅館 앞 御影石 敷石(下水 뚜껑)', room: '2 神楽坂下 旅館 앞', kind: 'floor', size: [1.6, 0.09, 1.0],
+    name: '여관 앞 화강석 디딤돌(하수 뚜껑)', room: '2 神楽坂下 旅館 앞', kind: 'floor', size: [1.6, 0.09, 1.0],
     desc: '원작 上 「ある旅館の前の、下水の蓋を兼ねた御影石の敷石」 위에, 매우 주의 깊은 사람만 볼 꽁초 하나 — 찾던 FIGARO. 흙·자갈 길에 얕은 돌 도랑(側溝)이 지나고, 旅館 입구에서 그 위를 덮은 두꺼운 御影石 판. 치수는 고증 추정. 상태: o.butt=false 면 꽁초가 없다.',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -688,10 +688,10 @@
   });
 
   function koshiTex() {
-    return TX('ryokan-andon', 128, 256, (x, w, h) => { x.fillStyle = '#efe6cc'; x.fillRect(0, 0, w, h); vwrite(x, ['御旅館'], { right: 64, top: 30, size: 52, lh: 1.08, weight: 'bold' }); vwrite(x, ['松葉屋'], { right: 64, top: 200, size: 18, lh: 1.0, color: '#7a2a22' }); });
+    return TX('ryokan-andon', 128, 256, (x, w, h) => { x.fillStyle = '#efe6cc'; x.fillRect(0, 0, w, h); vwrite(x, ['여관'], { right: 64, top: 30, size: 52, lh: 1.08, weight: 'bold' }); vwrite(x, ['마쓰바야'], { right: 64, top: 178, size: 18, lh: 1.0, color: '#7a2a22' }); });
   }
   R('ryokan-omote', {
-    name: '旅館 입구(격자문과 掛け行灯)', room: '2 神楽坂下 旅館 앞', kind: 'wall', size: [3.9, 2.98, 0.63],
+    name: '여관 입구(격자문과 걸이 등롱)', room: '2 神楽坂下 旅館 앞', kind: 'wall', size: [3.9, 2.98, 0.63],
     desc: '원작 上: 형사가 꽁초를 보고 「当て推量で、その旅館を訪ねて」 범인을 찾아낸 집. 목조 2층 여관의 1층 입구(間口 2間): 가운데 격자 미닫이 두 짝, 양옆 出格子 창, 下見板 징두리, 처마와 掛け行灯 「御旅館」. 屋号 「松葉屋」는 원작에 없는 고증 추정. 상태: o.open 이면 격자문 한 짝을 연다, o.night 면 행등이 켜진다.',
     build: (o = {}) => {
       const g = new THREE.Group(), w = C.sugiOld, wd = C.sugiD;
@@ -722,7 +722,7 @@
   });
 
   R('ryokan-hibachi', {
-    name: '여관 방 箱火鉢(밑바닥 은닉)', room: '2 神楽坂下 旅館 앞(투숙 방)', kind: 'floor', size: [0.45, 0.53, 0.34],
+    name: '여관 방 상자 화로(밑바닥 은닉)', room: '2 神楽坂下 旅館 앞(투숙 방)', kind: 'floor', size: [0.45, 0.53, 0.34],
     desc: '원작 上: 그 남자의 방 「火鉢の底から」 モーニング 등 옷과 鼈甲縁 안경, つけ髭가 나와 체포의 증거가 된다. 느티 箱火鉢(1尺5寸×1尺1寸)에 구리 落とし(재 그릇), 재·숯·五徳·火箸. 落とし 밑 빈 칸에 변장 도구를 숨겼다는 해석은 고증 추정. 상태: o.open 이면 落とし를 들어 옆에 놓아 밑바닥의 검은 옷과 안경·수염이 보인다(이때 폭이 넓어진다).',
     build: (o = {}) => {
       const g = new THREE.Group(), k = C.keyaki, W = 0.45, D = 0.34, H = 0.3;
@@ -757,7 +757,7 @@
     return g;
   }
   R('shinshi-henso', {
-    name: '紳士泥坊의 변장 일습', room: '2 神楽坂下 旅館 앞(투숙 방)', kind: 'hand', size: [0.6, 0.05, 0.63],
+    name: '신사 도둑의 변장 한 벌', room: '2 神楽坂下 旅館 앞(투숙 방)', kind: 'hand', size: [0.6, 0.05, 0.63],
     desc: '원작 上: 압수된 「黒のモーニング」에는 「手品使いの使う様な隠し袋」가 달 수 있는 만큼 달려 있었고, 범인은 「私共は、からだ中が袋で出来上っています」 하며 웃는다. 펼쳐 놓은 검은 모닝코트(회색 견 안감에 숨은 주머니 여덟), 큰 鼈甲縁 안경, つけ髭. 상태: o.pockets=false 면 안감을 덮는다(겉만 보임).',
     build: (o = {}) => {
       const g = new THREE.Group(), k = C.wool;
@@ -773,7 +773,7 @@
   });
 
   R('oribaka', {
-    name: '유행 折鞄과 レーンコート·ハンチング', room: '2 神楽坂下 旅館 앞(투숙 방)', kind: 'hand', size: [0.42, 0.093, 0.32],
+    name: '유행 서류 가방과 레인코트·사냥모', room: '2 神楽坂下 旅館 앞(투숙 방)', kind: 'hand', size: [0.42, 0.093, 0.32],
     desc: '원작 上: 신사는 「流行の折鞄」 안에 「それ丈けを入れて来たレーンコートとハンチング」를 넣어 왔다가, 지폐 일부와 바꿔 넣고 モーニング 위에 レーンコート를 걸치고 中折 대신 ハンチング을 쓰고 다른 출구로 나갔다. 검은 소가죽 서류가방(놋쇠 잠금쇠)에 접은 베이지 비옷과 회색 사냥모. 상태: o.open 이면 가방을 펼쳐 내용물이 보인다.',
     build: (o = {}) => {
       const g = new THREE.Group(), l = C.leatherK;
@@ -790,7 +790,7 @@
   });
 
   R('figaro-case', {
-    name: '은 シガレット・ケース와 FIGARO', room: '2 神楽坂下 旅館 앞(투숙 방)', kind: 'hand', size: [0.19, 0.023, 0.075],
+    name: '은 궐련갑과 FIGARO', room: '2 神楽坂下 旅館 앞(투숙 방)', kind: 'hand', size: [0.19, 0.023, 0.075],
     desc: '원작 上: 신사는 「シガレット・ケースから、高価な埃及煙草を取出して」 卓上 燐寸로 불을 붙인다. 펼친 은 담뱃갑(덩굴 새김, 고무끈)에 납작한 이집트 궐련 일곱 개비와 성냥갑. 상태 없음.',
     build: () => {
       const g = new THREE.Group(), s = C.silver;
@@ -828,7 +828,7 @@
     return g;
   }
   R('getaya-omote', {
-    name: '下駄屋 가게 앞 유리 미닫이(間口 2間)', room: '3 下駄屋 1층 가게', kind: 'wall', size: [3.64, 2.6, 0.13],
+    name: '게다 가게 앞 유리 미닫이(너비 두 칸)', room: '3 下駄屋 1층 가게', kind: 'wall', size: [3.64, 2.6, 0.13],
     desc: '원작 上 「場末の貧弱な下駄屋」. 다이쇼기 서민 상점의 길 쪽 전면: 2間 폭에 유리 미닫이 네 짝(腰板·유리 3칸), 위에 格子 欄間, 기둥과 小壁. 유리 너머 場末의 낮 거리. 안쪽에서 본 모습이며 간판은 바깥에 있어 보이지 않는다. 고증 추정. 상태: o.open 이면 가운데 두 짝을 연다, o.night 면 바깥이 어둡다(덧문 대신 유리만).',
     build: (o = {}) => {
       const g = new THREE.Group(), w = C.sugiD;
@@ -857,7 +857,7 @@
     return g;
   }
   R('kiri-geta', {
-    name: '桐 日和下駄 한 켤레', room: '3 下駄屋 1층 가게', kind: 'hand', size: [0.22, 0.09, 0.22],
+    name: '오동나무 낮은 굽 게다 한 켤레', room: '3 下駄屋 1층 가게', kind: 'hand', size: [0.22, 0.09, 0.22],
     desc: '下駄屋의 물건. 오동나무 台(길이 21.5cm)에 이가 둘 달린 日和下駄, 검은 우단 鼻緒. 원작은 가게의 업종만 적음 — 고증 추정. 상태: o.hanao 로 鼻緒 색(기본 검정).',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -867,7 +867,7 @@
   });
 
   R('geta-dana', {
-    name: '下駄 진열 계단대', room: '3 下駄屋 1층 가게', kind: 'floor', size: [1.8, 1.1, 0.72],
+    name: '게다 진열 계단대', room: '3 下駄屋 1층 가게', kind: 'floor', size: [1.8, 1.1, 0.72],
     desc: '土間 쪽 벽에 기대 둔 4단 계단식 진열대. 아래 두 단은 鼻緒를 아직 끼우지 않은 白木 台, 위 두 단은 鼻緒를 끼운 日和下駄·駒下駄. 다이쇼기 場末 下駄屋의 흔한 진열(고증 추정). 상태 없음.',
     build: () => {
       const g = new THREE.Group(), w = C.sugiOld;
@@ -887,7 +887,7 @@
   });
 
   R('hanao-dai', {
-    name: '鼻緒 끼우는 일감 상자', room: '3 下駄屋 1층 가게', kind: 'floor', size: [0.58, 0.65, 0.34],
+    name: '게다 끈 끼우는 일감 상자', room: '3 下駄屋 1층 가게', kind: 'floor', size: [0.58, 0.65, 0.34],
     desc: '板の間 가장자리에서 お上さん이 손님 발에 맞춰 鼻緒를 끼우는(すげる) 자리. 서랍 둘 달린 낮은 일감 상자, 위에 송곳·작은 칼·나무망치와 白木 台, 뒤 막대 걸이에 색색의 우단 鼻緒 다발. 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group(), w = C.keyaki;
@@ -910,14 +910,14 @@
       R12.forEach((t, i) => { const a = (i / 12) * PI * 2 - HP; x.save(); x.translate(96 + Math.cos(a) * 72, 96 + Math.sin(a) * 72); x.rotate(a + HP); x.fillText(t, 0, 0); x.restore(); });
       for (let i = 0; i < 60; i++) { const a = (i / 60) * PI * 2; x.fillRect(96 + Math.cos(a) * 80 - 1, 96 + Math.sin(a) * 80 - 1, 2, 2); }
       [[-28, 32], [28, 32]].forEach(([dx, dy]) => { x.fillStyle = '#8a7a5a'; x.beginPath(); x.arc(96 + dx, 96 + dy, 6, 0, 7); x.fill(); x.fillStyle = '#111'; x.fillRect(96 + dx - 2, 96 + dy - 2, 4, 4); });
-      x.font = `11px ${MIN}`; x.fillStyle = '#5a4a3a'; x.fillText('精工舎型', 96, 56);
+      x.font = `11px ${MIN}`; x.fillStyle = '#5a4a3a'; x.fillText('세이코샤형', 96, 56);
       const hand = (ang, len, wd) => { x.save(); x.translate(96, 96); x.rotate(ang); x.fillStyle = '#111'; x.beginPath(); x.moveTo(-wd, 8); x.lineTo(0, -len); x.lineTo(wd, 8); x.fill(); x.restore(); };
       hand((((h % 12) + m / 60) / 12) * PI * 2, 40, 4); hand((m / 60) * PI * 2, 60, 3);
       x.beginPath(); x.arc(96, 96, 5, 0, 7); x.fill();
     });
   }
   R('hashira-dokei', {
-    name: '아래층 柱時計', room: '3 下駄屋 1층 茶の間', kind: 'wall', size: [0.34, 0.74, 0.13],
+    name: '아래층 기둥시계', room: '3 下駄屋 1층 茶の間', kind: 'wall', size: [0.34, 0.74, 0.13],
     desc: '원작 中 「階下の時計が九時を打つ」 — 松村가 10엔을 청하는 신호가 되는 시계. 다이쇼기 서민 집 기둥에 거는 태엽 괘종시계: 느티 상자, 로마 숫자판, 아래 유리창 너머 놋쇠 추. 문자판의 「精工舎型」은 형태를 뜻하는 고증 추정 표기. 판 중심 높이 1.95m. 상태: o.time=[시,분] (기본 [9,0]), o.swing 추 각도(라디안).',
     build: (o = {}) => {
       const g = new THREE.Group(), k = 0x5a3420, [h, m] = o.time || [9, 0], cy = 1.95;
@@ -932,7 +932,7 @@
   });
 
   R('hashigo-dan', {
-    name: '가파른 梯子段', room: '3 下駄屋 1층 茶の間', kind: 'floor', size: [0.83, 2.81, 1.66],
+    name: '가파른 사다리 계단', room: '3 下駄屋 1층 茶の間', kind: 'floor', size: [0.83, 2.81, 1.66],
     desc: '원작 中 「ギシギシいう梯子段」 — 2층 6畳로 오르는 유일한 길. 발소리가 2층에서 다 들린다(松村가 私의 발소리에 2전 동화를 숨긴다). 폭 2尺5寸(0.75m), 높이 2.75m를 12단으로 오르는 60° 남짓의 판 계단, 챌판 없는 디딤판과 닳은 옆판. 앞(+z)이 아랫단. 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group(), w = C.sugiOld, H = 2.75, run = 1.6, n = 12;
@@ -946,7 +946,7 @@
   });
 
   R('chanoma-nagahibachi', {
-    name: '茶の間 長火鉢', room: '3 下駄屋 1층 茶の間', kind: 'floor', size: [0.8, 0.5, 0.46],
+    name: '안방 긴 화로', room: '3 下駄屋 1층 茶の間', kind: 'floor', size: [0.8, 0.5, 0.46],
     desc: '아래층 お上さん의 자리. 느티 長火鉢에 재 칸·五徳 위 무쇠 鉄瓶·火箸, 오른쪽 猫板과 서랍 둘. 원작에 묘사 없음 — 고증 추정. 상태: o.lit 이면 숯불이 붉다.',
     build: (o = {}) => {
       const g = new THREE.Group(), k = C.keyaki;
@@ -978,7 +978,7 @@
     });
   }
   R('tatami-6jo', {
-    name: '낡은 다다미 6장(六畳)', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [3.52, 0.052, 2.64],
+    name: '낡은 다다미 6장', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [3.52, 0.052, 2.64],
     desc: '원작 上 「場末の貧弱な下駄屋の二階の、ただ一間しかない六畳」. 江戸間 다다미(1.76×0.88m) 6장을 네 귀가 한 점에 모이지 않게 깐 六畳(3.52×2.64m). 누렇게 바래고 얼룩진 겉, 닳아 실이 풀린 검은 畳縁, 담뱃불 탄 자국 하나. 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group();
@@ -1025,7 +1025,7 @@
     return g;
   }
   R('oshiire-6jo', {
-    name: '6畳의 벽장(押入れ) 1間', room: '4·6·9 下駄屋 2층 6畳', kind: 'wall', size: [1.82, 2.27, 0.92],
+    name: '여섯 장 방의 벽장(한 칸)', room: '4·6·9 下駄屋 2층 6畳', kind: 'wall', size: [1.82, 2.27, 0.92],
     desc: '셋방 북쪽 1間 벽장. 찢어진 곳을 헌 신문지로 기운 襖 두 짝, 中段(0.8m) 위에 낮에 개어 넣은 얇은 煎餅布団과 括り枕, 아래에 柳行李와 헌 신문 더미. 원작 中: 겨울 夜具는 질에 잡혀 벽장이 휑하다. 벽 안으로 들어간 공간을 방 쪽으로 내밀어 만들었다(앞면 z=0.9가 방 벽선). 고증 추정. 상태: o.open 이면 왼쪽 襖가 열린다, o.futon=false 면 이불을 꺼냈다(밤·아침). o.h 천장 높이(기본 2.27).',
     build: (o = {}) => {
       const g = new THREE.Group(), H = o.h || 2.27, D = 0.9, W = 1.82, w = C.sugiL, yk = 1.76;
@@ -1043,7 +1043,7 @@
   });
 
   R('nikai-mado', {
-    name: '2층 길 쪽 腰窓(유리 미닫이·난간)', room: '4·6·9 下駄屋 2층 6畳', kind: 'wall', size: [1.92, 1.42, 0.15],
+    name: '2층 길 쪽 허리창(유리 미닫이·난간)', room: '4·6·9 下駄屋 2층 6畳', kind: 'wall', size: [1.92, 1.42, 0.15],
     desc: '셋방의 길 쪽 창 1間(원작에는 창 구조 묘사가 없다): 창턱 0.6m, 유리 미닫이 두 짝(4칸), 바깥에 나무 手すり. 저녁엔 이 창으로 豆腐屋のラッパ, 縁日 인파, 支那蕎麦屋のチャルメラ가 들려온다(中). 고증 추정. 상태: o.open 이면 한 짝을 연다, o.night 면 바깥이 밤.',
     build: (o = {}) => {
       const g = new THREE.Group(), W = 1.82, sill = 0.6, yk = 1.76, w = C.sugiOld;
@@ -1059,7 +1059,7 @@
   });
 
   R('kaidan-guchi', {
-    name: '梯子段 구멍(階段口)과 난간', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [1.82, 0.8, 0.91],
+    name: '계단 구멍과 난간', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [1.82, 0.8, 0.91],
     desc: '아래층에서 올라오는 梯子段의 2층 구멍. 북쪽 줄 동쪽 1間, 판자 테두리 안이 검게 뚫려 있고 방 쪽(남)에 나무 난간. 맨 윗단은 서쪽 끝에 닿아, 거기서 다다미로 올라선다. 원작 中: 松村는 발소리로 私의 귀가를 알고, 私가 「梯子段を上って来る間に」 옥중 통신을 착상한다. 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group(), w = C.sugiOld;
@@ -1097,7 +1097,7 @@
     return g;
   }
   R('tsukue-matsumura', {
-    name: '松村의 一閑張 책상', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [0.84, 0.39, 0.42],
+    name: '마쓰무라의 옻칠 종이 책상', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [0.84, 0.39, 0.42],
     desc: '원작 上 「一閑張りの破れ机を二つ並べて」. 종이를 겹쳐 바르고 柿渋·漆를 먹인 가벼운 座机(높이 33cm), 오른쪽에 抽斗. 私가 이 위에 2전 동화를 올려 두었다(中 「僕の机の上に二銭銅貨をのせて置いたのは君だろう」). 위에 잉크병·펜·노트. 松村는 2전 동화·점자표·해독 결과를 抽斗에 넣는다. 상태: o.open 이면 抽斗가 열려 접은 종이들이 보인다.',
     build: (o = {}) => {
       const g = ikkanDesk({ k: 'm', seed: 61, open: o.open });
@@ -1108,7 +1108,7 @@
     },
   });
   R('tsukue-watashi', {
-    name: '私의 一閑張 책상(부서져 가는)', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [0.84, 0.36, 0.42],
+    name: '친구의 옻칠 종이 책상(부서져 가는)', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [0.84, 0.36, 0.42],
     desc: '원작 中 「傷だらけの、こわれかかった一閑張りの机」 — 목욕에서 돌아온 私가 털썩 앉는 책상. 긁힌 자국·담뱃불 자국·금 간 상판, 찢어져 들뜬 귀퉁이, 노끈으로 묶은 다리. 위에 講談本 두 권과 양철 재떨이. 상태: o.open 이면 抽斗가 열린다(게임: 正直堂 봉투가 들어 있다).',
     build: (o = {}) => {
       const g = ikkanDesk({ k: 'w', seed: 67, worn: true, open: o.open });
@@ -1119,7 +1119,7 @@
   });
 
   R('kiri-hibachi', {
-    name: '낡은 桐 丸火鉢', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [0.36, 0.44, 0.36],
+    name: '낡은 오동나무 둥근 화로', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [0.36, 0.44, 0.36],
     desc: '가난한 셋방의 오동나무 통 丸火鉢(지름 36cm), 금 간 몸통과 구리 落とし, 재와 五徳·火箸. 원작 中: 봄이 되어 「羽織、下着、夜具、それから火鉢まで」 질에 잡혀 지금은 없다 — 질에 잡히기 전 겨울 모습과 빈자리를 함께 둔다. 상태: o.pawned 이면 화로는 없고 다다미 위 둥근 재 자국과 눌린 자리만 남는다.',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -1145,7 +1145,7 @@
     });
   }
   R('senbei-buton', {
-    name: '얇은 煎餅布団 한 채', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [1.06, 0.17, 1.9],
+    name: '얇은 이불 한 채', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [1.06, 0.17, 1.9],
     desc: '원작 中 「私は床をとって寝転んで」 講談本을 다시 읽고, 다음 날 아침엔 이불 속에서 松村의 턱을 올려다본다(下). 두꺼운 夜具는 질에 잡혀 남은 것은 솜이 눌린 煎餅布団과 얇은 掛け布団, 메밀 括り枕. 바랜 줄무늬 무명에 기운 자국. 고증 추정. 상태: o.folded 이면 개어 쌓는다(낮), o.slept 이면 掛け布団을 젖혀 둔다.',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -1168,7 +1168,7 @@
     });
   }
   R('kabe-kugi', {
-    name: '벽 못에 건 古袷와 ハンチング', room: '4·6·9 下駄屋 2층 6畳', kind: 'wall', size: [1.5, 1.5, 0.11],
+    name: '벽 못에 건 낡은 겹옷과 사냥모', room: '4·6·9 下駄屋 2층 6畳', kind: 'wall', size: [1.5, 1.5, 0.11],
     desc: '원작 中: 松村는 10엔을 받아 「古袷を一枚引っかけて、皺くちゃのハンチングを冠ると」 말없이 나간다. 흙벽에 박은 못 둘 — 대나무 衣紋掛け에 건 바랜 밤색 줄무늬 무명 袷(팔꿈치에 기운 자국)와 다른 못의 구겨진 회색 사냥모. 상태: o.empty 이면 옷과 모자가 없다(밤 9시 이후).',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -1187,7 +1187,7 @@
   });
 
   R('teigaku-dentou', {
-    name: '定額燈(10燭 백열등과 법랑 갓)', room: '4·6·9 下駄屋 2층 6畳 / 3 下駄屋 1층 / 5 담배 가게', kind: 'floor', size: [0.26, 0.62, 0.26],
+    name: '정액등(10촉 백열등과 법랑 갓)', room: '4·6·9 下駄屋 2층 6畳 / 3 下駄屋 1층 / 5 담배 가게', kind: 'floor', size: [0.26, 0.62, 0.26],
     desc: '원작 中 「電燈がついて」 — 다이쇼기 셋방의 定額燈: 해 질 녘 전기회사가 송전을 시작하면 저절로 켜지는 한 등짜리 10燭 백열전구. 천장 사기 꽃받침에서 꼰 코드로 내린 놋쇠 소켓, 흰 법랑 平笠, 투명 전구 속 탄소 필라멘트. 밑면 y=0, 천장 2.27m면 1.65m에 단다. 고증 추정. 상태: o.lit 이면 켜진다.',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -1208,7 +1208,7 @@
     });
   }
   R('koudan-yama', {
-    name: '講談本·헌 신문 더미', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [0.55, 0.17, 0.36],
+    name: '야담책·헌 신문 더미', room: '4·6·9 下駄屋 2층 6畳', kind: 'floor', size: [0.55, 0.17, 0.36],
     desc: '원작 中: 私는 「古本屋で買って来た講談本」을 읽는 척 松村를 엿본다. 방구석에 쌓인 작은 판형 講談本 수십 권(붉고 누런 표지), 헌 잡지, 끈으로 묶은 헌 신문. 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group(), r = rng(31), pal = [0x9a4a2a, 0x6a3a2a, 0xb08a4a, 0x5a5a3a, 0x8a2e2a];
@@ -1221,19 +1221,20 @@
   });
 
   // ---- 4번 공간(1일차 늦은 오후)의 손 소품 ----
-  const ANGOU = '陀、無弥仏、南無弥仏、阿陀仏、弥、無阿弥陀、無陀、弥、無弥陀仏、無陀、陀、南無陀仏、南無仏、陀、無阿弥陀、無陀、南仏、南陀、無弥、無阿弥陀仏、弥、南阿陀、無阿弥、南陀仏、南阿弥陀、阿陀、南弥、南無弥仏、無阿弥陀、南無弥陀、南弥、南無弥仏、無阿弥陀、南無陀、南無阿、阿陀仏、無阿弥、南阿、南阿仏、陀、南阿陀、南無、無弥仏、南弥仏、阿弥、弥、無弥陀仏、無陀、南無阿弥陀、阿陀仏、';
-  const GROUPS = ANGOU.split('、').filter(Boolean);           // 50묶음
-  const DOT = { 南: 1, 無: 2, 阿: 3, 弥: 4, 陀: 5, 仏: 6 };     // 南無阿弥陀仏을 3자씩 2줄: 왼쪽 열 1·2·3, 오른쪽 열 4·5·6
+  // 한국어판: 암호는 '나무아미타불' 여섯 자로 쓴 한글 점자 75묶음(tools/puzzles/17-nisen-douka/_tenji.py 의 GROUPS 와 같다).
+  const ANGOU = '미,나아불,나무미,나아미타,무타,타불,나아불,나아미타,미,나무불,불,무아미,미,나아불,아타,미불,나무불,무아타불,불,아미불,미불,나아타,나무미,나아타,무미,나아불,나아미타,불,무아미,미불,나무불,무아타불,나미,나무불,무타,미,나무불,무불,미불,나아타,나미타,아미,타,무미불,무,미타,나무불,아타,나무불,타,나무불,나아타,타,무미불,무불,무미불,무타,불,미,나아불,나,무미,나무불,나아타,나무미,나아불,나무미,나아미,아미타,불,나무불,무아타불,미불,무아미,무불,';
+  const GROUPS = ANGOU.split(',').filter(Boolean);           // 75묶음
+  const DOT = { 나: 1, 무: 2, 아: 3, 미: 4, 타: 5, 불: 6 };     // 나무아미타불을 3자씩 2줄: 왼쪽 열 1·2·3, 오른쪽 열 4·5·6
   function angouTex(o = {}) {
     return TX('angou' + (o.k || ''), 512, 512, (x, w, h) => {
       agePaper(x, w, h, '#f3eee0', 101, 5, '140,120,80');
       x.strokeStyle = 'rgba(150,135,100,.35)'; x.lineWidth = 1;
       for (let i = 1; i < 15; i++) { x.beginPath(); x.moveTo(i * (w / 15), 0); x.lineTo(i * (w / 15), h); x.stroke(); }
-      vwrite(x, wrapV(ANGOU, 14), { right: w - 26, top: 22, size: 25, lh: 1.08, step: 31.5, hand: true, seed: 9, color: '#1c1a26' });
+      vwrite(x, wrapV(ANGOU, 19), { right: w - 26, top: 22, size: 22, lh: 1.08, step: 34, hand: true, seed: 9, color: '#1c1a26' });
     });
   }
   R('angou-shi', {
-    name: '南無阿弥陀仏 암호 종이(薄葉)', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.06, 0.0015, 0.06],
+    name: '나무아미타불 암호 종이(얇은 종이)', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.06, 0.0015, 0.06],
     desc: '원작 下: 2전 동화 속에서 나온 「二寸四方位の、薄葉の日本紙」에 가는 글씨로 南無阿弥陀仏 조각 50묶음(원문 그대로: 「陀、無弥仏、南無弥仏、阿陀仏、弥、…南無阿弥陀、阿陀仏、」). 읽점으로 나뉜 한 묶음이 점자 한 칸. 동전에 넣으려고 폭 4mm 띠로 열다섯 번 접었던 자국이 세로로 남는다(접는 법은 고증 추정). 상태: o.fold=\'strip\' 이면 접은 종이띠를 둥글게 말아 둔 모습(동전 속 상태).',
     build: (o = {}) => {
       if (o.fold === 'strip') return paperCoil(0.0128, 0.0088, 0);
@@ -1247,7 +1248,7 @@
     return TX('angou-strip', 512, 48, (x, w, h) => {
       agePaper(x, w, h, '#f1ecdc', 103, 3);
       x.fillStyle = 'rgba(28,26,38,.7)'; x.font = `22px ${MIN}`; x.textAlign = 'center'; x.textBaseline = 'middle';
-      Array.from('無弥仏南無弥仏阿陀仏弥無阿弥陀無陀弥').forEach((c, i) => x.fillText(c, 16 + i * 26, h / 2));
+      Array.from('미나아불나무미나아미타무타타불나아불').forEach((c, i) => x.fillText(c, 16 + i * 26, h / 2));
       x.strokeStyle = 'rgba(160,150,120,.6)'; for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64 + 4, h); x.stroke(); }
     });
   }
@@ -1316,11 +1317,11 @@
   });
 
   R('shinbun-shinshi', {
-    name: '紳士泥坊 사건 신문', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.41, 0.006, 0.55],
+    name: '신사 도둑 사건 신문', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.41, 0.006, 0.55],
     desc: '원작 上: 「世間を騒がせた」 紳士泥坊 사건 — 芝区 전기공장 급료 약 5만 엔, 범인은 체포됐으나 은닉처를 끝내 자백하지 않고, 공장은 「発見者には発見額の一割の賞金を」 건다. 두 사람이 매일 화제로 삼던 기사. 접힌 자국과 얼룩이 있는 세로쓰기 지면 한 장. 표제 문구 「紳士盜賊 白晝電氣工場を襲ふ」「職工給料五萬圓」「發見者に一割 五千圓の懸賞」 등은 원작에 없는 고증 추정(구자체). 상태 없음.',
     build: () => {
       const g = new THREE.Group();
-      const tex = newsTex('shinshi', [['紳士盜賊 白晝電氣工場を襲ふ', 30, 26], ['芝の職工給料五萬圓忽ち消ゆ', 21, 30], ['新聞記者と僞り支配人と對談', 17, 30], ['五萬圓の行方', 30, 270], ['犯人頑として自白せず', 19, 270], ['發見者に一割 五千圓の懸賞', 21, 270]], { seed: 57, draw: (x, w) => { x.fillStyle = 'rgba(90,70,40,.15)'; x.beginPath(); x.ellipse(120, 560, 50, 30, 0.4, 0, 7); x.fill(); x.strokeStyle = 'rgba(40,36,30,.7)'; x.lineWidth = 2; x.strokeRect(w - 210, 262, 196, 200); } });
+      const tex = newsTex('shinshi', [['신사 도둑, 대낮의 공장 습격', 30, 26], ['시바 직공 급료 5만 엔 사라져', 21, 30], ['신문기자라 속이고 지배인과 대담', 17, 30], ['5만 엔의 행방', 30, 270], ['범인 끝내 자백 않아', 19, 270], ['찾는 이에게 1할 5천 엔 현상', 21, 270]], { seed: 57, draw: (x, w) => { x.fillStyle = 'rgba(90,70,40,.15)'; x.beginPath(); x.ellipse(120, 560, 50, 30, 0.4, 0, 7); x.fill(); x.strokeStyle = 'rgba(40,36,30,.7)'; x.lineWidth = 2; x.strokeRect(w - 210, 262, 196, 200); } });
       add(g, Q(0.41, 0.0005, 0.55, C.news, 0, 0.0003, 0, { ink: false }), flat(0.41, 0.55, tex, 0, 0.0007, 0));
       g.add(Q(0.41, 0.0004, 0.002, 0xb8b09a, 0, 0.0012, 0));
       const fold = flat(0.41, 0.12, tex, 0, 0.004, 0.24, { rx: -HP + 0.08 }); g.add(fold);
@@ -1332,21 +1333,21 @@
     return TX('shichi-' + k, 160, 320, (x, w, h) => {
       agePaper(x, w, h, '#e9e0c6', seed, 4);
       x.strokeStyle = 'rgba(120,40,30,.75)'; x.lineWidth = 2; x.strokeRect(8, 8, w - 16, h - 16);
-      vwrite(x, ['質札'], { right: w / 2, top: 16, size: 34, weight: 'bold', color: '#7a2a20' });
-      vwrite(x, ['丸屋質店'], { right: 30, top: 24, size: 15, color: '#7a2a20' });
+      vwrite(x, ['전당표'], { right: w / 2, top: 16, size: 26, weight: 'bold', color: '#7a2a20' });
+      vwrite(x, ['마루야 전당포'], { right: 30, top: 24, size: 15, color: '#7a2a20' });
       vwrite(x, [items], { right: 112, top: 100, size: 18, hand: true, seed, color: '#1d1a24' });
       vwrite(x, [amt], { right: 78, top: 100, size: 18, hand: true, seed: seed + 1, color: '#1d1a24' });
-      vwrite(x, ['大正十一年四月　流期三ヶ月'], { right: 46, top: 96, size: 11, color: '#7a2a20' });
+      vwrite(x, ['다이쇼11년 4월 기한 3개월'], { right: 46, top: 96, size: 11, color: '#7a2a20' });
       x.fillStyle = 'rgba(170,40,30,.7)'; x.fillRect(100, 270, 26, 26);
       x.fillStyle = '#1d1a17'; x.font = 'bold 16px serif'; x.textAlign = 'center'; x.fillText(`No ${seed * 37}`, w / 2, h - 18);
     });
   }
   R('shichi-fuda', {
-    name: '質札 석 장', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.17, 0.001, 0.16],
+    name: '전당표 석 장', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.17, 0.001, 0.16],
     desc: '원작 中: 봄이 되자 「羽織、下着、夜具、それから火鉢まで」를 質屋の蔵로 보내고, 어제는 番頭를 반강제로 설득해 「二十円なにがし」를 마련했다. 그 質札 석 장: 「羽織壹 下着壹」 金七圓, 「夜具壹組」 金八圓, 「火鉢壹」 金五圓五十錢(합 20엔 50전). 질옥 이름 「丸屋質店」과 금액·번호는 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group();
-      [['a', '羽織壹　下着壹', '金七圓也', 3, -0.035, 0.2], ['b', '夜具壹組', '金八圓也', 5, 0, 0], ['c', '火鉢壹', '金五圓五十錢也', 7, 0.035, -0.22]].forEach(([k, it, am, s, x, r], i) => {
+      [['a', '겉옷1 속옷1', '금 7엔', 3, -0.035, 0.2], ['b', '이부자리 1벌', '금 8엔', 5, 0, 0], ['c', '화로 1', '금 5엔 50전', 7, 0.035, -0.22]].forEach(([k, it, am, s, x, r], i) => {
         const t = grp(Q(0.075, 0.0003, 0.15, 0xe9e0c6, 0, 0.0002 + i * 0.0005, 0, { ink: false }), flat(0.075, 0.15, shichiTex(k, it, am, s), 0, 0.0004 + i * 0.0005, 0));
         t.position.set(x, 0, 0); t.rotation.y = r; g.add(t);
       });
@@ -1358,10 +1359,10 @@
     return TX('koudan-cover', 180, 250, (x, w, h) => {
       x.fillStyle = '#b4532e'; x.fillRect(0, 0, w, h);
       x.fillStyle = '#e8d8b0'; x.fillRect(14, 14, w - 28, h - 28); x.fillStyle = '#b4532e'; x.fillRect(20, 20, w - 40, h - 40);
-      vwrite(x, ['智謀'], { right: 140, top: 34, size: 22, color: '#f0e2b8', weight: 'bold' });
-      vwrite(x, ['真田幸村'], { right: 96, top: 50, size: 38, color: '#f0e2b8', weight: 'bold' });
+      vwrite(x, ['지모'], { right: 140, top: 34, size: 22, color: '#f0e2b8', weight: 'bold' });
+      vwrite(x, ['사나다', '유키무라'], { right: 108, top: 50, size: 30, step: 38, color: '#f0e2b8', weight: 'bold' });
       x.fillStyle = '#1d1a17'; [[52, 196], [80, 196], [108, 196], [52, 220], [80, 220], [108, 220]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, 10, 0, 7); x.fill(); x.fillStyle = '#b4532e'; x.fillRect(cx - 3, cy - 3, 6, 6); x.fillStyle = '#1d1a17'; });
-      vwrite(x, ['立川文庫'], { right: 34, top: 120, size: 14, color: '#f0e2b8' });
+      vwrite(x, ['다치카와 문고'], { right: 34, top: 120, size: 14, color: '#f0e2b8' });
     });
   }
   function rokurenTex() {
@@ -1373,11 +1374,11 @@
       x.fillStyle = '#c9b48a'; x.fillRect(216, 36, 110, 120);
       x.fillStyle = '#1d1a17'; [0, 1].forEach((r) => [0, 1, 2].forEach((c) => { const cx = 240 + c * 32, cy = 70 + r * 46; x.beginPath(); x.arc(cx, cy, 13, 0, 7); x.fill(); x.fillStyle = '#c9b48a'; x.fillRect(cx - 4, cy - 4, 8, 8); x.fillStyle = '#1d1a17'; }));
       x.beginPath(); x.moveTo(240, 230); x.lineTo(262, 180); x.lineTo(300, 172); x.lineTo(318, 230); x.fill();
-      x.font = `13px ${MIN}`; vwrite(x, ['六連銭の旗印'], { right: 334, top: 160, size: 12 });
+      x.font = `13px ${MIN}`; vwrite(x, ['육련전 깃발'], { right: 334, top: 160, size: 12 });
     });
   }
   R('koudan-bon', {
-    name: '講談本 『真田幸村』', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.09, 0.013, 0.125],
+    name: '야담책 『사나다 유키무라』', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.09, 0.013, 0.125],
     desc: '원작 中·下: 私가 古本屋에서 산 講談本을 읽는 척하고, 松村는 「講談本で覚えた真田幸村の旗印の六連銭」을 중얼거리다 点字를 떠올린다(六連銭을 줄이면 점자 한 칸). 다이쇼기 소형 講談本(四六半截판 9×12.5cm)의 붉은 표지에 「智謀 真田幸村」, 아래 六連銭. 총서명 「立川文庫」는 고증 추정. 상태: o.open 이면 六連銭 깃발 삽화 쪽이 펼쳐진다.',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -1389,28 +1390,23 @@
   });
 
   R('juuen-satsu', {
-    name: '十圓札 두 장(전 재산)', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.17, 0.002, 0.11],
+    name: '10엔 지폐 두 장(전 재산)', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.17, 0.002, 0.11],
     desc: '원작 中: 9시, 松村가 「君、一寸、十円ばかり出して呉れないか」 — 私는 「全財産の半分」인 10엔 지폐를 선뜻 내준다. 質屋에서 받은 20엔 남짓 중 진짜 十圓札 두 장(뒤의 장난감 지폐와 대조용으로 「圓」이 똑똑히 찍혔다). 도안은 고증 추정(일반형). 상태: o.one 이면 한 장만 남는다.',
     build: (o = {}) => {
       const g = new THREE.Group();
-      const a = note(10, '圓', 2, { fold: true }); a.position.set(-0.012, 0, -0.01); a.rotation.y = 0.12; g.add(a);
-      if (!o.one) { const b = note(10, '圓', 3, { fold: true }); b.position.set(0.012, 0.0006, 0.01); b.rotation.y = -0.1; g.add(b); }
+      const a = note(10, '엔', 2, { fold: true }); a.position.set(-0.012, 0, -0.01); a.rotation.y = 0.12; g.add(a);
+      if (!o.one) { const b = note(10, '엔', 3, { fold: true }); b.position.set(0.012, 0.0006, 0.01); b.rotation.y = -0.1; g.add(b); }
       return g;
     },
   });
 
   // ---- 6번 공간(1일차 저녁~밤 9시: 按摩·점자·지도)의 손 소품 ----
-  // 가나 점자: 모음 ア1 イ12 ウ14 エ124 オ24 + 자음 카6 사56 타35 나3 하36 마356 라5, 그 밖은 따로.
-  const TENJI = (() => {
-    const V = [[1], [1, 2], [1, 4], [1, 2, 4], [2, 4]], rows = { ア: [], カ: [6], サ: [5, 6], タ: [3, 5], ナ: [3], ハ: [3, 6], マ: [3, 5, 6], ラ: [5] };
-    const K = { ア: 'アイウエオ', カ: 'カキクケコ', サ: 'サシスセソ', タ: 'タチツテト', ナ: 'ナニヌネノ', ハ: 'ハヒフヘホ', マ: 'マミムメモ', ラ: 'ラリルレロ' };
-    const t = {};
-    Object.keys(rows).forEach((r) => Array.from(K[r]).forEach((k, i) => { t[k] = V[i].concat(rows[r]).sort(); }));
-    Object.assign(t, { ヤ: [3, 4], ユ: [3, 4, 6], ヨ: [3, 4, 5], ワ: [3], ヰ: [2, 3], ヱ: [2, 3, 5], ヲ: [3, 5], ン: [3, 5, 6] });
-    return t;
-  })();
-  const SIGNS = [['濁音符', [5]], ['半濁音符', [6]], ['拗音符', [4]], ['促音符', [2]], ['長音符', [2, 5]], ['数符', [3, 4, 5, 6]]];
-  const DIGITS = [['一', [1]], ['二', [1, 2]], ['三', [1, 4]], ['四', [1, 4, 5]], ['五', [1, 5]], ['六', [1, 2, 4]], ['七', [1, 2, 4, 5]], ['八', [1, 2, 5]], ['九', [2, 4]], ['〇', [2, 4, 5]]];
+  // 한글 점자(한국어판, 게임 설정): 첫소리·모음·받침을 한 칸씩, 약자 없이. 표는 tools/puzzles/17-nisen-douka/_tenji.py 와 같다.
+  const KO_TENJI = [
+    ['첫소리', [['ㄱ', [4]], ['ㄴ', [1, 4]], ['ㄷ', [2, 4]], ['ㄹ', [5]], ['ㅁ', [1, 5]], ['ㅂ', [4, 5]], ['ㅅ', [6]], ['ㅈ', [4, 6]], ['ㅊ', [5, 6]], ['ㅋ', [1, 2, 4]], ['ㅌ', [1, 2, 5]], ['ㅍ', [1, 4, 5]], ['ㅎ', [2, 4, 5]]]],
+    ['모음', [['ㅏ', [1, 2, 6]], ['ㅑ', [3, 4, 5]], ['ㅓ', [2, 3, 4]], ['ㅕ', [1, 5, 6]], ['ㅗ', [1, 3, 6]], ['ㅛ', [3, 4, 6]], ['ㅜ', [1, 3, 4]], ['ㅠ', [1, 4, 6]], ['ㅡ', [2, 4, 6]], ['ㅣ', [1, 3, 5]], ['ㅐ', [1, 2, 3, 5]], ['ㅔ', [1, 3, 4, 5]], ['ㅖ', [3, 4]], ['ㅘ', [1, 2, 3, 6]], ['ㅚ', [1, 3, 4, 5, 6]], ['ㅝ', [1, 2, 3, 4]], ['ㅢ', [2, 4, 5, 6]]]],
+    ['받침', [['ㄱ', [1]], ['ㄴ', [2, 5]], ['ㄷ', [3, 5]], ['ㄹ', [2]], ['ㅁ', [2, 6]], ['ㅂ', [1, 2]], ['ㅅ', [3]], ['ㅇ', [2, 3, 5, 6]], ['ㅈ', [1, 3]], ['ㅊ', [2, 3]], ['ㅋ', [2, 3, 5]], ['ㅌ', [2, 3, 6]], ['ㅍ', [2, 5, 6]], ['ㅎ', [3, 5, 6]]]],
+  ];
   function brailleCell(x, cx, cy, dots, s, o = {}) {   // 점자 한 칸(왼쪽 열 1·2·3, 오른쪽 열 4·5·6)
     for (let k = 1; k <= 6; k++) {
       const px = cx + (k > 3 ? s * 0.5 : -s * 0.5), py = cy + (((k - 1) % 3) - 1) * s;
@@ -1421,75 +1417,77 @@
   function tenjiTex() {
     return TX('tenji-hyou', 720, 1000, (x, w, h) => {
       agePaper(x, w, h, '#efe9da', 131, 6);
-      x.fillStyle = '#1d1a17'; x.font = `bold 34px ${MIN}`; x.textAlign = 'center'; x.fillText('点字　いろは', w / 2, 52);
-      const cols = ['ア', 'カ', 'サ', 'タ', 'ナ', 'ハ', 'マ', 'ヤ', 'ラ', 'ワ'];
-      const grid = { ア: 'アイウエオ', カ: 'カキクケコ', サ: 'サシスセソ', タ: 'タチツテト', ナ: 'ナニヌネノ', ハ: 'ハヒフヘホ', マ: 'マミムメモ', ヤ: 'ヤ　ユ　ヨ', ラ: 'ラリルレロ', ワ: 'ワヰ　ヱヲ' };
+      x.fillStyle = '#1d1a17'; x.font = `bold 34px ${MIN}`; x.textAlign = 'center'; x.fillText('점자표', w / 2, 52);
       x.strokeStyle = 'rgba(60,50,40,.5)'; x.lineWidth = 1;
-      cols.forEach((c, i) => {
-        const cx = w - 50 - i * 68;
-        x.beginPath(); x.moveTo(cx - 34, 80); x.lineTo(cx - 34, 690); x.stroke();
-        Array.from(grid[c]).forEach((k, j) => {
-          if (k === '　') return;
-          const cy = 130 + j * 118;
-          brailleCell(x, cx - 8, cy, TENJI[k], 18);
-          x.fillStyle = '#1d1a17'; x.font = `26px ${MIN}`; x.fillText(k, cx + 18, cy + 40);
+      let y = 84;
+      KO_TENJI.forEach(([title, list]) => {
+        x.fillStyle = '#1d1a17'; x.font = `bold 22px ${MIN}`; x.textAlign = 'left'; x.fillText(title, 24, y + 22);
+        x.beginPath(); x.moveTo(16, y + 32); x.lineTo(w - 16, y + 32); x.stroke();
+        list.forEach(([k, d], i) => {
+          const cx = 46 + (i % 10) * 68, cy = y + 74 + Math.floor(i / 10) * 92;
+          brailleCell(x, cx, cy, d, 16);
+          x.fillStyle = '#1d1a17'; x.font = `26px ${MIN}`; x.textAlign = 'center'; x.fillText(k, cx + 26, cy + 9);
         });
+        y += 40 + Math.ceil(list.length / 10) * 92;
       });
-      x.beginPath(); x.moveTo(16, 700); x.lineTo(w - 16, 700); x.stroke();
-      brailleCell(x, 60, 150, TENJI['ン'], 18); x.fillStyle = '#1d1a17'; x.fillText('ン', 86, 190);
-      SIGNS.forEach(([n, d], i) => { const cx = w - 70 - i * 112; brailleCell(x, cx, 760, d, 18); x.fillStyle = '#1d1a17'; x.font = `19px ${MIN}`; x.fillText(n, cx, 812); });
-      DIGITS.forEach(([n, d], i) => { const cx = w - 50 - i * 68; brailleCell(x, cx - 8, 900, d, 16); x.fillStyle = '#1d1a17'; x.font = `22px ${MIN}`; x.fillText(n, cx + 18, 944); });
-      x.font = `15px ${MIN}`; x.fillStyle = 'rgba(30,26,22,.8)'; x.fillText('（数字ハ数符ノ次ニ）', w / 2, 980);
+      x.beginPath(); x.moveTo(16, y); x.lineTo(w - 16, y); x.stroke();
+      brailleCell(x, 46, y + 44, [6], 16);
+      x.fillStyle = '#1d1a17'; x.font = `20px ${MIN}`; x.textAlign = 'left';
+      x.fillText('된소리표: 뒤에 첫소리가 오면 된소리(ㄱ→ㄲ)', 80, y + 40);
+      x.fillText('⑥ 뒤에 모음이 오면 첫소리 ㅅ', 80, y + 68);
+      x.fillText('첫소리 ㅇ은 적지 않는다', 24, y + 120);
+      x.fillText('한 글자 = 첫소리 + 모음 (+ 받침)', 24, y + 152);
+      x.font = `15px ${MIN}`; x.fillStyle = 'rgba(30,26,22,.8)'; x.textAlign = 'center'; x.fillText('(약자 없이 자모만 적음)', w / 2, 980);
     });
   }
   R('tenji-hyou', {
-    name: '点字 いろは표(按摩에게 배운 것)', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.243, 0.002, 0.334],
+    name: '점자표(안마사에게 배운 것)', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.243, 0.002, 0.334],
     desc: '원작 下: 松村는 점자를 잘 몰라 예전 단골인 젊은 盲唖学校 생도 按摩를 불러(60銭) 배우고, 抽斗에서 꺼낸 종이 한 장에 「点字の五十音、濁音符、半濁音符、拗音符、促音符、長音符、数字」를 죽 적어 두었다. 半紙(24.3×33.4cm)에 연필로 그린 가나 점자 五十音(ヰ·ヱ 포함)·ン·부호 여섯·숫자. 점 배열은 표준 일본어 점자. 상태 없음.',
     build: () => grp(Q(0.243, 0.0003, 0.334, C.washi, 0, 0.00015, 0, { ink: false }), flat(0.243, 0.334, tenjiTex(), 0, 0.0004, 0), Q(0.243, 0.0004, 0.002, 0xd8d0bc, 0, 0.0007, 0.02)),
   });
 
-  // 해독 결과 3단 표(원문 이미지의 아래 칸 표기 그대로: 拗音符 칸에 チ/シ, 그다음 칸에 ヨ/ヤ)
-  const KANA_ROW = ['濁音符', 'ゴ', 'ケ', 'ン', 'チ', 'ヨ', 'ー', 'シ', 'ヨ', 'ー', '濁音符', 'ジ', 'キ', '濁音符', 'ド', 'ー', 'カ', 'ラ', 'オ', 'モ', 'チ', 'ヤ', 'ノ', 'サ', 'ツ', 'ヲ', 'ウ', 'ケ', 'ト', 'レ', 'ウ', 'ケ', 'ト', 'リ', 'ニ', 'ン', 'ノ', 'ナ', 'ハ', '濁音符', 'ダ', 'イ', 'コ', 'ク', 'ヤ', 'シ', 'ヨ', 'ー', 'テ', 'ン'];
+  // 해독 결과 3단 표(한국어판): 위 원문 글자를 점 자리에, 가운데 점자, 아래 한글 자모. 25칸씩 세 단.
+  const JAMO_ROW = ['ㄱ', 'ㅗ', 'ㅋ', 'ㅔ', 'ㄴ', 'ㅊ', 'ㅗ', 'ㅔ', 'ㄱ', 'ㅏ', 'ㅅ', 'ㅓ', 'ㄱ', 'ㅗ', 'ㄷ', 'ㅈ', 'ㅏ', 'ㅇ', 'ㅅ', 'ㅛ', 'ㅈ', 'ㅣ', 'ㅋ', 'ㅣ', 'ㄷ', 'ㅗ', 'ㅔ', 'ㅅ', 'ㅓ', 'ㅈ', 'ㅏ', 'ㅇ', 'ㄴ', 'ㅏ', 'ㄴ', 'ㄱ', 'ㅏ', 'ㅁ', 'ㅈ', 'ㅣ', 'ㅍ', 'ㅖ', 'ㄹ', 'ㅡ', 'ㄹ', 'ㅂ', 'ㅏ', 'ㄷ', 'ㅏ', 'ㄹ', 'ㅏ', 'ㅣ', 'ㄹ', 'ㅡ', 'ㅁ', 'ㅡ', 'ㄴ', '된소리표', 'ㄱ', 'ㅗ', 'ㄱ', 'ㄷ', 'ㅏ', 'ㅣ', 'ㅋ', 'ㅗ', 'ㅋ', 'ㅜ', 'ㅑ', 'ㅅ', 'ㅏ', 'ㅇ', 'ㅈ', 'ㅓ', 'ㅁ'];
   function kekkaTex() {
     return TX('kaidoku-kekka', 1400, 1000, (x, w, h) => {
       agePaper(x, w, h, '#efe9da', 141, 7);
       const cw = 54, x0 = (w - cw * 25) / 2;
-      [0, 1].forEach((tier) => {
-        const top = 50 + tier * 480;
+      [0, 1, 2].forEach((tier) => {
+        const top = 30 + tier * 320;
         x.strokeStyle = 'rgba(40,36,30,.7)'; x.lineWidth = 1.5;
-        [0, 150, 290, 430].forEach((dy) => { x.beginPath(); x.moveTo(x0, top + dy); x.lineTo(x0 + cw * 25, top + dy); x.stroke(); });
-        for (let i = 0; i <= 25; i++) { x.beginPath(); x.moveTo(x0 + i * cw, top); x.lineTo(x0 + i * cw, top + 430); x.stroke(); }
+        [0, 110, 210, 300].forEach((dy) => { x.beginPath(); x.moveTo(x0, top + dy); x.lineTo(x0 + cw * 25, top + dy); x.stroke(); });
+        for (let i = 0; i <= 25; i++) { x.beginPath(); x.moveTo(x0 + i * cw, top); x.lineTo(x0 + i * cw, top + 300); x.stroke(); }
         for (let i = 0; i < 25; i++) {
           const n = tier * 25 + i, grpStr = GROUPS[n], cx = x0 + i * cw + cw / 2, dots = Array.from(grpStr).map((c) => DOT[c]);
-          x.fillStyle = '#1d1a24'; x.font = `19px ${MIN}`; x.textAlign = 'center'; x.textBaseline = 'middle';
-          Array.from(grpStr).forEach((c) => { const k = DOT[c]; x.fillText(c, cx + (k > 3 ? 12 : -12), top + 40 + ((k - 1) % 3) * 36); });
-          brailleCell(x, cx, top + 220, dots, 22, { empty: false });
-          const kn = KANA_ROW[n];
-          if (kn.length > 1) vwrite(x, [kn], { right: cx, top: top + 312, size: 20, lh: 1.05, color: '#1d1a24' });
-          else { x.fillStyle = '#1d1a24'; x.font = `bold 40px ${MIN}`; if (kn === 'ー') { x.save(); x.translate(cx, top + 360); x.rotate(HP); x.fillText(kn, 0, 0); x.restore(); } else x.fillText(kn, cx, top + 360); }
+          x.fillStyle = '#1d1a24'; x.font = `18px ${MIN}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+          Array.from(grpStr).forEach((c) => { const k = DOT[c]; x.fillText(c, cx + (k > 3 ? 12 : -12), top + 22 + ((k - 1) % 3) * 32); });
+          brailleCell(x, cx, top + 160, dots, 20, { empty: false });
+          const kn = JAMO_ROW[n];
+          if (kn.length > 1) vwrite(x, [kn], { right: cx, top: top + 216, size: 18, lh: 1.05, color: '#1d1a24' });
+          else { x.fillStyle = '#1d1a24'; x.font = `bold 40px ${MIN}`; x.fillText(kn, cx, top + 255); }
         }
       });
     });
   }
   R('kaidoku-kekka', {
-    name: '松村의 해독 결과표(50칸)', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.334, 0.002, 0.243],
+    name: '마쓰무라의 해독 결과표(75칸)', room: '4·6·9 下駄屋 2층 6畳', kind: 'hand', size: [0.334, 0.002, 0.243],
     desc: '원작 下: 「一番上の行が原文の南無阿弥陀仏を点字と同じ配列にしたもの、真中が点字、一番下が翻訳文」 — 南無阿弥陀仏을 왼쪽부터 3자씩 2줄(南無阿 / 弥陀仏)로 놓아 한 묶음을 점자 한 칸으로 읽은 종이. 25칸씩 두 단, 위: 원문 글자를 점 자리에, 가운데: 점자, 아래: 가나(拗音符 칸에 「チ」「シ」, 다음 칸에 「ヨ」「ヤ」를 적는 원 이미지 표기 그대로). 이어 읽으면 「ゴケンチヨーシヨージキドーカラオモチヤノサツヲウケトレウケトリニンノナハダイコクヤシヨーテン」. 半紙 가로. 상태 없음.',
     build: () => grp(Q(0.334, 0.0003, 0.243, C.washi, 0, 0.00015, 0, { ink: false }), flat(0.334, 0.243, kekkaTex(), 0, 0.0004, 0), Q(0.002, 0.0004, 0.243, 0xd8d0bc, 0.04, 0.0007, 0)),
   });
 
   function yohakuTex() {
-    return newsTex('yohaku', [['市内電車 運轉時間改正', 22, 140], ['米價また騰貴', 22, 140]], { w: 512, h: 360, bands: 3, seed: 61, draw: (x, w, h) => {
+    return newsTex('yohaku', [['시내 전차 운전 시간 개정', 22, 140], ['쌀값 또 올라', 22, 140]], { w: 512, h: 360, bands: 3, seed: 61, draw: (x, w, h) => {
       x.fillStyle = '#ddd6c2'; x.fillRect(0, 0, w, 120); x.fillRect(0, 0, 150, h);
       x.fillStyle = 'rgba(70,70,76,.85)'; x.font = '17px serif'; x.textAlign = 'left';
       x.fillText('fly → aabab, aabba, ababa', 14, 30); x.fillText('A    B    C    D', 14, 58); x.fillText('1111 1112 1121 1211', 14, 80);
       x.fillText('e ?  Gold bug', 14, 108);
-      x.font = `17px ${MIN}`; ['南', '無', '阿'].forEach((c, i) => x.fillText(c, 24, 150 + i * 24)); ['弥', '陀', '仏'].forEach((c, i) => x.fillText(c, 50, 150 + i * 24));
+      x.font = `17px ${MIN}`; ['나', '무', '아'].forEach((c, i) => x.fillText(c, 24, 150 + i * 24)); ['미', '타', '불'].forEach((c, i) => x.fillText(c, 50, 150 + i * 24));
       x.strokeStyle = 'rgba(70,70,76,.8)'; x.lineWidth = 1.2; x.strokeRect(16, 132, 60, 76);
       [0, 1].forEach((r) => [0, 1, 2].forEach((c) => { x.beginPath(); x.arc(100 + c * 16, 150 + r * 18, 6, 0, 7); x.stroke(); }));
-      x.fillText('六連銭', 94, 200);
+      x.fillText('육련전', 94, 200);
       x.fillStyle = 'rgba(120,120,126,.35)'; x.fillRect(240, 30, 220, 26); x.fillRect(200, 70, 180, 20);
-      x.fillStyle = 'rgba(70,70,76,.85)'; x.fillText('ゴケンチヨーシヨージキドー', 240, 100);
-      x.fillText('点字のアは南、イは南無', 16, 250); x.fillText('＝ ? 五軒町', 300, 112);
+      x.fillStyle = 'rgba(70,70,76,.85)'; x.fillText('고켄초 쇼지키도', 240, 100);
+      x.fillText('점자 ㄱ은 미, ㄴ은 나미', 16, 250); x.fillText('= ? 고켄초', 300, 112);
     } });
   }
   R('shinbun-yohaku', {
@@ -1516,18 +1514,18 @@
     x.beginPath(); x.moveTo(735, 0); x.bezierCurveTo(700, 200, 760, 380, 700, 708); x.lineTo(760, 708); x.bezierCurveTo(820, 380, 760, 200, 790, 0); x.fill();
     x.lineWidth = 7; x.strokeStyle = '#9fb7b8'; x.beginPath(); x.moveTo(60, 330); x.bezierCurveTo(220, 320, 300, 300, 340, 300); x.bezierCurveTo(430, 300, 520, 250, 600, 262); x.bezierCurveTo(660, 270, 690, 300, 735, 300); x.stroke();
     x.fillStyle = '#c9d4b0'; x.beginPath(); x.ellipse(440, 410, 90, 72, 0, 0, 7); x.fill(); x.strokeStyle = '#6a8a8c'; x.lineWidth = 4; x.stroke();
-    x.fillStyle = '#3a3428'; x.font = `bold 20px ${MIN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('宮城', 440, 410);
+    x.fillStyle = '#3a3428'; x.font = `bold 20px ${MIN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('궁성', 440, 410);
     x.strokeStyle = 'rgba(150,50,40,.6)'; x.lineWidth = 2;
     [[[120, 420], [340, 330], [560, 300], [700, 250]], [[300, 620], [520, 470], [690, 420]], [[500, 60], [520, 300], [560, 700]]].forEach((ln) => { x.beginPath(); ln.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); });
     x.setLineDash && x.setLineDash([6, 5]); x.strokeStyle = 'rgba(60,50,40,.55)'; x.lineWidth = 1.5;
     [[[240, 160], [400, 250], [540, 240], [640, 120]], [[200, 330], [330, 460], [330, 700]], [[560, 330], [640, 470], [560, 700]]].forEach((ln) => { x.beginPath(); ln.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); });
     x.setLineDash && x.setLineDash([]);
-    x.fillStyle = '#2a2420'; x.font = `bold 22px ${MIN}`;
-    [['麹町區', 320, 410], ['神田區', 540, 320], ['日本橋區', 630, 390], ['京橋區', 630, 520], ['芝區', 480, 620], ['麻布區', 340, 600], ['赤坂區', 280, 510], ['四谷區', 200, 410], ['牛込區', 250, 270], ['小石川區', 380, 190], ['本郷區', 520, 170], ['下谷區', 640, 150], ['淺草區', 870, 130], ['本所區', 880, 340], ['深川區', 870, 530]].forEach(([t, a, b]) => x.fillText(t, a, b));
-    x.font = `15px ${MIN}`; x.fillText('飯田橋', 340, 322); x.fillText('神樂坂', 285, 300); x.fillText('隅田川', 800, 250); x.fillText('神田川', 450, 270);
-    x.font = `14px ${MIN}`; x.fillText('五軒町', 590, 214);
+    x.fillStyle = '#2a2420'; x.font = `bold 19px ${MIN}`;
+    [['고지마치구', 320, 410], ['간다구', 540, 320], ['니혼바시구', 630, 390], ['교바시구', 630, 520], ['시바구', 480, 620], ['아자부구', 340, 600], ['아카사카구', 280, 510], ['요쓰야구', 200, 410], ['우시고메구', 250, 270], ['고이시카와구', 380, 190], ['혼고구', 520, 170], ['시타야구', 640, 150], ['아사쿠사구', 870, 130], ['혼조구', 880, 340], ['후카가와구', 870, 530]].forEach(([t, a, b]) => x.fillText(t, a, b));
+    x.font = `15px ${MIN}`; x.fillText('이이다바시', 340, 322); x.fillText('가구라자카', 285, 300); x.fillText('스미다강', 800, 250); x.fillText('간다강', 450, 270);
+    x.font = `14px ${MIN}`; x.fillText('고켄초', 590, 214);
     x.strokeStyle = 'rgba(70,70,80,.85)'; x.lineWidth = 2.5; x.beginPath(); x.ellipse(585, 222, 34, 22, 0.2, 0, 7); x.stroke();
-    x.font = `bold 40px ${MIN}`; x.fillStyle = '#3a2a20'; rtl(x, '東京市全圖', 880, 640, 44);
+    x.font = `bold 40px ${MIN}`; x.fillStyle = '#3a2a20'; rtl(x, '도쿄시 전도', 880, 640, 44);
     x.strokeStyle = 'rgba(60,40,20,.35)'; x.lineWidth = 3; [256, 512, 768].forEach((a) => { x.beginPath(); x.moveTo(a, 0); x.lineTo(a, H); x.stroke(); }); x.beginPath(); x.moveTo(0, 354); x.lineTo(W, 354); x.stroke();
   }
   function mapPanel(i) {
@@ -1539,7 +1537,7 @@
     });
   }
   R('tokyo-chizu', {
-    name: '아래층에서 빌린 東京地図', room: '4·6·9 下駄屋 2층 6畳 / 3 下駄屋 1층', kind: 'hand', size: [0.78, 0.009, 0.54],
+    name: '아래층에서 빌린 도쿄 지도', room: '4·6·9 下駄屋 2층 6畳 / 3 下駄屋 1층', kind: 'hand', size: [0.78, 0.009, 0.54],
     desc: '원작 中: 「君、東京地図はなかったかしら」 — 松村는 아래층 お上さん에게서 「折目から破れそうになった東京地図」를 빌려 와 五軒町이 神田区에 있음을 찾는다. 다이쇼기 15区 東京市 지도(78×54cm)를 8칸으로 접었다 편 것, 접힌 자리가 해지고 귀퉁이가 찢어짐. 五軒町에 연필 동그라미, 飯田橋·神楽坂 표기. 표제 「東京市全圖」와 도안은 고증 추정. 상태: o.folded 이면 접어 둔다.',
     build: (o = {}) => {
       const g = new THREE.Group(), pw = 0.195, pd = 0.27;
@@ -1559,12 +1557,12 @@
   // ======================================================================
   function packTex(kind) {
     return TX('pack-' + kind, 96, 128, (x, w, h) => {
-      const P = { shikishima: ['#efe8d8', '#2a3a6a', '敷島'], asahi: ['#f1ece0', '#b8352c', '朝日'], bat: ['#2f5a48', '#c9a54c', 'バット'], cherry: ['#8a2a2a', '#efe0c0', 'チェリー'], kizami: ['#d8c8a0', '#5a3a20', '刻'] }[kind];
+      const P = { shikishima: ['#efe8d8', '#2a3a6a', '시키시마'], asahi: ['#f1ece0', '#b8352c', '아사히'], bat: ['#2f5a48', '#c9a54c', '배트'], cherry: ['#8a2a2a', '#efe0c0', '체리'], kizami: ['#d8c8a0', '#5a3a20', '살담배'] }[kind];
       x.fillStyle = P[0]; x.fillRect(0, 0, w, h); x.strokeStyle = P[1]; x.lineWidth = 4; x.strokeRect(6, 6, w - 12, h - 12);
       if (kind === 'asahi') { x.fillStyle = P[1]; x.beginPath(); x.arc(48, 44, 18, 0, 7); x.fill(); for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; x.fillRect(48 + Math.cos(a) * 24 - 2, 44 + Math.sin(a) * 24 - 2, 4, 4); } }
       if (kind === 'cherry') { x.fillStyle = P[1]; [[38, 50], [58, 54]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 9, 0, 7); x.fill(); }); }
       if (kind === 'shikishima') { x.fillStyle = P[1]; x.beginPath(); x.moveTo(48, 24); x.lineTo(62, 50); x.lineTo(34, 50); x.fill(); }
-      vwrite(x, [P[2]], { right: w / 2, top: kind === 'kizami' ? 40 : 70, size: Array.from(P[2]).length > 2 ? 15 : 20, weight: 'bold', color: P[1] });
+      vwrite(x, [P[2]], { right: w / 2, top: kind === 'kizami' ? 40 : 70, size: Array.from(P[2]).length > 3 ? 13 : Array.from(P[2]).length > 2 ? 15 : 20, weight: 'bold', color: P[1] });
     });
   }
   function pack(kind, o = {}) {
@@ -1605,7 +1603,7 @@
   });
 
   R('tabakoya-agari', {
-    name: '할머니가 조는 店の間(上がり框·火鉢)', room: '5 담배 가게', kind: 'floor', size: [2.73, 0.81, 1.43],
+    name: '할머니가 조는 가게 마루(귀틀·화로)', room: '5 담배 가게', kind: 'floor', size: [2.73, 0.81, 1.43],
     desc: '원작 中: 私가 담배를 샀을 때 「婆さんは居眠りをしていた」, 다른 손님은 없었다. 土間에서 한 자 남짓 높인 다다미 두 장의 店の間: 닳은 느티 上がり框, 할머니 자리의 방석, 陶器 丸火鉢에 鉄瓶, 煙草盆(재떨이·담뱃대), 茶盆의 急須와 湯呑. 고증 추정. 상태: o.lit 이면 숯불이 붉다.',
     build: (o = {}) => {
       const g = new THREE.Group(), W = 2.73, D = 1.4, H = 0.4;
@@ -1624,7 +1622,7 @@
   });
 
   R('tabakoya-tana', {
-    name: '刻み煙草·煙管 선반', room: '5 담배 가게', kind: 'wall', size: [1.2, 1.43, 0.3],
+    name: '살담배·곰방대 선반', room: '5 담배 가게', kind: 'wall', size: [1.2, 1.43, 0.3],
     desc: '店の間 옆 벽 선반 세 단: 종이봉지 刻み煙草 묶음, 대나무 걸이에 늘어 놓은 煙管, 성냥 다발, 맨 위에 招き猫. 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group(), w = C.sugiOld;
@@ -1652,7 +1650,7 @@
         x.fillStyle = i ? '#2a221c' : '#d8d0c0'; x.beginPath(); x.ellipse(cx, i ? 80 : 84, 18, i ? 12 : 8, 0, PI, 0); x.fill();
       });
       x.fillStyle = 'rgba(120,90,50,.25)'; x.fillRect(18, 18, w - 36, 220);
-      x.fillStyle = '#5a4a3a'; x.font = `13px ${MIN}`; x.textAlign = 'center'; x.fillText('大正九年 古稀祝', w / 2, 266);
+      x.fillStyle = '#5a4a3a'; x.font = `13px ${MIN}`; x.textAlign = 'center'; x.fillText('다이쇼 9년 고희 기념', w / 2, 266);
     });
   }
   R('kazoku-shashin', {
@@ -1666,14 +1664,14 @@
   });
 
   R('tabako-kanban', {
-    name: '煙草 간판(내건 나무판)', room: '5 담배 가게 / 7 縁日 밤거리', kind: 'wall', size: [0.41, 1.23, 0.57],
+    name: '담배 간판(내건 나무판)', room: '5 담배 가게 / 7 縁日 밤거리', kind: 'wall', size: [0.41, 1.23, 0.57],
     desc: '담배 가게 처마에 내거는 세로 나무 간판 「煙草」(먹 글씨, 위에 専売局 표식). 벽에서 쇠 팔로 내민다. 원작에 없음 — 다이쇼기 소매점 간판 고증 추정. 간판 밑 1.9m. 상태 없음.',
     build: () => {
       const g = new THREE.Group();
       add(g, B(0.06, 0.06, 0.4, C.iron, 0, 2.75, 0.2), S(0.06, 0.08, 0.01, C.iron, 0, 2.75, 0.005));
       const bd = new THREE.Group();
       add(bd, B(0.3, 0.8, 0.035, 0x8a6a48, 0, 0, 0, { t: 0.004 }), B(0.38, 0.05, 0.05, C.urushi, 0, 0.42, 0, { t: 0.003 }), B(0.38, 0.05, 0.05, C.urushi, 0, -0.42, 0, { t: 0.003 }));
-      const tex = TX('kanban-tabako', 128, 340, (x, w, h) => { agePaper(x, w, h, '#c9b088', 161, 6, '80,60,30'); x.fillStyle = '#8a2a22'; x.beginPath(); x.arc(64, 44, 22, 0, 7); x.fill(); x.fillStyle = '#e8d8b0'; x.font = `bold 15px ${MIN}`; x.textAlign = 'center'; x.fillText('専賣', 64, 49); vwrite(x, ['煙草'], { right: 64, top: 96, size: 92, lh: 1.15, weight: 'bold' }); });
+      const tex = TX('kanban-tabako', 128, 340, (x, w, h) => { agePaper(x, w, h, '#c9b088', 161, 6, '80,60,30'); x.fillStyle = '#8a2a22'; x.beginPath(); x.arc(64, 44, 22, 0, 7); x.fill(); x.fillStyle = '#e8d8b0'; x.font = `bold 15px ${MIN}`; x.textAlign = 'center'; x.fillText('전매', 64, 49); vwrite(x, ['담배'], { right: 64, top: 96, size: 92, lh: 1.15, weight: 'bold' }); });
       bd.add(vsheet(0.28, 0.76, tex, 0, 0, 0.018)); bd.add(vsheet(0.28, 0.76, tex, 0, 0, -0.018, { ry: PI }));
       bd.add(rod([-0.1, 0.45, 0], [-0.1, 0.73, 0.38], 0.003, C.iron)); bd.add(rod([0.1, 0.45, 0], [0.1, 0.73, 0.38], 0.003, C.iron));
       bd.position.set(0, 2.0, 0.38); bd.rotation.y = HP; g.add(bd);
@@ -1685,12 +1683,12 @@
   // 7. 縁日の夜の通り(飯屋 앞, 夜店, 屋台) — 中
   // ======================================================================
   R('meshiya-omote', {
-    name: '一膳飯屋 앞(縄のれん·腰高障子)', room: '7 縁日 밤거리', kind: 'wall', size: [2.73, 2.62, 0.48],
+    name: '밥집 앞(새끼줄 발·허리 높은 장지문)', room: '7 縁日 밤거리', kind: 'wall', size: [2.73, 2.62, 0.48],
     desc: '원작 中: 두 사람이 늘 「味噌汁と香の物」를 먹고, 형편 좋을 땐 「さしみで一合」을 奮発하는 飯屋, 담배 가게 바로 옆. 1.5間 폭 길 쪽: 「一ぜんめし」를 먹글씨로 쓴 腰高障子 두 짝, 처마 끝 縄のれん, 문 옆 掛け行灯 「めし」. 글자는 고증 추정. 상태: o.night 이면 장지와 행등이 안에서 밝다(기본 밤), o.day 면 꺼짐.',
     build: (o = {}) => {
       const g = new THREE.Group(), w = C.sugiD, W = 2.73, lit = !o.day;
       add(g, L(0.1, 2.5, 0.12, w, -W / 2 + 0.05, 1.25, 0.06), L(0.1, 2.5, 0.12, w, W / 2 - 0.05, 1.25, 0.06), L(W, 0.1, 0.12, w, 0, 1.9, 0.06), L(W, 0.55, 0.04, 0x6e6252, 0, 2.2, 0.02), L(W + 0.1, 0.06, 0.48, 0x3a3430, 0, 2.5, 0.24));
-      const stex = TX('meshi-shoji', 128, 256, (x, w2, h) => { x.fillStyle = lit ? '#f2dca0' : '#e2dac6'; x.fillRect(0, 0, w2, h); x.strokeStyle = 'rgba(90,70,40,.6)'; x.lineWidth = 2; for (let i = 1; i < 3; i++) { x.beginPath(); x.moveTo(i * w2 / 3, 0); x.lineTo(i * w2 / 3, h); x.stroke(); } for (let j = 1; j < 6; j++) { x.beginPath(); x.moveTo(0, j * h / 6); x.lineTo(w2, j * h / 6); x.stroke(); } vwrite(x, ['一ぜんめし'], { right: 64, top: 20, size: 40, lh: 1.05, weight: 'bold', color: '#1d1a17' }); });
+      const stex = TX('meshi-shoji', 128, 256, (x, w2, h) => { x.fillStyle = lit ? '#f2dca0' : '#e2dac6'; x.fillRect(0, 0, w2, h); x.strokeStyle = 'rgba(90,70,40,.6)'; x.lineWidth = 2; for (let i = 1; i < 3; i++) { x.beginPath(); x.moveTo(i * w2 / 3, 0); x.lineTo(i * w2 / 3, h); x.stroke(); } for (let j = 1; j < 6; j++) { x.beginPath(); x.moveTo(0, j * h / 6); x.lineTo(w2, j * h / 6); x.stroke(); } vwrite(x, ['밥한그릇'], { right: 64, top: 20, size: 40, lh: 1.05, weight: 'bold', color: '#1d1a17' }); });
       [0, 1].forEach((i) => {
         const p = new THREE.Group(), pw = 1.28;
         add(p, B(0.04, 1.84, 0.03, C.sugiOld, -pw / 2 + 0.02, 0.92, 0), B(0.04, 1.84, 0.03, C.sugiOld, pw / 2 - 0.02, 0.92, 0), B(pw, 0.04, 0.03, C.sugiOld, 0, 1.82, 0), B(pw, 0.6, 0.025, 0x5e4a36, 0, 0.3, 0));
@@ -1699,7 +1697,7 @@
       });
       for (let i = 0; i < 26; i++) g.add(rod([-1.1 + i * 0.088, 2.46, 0.44], [-1.1 + i * 0.088 + 0.01, 1.85, 0.45], 0.007, 0x8a7a52, { t: 0.0015, seg: 6 }));
       g.add(B(2.3, 0.04, 0.04, C.sugiD, 0, 2.47, 0.44));
-      const an = new THREE.Group(); add(an, B(0.24, 0.42, 0.24, C.urushi, 0, 0, 0, { t: 0.003 }), vsheet(0.2, 0.36, TX('meshi-andon', 96, 192, (x, w2, h) => { x.fillStyle = lit ? '#fbe3a8' : '#e9e0c8'; x.fillRect(0, 0, w2, h); vwrite(x, ['めし'], { right: 48, top: 26, size: 60, lh: 1.1, weight: 'bold' }); }), 0, 0, 0.121));
+      const an = new THREE.Group(); add(an, B(0.24, 0.42, 0.24, C.urushi, 0, 0, 0, { t: 0.003 }), vsheet(0.2, 0.36, TX('meshi-andon', 96, 192, (x, w2, h) => { x.fillStyle = lit ? '#fbe3a8' : '#e9e0c8'; x.fillRect(0, 0, w2, h); vwrite(x, ['밥'], { right: 48, top: 26, size: 60, lh: 1.1, weight: 'bold' }); }), 0, 0, 0.121));
       if (lit) an.add(T.glow(0xffd890, 0.18, 0.32, 0.18, 0, 0, 0));
       an.position.set(1.15, 1.55, 0.25); g.add(an);
       return g;
@@ -1728,7 +1726,7 @@
     return TX('price-' + k, 128, 200, (x, w, h) => { agePaper(x, w, h, '#efe6cc', 171, 3); vwrite(x, lines, { right: w - 30, top: 14, size: 24, lh: 1.08, step: 34, weight: 'bold' }); });
   }
   R('yomise-kinba', {
-    name: '縁日 夜店 — 도금 金歯 노점', room: '7 縁日 밤거리', kind: 'floor', size: [1.82, 2.0, 0.92],
+    name: '잿날 밤 노점 — 도금 금니', room: '7 縁日 밤거리', kind: 'floor', size: [1.82, 2.0, 0.92],
     desc: '원작 下: 松村의 변장용 金歯는 「夜店で売っている、ブリキに鍍金をしたもので、ただ歯の上に冠せる丈けの代物」, 값 「二十銭」. 戸板를 걸친 노점 좌판에 검은 천, 쟁반 위 도금 金歯 수십 개·싸구려 안경·반지, 가격표 「金齒 一個二十錢」, 대나무 장대에 매단 アセチレン燈. 노점 구성은 고증 추정. 상태: o.lit=false 면 등불을 끈다.',
     build: (o = {}) => {
       const g = yomiseStall({ cloth: 0x1e1e26, lit: o.lit });
@@ -1736,7 +1734,7 @@
       for (let i = 0; i < 24; i++) g.add(Q(0.009, 0.011, 0.008, C.gold, -0.55 + (i % 8) * 0.042, 0.692, -0.04 + Math.floor(i / 8) * 0.06, { t: 0.0005 }));
       [[0.1, 0.1], [0.25, 0.12], [0.4, 0.08]].forEach(([x, z]) => { const gl = glasses(); gl.position.set(x, 0.662, z); gl.scale.set(0.9, 1, 0.9); g.add(gl); });
       for (let i = 0; i < 6; i++) g.add(tor(0.009, 0.0018, i % 2 ? C.gold : C.silver, 0.1 + i * 0.05, 0.663, 0.3, { rx: HP, t: 0.0006 }));
-      const pc = grp(B(0.14, 0.22, 0.01, 0xefe6cc, 0, 0, 0, { t: 0.002 }), vsheet(0.13, 0.2, priceTex('kinba', ['金齒', '一個二十錢']), 0, 0, 0.0055));
+      const pc = grp(B(0.14, 0.22, 0.01, 0xefe6cc, 0, 0, 0, { t: 0.002 }), vsheet(0.13, 0.2, priceTex('kinba', ['금니', '한 개 20전']), 0, 0, 0.0055));
       pc.position.set(-0.75, 0.78, -0.3); pc.rotation.x = -0.2; g.add(pc);
       return at(g, -0.4, 0.7, 0.05);
     },
@@ -1746,7 +1744,7 @@
     return TX('shima-' + k, 128, 128, (x, w, h) => { x.fillStyle = a; x.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? b : c; x.fillRect(i * 8, 0, 3, h); } x.fillStyle = 'rgba(0,0,0,.06)'; for (let j = 0; j < h; j += 3) x.fillRect(0, j, w, 1); });
   }
   R('yomise-furugi', {
-    name: '縁日 夜店 — 헌옷 노점', room: '7 縁日 밤거리', kind: 'floor', size: [1.82, 2.0, 0.92],
+    name: '잿날 밤 노점 — 헌옷', room: '7 縁日 밤거리', kind: 'floor', size: [1.82, 2.0, 0.92],
     desc: '원작 中: 松村는 10엔을 들고 밤에 나가 다음 날 아침 「縞の着物に角帯を締めて、紺の前垂れ」 차림의 番頭풍으로 돌아온다(어디서 샀는지는 원작에 없다). 縁日의 헌옷 노점 — 대나무 장대에 건 줄무늬 무명 着物, 접어 쌓은 헌옷, 角帯 두루마리, 紺 앞치마, アセチレン燈. 고증 추정. 상태: o.sold 이면 줄무늬 着物·角帯·앞치마 한 벌이 빠져 있다, o.lit=false 면 등불을 끈다.',
     build: (o = {}) => {
       const g = yomiseStall({ cloth: 0x3a3428, lit: o.lit });
@@ -1762,7 +1760,7 @@
   });
 
   R('shinasoba-yatai', {
-    name: '支那蕎麦 屋台와 チャルメラ', room: '7 縁日 밤거리', kind: 'floor', size: [1.89, 1.95, 1.06],
+    name: '중국 국수 포장마차와 날라리', room: '7 縁日 밤거리', kind: 'floor', size: [1.89, 1.95, 1.06],
     desc: '원작 中: 縁日 인파가 끊기자 「支那蕎麦屋の、物淋しいチャルメラの音」이 지나가고 밤이 깊어 간다. 두 바퀴 끄는 屋台: 지붕, 붉은 提灯 「支那そば」, 숯불 위 寸胴 국솥, 사발·젓가락통, 손잡이 막대에 건 놋쇠 チャルメラ. 고증 추정. 상태: o.lit=false 면 提灯을 끈다.',
     build: (o = {}) => {
       const g = new THREE.Group(), w = 0x6a4a30;
@@ -1778,7 +1776,7 @@
       const ch = new THREE.Group(); add(ch, lathe([[0.004, 0], [0.006, 0.18], [0.012, 0.24], [0.035, 0.28]], C.brass, 0, 0, 0, { seg: 14, t: 0.0015 }), Y(0.008, 0.008, 0.03, 0x5a3a24, 0, -0.015, 0, { seg: 8 }));
       ch.rotation.z = -1.2; ch.position.set(0.66, 1.25, 0.34); g.add(ch);
       const lan = new THREE.Group(); const body = ball(0.15, 0xc83a2a, 0, 0, 0, { mat: o.lit === false ? T.mat(0x9a3a2a) : new THREE.MeshBasicMaterial({ color: 0xe8603a }) }); body.scale.set(1, 1.3, 1); lan.add(body);
-      add(lan, Y(0.07, 0.07, 0.04, C.urushi, 0, 0.2, 0, { seg: 12 }), Y(0.07, 0.07, 0.04, C.urushi, 0, -0.2, 0, { seg: 12 }), vsheet(0.12, 0.24, TX('soba-chochin', 64, 160, (x, w2, h) => { x.clearRect(0, 0, w2, h); vwrite(x, ['支那そば'], { right: 32, top: 6, size: 34, lh: 1.08, weight: 'bold', color: '#1d1a17' }); }), 0, 0, 0.151, {}));
+      add(lan, Y(0.07, 0.07, 0.04, C.urushi, 0, 0.2, 0, { seg: 12 }), Y(0.07, 0.07, 0.04, C.urushi, 0, -0.2, 0, { seg: 12 }), vsheet(0.12, 0.24, TX('soba-chochin', 64, 160, (x, w2, h) => { x.clearRect(0, 0, w2, h); vwrite(x, ['중국국수'], { right: 32, top: 6, size: 34, lh: 1.08, weight: 'bold', color: '#1d1a17' }); }), 0, 0, 0.151, {}));
       lan.children[lan.children.length - 1].material.transparent = true;
       lan.position.set(0.4, 1.62, 0.46); g.add(lan);
       return g;
@@ -1786,7 +1784,7 @@
   });
 
   R('toufuya-ninai', {
-    name: '豆腐屋 天秤棒과 ラッパ', room: '7 縁日 밤거리', kind: 'floor', size: [1.65, 0.64, 0.48],
+    name: '두부 장수 멜대와 나팔', room: '7 縁日 밤거리', kind: 'floor', size: [1.65, 0.64, 0.48],
     desc: '원작 中: 電燈이 켜질 무렵 「表通りを豆腐屋のラッパが通り過ぎ」. 땅에 내려놓은 天秤棒 한 짐 — 물을 채운 나무통 둘(두부·유부·がんもどき), 덮개 판, 어깨에 메는 떡갈나무 멜대, 통 손잡이에 끼운 놋쇠 ラッパ. 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group();
@@ -1816,14 +1814,14 @@
     });
   }
   R('shoujikidou-omote', {
-    name: '正直堂 가게 앞(금박 글자 유리문)', room: '8 五軒町 正直堂', kind: 'wall', size: [3.64, 2.6, 0.13],
+    name: '쇼지키도 가게 앞(금박 글자 유리문)', room: '8 五軒町 正直堂', kind: 'wall', size: [3.64, 2.6, 0.13],
     desc: '원작 中·下: 松村가 東京地図에서 찾아낸 「神田区五軒町」의 인쇄소 正直堂(私의 먼 친척, 「極く原始的な、ルーズなやり方」의 가게). 2間 폭 길 쪽 유리 미닫이 네 짝, 유리에 금박 글자 「活版」「石版」「印刷」「正直堂」(안에서 보면 좌우가 뒤집힘), 格子 欄間. 가게 이름 외 글자는 고증 추정. 상태: o.open 이면 가운데 두 짝을 연다.',
     build: (o = {}) => {
       const g = new THREE.Group(), w = C.sugiD;
       g.add(bsheet(3.44, 2.3, { map: outsideTex('street-day') }, 0, 1.15, 0.004));
       add(g, L(0.12, 2.6, 0.13, w, -1.76, 1.3, 0.065), L(0.12, 2.6, 0.13, w, 1.76, 1.3, 0.065), L(3.4, 0.04, 0.13, C.sugiOld, 0, 0.02, 0.065), L(3.4, 0.08, 0.13, w, 0, 1.86, 0.065), L(3.4, 0.06, 0.13, w, 0, 2.3, 0.065), L(3.4, 0.27, 0.04, C.tsuchi, 0, 2.465, 0.02));
       for (let i = 1; i < 34; i++) g.add(S(0.018, 0.4, 0.03, C.sugiOld, -1.7 + i * 0.1, 2.08, 0.08, { edges: false }));
-      const pw = 0.87, words = ['正直堂', '印刷', '石版', '活版'];
+      const pw = 0.87, words = ['쇼지키도', '인쇄', '석판', '활판'];
       [0, 1, 2, 3].forEach((i) => {
         let x = -1.7 + pw / 2 + i * ((3.4 - pw) / 3);
         if (o.open && i === 1) x -= 0.84; if (o.open && i === 2) x += 0.84;
@@ -1843,9 +1841,9 @@
         x.fillStyle = N.tint; x.fillRect(px, py, 246, 158);
         x.strokeStyle = N.ink; x.lineWidth = 4; x.strokeRect(px + 6, py + 6, 234, 146);
         x.globalAlpha = 0.3; x.lineWidth = 1; for (let r = 0; r < 26; r++) { x.beginPath(); x.ellipse(px + 123, py + 79, 18 + r * 4, 10 + r * 2.4, 0, 0, 7); x.stroke(); } x.globalAlpha = 1;
-        x.fillStyle = N.ink; x.font = `bold 15px ${MIN}`; rtl(x, '日本銀行兌換券', px + 123, py + 24, 17);
+        x.fillStyle = N.ink; x.font = `bold 15px ${MIN}`; rtl(x, '일본은행태환권', px + 123, py + 24, 17);
         x.fillStyle = '#efe8d8'; x.beginPath(); x.ellipse(px + 70, py + 82, 30, 38, 0, 0, 7); x.fill();
-        vwrite(x, [N.num + '團'], { right: px + 205, top: py + 36, size: Array.from(N.num).length > 1 ? 28 : 34, weight: 'bold', color: N.ink });
+        vwrite(x, [N.num + '단'], { right: px + 205, top: py + 36, size: Array.from(N.num).length > 1 ? 28 : 34, weight: 'bold', color: N.ink });
       });
       x.fillStyle = 'rgba(30,30,30,.6)'; x.fillRect(w / 2 - 1, 0, 2, 6); x.fillRect(0, h / 2 - 1, 6, 2);
     });
@@ -1857,7 +1855,7 @@
   });
 
   R('futo-insatsuki', {
-    name: '足踏み 활판 인쇄기(フート)', room: '8 五軒町 正直堂', kind: 'floor', size: [1.3, 1.5, 1.03],
+    name: '발판 활판 인쇄기', room: '8 五軒町 正直堂', kind: 'floor', size: [1.3, 1.5, 1.03],
     desc: '다이쇼기 동네 인쇄소의 발판식 平圧 활판 인쇄기(「フート」): 무쇠 옆틀, 세운 版盤과 앞으로 젖혀지는 圧盤, 위의 둥근 잉크판과 고무 롤러, 오른쪽 큰 플라이휠, 아래 발판, 왼쪽 급지대. 원작 下는 「印刷中」만 적음 — 고증 추정. 상태: o.printing=false 면 圧盤에 종이가 없다(기본은 장난감 지폐 인쇄지가 물려 있음).',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -1889,7 +1887,7 @@
     });
   }
   R('katsuji-uma', {
-    name: '활자 케이스 선반(ウマ)', room: '8 五軒町 正直堂', kind: 'floor', size: [1.8, 1.75, 0.7],
+    name: '활자 케이스 선반', room: '8 五軒町 正直堂', kind: 'floor', size: [1.8, 1.75, 0.7],
     desc: '활판소의 文選·植字 자리: 경사진 상판에 활자 케이스(칸마다 납 활자)를 늘어놓고, 아래 칸에 예비 케이스를 꽂아 두는 나무 선반(속칭 ウマ), 뒤 세움 선반에 작은 케이스 줄. 납 먼지와 잉크 손때. 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group(), w = 0x6a4a30;
@@ -1910,13 +1908,13 @@
       x.fillStyle = '#5c6062'; x.fillRect(0, 0, w, h); x.save(); x.translate(w, 0); x.scale(-1, 1);
       x.strokeStyle = 'rgba(210,214,214,.75)'; x.lineWidth = 6; x.strokeRect(10, 10, w - 20, h - 20); x.lineWidth = 1;
       for (let i = 0; i < 40; i++) { x.beginPath(); x.ellipse(w / 2, h / 2, 40 + i * 5, 20 + i * 3, 0, 0, 7); x.stroke(); }
-      x.fillStyle = 'rgba(225,228,228,.9)'; x.font = `bold 30px ${MIN}`; rtl(x, '日本銀行兌換券', w / 2, 46, 34);
-      vwrite(x, ['二十團'], { right: w - 74, top: 84, size: 52, weight: 'bold', color: 'rgba(225,228,228,.95)' });
+      x.fillStyle = 'rgba(225,228,228,.9)'; x.font = `bold 30px ${MIN}`; rtl(x, '일본은행태환권', w / 2, 46, 34);
+      vwrite(x, ['20단'], { right: w - 74, top: 84, size: 52, weight: 'bold', color: 'rgba(225,228,228,.95)' });
       x.restore(); x.fillStyle = 'rgba(20,20,20,.25)'; for (let i = 0; i < 60; i++) x.fillRect(Math.random() * w, Math.random() * h, 3, 3);
     });
   }
   R('kumihan-dai', {
-    name: '組版台와 장난감 지폐 版', room: '8 五軒町 正直堂', kind: 'floor', size: [1.1, 0.95, 0.66],
+    name: '조판대와 장난감 지폐 판', room: '8 五軒町 正直堂', kind: 'floor', size: [1.1, 0.95, 0.66],
     desc: '판을 짜는 무쇠 상판 탁자. 쇠틀(チェース) 안에 장난감 지폐 二十團의 凸版을 나무 込め物·쐐기로 죄어 두었고(글자가 좌우로 뒤집혀 「團」이 보인다), 옆에 따로 깎은 큰 木活字 「團」, 植字 ステッキ, 손 롤러, 잉크 깡통. 원작에 없는 인쇄 공정 — 고증 추정(게임에서 「圓」이 아니라 「團」임을 먼저 확인하는 장치). 상태 없음.',
     build: () => {
       const g = new THREE.Group(), w = 0x6a4a30, top = 0.86;
@@ -1926,7 +1924,7 @@
       add(g, B(0.42, 0.025, 0.3, C.iron, -0.12, t0 + 0.0125, 0, { t: 0.003 }), B(0.34, 0.024, 0.205, 0x5c6062, -0.12, t0 + 0.012, 0, { t: 0.002 }), flat(0.33, 0.2, formeTex(), -0.12, t0 + 0.0245, 0));
       [[-0.12, 0.122, 0.36, 0.04], [-0.12, -0.122, 0.36, 0.04]].forEach(([x, z, a, b]) => g.add(B(a, 0.02, b, C.sugiL, x, t0 + 0.01, z, { t: 0.002 })));
       [-0.31, 0.07].forEach((x) => g.add(B(0.03, 0.02, 0.2, C.sugiL, x, t0 + 0.01, 0, { t: 0.002 })));
-      const dan = grp(B(0.05, 0.045, 0.05, 0xc8a070, 0, 0.0225, 0, { t: 0.0015 }), flat(0.046, 0.046, TX('mokukatsuji-dan', 128, 128, (x, w2, h) => { x.fillStyle = '#c8a070'; x.fillRect(0, 0, w2, h); x.save(); x.translate(w2, 0); x.scale(-1, 1); x.fillStyle = '#1a1614'; x.font = `bold 104px ${MIN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('團', w2 / 2, h / 2 + 4); x.restore(); }), 0, 0.0452, 0));
+      const dan = grp(B(0.05, 0.045, 0.05, 0xc8a070, 0, 0.0225, 0, { t: 0.0015 }), flat(0.046, 0.046, TX('mokukatsuji-dan', 128, 128, (x, w2, h) => { x.fillStyle = '#c8a070'; x.fillRect(0, 0, w2, h); x.save(); x.translate(w2, 0); x.scale(-1, 1); x.fillStyle = '#1a1614'; x.font = `bold 104px ${MIN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('단', w2 / 2, h / 2 + 4); x.restore(); }), 0, 0.0452, 0));
       dan.position.set(0.25, t0, 0.12); dan.rotation.y = 0.3; g.add(dan);
       add(g, B(0.22, 0.02, 0.05, C.nickel, 0.26, t0 + 0.01, -0.12, { t: 0.0015 }), B(0.22, 0.03, 0.006, C.nickel, 0.26, t0 + 0.015, -0.145, { t: 0.001 }));
       for (let i = 0; i < 8; i++) g.add(Q(0.004, 0.022, 0.004, 0x9a9c9a, 0.18 + i * 0.006, t0 + 0.031, -0.125));
@@ -1955,7 +1953,7 @@
   });
 
   R('dansaiki', {
-    name: '무쇠 종이 재단기(断裁機)', room: '8 五軒町 正直堂', kind: 'floor', size: [0.95, 1.37, 0.74],
+    name: '무쇠 종이 재단기', room: '8 五軒町 正直堂', kind: 'floor', size: [0.95, 1.37, 0.74],
     desc: '인쇄지 더미를 한꺼번에 자르는 손잡이식 재단기: 무쇠 받침대, 양 기둥 사이를 비스듬히 내려오는 칼, 종이를 누르는 나사와 둥근 손잡이 바퀴, 긴 칼 손잡이. 칼 밑에 장난감 지폐 인쇄지 더미. 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group();
@@ -1975,12 +1973,12 @@
       x.fillStyle = 'rgba(60,40,20,.25)'; x.fillRect(w / 2 - 2, 0, 4, h);
       x.strokeStyle = 'rgba(170,60,40,.4)'; x.lineWidth = 1; for (let cx = w - 20; cx > 10; cx -= 30) { if (Math.abs(cx - w / 2) < 8) continue; x.beginPath(); x.moveTo(cx, 16); x.lineTo(cx, h - 16); x.stroke(); }
       for (let cx = w - 34; cx > w / 2 + 40; cx -= 30) scribble(x, cx, 30, 240, cx * 7, 'rgba(30,26,22,.6)');
-      vwrite(x, ['四月　大黒屋殿　御注文', '一、玩具札　二十團　千枚', '一、同　　　十團　　千枚', '　　延　未渡'], { right: w / 2 - 22, top: 22, size: 21, lh: 1.06, step: 32, hand: true, seed: 12, color: '#1d1a24' });
-      x.fillStyle = 'rgba(170,40,30,.7)'; x.beginPath(); x.arc(70, 290, 18, 0, 7); x.fill(); x.fillStyle = '#ece3c8'; x.font = `bold 12px ${MIN}`; x.textAlign = 'center'; x.fillText('正直', 70, 294);
+      vwrite(x, ['4월 다이코쿠야 귀하 주문', '하나, 장난감 지폐', '  20단 1천 장', '하나, 같은 것', '  10단 1천 장', '  외상 미인도'], { right: w / 2 - 22, top: 22, size: 21, lh: 1.06, step: 32, hand: true, seed: 12, color: '#1d1a24' });
+      x.fillStyle = 'rgba(170,40,30,.7)'; x.beginPath(); x.arc(70, 290, 18, 0, 7); x.fill(); x.fillStyle = '#ece3c8'; x.font = `bold 12px ${MIN}`; x.textAlign = 'center'; x.fillText('쇼지', 70, 294);
     });
   }
   R('chumon-chou', {
-    name: '正直堂 주문 장부', room: '8 五軒町 正直堂', kind: 'hand', size: [0.25, 0.02, 0.17],
+    name: '쇼지키도 주문 장부', room: '8 五軒町 正直堂', kind: 'hand', size: [0.25, 0.02, 0.17],
     desc: '원작 下(後日譚): 장난감 지폐는 正直堂의 오랜 단골 「大黒屋といふ」 가게의 주문품이고, 둘 사이는 「延取引」(외상 거래)라 대금 이야기 없이 물건이 나간다. 펼친 横長 和綴じ 장부 — 「四月 大黒屋殿 御注文 / 一、玩具札 二十團 千枚 / 一、同 十團 千枚 / 延 未渡」. 매수·문구는 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group();
@@ -1992,7 +1990,7 @@
   });
 
   R('choba-goushi', {
-    name: '帳場(格子 가리개와 낮은 책상)', room: '8 五軒町 正直堂', kind: 'floor', size: [1.2, 0.52, 0.82],
+    name: '계산대(격자 가리개와 낮은 책상)', room: '8 五軒町 正直堂', kind: 'floor', size: [1.2, 0.52, 0.82],
     desc: '板の間 한쪽 주인 자리. ㄷ자로 둘러친 낮은 帳場格子, 안에 낮은 帳場 책상(벼루 상자·주판·大福帳), 장부를 펼쳐 둔다. 원작 下: 영수증도 없이 물건을 내주는 「ルーズ」한 가게. 고증 추정. 상태 없음.',
     build: () => {
       const g = new THREE.Group(), w = 0x5a3a24;
@@ -2025,7 +2023,7 @@
       [0.04, 0.48, 0.92, 1.36, 1.78].forEach((y) => g.add(B(1.17, 0.025, 0.43, w, 0, y, 0)));
       const r = rng(19);
       [0.48, 0.92, 1.36].forEach((y, s) => { let x = -0.5; while (x < 0.42) { const pw = 0.14 + r() * 0.16, ph = 0.06 + r() * 0.12, pd = 0.18 + r() * 0.15; const p = parcel(pw, ph, pd, 's' + s + Math.round(x * 100), null); p.position.set(x + pw / 2, y + 0.0125, (r() - 0.5) * 0.06); p.rotation.y = (r() - 0.5) * 0.1; g.add(p); x += pw + 0.03; } });
-      if (!o.taken) [[-0.25, 0], [-0.25, 0.095]].forEach(([x, dy], i) => { const p = parcel(0.17, 0.09, 0.105 * 2 - 0.1 + 0.0, 'daikoku' + i, i ? null : '大黒屋様'); p.position.set(x, 0.0525 + dy, 0.02); p.rotation.y = i * 0.06; g.add(p); });
+      if (!o.taken) [[-0.25, 0], [-0.25, 0.095]].forEach(([x, dy], i) => { const p = parcel(0.17, 0.09, 0.105 * 2 - 0.1 + 0.0, 'daikoku' + i, i ? null : '다이코쿠야'); p.position.set(x, 0.0525 + dy, 0.02); p.rotation.y = i * 0.06; g.add(p); });
       g.add(parcel(0.3, 0.12, 0.3, 'low', null)); g.children[g.children.length - 1].position.set(0.28, 0.0525, 0);
       return at(g, -0.25, 0.25, 0.02);
     },
@@ -2049,7 +2047,7 @@
       const N = NOTE[v];
       x.save(); x.beginPath(); x.moveTo(w, h * 0.35); x.lineTo(w - 30, h * 0.42); x.lineTo(w - 46, h * 0.6); x.lineTo(w - 80, h * 0.66); x.lineTo(w - 96, h * 0.86); x.lineTo(w - 120, h); x.lineTo(w, h); x.closePath(); x.clip();
       x.fillStyle = N.tint; x.fillRect(0, 0, w, h); x.strokeStyle = N.ink; x.lineWidth = 3; x.strokeRect(w - 150, h * 0.3, 140, h * 0.68);
-      vwrite(x, [N.num + '團'], { right: w - 36, top: h * 0.42, size: 30, weight: 'bold', color: N.ink }); x.restore();
+      vwrite(x, [N.num + '단'], { right: w - 36, top: h * 0.42, size: 30, weight: 'bold', color: N.ink }); x.restore();
       x.strokeStyle = 'rgba(90,80,60,.8)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(w, h * 0.35); x.lineTo(w - 30, h * 0.42); x.lineTo(w - 46, h * 0.6); x.lineTo(w - 80, h * 0.66); x.lineTo(w - 96, h * 0.86); x.lineTo(w - 120, h); x.stroke();
     });
   }
@@ -2067,7 +2065,7 @@
   });
 
   R('furoshiki-zutsumi', {
-    name: '唐草 風呂敷包(「5만 엔」)', room: '9 아침 6畳', kind: 'hand', size: [0.34, 0.21, 0.23],
+    name: '당초무늬 보자기 꾸러미(‘5만 엔’)', room: '9 아침 6畳', kind: 'hand', size: [0.34, 0.21, 0.23],
     desc: '원작 中·下: 상인 차림의 松村가 짊어지고 온 작은 風呂敷包 — 「この風呂敷包の中には、君、五万円という金が這入っているのだよ」. 녹색 唐草 무명 보자기, 위에서 맺은 매듭. 고증 추정(색·무늬). 상태: o.open 이면 보자기를 풀어 펼치고 신문지 꾸러미 둘이 놓인다(하나는 찢어져 「團」이 보인다 — 이때 폭 0.72m).',
     build: (o = {}) => {
       const g = new THREE.Group(), tex = karakusaTex();
@@ -2087,35 +2085,35 @@
   });
 
   R('omocha-satsu', {
-    name: '장난감 지폐 二十團·十團', room: '9 아침 6畳 / 8 五軒町 正直堂', kind: 'hand', size: [0.18, 0.001, 0.12],
+    name: '장난감 지폐 20단·10단', room: '9 아침 6畳 / 8 五軒町 正直堂', kind: 'hand', size: [0.18, 0.001, 0.12],
     desc: '원작 下: 「本物に近い偽物、一寸見たのでは凡ての点が本物であった」, 그러나 표면에 「圓」 대신 「團」이 크게 — 「二十圓、十圓ではなくて、二十團、十團であった」. 花柳界 粋人의 장난감으로 유행한 실물 크기 장난감 지폐(大黒屋 주문, 正直堂 인쇄). 二十團(15.5×9.3cm) 위에 十團(14.2×8.5cm)을 엇갈려 놓음. 도안은 고증 추정. 상태: o.kind=\'20\'／\'10\' 이면 한 장만.',
     build: (o = {}) => {
       const g = new THREE.Group();
-      if (o.kind !== '20') { const b = note(10, '團', 7); b.position.set(0.012, 0, 0.01); b.rotation.y = -0.12; g.add(b); }
-      if (o.kind !== '10') { const a = note(20, '團', 8); a.position.set(-0.01, 0.0005, -0.006); a.rotation.y = 0.08; g.add(a); }
+      if (o.kind !== '20') { const b = note(10, '단', 7); b.position.set(0.012, 0, 0.01); b.rotation.y = -0.12; g.add(b); }
+      if (o.kind !== '10') { const a = note(20, '단', 8); a.position.set(-0.01, 0.0005, -0.006); a.rotation.y = 0.08; g.add(a); }
       return g;
     },
   });
 
-  function boutenTex() {
+  function boutenTex() {                 // 한국어판: 여덟 자씩 끊은 해독문, 줄마다 여덟째 글자 옆에 ● — 장난이야
     return TX('bouten', 360, 720, (x, w, h) => {
       agePaper(x, w, h, '#efe9da', 201, 5);
-      const cols = ['ゴケンチョーショー', 'ジキドーカラオモチ', 'ャノサツヲウケトレ', 'ウケトリニンノナハ', 'ダイコクヤショーテ', 'ン'];
+      const cols = ['고켄초에가서곧장', '쇼지키도에서장난', '감지폐를받아라이', '름은꼭다이코쿠야', '상점'];
       vwrite(x, cols, { right: w - 50, top: 40, size: 40, lh: 1.25, step: 52, hand: true, seed: 21, color: '#2a2a32' });
-      x.fillStyle = '#16141a'; cols.forEach((c, i) => { x.beginPath(); x.arc(w - 50 - i * 52 + 26, 40 + 20, 7, 0, 7); x.fill(); });
+      x.fillStyle = '#16141a'; cols.forEach((c, i) => { if (Array.from(c).length < 8) return; x.beginPath(); x.arc(w - 50 - i * 52 + 26, 40 + 7 * 50 + 25, 7, 0, 7); x.fill(); });
       x.strokeStyle = 'rgba(60,60,70,.85)'; x.lineWidth = 2;
-      vwrite(x, ['ゴジャウダン'], { right: 34, top: 330, size: 30, lh: 1.1, hand: true, seed: 4, color: '#3a3a44' });
-      x.beginPath(); x.ellipse(34, 440, 24, 112, 0, 0, 7); x.stroke();
+      vwrite(x, ['장난이야'], { right: 34, top: 330, size: 30, lh: 1.1, hand: true, seed: 4, color: '#3a3a44' });
+      x.beginPath(); x.ellipse(34, 396, 24, 80, 0, 0, 7); x.stroke();
     });
   }
   R('bouten-kaidoku', {
-    name: '私가 ●를 찍은 해독문', room: '9 아침 6畳', kind: 'hand', size: [0.12, 0.001, 0.24],
+    name: '친구가 ●를 찍은 해독문', room: '9 아침 6畳', kind: 'hand', size: [0.12, 0.001, 0.24],
     desc: '원작 下: 「この翻訳文を、もう一度翻訳する」 — 私는 작은 가나를 넣어 쓴 해독문 46자를 「八字ずつ飛ばして読む」, 즉 1·10·19·28·37·46번째 글자에 ●(원문의 검은 동그라미 傍点)를 찍어 보인다. 아홉 자씩 여섯 줄(「●ゴケンチョーショー ●ジキドーカラオモチ ●ャノサツヲウケトレ ●ウケトリニンノナハ ●ダイコクヤショーテ ●ン」)로 쓴 연필 메모, 왼쪽에 동그라미 친 「ゴジャウダン」(御冗談). 상태 없음.',
     build: () => grp(Q(0.12, 0.0003, 0.24, C.washi, 0, 0.00015, 0, { ink: false }), flat(0.12, 0.24, boutenTex(), 0, 0.0004, 0)),
   });
 
   R('henso-ippin', {
-    name: '松村의 番頭풍 변장 일습(벗어 둔 것)', room: '9 아침 6畳', kind: 'hand', size: [0.58, 0.1, 0.32],
+    name: '마쓰무라의 점원 차림 한 벌(벗어 둔 것)', room: '9 아침 6畳', kind: 'hand', size: [0.58, 0.1, 0.32],
     desc: '원작 中: 아침 10시, 머리맡의 「縞の着物に角帯を締めて、紺の前垂れをつけた」 商人風の男 = 松村(10엔으로 산 변장, 「どこかの番頭さん」 같은 모습). 개어 둔 갈색·감색 줄무늬 무명 着物, 감아 둔 博多풍 角帯, 끈 달린 紺 무명 앞치마. 고증 추정(무늬). 상태 없음.',
     build: () => {
       const g = new THREE.Group();
@@ -2128,7 +2126,7 @@
   });
 
   R('kinba', {
-    name: '夜店에서 산 도금 金歯', room: '9 아침 6畳 / 7 縁日 밤거리', kind: 'hand', size: [0.06, 0.011, 0.05],
+    name: '밤 노점에서 산 도금 금니', room: '9 아침 6畳 / 7 縁日 밤거리', kind: 'hand', size: [0.06, 0.011, 0.05],
     desc: '원작 下: 松村는 가지런한 앞니에서 金歯 하나를 손끝으로 빼 보인다 — 「夜店で売っている、ブリキに鍍金をしたもので、ただ歯の上に冠せる丈けの代物」, 「たった二十銭」. 금니는 사람 눈을 끄니 훗날 찾는 자는 금니를 표식으로 삼을 것이라는 계산. 懐紙 위에 놓인 앞니 모양 양철 도금 덮개(벗겨진 자리에 양철 빛). 상태 없음.',
     build: () => {
       const g = new THREE.Group();
@@ -2142,14 +2140,14 @@
   });
 
   R('shoujikidou-fuutou', {
-    name: '正直堂 이름 박힌 봉투(私의 抽斗)', room: '9 아침 6畳', kind: 'hand', size: [0.09, 0.002, 0.2],
+    name: '쇼지키도 이름 박힌 봉투(친구의 서랍)', room: '9 아침 6畳', kind: 'hand', size: [0.09, 0.002, 0.2],
     desc: '게임 설정(원작 下의 後日譚을 물증으로 옮김): 私의 책상 抽斗 속 — 「神田區五軒町 活版石版印刷 正直堂」이 붉게 박힌 和封筒. 私가 먼 친척 正直堂에 돈을 빌리러 갔다가 인쇄 중인 장난감 지폐를 보고 장난을 꾸몄다는 고백의 증거. 봉투 문안은 고증 추정. 상태 없음.',
     build: () => grp(Q(0.09, 0.0012, 0.2, 0xe9dfc6, 0, 0.0006, 0, { ink: false }), flat(0.09, 0.2, TX('shoujikidou-env', 180, 400, (x, w, h) => {
       agePaper(x, w, h, '#e9dfc6', 211, 5);
       x.strokeStyle = 'rgba(170,50,36,.85)'; x.lineWidth = 2; x.strokeRect(10, 250, 54, 140);
-      vwrite(x, ['正直堂'], { right: 37, top: 262, size: 24, weight: 'bold', color: '#aa3224' });
-      vwrite(x, ['活版石版印刷'], { right: 80, top: 280, size: 12, color: '#aa3224' });
-      vwrite(x, ['神田區五軒町'], { right: 100, top: 280, size: 12, color: '#aa3224' });
+      vwrite(x, ['쇼지키도'], { right: 37, top: 262, size: 24, weight: 'bold', color: '#aa3224' });
+      vwrite(x, ['활판 석판 인쇄'], { right: 80, top: 280, size: 12, color: '#aa3224' });
+      vwrite(x, ['간다구 고켄초'], { right: 100, top: 280, size: 12, color: '#aa3224' });
       x.fillStyle = 'rgba(60,40,20,.2)'; x.fillRect(0, 0, w, 24);
     }), 0, 0.0013, 0)),
   });
