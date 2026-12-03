@@ -673,7 +673,7 @@ G.Play = (() => {
     return [t.rooms[i - 1], t.rooms[i + 1]].map((r, k) => (made(r) ? { r, back: k === 0, data: G.Themes.roomData(themeId, r.n) } : null)).filter(Boolean);
   }
   const placeText = (r, d) => `${r ? r.title : ''} ${d ? `${d.title || ''} ${d.place || ''}` : ''}`;
-  const doorWords = (s) => String(s || '').replace(/[()（）·,.]/g, ' ').split(/\s+/).map((w) => w.replace(/(문|쪽|의|과|와|으로|로)$/, '')).filter((w) => w.length >= 2);
+  const doorWords = (s) => String(s || '').replace(/[()\uFF08\uFF09·,.]/g, ' ').split(/\s+/).map((w) => w.replace(/(문|쪽|의|과|와|으로|로)$/, '')).filter((w) => w.length >= 2);
   function pickWay(p, ways) {
     if (ways.length === 1) return ways[0];
     const here = placeText(G.Themes.get(cur.themeId).rooms.find((r) => r.n === cur.n), cur.stage);
