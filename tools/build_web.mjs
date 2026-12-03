@@ -52,6 +52,9 @@ for (const rel of files) {
       html = noQuery(html);
     }
     fs.writeFileSync(to, html);
+  } else if (artifact && rel.endsWith('.vrm')) {
+    // 아티팩트는 .vrm 을 싣지 못한다 → 같은 이름의 base64 글자로(G.Hero3D 가 .vrm 이 없으면 이것을 읽는다)
+    fs.writeFileSync(to.replace(/\.vrm$/, '.b64.txt'), fs.readFileSync(from).toString('base64'));
   } else if (artifact && (rel === 'themes/catalog.js' || rel === 'js/proplib.js')) {
     fs.writeFileSync(to, noQuery(fs.readFileSync(from, 'utf8')));
   } else {

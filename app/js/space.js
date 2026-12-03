@@ -73,6 +73,7 @@ G.Space = (() => {
     scene.add(pivot);
     token = buildToken();
     roomG.add(token);
+    if (G.Hero3D) G.Hero3D.load().then((ok) => { if (ok && token.userData.key !== tokenKey()) refreshPlayer(); });
 
     lensCam = new THREE.PerspectiveCamera(30, 1, 0.02, 60);
     let lc = $('lens-canvas2');
@@ -90,7 +91,9 @@ G.Space = (() => {
 
   // 조감 시점의 말: 밝은 원판 + 앞을 가리키는 쐐기 + 작은 모자. 앞 = +z.
   // 조감의 플레이어: 서재와 같은 탐정 그림(평면 만화풍 종이 인형, 늘 카메라를 본다). 해결한 책만큼 약장도 달린다.
-  const tokenKey = () => `${G.Avatar && G.Avatar.sex ? G.Avatar.sex() : 'm'}:${G.Medal && G.Medal.progress ? G.Medal.progress().key : ''}`;
+  const sexOf = () => (G.Avatar && G.Avatar.sex ? G.Avatar.sex() : 'm');
+  const use3D = () => sexOf() === 'm' && !!(G.Hero3D && G.Hero3D.ready);   // 남자 탐정은 3D 모델(여자는 아직 그림)
+  const tokenKey = () => `${sexOf()}:${G.Medal && G.Medal.progress ? G.Medal.progress().key : ''}:${use3D() ? '3d' : '2d'}`;
   function svgTexture(svgStr) {
     const cv = document.createElement('canvas'); cv.width = 330; cv.height = 660;
     const tex = new THREE.CanvasTexture(cv);
@@ -101,6 +104,11 @@ G.Space = (() => {
   }
   function buildToken() {
     const g = new THREE.Group(), body = new THREE.Group();
+    if (use3D() && G.Hero3D.attach(body)) {   // 애니풍 탐정(VRM): 걷는 쪽으로 몸을 돌린다
+      g.add(body);
+      g.userData = { body, vrm: true, yaw: 0, yawT: 0, key: tokenKey() };
+      return g;
+    }
     const sex = G.Avatar && G.Avatar.sex ? G.Avatar.sex() : 'm';
     const fig = G.Detective.svg(sex);
     const front = svgTexture(G.Medal && G.Medal.dress ? G.Medal.dress(fig) : fig), back = svgTexture(G.Detective.backSvg(sex));
@@ -116,7 +124,9 @@ G.Space = (() => {
   // 걷는 방향으로 앞모습·뒷모습, 좌우 뒤집기(조감 카메라 기준)
   const _cam = new THREE.Vector3();
   function faceToken(dx, dz) {
-    const u = token.userData; if (!u.sp) return;
+    const u = token.userData;
+    if (u.vrm) { u.yawT = Math.atan2(dx, dz); return; }
+    if (!u.sp) return;
     _cam.copy(camera.position); roomG.worldToLocal(_cam);
     let fx = token.position.x - _cam.x, fz = token.position.z - _cam.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
     const l = Math.hypot(dx, dz) || 1, mx = dx / l, mz = dz / l;
@@ -1172,7 +1182,7 @@ G.Space = (() => {
     if (!room || !renderer) return;
     const dt = lastT ? Math.min(0.1, (time - lastT) / 1000) : 0.016;
     lastT = time;
-    if (fpMode()) drawFp(dt, time); else drawTop(dt);
+    if (fpMode()) drawFp(dt, time); else drawTop(dt, time);
     if (parts.length || entries.some((e) => e.wob || e.slide)) updateParts(dt);
     if (near !== hiE) { setHighlight(hiE, false); setHighlight(near, true); hiE = near; }
     const fp = fpMode();
@@ -1200,7 +1210,7 @@ G.Space = (() => {
   }
 
   // 조감: 말이 걷고, 카메라는 화면 가운데 40% 영역을 벗어날 때만 따라간다.
-  function drawTop(dt) {
+  function drawTop(dt, time = 0) {
     const body = token.userData.body;
     const dx = st.px - lastX, dz = st.py - lastZ, step = Math.hypot(dx, dz);
     token.position.set(st.px, 0, st.py);
@@ -1208,8 +1218,13 @@ G.Space = (() => {
       faceToken(dx, dz);
       walkT += step * 7.5; walkAmp = Math.min(1, walkAmp + 0.2);
     } else walkAmp *= 0.8;
-    body.position.y = Math.abs(Math.sin(walkT)) * 0.05 * walkAmp;
-    const k = clamp(camD / 14, 1, 1.3), u = token.userData;   // 멀리서 볼 때도 탐정이 묻히지 않게(조금만 키운다)
+    const k = clamp(camD / 14, 1, 1.3), u = token.userData;
+    if (u.vrm) {
+      let d = u.yawT - u.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); u.yaw += d * Math.min(1, dt * 10);
+      token.rotation.y = u.yaw;
+      body.position.y = (1 - Math.abs(Math.sin(walkT))) * 0.025 * walkAmp;
+      G.Hero3D.pose(dt, walkT, walkAmp, time / 1000);
+    } else body.position.y = Math.abs(Math.sin(walkT)) * 0.05 * walkAmp;   // 멀리서 볼 때도 탐정이 묻히지 않게(조금만 키운다)
     if (u.sp) { u.sp.scale.set(u.H / 2 * k * u.flip, u.H * k, 1); u.sp.material.rotation = Math.sin(walkT) * 0.04 * walkAmp; } else token.scale.setScalar(k);
     lastX = st.px; lastZ = st.py;
 
@@ -1407,6 +1422,7 @@ G.Space = (() => {
     if (!roomG) return;
     const t = buildToken();
     t.position.copy(token.position); t.rotation.copy(token.rotation); t.visible = token.visible;
+    if (t.userData.vrm) { t.userData.yaw = t.userData.yawT = token.userData.yaw != null ? token.userData.yaw : token.rotation.y; }
     roomG.remove(token); disposeTree(token); token = t; roomG.add(token);
     try { look = G.Avatar ? G.Avatar.load() : look; } catch (e) { /* 저장소 막힘 */ }
   }
