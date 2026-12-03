@@ -153,6 +153,12 @@ G.Storybook = (() => {
 #sb .dots i.on { background: #c9a24f; }
 #sb .go { position: absolute; left: 50%; top: 74%; transform: translateX(-50%); border: 0; border-radius: 999px; background: linear-gradient(#e7c06a, #c9973a); color: #2a1a06; font: inherit; font-weight: 700;
   padding: .6em 1.8em; font-size: clamp(14px, 2vw, 22px); box-shadow: 0 3px 0 #6e4d17; cursor: pointer; }
+#sb .tip { position: absolute; z-index: 6; left: 50%; bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 22px); transform: translateX(-50%); padding: 6px 16px; border-radius: 999px;
+  background: rgba(20,14,10,.75); color: #efe4cc; font-size: 14px; white-space: nowrap; opacity: 0; transition: opacity .5s; pointer-events: none; }
+#sb .tip.on { opacity: 1; }
+#sb .back { position: absolute; z-index: 6; left: max(4px, env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); width: 34px; height: 66px; display: grid; place-items: center;
+  font-size: 34px; color: rgba(239,228,204,.6); background: rgba(20,14,10,.4); border-radius: 0 12px 12px 0; pointer-events: none; opacity: 0; transition: opacity .3s; }
+#sb .back.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { #sb .pg, #sb .book { transition: none; } }`;
     document.head.appendChild(st);
   }
@@ -182,7 +188,7 @@ G.Storybook = (() => {
       addCss();
       const scenes = build(G.StoryKit);
       const root = document.createElement('div'); root.id = 'sb';
-      root.innerHTML = '<div class="book"></div><div class="ui"><button class="auto">자동 넘김 켬</button><button class="skip">건너뛰기 ›</button></div><div class="dots"></div>';
+      root.innerHTML = '<div class="book"></div><div class="ui"><button class="auto">자동 넘김 켬</button><button class="skip">건너뛰기 ›</button></div><div class="back">‹</div><div class="tip"></div><div class="dots"></div>';
       document.body.appendChild(root);
       const book = root.querySelector('.book'), dots = root.querySelector('.dots');
       const pages = scenes.map((s, i) => {
@@ -191,27 +197,44 @@ G.Storybook = (() => {
         book.appendChild(el); dots.appendChild(document.createElement('i'));
         return el;
       });
-      let at = 0, timer = 0, auto = true, closed = false;
-      const show = () => {
+      // 넘기기: 누르면 다음 장, 화면 왼쪽을 누르면 앞 장(밀어도 된다). 가만히 두면 3초마다 저절로 넘어간다.
+      // 앞 장으로 돌아가면 그 장은 조금 더 오래(6초) 보여 준다.
+      const touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+      const tipEl = root.querySelector('.tip'), backEl = root.querySelector('.back');
+      let at = 0, timer = 0, tipT = 0, auto = true, closed = false, shownTip = false;
+      const tip = () => {
+        tipEl.textContent = (touch ? '터치하여 넘기기' : '클릭하여 넘기기') + (shownTip ? '' : ' · 왼쪽을 누르면 앞 장');
+        shownTip = true; tipEl.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tipEl.classList.remove('on'), 2400);
+      };
+      const show = (hold) => {
         pages.forEach((p, i) => { p.classList.toggle('now', i === at); p.classList.toggle('turned', i < at); });
         [...dots.children].forEach((d, i) => d.classList.toggle('on', i === at));
+        backEl.classList.toggle('on', at > 0);
         clearTimeout(timer);
-        if (auto && at < pages.length - 1) timer = setTimeout(next, 5600);
+        if (at < pages.length - 1) { if (auto) timer = setTimeout(next, hold || 3000); tip(); }
       };
       const next = () => { if (at >= pages.length - 1) return; sound(scenes[at + 1]); at++; show(); };
-      const prev = () => { if (at > 0) { at--; show(); } };
+      const prev = () => { if (at > 0) { at--; show(6000); } };
       const finish = () => {
-        if (closed) return; closed = true; clearTimeout(timer);
+        if (closed) return; closed = true; clearTimeout(timer); clearTimeout(tipT);
         root.classList.add('dive');   // 책 속으로
         setTimeout(() => { root.classList.remove('in'); }, 700);
         setTimeout(() => { root.remove(); removeEventListener('keydown', key); if (done) done(); }, 1300);
       };
       const key = (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); } if (e.key === 'ArrowLeft') prev(); if (e.key === 'Escape') { at = pages.length - 1; show(); } };
       addEventListener('keydown', key);
-      book.addEventListener('click', (e) => { if (e.target.closest('.go')) return finish(); next(); });
-      let sx = null;
-      book.addEventListener('pointerdown', (e) => { sx = e.clientX; });
-      book.addEventListener('pointerup', (e) => { if (sx !== null && e.clientX - sx > 60) { prev(); e.stopPropagation(); } sx = null; });
+      let sx = null, swiped = false;
+      root.addEventListener('pointerdown', (e) => { sx = e.clientX; swiped = false; });
+      root.addEventListener('pointerup', (e) => {
+        if (sx === null) return; const dx = e.clientX - sx; sx = null;
+        if (Math.abs(dx) > 60 && !e.target.closest('.ui, .go')) { swiped = true; if (dx > 0) prev(); else next(); }
+      });
+      root.addEventListener('click', (e) => {
+        if (swiped) { swiped = false; return; }
+        if (e.target.closest('.ui')) return;
+        if (e.target.closest('.go')) return finish();
+        if (e.clientX < innerWidth * 0.3) prev(); else next();
+      });
       root.querySelector('.skip').onclick = () => { at = pages.length - 1; show(); };
       root.querySelector('.auto').onclick = (e) => { auto = !auto; e.target.textContent = auto ? '자동 넘김 켬' : '자동 넘김 끔'; show(); };
       requestAnimationFrame(() => root.classList.add('in'));
