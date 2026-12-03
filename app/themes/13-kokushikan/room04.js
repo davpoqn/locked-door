@@ -5,7 +5,7 @@
 G.registerRoom('13-kokushikan', 4, {
   title: '대계단 뒤',
   place: '테레즈 인형의 방',
-  intro: '「腑分図」 바로 뒤, 복도 끝의 두 방. 헤롯 부조 문은 안에서 잠겨 열쇠가 꽂힌 채다.',
+  intro: '‘해부도’ 바로 뒤, 복도 끝의 두 방. 헤롯 부조 문은 안에서 잠겨 열쇠가 꽂힌 채다.',
   size: [10, 6.4], height: 4.5, view: 'top',
   floor: '#6a5038', floorTile: 0.6, floorStyle: 'boards', wall: '#c9bfae', skirting: 0x5a4028,
   mood: 'lamp',
@@ -18,9 +18,9 @@ G.registerRoom('13-kokushikan', 4, {
     { from: [0, 4.4], to: [10, 4.4], gaps: [[2.4, 3.4], [5.7, 6.7]], h: 2.4 },
   ],
   items: {
-    thread: { name: '실타래', icon: '🧵', look: '熊城에게서 얻은 질긴 무명실. 손에 든 채 열쇠를 조사하면 감는다.' },
-    tape: { name: '줄자', icon: '📏', look: '熊城의 줄자. 손에 든 채 바닥을 조사하면 잰다.' },
-    dance: { name: '홀바인 『死の舞踏』(1538)', model: 'dance-of-death',
+    thread: { name: '실타래', icon: '🧵', look: '구마시로에게서 얻은 질긴 무명실. 손에 든 채 열쇠를 조사하면 감는다.' },
+    tape: { name: '줄자', icon: '📏', look: '구마시로의 줄자. 손에 든 채 바닥을 조사하면 잰다.' },
+    dance: { name: '홀바인 『죽음의 무도』(1538)', model: 'dance-of-death',
       look: `<div class="paper">갈색 송아지 가죽, 리옹 초판. 해골이 기사를 꿰는 그림 위 여백에 디그스비의 영문 자필:
 <b>Quean locked in Kains. Jew yawning in knot. Knell karagoz! Jainists underlie below inferno.</b>
 
@@ -33,9 +33,9 @@ G.registerRoom('13-kokushikan', 4, {
   props: [
     // ── 복도와 문 ──
     { id: 'door', model: 'herod-relief-door', at: [6.2, 4.4], rot: 0, state: { hole: 'hole' }, name: '헤롯 부조 문',
-      look: '「ヘロデ王ベテレヘム嬰児虐殺之図」 부조. 꿈쩍도 않는다. 열쇠구멍 너머로 안쪽에 꽂힌 긴 자루 열쇠가 보인다.',
+      look: '‘헤롯 왕의 베들레헴 영아 학살’ 부조. 꿈쩍도 않는다. 열쇠구멍 너머로 안쪽에 꽂힌 긴 자루 열쇠가 보인다.',
       looks: [{ if: 'hole', text: '부조를 살리려고 맨 아래 판자에 네모 구멍을 냈다. 기어서 드나든다.' }],
-      actions: [{ label: '아래 판자를 잘라 기어 들어간다', if: '!hole', set: 'hole', say: '熊城이 톱으로 맨 아래 판자를 네모나게 잘라 냈다. 엎드려 기어 들어갔다.' }] },
+      actions: [{ label: '아래 판자를 잘라 기어 들어간다', if: '!hole', set: 'hole', say: '구마시로가 톱으로 맨 아래 판자를 네모나게 잘라 냈다. 엎드려 기어 들어갔다.' }] },
     { id: 'key', model: 'long-shank-key', at: [6.6, 4.28], y: 1.0, rot: 180, state: { thread: 'wound' }, if: 'hole', name: '안쪽에 꽂힌 긴 자루 열쇠',
       look: '장식 달린 긴 자루 열쇠, 걸쇠는 내려가 있다. 고리에 실이 쓸린 자국이 셋: 고리 왼쪽 바깥, 고리 아래, 오른쪽 위에서 왼쪽 뿌리로 비스듬히. 쓸린 자리마다 끊긴 무명 보풀이 걸렸다.',
       looks: [{ if: 'wound', text: '자국대로 실을 감았다. 왼쪽으로 한 바퀴, 아래로 떠서 오른쪽, 위에서 왼쪽 뿌리에 건다. 남은 실은 인형 몸통에, 끝은 열쇠구멍으로 복도에.' }],
@@ -50,10 +50,10 @@ G.registerRoom('13-kokushikan', 4, {
     { model: 'twin-shutter-window', at: [7.4, 0], rot: 0, deco: true },
     { id: 'doll', model: 'therese-automaton', at: [9.4, 3.4], rot: -90, if: '!back|!wound', state: { open: 'back' }, name: '테레즈 자동인형',
       look: '키 다섯 자 반, 밀랍 얼굴, 청람색 주름 스커트, 곱슬 금발. 발바닥이 보통의 세 배다.',
-      looks: [{ if: 'back', text: '등 관음개 안: 톱니, 方舵機, 방사형 真鍮 막대, 태엽, 제동기. 방울은 어디에도 없다. 할 수 있는 일은 걷기·멈추기·손 흔들기·쥐었다 놓기뿐, 손목은 돌지 않는다. 걸음 다이얼 명판: "첫걸음은 오른발. 정한 걸음 수만큼 걷고 멈춘다. 왼발로 멈추면 오른발 끝이 걸려 왼발을 축으로 돌아선다."' }],
+      looks: [{ if: 'back', text: '등판 양문 안: 톱니, 방향타 장치, 방사형 놋쇠 막대, 태엽, 제동기. 방울은 어디에도 없다. 할 수 있는 일은 걷기·멈추기·손 흔들기·쥐었다 놓기뿐, 손목은 돌지 않는다. 걸음 다이얼 명판: "첫걸음은 오른발. 정한 걸음 수만큼 걷고 멈춘다. 왼발로 멈추면 오른발 끝이 걸려 왼발을 축으로 돌아선다."' }],
       actions: [
-        { label: '등 관음개를 연다', if: '!back', set: 'back', say: '등판이 양쪽으로 열렸다. 기계 냄새, 방울은 없다.' },
-        { label: '熊城에게 줄자를 빌린다', if: '!got_tape', give: 'tape', say: '"재 보시게."' },
+        { label: '등판 양문을 연다', if: '!back', set: 'back', say: '등판이 양쪽으로 열렸다. 기계 냄새, 방울은 없다.' },
+        { label: '구마시로에게 줄자를 빌린다', if: '!got_tape', give: 'tape', say: '"재 보시게."' },
       ] },
     { id: 'doll2', model: 'therese-automaton', at: [9.4, 3.4], rot: -90, if: 'back&wound', opts: { open: true }, name: '테레즈 자동인형(실험)',
       look: '실을 매단 채 창 밑 출발 자국에 세웠다. 등판 안 걸음 다이얼을 돌려 걸음 수를 정한다. 첫걸음은 오른발, 왼발로 멈춰야 돌아선다.',
@@ -66,14 +66,14 @@ G.registerRoom('13-kokushikan', 4, {
     // ── 빈방(창 없음)과 이중벽 ──
     { id: 'wall', model: 'double-wall-strings', at: [4.6, 2.2], rot: -90, state: { broken: '$strings' }, name: '빈방 동쪽 판벽',
       look: '창 하나 없는 칠흑의 빈방. 인형 방과 맞댄 이 벽만 판벽 아래가 두드리면 통통 울린다.',
-      looks: [{ if: '$strings', text: '뜯어낸 판벽 속 공동에 梯状琴의 잘린 현이 수십 가닥 늘어졌다. 놋쇠·은 현이 서로 닿아 떨린다. 사람들이 들은 인형의 방울 소리는 이것이다.' }],
+      looks: [{ if: '$strings', text: '뜯어낸 판벽 속 공동에 양금의 잘린 현이 수십 가닥 늘어졌다. 놋쇠·은 현이 서로 닿아 떨린다. 사람들이 들은 인형의 방울 소리는 이것이다.' }],
       actions: [
         { label: '벽가를 걸어 본다', say: '마루가 울릴 때마다 벽 속에서 리린, 리린. 방울 같은 소리.' },
-        { label: '판벽을 뜯어낸다', if: 'has:behindnote&!$strings', set: '$strings', give: 'dance', say: 'Behind stairs. 판벽을 뜯자 잘린 현들이 미친 새처럼 울었다. 공동 바닥에 갈색 가죽 책 한 권 — 홀바인 『死の舞踏』.' },
+        { label: '판벽을 뜯어낸다', if: 'has:behindnote&!$strings', set: '$strings', give: 'dance', say: 'Behind stairs. 판벽을 뜯자 잘린 현들이 미친 새처럼 울었다. 공동 바닥에 갈색 가죽 책 한 권 — 홀바인 『죽음의 무도』.' },
       ] },
     { id: 'kumashiro', model: 'common:person', at: [3.0, 5.6], rot: 90, if: 'walked',
       opts: { top: 'coat', topColor: '#2c2c30', bottom: 'pants', bottomColor: '#26262a', hat: 'bowler', hatColor: '#1e1e22', height: 1.72 },
-      name: '熊城 수사국장',
+      name: '구마시로 수사국장',
       look: '"인형이 잠갔다? 그럼 인형이 범인이오?"',
       lock: {
         id: 'doll', log: '실 잠금을 재현해 인형이 미끼였음을 가렸다. 문은 바깥에서 실을 매고 인형을 걷게 해 잠갔고, 인형 속에는 방울이 없으며, 인형이 못 하는 일은 칼 쓰기다.', type: 'choice', labels: ['문을 잠근 것', '인형 속에 없는 것', '인형이 못 하는 일'], button: '수첩에 적는다',
@@ -90,6 +90,6 @@ G.registerRoom('13-kokushikan', 4, {
   ],
   fragment: {
     title: '방울 없는 인형',
-    text: '인형은 누군가의 미끼였다. 그렇다면 그 밤 사람들이 들었다는 방울 소리는 어디서 났나. 빈방 벽가를 걸으면 리린, 리린 — 그 까닭은 아직 모른다.<br><br>그때 2층에서 召使 庄十郎이 뛰어 내려왔다. "易介가 안 보입니다. 갑옷 회랑 쪽에서 숨소리가…"',
+    text: '인형은 누군가의 미끼였다. 그렇다면 그 밤 사람들이 들었다는 방울 소리는 어디서 났나. 빈방 벽가를 걸으면 리린, 리린 — 그 까닭은 아직 모른다.<br><br>그때 2층에서 하인 쇼주로가 뛰어 내려왔다. "에키스케가 안 보입니다. 갑옷 회랑 쪽에서 숨소리가…"',
   },
 });
