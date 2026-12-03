@@ -1,6 +1,6 @@
 // 시작 그림책(컷씬): 사건 파일(테마)을 처음 열 때, 책장이 넘어가며 그 책의 인물·관계·그곳에서 벌어진 일을 실루엣 삽화로 보여 준다.
 // 왜·어떻게는 보여 주지 않는다. 플레이하며 알아낸다(설계: design/13-intro-cutscenes.md).
-//   G.registerStory('<테마>', (K) => [{ cap, svg: () => K.page(...), dark?, last? }, …])   ← themes/<테마>/story.js
+//   G.registerStory('<테마>', (K) => [{ cap, svg: () => K.page(...), dark?(글 띠 어둡게), sfx?('shots'|'thud'), last? }, …])   ← themes/<테마>/story.js
 //   G.Storybook.open('<테마>', done)   그림책이 없으면 바로 done()
 //   G.Storybook.has('<테마>', cb)      cb(true|false)
 // 그림 도구(G.StoryKit): 종이 결·오려 붙인 그림자 정의, 떡갈나무·성·별채, 사람 실루엣, 카메오 옆얼굴, 관계선.
@@ -176,10 +176,11 @@ G.Storybook = (() => {
         const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain();
         g.gain.setValueAtTime(0.0001, t + at); g.gain.linearRampToValueAtTime(peak, t + at + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); s.connect(fl).connect(g).connect(ac.destination); s.start(t + at); };
       noise(0.45, 2400, 0.8, 0.12);
-      if (sc && sc.dark) {
+      // 장의 효과음: sfx 'shots'(낮은 쿵 + 총성 두 발) · 'thud'(낮은 쿵만). dark 는 글 띠를 어둡게만 한다
+      if (sc && (sc.sfx === 'shots' || sc.sfx === 'thud')) {
         const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(70, t + 0.5); o.frequency.exponentialRampToValueAtTime(38, t + 1.6);
         g.gain.setValueAtTime(0.0001, t + 0.5); g.gain.exponentialRampToValueAtTime(0.5, t + 0.52); g.gain.exponentialRampToValueAtTime(0.001, t + 1.8); o.connect(g).connect(ac.destination); o.start(t + 0.5); o.stop(t + 1.9);
-        noise(0.35, 900, 0.6, 0.5, 0.9); noise(0.35, 900, 0.6, 0.45, 1.35);
+        if (sc.sfx === 'shots') { noise(0.35, 900, 0.6, 0.5, 0.9); noise(0.35, 900, 0.6, 0.45, 1.35); }
       }
     } catch (e) { /* 소리 없음 */ }
   }

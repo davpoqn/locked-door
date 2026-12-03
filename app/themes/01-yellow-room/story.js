@@ -54,7 +54,7 @@ G.registerStory('01-yellow-room', (K) => {
         <text x="1150" y="775" text-anchor="middle" font-family="Nanum Pen Script" font-size="32" fill="${RED}">누구와 사이가 나쁘다?</text>`, '#e6d9bd') },
     { cap: '자정 무렵, 마틸드는 노란 방에 들어가 문을 잠그고 빗장까지 걸었다.', svg: () => page(interior({ bolt: true,
         people: person({ kind: 'man', x: 520, y: 742, h: 300, acc: 'prof' }) + person({ kind: 'man', x: 270, y: 742, h: 270, acc: 'cap' }) + person({ kind: 'woman', x: 900, y: 742, h: 300, pose: 'reach', flip: true }) })) },
-    { cap: '비명이 울렸다. "살려 줘요! 살인이야!" 그리고 총성 두 발.', dark: true, svg: () => page(interior({ dark: true,
+    { cap: '비명이 울렸다. "살려 줘요! 살인이야!" 그리고 총성 두 발.', dark: true, sfx: 'shots', svg: () => page(interior({ dark: true,
         people: person({ kind: 'man', x: 560, y: 742, h: 300, acc: 'prof', pose: 'shock' }) + person({ kind: 'man', x: 300, y: 742, h: 270, acc: 'cap', pose: 'shock' }),
         fx: burst(1160, 470, 120) + burst(1290, 380, 80) + `<g stroke="#fff4d6" stroke-width="8" fill="none" stroke-linecap="round"><path d="M1000 300l40 30-30 20 40 30"/><path d="M1020 560l-40 20 30 25-40 20"/></g>
           <text x="1110" y="300" font-family="Gowun Batang" font-weight="700" font-size="64" fill="#fff4d6" transform="rotate(-8 1110 300)">탕! 탕!</text>` })) },
