@@ -140,8 +140,8 @@
   }
 
   // ---------- 텍스처 ----------
-  const FM = '"Yu Mincho","Hiragino Mincho ProN","MS PMincho","Noto Serif JP","Noto Serif CJK JP",serif';
-  const FG = '"Yu Gothic","Hiragino Sans","MS PGothic","Noto Sans JP","Noto Sans CJK JP",sans-serif';
+  const FM = '"Gowun Batang",serif';
+  const FG = '"Gowun Dodum",sans-serif';
   const tex = (key, w, h, draw) => T.canvasTex(ID + '-' + key, w, h, draw);
   const tmat = (key, w, h, draw, extra) => MC['t' + key] || (MC['t' + key] = T.mat(0xffffff, Object.assign({ map: tex(key, w, h, draw) }, extra || {})));
   const rep = (t, rx = 1, ry = 1) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; };
@@ -231,7 +231,7 @@
     x.fillStyle = 'rgba(160,150,120,.18)'; x.fillRect(w * 0.3, h * 0.4, w * 0.4, h * 0.3);   // 닳아 바랜 자리
   });
   R('coach-bay', {
-    name: '三等客車 객실 한 박스 구간(1.455m)', room: '0 열차 객실(액자) / 終', kind: 'floor', size: [1.455, 2.49, 2.9],
+    name: '3등 객차 객실 한 박스 구간(1.455m)', room: '0 열차 객실(액자) / 終', kind: 'floor', size: [1.455, 2.49, 2.9],
     desc: '원작 A 「こう時候がよくなりますと」 東京의 대학생과 노인이 마주 앉은 열차 칸. 원작은 차종을 적지 않아 1930년대 東海道線의 강제 3등차 スハ32系(1932~)로 정했다(고증 추정). 차체 폭 2.9m·실내 폭 2.7m, 박스 피치 1.455m, 폭 0.6m 좁은 창이 한 박스에 둘(창턱 0.78m, 창 높이 0.75m), 니스 칠한 티크색 판벽, 크림색 둥근 천장(꼭대기 2.45m), 놋쇠 받침의 그물 선반(網棚, 높이 1.85m), 천장 가운데 유리 공 전등. x 방향이 차량 길이 방향이며 여러 개를 이어 칸을 만든다. 상태: o.open 이면 아래 창을 0.3m 들어 올려 연다. o.lit 이면 전등이 켜진다.',
     build: (o = {}) => {
       const g = grp(), L = 1.455, inW = 2.7, wt = 0.1, sill = 0.78, wH = 0.75, top = 2.05, peak = 2.45;
@@ -283,7 +283,7 @@
   });
 
   R('box-seat', {
-    name: '三等 마주 보는 좌석(ボックスシート) 한 쌍', room: '0 열차 객실(액자) / 終', kind: 'floor', size: [1.5, 1.02, 0.98],
+    name: '3등 마주 보는 좌석(박스석) 한 쌍', room: '0 열차 객실(액자) / 終', kind: 'floor', size: [1.5, 1.02, 0.98],
     desc: '통로 한쪽의 마주 보는 두 사람용 긴 의자 한 쌍(고증 추정: スハ32系 3등석). 좌석 폭 0.96m, 깊이 0.46m, 앉는 높이 0.42m, 청록 모켓 방석과 낡아 바랜 자리, 니스 칠 등널(뒤 박스와 등을 맞댐, 높이 1.02m)과 얇은 등 방석, 통로 쪽 끝의 나무 팔걸이와 무쇠 받침. 노인과 대학생이 마주 앉는다. 앞면(+z)이 통로 쪽, 뒤(−z)가 창 쪽.',
     build: () => {
       const g = grp(), sw = 0.96, mq = moqMat();
@@ -306,7 +306,7 @@
   });
 
   R('old-man-bundle', {
-    name: '노인의 보따리(風呂敷包み)', room: '0 열차 객실(액자)', kind: 'hand', size: [0.42, 0.2, 0.3],
+    name: '노인의 보따리(보자기 꾸러미)', room: '0 열차 객실(액자)', kind: 'hand', size: [0.42, 0.2, 0.3],
     desc: '노인이 좌석 옆에 둔 남색 당초무늬 보자기 꾸러미. 원작 A·L 맺음: 노인은 매년 3월 18일 H市 共同墓地에 「或る一人の可哀想な女のために、大変因果な用事で」 간다. 짐의 생김새는 원작에 없어 성묘 차림으로 정했다(게임 창작). 상태: o.open 이면 보자기를 풀어 펼친 모습 — 종이띠 두른 線香 두 다발, 흰 초 두 자루, 성냥갑, 나무 염주(数珠), 과자 상자(供物).',
     build: (o = {}) => {
       const g = grp();
@@ -323,7 +323,7 @@
         return g;
       }
       g.add(B(0.46, 0.004, 0.34, 0xffffff, 0, 0.002, 0, { mat: fm, ink: false }));
-      const lab = signTex('senko', '線香', { vert: true, fs: 30, bg: '#d8cba8', fg: '#3a2a1c', border: false });
+      const lab = signTex('senko', '선향', { vert: true, fs: 30, bg: '#d8cba8', fg: '#3a2a1c', border: false });
       [[-0.1, -0.06], [-0.1, 0.02]].forEach(([x, z]) => {
         const st = []; for (let i = 0; i < 12; i++) st.push(cg(0.0025, 0.0025, 0.2, x + (i % 6 - 2.5) * 0.006, 0.012 + ((i / 6) | 0) * 0.005, z, 0, 0, PI / 2, 5));
         g.add(MG(st, 0x5a6a3a, { edges: false }));
@@ -345,21 +345,21 @@
     x.strokeStyle = 'rgba(160,80,70,.35)'; x.lineWidth = 1;
     for (let i = 0; i < 12; i++) { x.beginPath(); x.moveTo(w - 16 - i * 28, 14); x.lineTo(w - 16 - i * 28, h - 14); x.stroke(); }   // 붉은 괘선 便箋
     const P = {
-      1: ['オサセン様', null, null, 'Ｂ町へ毎シュウ草花を買い', 'に行く度に、なんでも大変', 'キキメのある神様へオガン', 'をかけて来る', null, null, null, null],
-      2: ['その大変キキメのある神様', 'は哀れな妾のねがいをお聞', 'き下さって、日ヨウ日毎に', '貴男にお眼にかかれる様に', 'して下さいました。', null, null, 'この前の日ヨウ日には、も', 'う貴男はおいでになりませ', 'んでした', null],
-      3: [null, null, 'どうぞその花環を、哀れな', '妾のために汽車へ吊してや', 'って下さい。', null, '三月十七日夜', null, [['十方舎のトヨより', 160]], null, null],
+      1: ['오사센 님께', null, null, 'B읍에 매주 화초를 사러', '갈 때마다 아주 영험한', '신께 기도를 드리고 온', '다고 했어요', null, null, null, null],
+      2: ['그 아주 영험한 신께서', '가엾은 저의 소원을 들', '어주셔서, 일요일마다', '당신을 뵐 수 있게 해', '주셨습니다.', null, null, '지난 일요일에는 당신', '이 끝내 오시지 않았', '습니다', null],
+      3: [null, null, '부디 그 화환을, 가엾은', '저를 위해 기차에 달아', '주세요.', null, '3월 17일 밤', null, [['짓포샤의 도요가', 160]], null, null],
     }[page];
     vpage(x, w, h, P, { cw: 28, fs: 19, top: 26, right: 16, col: '#4a4640', seed: page * 11 });
   });
   R('toyo-letter', {
-    name: 'トヨ의 편지(유서)', room: '0 열차 객실(노인의 품속) / 終', kind: 'hand', size: [0.09, 0.008, 0.205],
+    name: '도요의 편지(유서)', room: '0 열차 객실(노인의 품속) / 終', kind: 'hand', size: [0.09, 0.008, 0.205],
     desc: '원작 L. 검시관이 トヨ의 품에서 찾은 「オサ泉」 앞 편지로, 노인은 2년이 지난 지금도 「この穢らしい手紙」라며 품에 지니고 다닌다(A·L). 원작은 봉투를 말하지 않아 낡은 갈색 세로 봉투(9×20.5cm)에 넣어 두었다(게임 창작). 봉투 앞 「オサセン様」, 접힌 자국과 손때. 상태: o.open 이면 봉투에서 꺼낸 붉은 괘선 便箋 석 장을 펼친다 — 원작에 있는 문장(「Ｂ町へ毎シュウ草花を買いに行く度に…」 「日ヨウ日毎に貴男にお眼にかかれる様に…」 「どうぞその花環を、哀れな妾のために汽車へ吊してやって下さい。」 「三月十七日夜」 「十方舎のトヨより」)만 또렷하고, 나머지는 연필 흘림. 엔딩까지 열 수 없는 최종 문서.',
     build: (o = {}) => {
       const g = grp();
       if (!o.open) {
         const et = tex('envelope', 160, 360, (x, w, h) => {
           paperBase(x, w, h, { bg: '#b89b6e', dirt: '#5a4630', n: 260, seed: 41, folds: [[0, 0.5, 1, 0.52], [0.05, 0.28, 0.95, 0.3]], stains: [[0.3, 0.7, 0.3, 'rgba(70,50,30,.35)'], [0.8, 0.2, 0.2, 'rgba(70,50,30,.25)']] });
-          x.fillStyle = '#2f2a24'; x.font = `30px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; vt(x, 'オサセン様', w / 2, 80, 30, 1.25);
+          x.fillStyle = '#2f2a24'; x.font = `30px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; vt(x, '오사센 님께', w / 2, 80, 30, 1.25);
           x.strokeStyle = 'rgba(60,40,20,.4)'; x.lineWidth = 2; x.strokeRect(8, 8, w - 16, h - 16);
         });
         g.add(B(0.09, 0.005, 0.205, K.kraft, 0, 0.0035, 0, { t: 0.0015 }));
@@ -376,7 +376,7 @@
   });
 
   R('coach-ticket', {
-    name: '三等 승차권(硬券)', room: '0 열차 객실(액자)', kind: 'hand', size: [0.0575, 0.0008, 0.03],
+    name: '3등 승차권(두꺼운 종이 차표)', room: '0 열차 객실(액자)', kind: 'hand', size: [0.0575, 0.0008, 0.03],
     desc: '노인의 승차권. 철도 硬券(에드먼슨식, 57.5×30mm 마분지). 담황색 바탕에 3등을 뜻하는 붉은 띠, 「三等」 「Ｙ驛 から Ｈ驛 ゆき」 「下車前途無效」, 날짜 각인 「11.3.18」(昭和11년 3월 18일), 개찰 가위 자국. 원작은 표를 말하지 않고, 출발역은 정하지 않았다 — 게임 설정으로 화물 열차의 출발지 「Ｙ」를 쓴다(게임 창작). 노인이 H市로 「行く」 사람(이제 H에 살지 않는다)이라는 액자 단서.',
     build: () => {
       const g = grp();
@@ -385,9 +385,9 @@
         x.strokeStyle = 'rgba(120,140,110,.35)'; x.lineWidth = 1; for (let i = -h; i < w; i += 6) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.stroke(); }   // 지문(地紋)
         x.fillStyle = '#b8473c'; x.fillRect(0, h * 0.72, w, h * 0.12);
         x.fillStyle = '#2a2520'; x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.font = `bold 26px ${FM}`; x.fillText('Ｙ 驛 から', w * 0.3, 30); x.fillText('Ｈ 驛 ゆき', w * 0.3, 64);
-        x.font = `bold 30px ${FM}`; x.fillText('三等', w * 0.8, 46);
-        x.font = `13px ${FM}`; x.fillText('下車前途無效', w * 0.3, h * 0.92); x.fillText('當日限リ有效', w * 0.78, h * 0.92);
+        x.font = `bold 26px ${FM}`; x.fillText('Y역 발', w * 0.3, 30); x.fillText('H역 행', w * 0.3, 64);
+        x.font = `bold 30px ${FM}`; x.fillText('3등', w * 0.8, 46);
+        x.font = `13px ${FM}`; x.fillText('도중 하차 무효', w * 0.3, h * 0.92); x.fillText('당일 한 유효', w * 0.78, h * 0.92);
         x.fillStyle = '#3a3a58'; x.font = `bold 15px ${FG}`; x.fillText('11.3.18', w * 0.8, 74);
         speck(x, w, h, 60, '#6a5a3a', 1.5, 8, 0.05, 0.2);
       });
@@ -399,7 +399,7 @@
   });
 
   R('ekiben-set', {
-    name: '汽車土瓶과 역 도시락', room: '0 열차 객실(액자)', kind: 'hand', size: [0.32, 0.12, 0.13],
+    name: '기차 질주전자와 역 도시락', room: '0 열차 객실(액자)', kind: 'hand', size: [0.32, 0.12, 0.13],
     desc: '창가에 놓인 기차 차(お茶) 질주전자와 역 도시락(고증 추정: 1930년대 역 구내에서 팔던 갈색 유약 汽車土瓶 — 뚜껑이 작은 찻잔을 겸한다 — 과 経木 도시락 상자에 「御辨當」 포장지와 끈, 나무젓가락). 노인이 학생에게 말을 거는 날 풀린 봄날 아침의 분위기 소품.',
     build: () => {
       const g = grp();
@@ -410,8 +410,8 @@
       const lb = tex('bento', 200, 150, (x, w, h) => {
         x.fillStyle = '#e9e0c6'; x.fillRect(0, 0, w, h);
         x.strokeStyle = '#8a3a2a'; x.lineWidth = 6; x.strokeRect(8, 8, w - 16, h - 16);
-        x.fillStyle = '#8a3a2a'; x.font = `bold 34px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; vt(x, '御辨當', w / 2, 34, 34, 1.1);
-        x.font = `12px ${FM}`; x.fillText('Ｈ驛構内', w * 0.82, h * 0.85);
+        x.fillStyle = '#8a3a2a'; x.font = `bold 34px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; vt(x, '도시락', w / 2, 34, 34, 1.1);
+        x.font = `12px ${FM}`; x.fillText('H역 구내', w * 0.82, h * 0.85);
       });
       g.add(B(0.15, 0.045, 0.11, 0xcdb88a, 0.07, 0.0225, 0));
       g.add(S(0.15, 0.11, lb, 0.07, 0.0455, 0, { rx: -PI / 2 }));
@@ -439,7 +439,7 @@
     x.fillStyle = '#9a7a3c'; x.beginPath(); x.ellipse(w / 2, h / 2, w / 2 - 2, h / 2 - 2, 0, 0, 7); x.fill();
     x.fillStyle = '#1c1a16'; x.beginPath(); x.ellipse(w / 2, h / 2, w / 2 - 14, h / 2 - 14, 0, 0, 7); x.fill();
     x.fillStyle = '#c8a85a'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = `bold 30px ${FM}`; x.fillText('川崎造船所', w / 2, 46); x.font = `22px ${FM}`; x.fillText('兵庫工場', w / 2, 80); x.fillText('大正十二年製造', w / 2, 112);
+    x.font = `bold 26px ${FM}`; x.fillText('가와사키 조선소', w / 2, 46); x.font = `22px ${FM}`; x.fillText('효고 공장', w / 2, 80); x.fillText('다이쇼 12년 제조', w / 2, 112);
     speck(x, w, h, 60, '#000', 3, 5, 0.2, 0.4);
   });
   // 바퀴: 타이어(외곽선)만 따로, 바퀴 몸·바퀴살·균형추는 합친다. 축은 z, 바깥면은 s 방향.
@@ -591,7 +591,7 @@
   });
 
   R('d50-tender', {
-    name: 'D50형 炭水車(テンダー)', room: '1 화물 홈 / 2 機関庫', kind: 'floor', size: [7.9, 3.35, 2.75],
+    name: 'D50형 탄수차(텐더)', room: '1 화물 홈 / 2 機関庫', kind: 'floor', size: [7.9, 3.35, 2.75],
     desc: '444호에 딸린 炭水車(원작 B 「炭水車(テンダー)」). 8-20형 상당(석탄 8t·물 20㎥, 고증 추정): 길이 7.9m, 폭 2.75m, 석탄 위 3.35m. 2축 대차 둘(바퀴 860mm), 물탱크와 위쪽 炭庫, 수북한 석탄, 운전실 쪽 끝(+x)의 공구함 둘·석탄 떠내는 입구·삽 받침판·손 브레이크 바퀴·급수 밸브 손잡이·渡り板, 뒤쪽 급수구 뚜껑과 꼬리등 받침, 연결기. 길이 방향 x, +x 끝이 기관차 운전실 쪽(d50-loco의 −x 끝에 붙인다). y=0은 레일 윗면. 상태: o.coal=false 이면 석탄을 비운다.',
     build: (o = {}) => {
       const g = grp(), bk = K.loco, dark = [], frame = [];
@@ -654,7 +654,7 @@
     const gr = x.createRadialGradient(90, 80, 10, 128, 128, 130); gr.addColorStop(0, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(60,50,30,.25)'); x.fillStyle = gr; x.beginPath(); x.arc(128, 128, 124, 0, 7); x.fill();
   });
   R('d50-backhead', {
-    name: '운전실 화실 후판과 계기(炉口·圧力計·水面計·加減弁·汽笛)', room: '1 444호 운전실', kind: 'floor', size: [2.2, 2.3, 0.56],
+    name: '운전실 화실 후판과 계기(화구·압력계·수면계·가감 밸브·기적)', room: '1 444호 운전실', kind: 'floor', size: [2.2, 2.3, 0.56],
     desc: '운전실에서 앞을 보면 마주하는 화실 뒤판(後部妻板)과 운전 기기. 원작 C: 杉本이 「炉口(プアネス)」 불로 ゴールデン・バット에 불을 붙이고, 「圧力計(ゲージ)」를 본다. 생김새는 D50형 기준(고증 추정): 둥근 지붕 꼴 후판(폭 1.9m, 높이 2.2m)과 스테이볼트 머리, 가운데 아래 두 짝 焚口戸(높이 0.55~0.95m, 안에 화실 불), 좌우 水面計 둘(물 높이 선), 위 가운데 보일러 압력계(13 근처, 붉은 선 12.7)와 왼쪽 브레이크 복식 압력계, 꼭대기 증기 분배함과 밸브 손잡이, 왼쪽(기관수 쪽)의 加減弁 손잡이·나사식 逆轉機 바퀴·自動 브레이크 밸브·회중시계 걸이, 오른쪽(조수 쪽)의 注水器 밸브 둘, 위에서 늘어진 기적 끈과 나무 손잡이, 計器灯, 구리·놋쇠 관. 바닥(y=0)은 운전실 바닥, 앞면(+z)이 승무원 쪽, 왼쪽(−x)이 기관수 자리. 상태: o.open 이면 焚口戸가 좌우로 열려 불빛이 쏟아진다. o.lit(기본 true) 화실 불과 計器灯. o.whistle 이면 기적 끈을 당긴 상태. o.pressure = 보일러 압력(기본 12.5). o.watch 이면 시계 걸이에 회중시계가 걸려 있다.',
     build: (o = {}) => {
       const g = grp(), lit = o.lit !== false;
@@ -692,7 +692,7 @@
       });
       // 압력계
       const pr = o.pressure != null ? o.pressure : 12.5;
-      [[0.22, 1.92, 0.12, gaugeTex('boiler', pr, 20, '汽罐壓力計', 12.7)], [-0.45, 1.8, 0.09, gaugeTex('brake', 5, 10, '制動管 元溜', null)]].forEach(([x, y, r, t]) => {
+      [[0.22, 1.92, 0.12, gaugeTex('boiler', pr, 20, '보일러 압력계', 12.7)], [-0.45, 1.8, 0.09, gaugeTex('brake', 5, 10, '제동관 공기통', null)]].forEach(([x, y, r, t]) => {
         g.add(C(r + 0.015, r + 0.015, 0.06, K.brass, x, y, 0.1, { rx: PI / 2, seg: 24 }));
         g.add(M(new THREE.CircleGeometry(r, 24), 0, x, y, 0.132, { mat: T.mat(0xffffff, { map: t }), ink: false }));
         g.add(C(0.015, 0.015, 0.2, K.copper, x, y - r - 0.1, 0.09, { seg: 8 }));
@@ -748,7 +748,7 @@
     for (let k = 0; k < 6; k++) { const a = k * PI / 3 + rr() * 0.3; list.push(sg(r * 0.55, cx + Math.cos(a) * r * 0.55, cy - (droop ? r * 0.3 : 0), cz + Math.sin(a) * r * 0.55, 1, 0.35, 1, 6)); }
   }
   R('wreath-small', {
-    name: '작은 싸구려 화환(花環)', room: '1 운전실 천장 / 8 十方舎 / 10 十方舎 안방', kind: 'hand', size: [0.3, 0.08, 0.3],
+    name: '작은 싸구려 화환', room: '1 운전실 천장 / 8 十方舎 / 10 十方舎 안방', kind: 'hand', size: [0.3, 0.08, 0.3],
     desc: '원작 B 「小さな安物の花環を操縦室の天井へ、七七日の間ブラ下げて」, I 「緑色のテープを巻いた小さな円い花環の藁台へ、白っぽい造花を差し」, 한 개 60銭. 지름 30cm(운전실 천장에 달 만한 크기, 고증 추정): 짚을 둥글게 묶은 藁台에 초록 테이프를 감고, 흰 종이 조화 12송이와 초록 종이 잎. 상태: o.hang 이면 끈을 달아 세워 매단 모습(끈 포함 높이 약 0.66m, 운전실 화환 막대에 건다). o.withered 이면 49일 가까이 매달려 그을리고 바랜 것(조화가 누렇게 처지고 몇 송이가 빠짐). o.last 이면 トヨ가 편지를 쓴 뒤 급히 만든 마지막 화환(L) — 테이프가 느슨하고 조화 사이에 물통의 진짜 꽃(분홍 카네이션)을 섞었다(게임 창작). o.unfinished 이면 테이프만 감은 藁台(작업 중).',
     build: (o = {}) => {
       const g = grp(), ring = grp(), R0 = 0.115, r0 = 0.032;
@@ -782,7 +782,7 @@
   });
 
   R('oil-can', {
-    name: '기관차 기름치개(油差)', room: '1 화물 홈·운전실', kind: 'hand', size: [0.5, 0.21, 0.14],
+    name: '기관차 기름통(기름치개)', room: '1 화물 홈·운전실', kind: 'hand', size: [0.5, 0.21, 0.14],
     desc: '원작 C: 杉本이 「油差」를 들고 鉄梯子를 내려가 바퀴를 본다. 생김새는 고증 추정: 기름에 절은 함석 원뿔 몸통(밑지름 14cm, 높이 11cm), 놋쇠 뚜껑, 앞으로 길게 뻗은 가는 주둥이(약 35cm), 뒤 손잡이와 엄지 누름판, 흘러내린 기름 자국.',
     build: () => {
       const g = grp();
@@ -797,7 +797,7 @@
   });
 
   R('golden-bat', {
-    name: 'ゴールデン・バット 담배와 한 개비', room: '1 444호 운전실', kind: 'hand', size: [0.11, 0.016, 0.07],
+    name: '골든 배트 담배와 한 개비', room: '1 444호 운전실', kind: 'hand', size: [0.11, 0.016, 0.07],
     desc: '원작 C: 杉本은 炉口 불로 「ゴールデン・バット」에 불을 붙여 물고 콧노래를 부른다. 10개비들이 종이갑(7×5.5×1.6cm, 고증 추정) — 짙은 초록 바탕에 금빛 박쥐와 「GOLDEN BAT」(상표 그림은 고증 추정으로 단순화), 구겨진 모서리와 그을음 손자국. 옆에 필터 없는(両切り) 한 개비. 상태: o.lit 이면 개비 끝이 타고 있다.',
     build: (o = {}) => {
       const g = grp();
@@ -859,7 +859,7 @@
     x.beginPath(); x.arc(128, 128, 7, 0, 7); x.fill();
   });
   R('pocket-watch', {
-    name: '기관수의 회중시계(鉄道時計)', room: '1 444호 운전실(시계 걸이) / 0 노인의 조끼 / 終', kind: 'hand', size: [0.056, 0.016, 0.16],
+    name: '기관수의 회중시계(철도 시계)', room: '1 444호 운전실(시계 걸이) / 0 노인의 조끼 / 終', kind: 'hand', size: [0.056, 0.016, 0.16],
     desc: '기관수 長田泉三의 니켈 은빛 회중시계. 원작은 시계를 말하지 않지만 열차 승무원은 회중시계로 분 단위 시각(5시 30분 도착)을 지킨다(고증 추정: 지름 5.2cm 열린 문자판, 굵은 아라비아 숫자, 6시 자리 작은 초침, 용두와 고리, 쇠사슬과 T자 고리). 운전실 시계 걸이와 액자의 노인 조끼에 같은 시계가 나온다 — 뒤 뚜껑의 「N鐵道局」 「勤續記念」 「S・O」 새김과 유리의 같은 흠집이 「노인 = オサ泉」을 맞히는 액자 단서(게임 창작). 상태: o.time = 바늘 시각(기본 \'05:30\'), o.open 이면 뒤 뚜껑을 열어 새김을 보인다.',
     build: (o = {}) => {
       const g = grp(), time = o.time || '05:30';
@@ -880,7 +880,7 @@
           x.fillStyle = '#c9c9c4'; x.beginPath(); x.arc(80, 80, 78, 0, 7); x.fill();
           x.strokeStyle = 'rgba(80,80,80,.5)'; x.lineWidth = 1; for (let r = 70; r > 0; r -= 4) { x.beginPath(); x.arc(80, 80, r, 0, 7); x.stroke(); }
           x.fillStyle = '#3a3a3a'; x.textAlign = 'center'; x.textBaseline = 'middle';
-          x.font = `bold 20px ${FM}`; x.fillText('N鐵道局', 80, 52); x.font = `17px ${FM}`; x.fillText('勤續記念', 80, 82); x.font = `italic bold 18px serif`; x.fillText('S・O', 80, 112);
+          x.font = `bold 20px ${FM}`; x.fillText('N철도국', 80, 52); x.font = `17px ${FM}`; x.fillText('근속 기념', 80, 82); x.font = `italic bold 18px serif`; x.fillText('S·O', 80, 112);
         });
         const lid = new THREE.Group(); lid.position.set(0, 0.002, 0.026); lid.rotation.x = -0.6; g.add(lid);
         lid.add(C(0.026, 0.026, 0.002, 0xc8c8c4, 0, 0, 0.026, { seg: 28, t: 0.001 }));
@@ -892,22 +892,22 @@
 
   // 乘務日誌: 원작의 날짜·열차·도착 시각만 쓰고 표현은 게임 창작
   const LOG = [
-    ['二月十一日', '上リ貨物', 'Ｈ着五・三〇', 'Ｂ驛附近曲線ニテ獸類轢過（黒豚）'],
-    ['二月十八日', '上リ貨物', 'Ｈ着五・三〇', '同所ニテ獸類轢過（黒豚）'],
-    ['二月廿五日', '上リ貨物', 'Ｈ着五・三〇', '同所ニテ獸類轢過（白豚）'],
-    ['三月四日', '上リ貨物', 'Ｈ着五・三〇', '同所ニテ獸類轢過（白豚）曲柄ニ纏絡'],
-    ['三月十一日', '上リ貨物', 'Ｈ着五・三〇', '異狀ナシ'],
-    ['三月十八日', '上リ貨物', 'Ｈ着五・三〇', 'Ｈ驛西方陸橋下ニテ婦人轢過'],
+    ['2월 11일', '상행 화물', 'H 착 5.30', 'B역 부근 커브서 짐승 침(흑돼지)'],
+    ['2월 18일', '상행 화물', 'H 착 5.30', '같은 곳 짐승 침(흑돼지)'],
+    ['2월 25일', '상행 화물', 'H 착 5.30', '같은 곳 짐승 침(흰돼지)'],
+    ['3월 4일', '상행 화물', 'H 착 5.30', '같은 곳 침(흰돼지) 크랭크 엉킴'],
+    ['3월 11일', '상행 화물', 'H 착 5.30', '이상 없음'],
+    ['3월 18일', '상행 화물', 'H 착 5.30', 'H역 서쪽 육교 밑에서 부인 침'],
   ];
   const logOrder = ['02-11', '02-18', '02-25', '03-04', '03-11', '03-18'];
   R('run-log', {
-    name: '444호 機関車乗務日誌', room: '1 444호 운전실 / 7 機関庫 事務室', kind: 'hand', size: [0.36, 0.022, 0.25],
+    name: '444호 기관차 승무 일지', room: '1 444호 운전실 / 7 機関庫 事務室', kind: 'hand', size: [0.36, 0.022, 0.25],
     desc: '444호 승무원이 쓰는 乘務日誌(펼친 장부, 갈색 천 표지, 세로쓰기). 원작은 일지를 말하지 않는다 — 원작의 사실(D50・444, 機関手 長田泉三·助手 杉本福太郎, Y―N 간 上り 화물, H駅 05:30 도착, 네 번의 돼지, 3월 11일 무사, 3월 18일 陸橋)만 옮긴 게임 창작 단서. 같은 열차·같은 시각·같은 곳이 반복된다는 것을 보여 주되 요일은 적지 않아(달력 퍼즐은 방 4) 플레이어가 계산하게 한다. 상태: o.upto = 마지막으로 적힌 날(\'02-11\'·\'02-18\'·\'02-25\'·\'03-04\'·\'03-11\'·\'03-18\', 기본 \'03-11\'). o.closed 이면 덮은 장부.',
     build: (o = {}) => {
       const g = grp(), upto = o.upto || '03-11', n = Math.max(1, logOrder.indexOf(upto) + 1);
       if (o.closed) {
         g.add(B(0.18, 0.02, 0.25, 0x6a4a2c, 0, 0.01, 0, { t: 0.002 }));
-        g.add(S(0.05, 0.16, signTex('logcover', '機關車乘務日誌', { vert: true, fs: 24, bg: '#e2d6b8', fg: '#2a2015' }), 0.04, 0.0205, 0, { rx: -PI / 2 }));
+        g.add(S(0.05, 0.16, signTex('logcover', '기관차승무일지', { vert: true, fs: 24, bg: '#e2d6b8', fg: '#2a2015' }), 0.04, 0.0205, 0, { rx: -PI / 2 }));
         return g;
       }
       const t = tex('runlog-' + upto, 512, 360, (x, w, h) => {
@@ -915,7 +915,7 @@
         x.strokeStyle = 'rgba(150,60,50,.5)'; x.lineWidth = 1;
         for (let i = 0; i <= 15; i++) { const cx = w - 12 - i * 32; x.beginPath(); x.moveTo(cx, 12); x.lineTo(cx, h - 12); x.stroke(); }
         x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.strokeStyle = 'rgba(60,40,20,.5)'; x.stroke();
-        const cols = ['Ｄ50 444', '機關手 長田泉三', '機關助手 杉本福太郎', null];
+        const cols = ['D50 444', '기관수 오사다 센조', '기관조수 스기모토 후쿠타로', null];
         LOG.slice(0, n).forEach((r) => { cols.push([[r[0], 22, '#2a2520', 17]]); cols.push([[r[1] + '　' + r[2], 22, '#2a2520', 15]]); cols.push([[r[3], 22, '#2a3a5a', 15]]); });
         vpage(x, w, h, cols, { cw: 32, fs: 17, top: 22, right: 12 });
       });
@@ -929,7 +929,7 @@
   });
 
   R('number-plate', {
-    name: '「D50 444」 번호판', room: '1 화물 홈(운전실 옆판) / 2 機関庫 / 12 陸橋', kind: 'hand', size: [0.8, 0.03, 0.22],
+    name: 'D50 444 번호판', room: '1 화물 홈(운전실 옆판) / 2 機関庫 / 12 陸橋', kind: 'hand', size: [0.8, 0.03, 0.22],
     desc: '444호 운전실 옆판에 볼트로 단 주물 번호판을 가까이 보는 확대용 모델(기관차 본체에도 같은 판이 붙어 있다). 원작 B 「Ｄ50・444号」. 생김새는 고증 추정: 76×18cm 주물판, 검게 칠한 바탕에 닦아 낸 놋쇠빛 돋을새김 「D50 444」와 테두리, 모서리 볼트 넷, 그을음과 긁힘. 살점이나 핏자국은 넣지 않는다(수위). 상태: o.front 이면 연기 상자 앞에 다는 것(같은 크기, 위 볼트 둘).',
     build: (o = {}) => {
       const g = grp();
@@ -1003,7 +1003,7 @@
     speck(x, w, h, 300, '#3a362f', 2, 6, 0.1, 0.3);
   });
   R('freight-platform', {
-    name: '화물 홈(貨物ホーム) 5m 구간', room: '1 H駅 화물 홈', kind: 'floor', size: [5, 1.52, 5.05],
+    name: '화물 홈 5m 구간', room: '1 H駅 화물 홈', kind: 'floor', size: [5, 1.52, 5.05],
     desc: '444호가 05:30에 닿는 H駅 화물 홈(원작 B·C 「Ｈ駅の貨物ホーム」). 생김새는 고증 추정: 레일 윗면보다 1.1m 높은 홈(바닥에서 1.52m), 선로 쪽(−z) 벽은 間知石 쌓기에 화강암 笠石(폭 30cm, 선로 쪽으로 5cm 내밂), 위는 다진 흙과 자갈(서리), 화물차 바퀴 자국. 선로 중심에서 홈 가장자리까지 1.5m가 되게 놓는다. 길이 방향 x, 폭(z)은 o.w(기본 5m).',
     build: (o = {}) => {
       const g = grp(), L = 5, W = o.w || 5, H = 1.52;
@@ -1023,7 +1023,7 @@
     speck(x, w, h, 200, '#6d4a33', 4, 8, 0.15, 0.5);
   });
   R('freight-shed', {
-    name: '화물 홈 上屋와 창고 벽 5m 구간', room: '1 H駅 화물 홈', kind: 'floor', size: [5, 4.5, 5.4],
+    name: '화물 홈 지붕과 창고 벽 5m 구간', room: '1 H駅 화물 홈', kind: 'floor', size: [5, 4.5, 5.4],
     desc: '화물 홈을 덮는 지붕(上屋)과 뒤쪽 화물 창고 벽(고증 추정: 쇼와 초기 역 화물 홈의 흔한 모습 — 헌 레일을 세운 기둥, 버팀대, 나무 서까래와 함석 물결판 지붕이 선로 쪽으로 낮아지는 외쪽 지붕, 비늘판 창고 벽에 큰 미닫이문). 기둥 둘은 홈 가장자리에서 0.7m 안(−z 쪽), 뒤 벽은 +z. y=0은 홈 바닥(방에서는 y를 1.52 올린다). 상태: o.open 이면 창고 미닫이문이 열려 있다. o.lamp 이면 서까래에 법랑 갓 전등(켜짐)을 단다.',
     build: (o = {}) => {
       const g = grp(), L = 5, zf = -2.0, zb = 2.6, hf = 3.6, hb = 4.4;
@@ -1058,16 +1058,16 @@
   });
 
   R('cargo-stack', {
-    name: '화물 더미(生絲 꾸러미·나무 상자)', room: '1 H駅 화물 홈', kind: 'floor', size: [1.7, 1.2, 1.1],
+    name: '화물 더미(생사 꾸러미·나무 상자)', room: '1 H駅 화물 홈', kind: 'floor', size: [1.7, 1.2, 1.1],
     desc: '하역을 기다리는 화물(고증 추정: 원작 C의 「車掌や貨物掛」가 지휘하는 하역 — 양잠 고장 B町가 있는 노선답게 거적에 싸고 새끼로 묶은 生絲 꾸러미 셋과 먹 글씨 「生絲」 「Ｙ」, 못 박은 나무 상자 둘 「Ｎ驛行」 「天地無用」). 홈 위에 둔다.',
     build: () => {
       const g = grp();
-      const mat = tmat('mat-wrap', 128, 128, (x, w, h) => { x.fillStyle = '#b39a62'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(90,70,40,.5)'; for (let y = 0; y < h; y += 4) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } x.fillStyle = '#2a2015'; x.font = `bold 30px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('生絲', w / 2, h / 2 - 10); x.font = `bold 22px ${FG}`; x.fillText('Ｙ', w / 2, h / 2 + 26); });
+      const mat = tmat('mat-wrap', 128, 128, (x, w, h) => { x.fillStyle = '#b39a62'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(90,70,40,.5)'; for (let y = 0; y < h; y += 4) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } x.fillStyle = '#2a2015'; x.font = `bold 30px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('생사', w / 2, h / 2 - 10); x.font = `bold 22px ${FG}`; x.fillText('Y', w / 2, h / 2 + 26); });
       [[-0.45, 0.26, -0.2], [0.15, 0.26, -0.2], [-0.15, 0.78, -0.2]].forEach(([x, y, z]) => {
         g.add(B(0.6, 0.52, 0.55, 0xffffff, x, y, z, { mat: mat }));
         [-0.18, 0.18].forEach((dx) => g.add(B(0.025, 0.535, 0.565, 0x8a7448, x + dx, y, z, { ink: false })));
       });
-      const cm = tmat('crate', 128, 128, (x, w, h) => { x.fillStyle = '#b48a58'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, y, w, 2); } x.fillStyle = '#2a1f14'; x.font = `bold 22px ${FM}`; x.textAlign = 'center'; x.fillText('Ｎ驛行', w / 2, 52); x.font = `15px ${FM}`; x.fillText('天地無用', w / 2, 86); });
+      const cm = tmat('crate', 128, 128, (x, w, h) => { x.fillStyle = '#b48a58'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, y, w, 2); } x.fillStyle = '#2a1f14'; x.font = `bold 22px ${FM}`; x.textAlign = 'center'; x.fillText('N역행', w / 2, 52); x.font = `15px ${FM}`; x.fillText('상하 주의', w / 2, 86); });
       [[0.55, 0.22, 0.25, 0.5], [0.55, 0.62, 0.25, 0.4]].forEach(([x, y, z, s]) => {
         g.add(B(s + 0.1, s * 0.85, s, 0xffffff, x, y, z, { mat: cm }));
       });
@@ -1076,7 +1076,7 @@
   });
 
   R('hand-lantern', {
-    name: '역무원 手提燈(합도등)', room: '1 H駅 화물 홈 / 12 構内', kind: 'hand', size: [0.15, 0.33, 0.17],
+    name: '역무원 손등불(합도등)', room: '1 H駅 화물 홈 / 12 構内', kind: 'hand', size: [0.15, 0.33, 0.17],
     desc: '원작 C: 도착한 열차를 駅助役이 「手提燈(ランプ)」을 들고 점검한다. 생김새는 고증 추정: 함석 원통 몸(지름 13cm)에 석유 기름통, 위 굴뚝 갓과 통풍 구멍, 반원 손잡이, 앞의 볼록 렌즈와 놋쇠 테, 옆의 색유리 바꾸개(흰·붉은·초록) 손잡이. 상태: o.lit 이면 렌즈가 빛난다. o.color = \'white\'(기본)·\'red\'·\'green\'.',
     build: (o = {}) => {
       const g = grp(), col = { white: 0xfff0c8, red: 0xff5040, green: 0x60e090 }[o.color || 'white'];
@@ -1128,7 +1128,7 @@
     return geo;
   }
   R('turntable', {
-    name: '20m 転車台(ターンテーブル)', room: '2 H機関庫', kind: 'floor', size: [25, 2.24, 25],
+    name: '20m 전차대', room: '2 H機関庫', kind: 'floor', size: [25, 2.24, 25],
     desc: '원작 C: 444호는 「転車台」 위에서 「クルリと一廻り」해 부채꼴 차고로 들어간다. 생김새는 고증 추정: D50과 炭水車를 함께 돌리는 20m 転車台 — 지름 20.6m·깊이 1.2m의 콘크리트 원형 구덩이, 바닥의 둥근 레일과 가운데 받침 기둥, 물고기 배 모양 판형 거더 두 줄(가운데 깊이 1.0m) 위의 레일, 양옆 널 통로와 쇠 난간, 양 끝 바퀴 달린 끝 대차, 사람이 밀어 돌리는 나무 押し棒 넷. 둘레 25×25m 바닥판(석탄재 깐 구내 바닥, 윗면 y=1.2)을 포함한다. y=0은 구덩이 바닥, 다리 위 레일 윗면은 y=1.344. 상태: o.angle = 다리의 회전각(라디안, 기본 0 — 다리가 x 방향).',
     build: (o = {}) => {
       const g = grp(), Rp = 10.3;
@@ -1166,7 +1166,7 @@
   });
 
   R('roundhouse-bay', {
-    name: '扇形機関庫 한 칸 구간(4m)', room: '2 H機関庫', kind: 'floor', size: [4, 9.2, 5.2],
+    name: '부채꼴 기관고 한 칸 구간(4m)', room: '2 H機関庫', kind: 'floor', size: [4, 9.2, 5.2],
     desc: '원작 C 「扇形をした機関庫(ラウンド・ハウス)」의 차고 한 칸 4m 구간(고증 추정: 쇼와 초기 철근 콘크리트 扇形庫 — 칸 경계의 콘크리트 기둥 둘(0.4m각), 그을린 들보와 평지붕 판, 선로 바로 위 연기 빼는 나무 후드와 함석 굴뚝(꼭대기 9.2m), 천창 띠). 길이 방향 x(선로 방향), 칸 폭 5.0m(z). y=0은 기관고 바닥면(방에서는 y를 1.2 올린다). 부채꼴로 벌어지는 칸 폭 차이는 무시하고 이어 놓는다. 상태: o.front 이면 転車台 쪽(−x) 끝에 입구 문틀과 바깥으로 열린 큰 나무 문 두 짝(o.closed 이면 닫힘). o.back 이면 +x 끝에 쇠틀 창이 달린 뒷벽. o.lamp 이면 들보에 법랑 갓 전등.',
     build: (o = {}) => {
       const g = grp(), L = 4, W = 5.0, H = 6.4, cm = sootConc();
@@ -1204,7 +1204,7 @@
   });
 
   R('ash-pit', {
-    name: '灰坑 구간 4m(차고 선로와 바닥판)', room: '2 H機関庫', kind: 'floor', size: [4, 1.344, 5],
+    name: '재 구덩이 구간 4m(차고 선로와 바닥판)', room: '2 H機関庫', kind: 'floor', size: [4, 1.344, 5],
     desc: '원작 C 「深さ三尺余りの細長い灰坑」: 차고 각 선로의 레일 사이에 파인 좁고 긴 구덩이. 사람이 들어가 기관차 배 밑에 호스로 물을 뿌리며 청소한다. 고증 추정: 폭 0.86m·깊이 0.95m(3尺 남짓), 레일은 구덩이 양쪽 콘크리트 턱에 직접 고정, 바닥 배수 홈과 석탄재. 칸 폭 5.0m 바닥판(윗면 y=1.2, 그을린 콘크리트)을 포함하며 길이 방향 x. 레일 윗면 y=1.344. 상태: o.water 이면 바닥에 청소 물이 고였다(탁한 물 — 핏빛은 쓰지 않는다, 수위). o.steps 이면 −x 끝에 내려가는 계단 셋. o.lamp 이면 구덩이 벽에 철망 씌운 작업등.',
     build: (o = {}) => {
       const g = grp(), L = 4, W = 5, pw = 0.86, pb = GL - 0.95, cm = sootConc();
@@ -1238,7 +1238,7 @@
   });
 
   R('water-hose', {
-    name: '給水栓과 고무 호스', room: '2 H機関庫(灰坑 옆)', kind: 'floor', size: [1.25, 1.05, 0.75],
+    name: '급수전과 고무 호스', room: '2 H機関庫(灰坑 옆)', kind: 'floor', size: [1.25, 1.05, 0.75],
     desc: '원작 C: 灰坑에 든 사람이 「ゴムの水管(ホース)」로 기관차 배 밑에 물을 뿌린다. 고증 추정: 바닥에서 솟은 무쇠 給水栓(높이 1.0m, 빨간 밸브 바퀴), 거기 물린 검붉은 고무 호스 감은 더미와 놋쇠 노즐. 상태: o.running 이면 호스를 풀어 −x 쪽(灰坑 쪽)으로 늘어뜨리고 노즐에서 물이 나온다.',
     build: (o = {}) => {
       const g = grp();
@@ -1263,7 +1263,7 @@
   });
 
   R('iron-tongs', {
-    name: '쇠 부젓가락(鉄火箸)', room: '2 H機関庫(灰坑)', kind: 'hand', size: [0.46, 0.02, 0.05],
+    name: '쇠 부젓가락', room: '2 H機関庫(灰坑)', kind: 'hand', size: [0.46, 0.02, 0.05],
     desc: '원작 C: 灰坑 청소 때 쓰는 「鉄火箸」. 고증 추정: 길이 45cm의 무쇠 부젓가락 한 쌍, 위쪽을 고리로 묶은 것, 끝이 가늘고 그을렸다. 이것으로 집어낸 것(살점)은 만들지 않는다 — 집어낸 것은 平田의 털 견본 종이로 대신 보여 준다(수위).',
     build: () => {
       const g = grp();
@@ -1288,7 +1288,7 @@
   });
 
   R('perfume-bottle', {
-    name: '싸구려 향수병(安香水)', room: '2 H機関庫(杉本의 사물함)', kind: 'hand', size: [0.05, 0.1, 0.035],
+    name: '싸구려 향수병', room: '2 H機関庫(杉本의 사물함)', kind: 'hand', size: [0.05, 0.1, 0.035],
     desc: '원작 C 「安香水」. 고증 추정: 높이 10cm의 각진 압형 유리병, 유리 마개, 연보라 향수 반쯤, 제비꽃 그림과 「香水」 「菫」 종이 상표(1930년대 싸구려 제비꽃 향수를 본떴다), 그을린 손자국.',
     build: () => {
       const g = grp();
@@ -1296,14 +1296,14 @@
       g.add(B(0.044, 0.04, 0.029, 0, 0, 0.021, 0, { mat: gmat(0xb08ab8, 0.65), ink: false }));
       g.add(C(0.009, 0.011, 0.012, 0, 0, 0.076, 0, { mat: gmat(0xd8e0e0, 0.5), seg: 8 }));
       g.add(lathe([[0, 0], [0.012, 0], [0.016, 0.01], [0.012, 0.02], [0, 0.022]], 0xd0d8d8, 0, 0.082, 0, { t: 0.0015 }));
-      const lt = tex('perfume', 128, 160, (x, w, h) => { x.fillStyle = '#efe4cc'; x.fillRect(0, 0, w, h); x.fillStyle = '#6a3a8a'; [[40, 70], [64, 60], [88, 72]].forEach(([cx, cy]) => { for (let k = 0; k < 5; k++) { const a = k * 1.256; x.beginPath(); x.ellipse(cx + Math.cos(a) * 8, cy + Math.sin(a) * 8, 7, 5, a, 0, 7); x.fill(); } }); x.fillStyle = '#3a2a4a'; x.font = `bold 28px ${FM}`; x.textAlign = 'center'; x.fillText('香水', w / 2, 120); x.font = `20px ${FM}`; x.fillText('菫', w / 2, 30); });
+      const lt = tex('perfume', 128, 160, (x, w, h) => { x.fillStyle = '#efe4cc'; x.fillRect(0, 0, w, h); x.fillStyle = '#6a3a8a'; [[40, 70], [64, 60], [88, 72]].forEach(([cx, cy]) => { for (let k = 0; k < 5; k++) { const a = k * 1.256; x.beginPath(); x.ellipse(cx + Math.cos(a) * 8, cy + Math.sin(a) * 8, 7, 5, a, 0, 7); x.fill(); } }); x.fillStyle = '#3a2a4a'; x.font = `bold 28px ${FM}`; x.textAlign = 'center'; x.fillText('향수', w / 2, 120); x.font = `20px ${FM}`; x.fillText('제비꽃', w / 2, 30); });
       g.add(S(0.036, 0.046, lt, 0, 0.037, 0.0178));
       return g;
     },
   });
 
   R('hair-sample-card', {
-    name: '平田의 털 견본 종이', room: '2 H機関庫(検車係)', kind: 'hand', size: [0.26, 0.012, 0.19],
+    name: '히라타의 털 견본 종이', room: '2 H機関庫(検車係)', kind: 'hand', size: [0.26, 0.012, 0.19],
     desc: '원작 C: 灰坑에서 옷가지는 하나도 없이 「妙な毛の生えた小さな肉片」만 나오자, 検車係 平田이 「人間の肉片にしては毛が硬くて太過ぎる」고 하고, 노인들이 「黒豚の下腹部の皮膚」로 판정한다. 살점은 소품으로 만들지 않고(수위), 平田이 털만 뽑아 붙인 비교 견본 종이로 대신한다(게임 창작): 기관고 전표 뒷면에 종이테이프로 붙인 세 묶음 — 「人髪」(가늘고 부드러운 검은 털), 「黒豚」(굵고 뻣뻣한 검은 털, 끝이 갈라짐), 「白豚」(굵은 흰 털) — 과 연필 글씨 「毛ガ硬クテ太過ギル」. 플레이어가 灰坑에서 나온 털(아이템)과 맞춰 보는 비교 퍼즐.',
     build: () => {
       const g = grp();
@@ -1311,8 +1311,8 @@
         paperBase(x, w, h, { bg: '#e4dcc4', n: 140, seed: 51, stains: [[0.85, 0.85, 0.12, 'rgba(40,30,20,.35)']] });
         x.strokeStyle = 'rgba(120,60,50,.45)'; x.lineWidth = 1; for (let i = 0; i < 3; i++) x.strokeRect(20 + i * 120, 40, 104, 170);
         x.fillStyle = '#2a2520'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold 26px ${FM}`;
-        ['人髪', '黒豚', '白豚'].forEach((s, i) => x.fillText(s, 72 + i * 120, 236));
-        x.font = `18px ${FM}`; x.fillText('毛ガ硬クテ太過ギル　平田', w / 2, 20);
+        ['사람 털', '흑돼지', '흰 돼지'].forEach((s, i) => x.fillText(s, 72 + i * 120, 236));
+        x.font = `18px ${FM}`; x.fillText('털이 너무 뻣뻣하고 굵다　히라타', w / 2, 20);
         x.fillStyle = 'rgba(210,200,160,.8)'; for (let i = 0; i < 3; i++) x.fillRect(32 + i * 120, 110, 80, 26);
       });
       g.add(B(0.26, 0.003, 0.19, 0xe4dcc4, 0, 0.0015, 0, { t: 0.001 }));
@@ -1327,7 +1327,7 @@
   });
 
   R('inspection-hammer', {
-    name: '검차 망치(検車ハンマー)', room: '2 H機関庫 / 1 화물 홈', kind: 'hand', size: [0.85, 0.04, 0.1],
+    name: '검차 망치', room: '2 H機関庫 / 1 화물 홈', kind: 'hand', size: [0.85, 0.04, 0.1],
     desc: '検車係(平田)가 바퀴와 볼트를 두드려 소리로 이상을 찾는 자루 긴 작은 망치(고증 추정: 떡갈나무 자루 80cm, 강철 머리 10cm, 손때 묻은 자루 끝). 원작 C의 検車係 平田의 직업 소품.',
     build: () => {
       const g = grp();
@@ -1377,7 +1377,7 @@
   });
 
   R('mile-post', {
-    name: '콘크리트 里程標(マイル・ポスト)', room: '3 B 커브 / 6 松林 잠복', kind: 'floor', size: [0.22, 1.1, 0.22],
+    name: '콘크리트 이정표(마일 표지)', room: '3 B 커브 / 6 松林 잠복', kind: 'floor', size: [0.22, 1.1, 0.22],
     desc: '원작 E 「数字の書かれたコンクリートの里程標」: 돼지를 묶은 짚 새끼의 한쪽 끝이 매번 여기 남아 있었다(「里程標と…四頭釘の頭」). 고증 추정: 땅 위 1.0m의 사각 콘크리트 말뚝(18cm각, 위가 네모뿔로 깎임), 흰 칠 위 검은 숫자 「237」(선로 쪽 두 면 — 숫자는 게임 설정), 밑동 콘크리트 받침, 이끼와 흙탕 자국. 선로의 上り線 바깥쪽(숲 쪽)에 선다. 상태: o.rope 이면 밑동에 끊긴 藁縄 매듭이 남아 있다.',
     build: (o = {}) => {
       const g = grp();
@@ -1400,7 +1400,7 @@
   });
 
   R('rail-chock', {
-    name: '止木(チョック)과 四頭釘', room: '3 B 커브 / 6 松林 잠복', kind: 'floor', size: [0.8, 0.12, 0.1],
+    name: '버팀목과 네모 머리 못', room: '3 B 커브 / 6 松林 잠복', kind: 'floor', size: [0.8, 0.12, 0.1],
     desc: '원작 E: 커브에서 레일이 밀려 나가는 것(匐進)을 막으려고 레일에 붙여 침목 위에 박은 止木의 못 — 「四頭釘」의 머리가 「普通五分位」(약 1.5cm) 튀어나와 짚 새끼를 걸 수 있었다. 「軌条の外側の止木の釘」. 고증 추정: 침목 두 개에 걸치는 밤나무 각목(80×10×10cm, 크레오소트로 검다), 침목마다 네모 머리 큰 못 둘(머리 2.4cm각, 1.5cm 돌출). 궤도 소품의 침목 위(y=0.27), 上り線 남쪽 레일 바깥에 레일과 나란히 놓는다. 상태: o.rope 이면 못 하나에 끊긴 짚 새끼 끄트머리가 감겨 있다.',
     build: (o = {}) => {
       const g = grp();
@@ -1421,7 +1421,7 @@
     for (let i = -4; i < 20; i++) { x.fillStyle = i % 2 ? 'rgba(90,70,30,.45)' : 'rgba(230,210,150,.3)'; x.beginPath(); x.moveTo(i * 8, 0); x.lineTo(i * 8 + 5, 0); x.lineTo(i * 8 + 5 + h * 0.7, h); x.lineTo(i * 8 + h * 0.7, h); x.closePath(); x.fill(); }
   }), 4, 1) }));
   R('straw-rope-end', {
-    name: '藁縄の切れ端(짚 새끼 끄트머리)', room: '3 B 커브 / 6 松林 잠복', kind: 'hand', size: [0.26, 0.03, 0.07],
+    name: '짚 새끼 끄트머리', room: '3 B 커브 / 6 松林 잠복', kind: 'hand', size: [0.26, 0.03, 0.07],
     desc: '원작 E 「普通の藁縄の切れ端」: 里程標와 四頭釘 머리 양쪽에 매번 남아 있던 끄트머리. 「軌条の外側の止木の釘と、反対側にある里程標との間へ縄を渡し」 그 가운데에 돼지를 묶었다는 증거. 고증 추정: 지름 1.2cm 두 가닥 꼰 짚 새끼 25cm, 한쪽 끝은 옭매듭, 다른 끝은 끊겨 짚이 풀렸다. 상태: o.at = \'post\'(里程標 쪽 — 큰 고리 매듭) 또는 \'nail\'(못 쪽 — 작은 감은 자국, 기본).',
     build: (o = {}) => {
       const g = grp();
@@ -1466,7 +1466,7 @@
   });
 
   R('mulberry-patch', {
-    name: '桑畑 4×4m(3월, 잎 없는 그루터기)', room: '3 B 커브 / 5 豚舎 가는 길', kind: 'floor', size: [4, 1.44, 4],
+    name: '뽕밭 4×4m(3월, 잎 없는 그루터기)', room: '3 B 커브 / 5 豚舎 가는 길', kind: 'floor', size: [4, 1.44, 4],
     desc: '원작 E: 커브 바깥쪽 下り線을 따라 「一面の桑畑」, 그 사이로 B町 쪽 「野道」가 난다. 고증 추정: 3월 초의 뽕밭 — 이랑 간격 1.8m 두 줄, 그루 간격 0.8m, 겨울에 잘라 낸 혹 같은 그루터기(높이 0.5~0.7m)에서 지난해 가지 몇 개를 짚으로 묶어 세운 모습, 흙 이랑. 여러 개를 이어 밭을 만든다.',
     build: () => {
       const g = grp(), r = rng(13);
@@ -1534,7 +1534,7 @@
     for (let y = 0; y < h; y += 32) { x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, y, w, 3); }
   });
   R('police-box', {
-    name: 'B町 巡査派出所(목조 단층)', room: '4 B町 派出所', kind: 'floor', size: [4.19, 3.51, 3.76],
+    name: 'B읍 순사 파출소(목조 단층)', room: '4 B町 派出所', kind: 'floor', size: [4.19, 3.51, 3.76],
     desc: '원작 F: 片山 일행이 桑畑 野道를 지나 「Ｂ町の巡査派出所」에 들러 安藤 巡査를 만난다. 생김새는 고증 추정(쇼와 초기 시골 派出所): 間口 2間(3.64m)×奥行 1.5間(2.73m) 목조 단층, 비늘판 벽, 기와 맞배지붕(처마 끝 2.55m, 용마루 3.66m), 앞면(+z) 가운데 유리 미닫이 두 짝과 양옆 유리창, 출입구 위 붉은 유리 공 전등, 문 옆 세로 간판 「Ｂ町巡査派出所」, 앞 처마와 한 단 돌계단. 안은 널마루와 판벽, 뒷벽 선반. 상태: o.open 이면 미닫이 한 짝이 열려 있다. o.lit 이면 붉은 전등과 안의 전구가 켜진다(저녁).',
     build: (o = {}) => {
       const g = grp(), W = 3.64, D = 2.73, eave = 2.55, ridge = 3.4, wm = plankWall('pb-wall', '#6a5238');
@@ -1564,7 +1564,7 @@
       g.add(B(0.05, 0.05, 0.45, K.ironD, 0, 2.2, D / 2 + 0.22));
       g.add(T.ball(0.11, 0, 0, 2.05, D / 2 + 0.42, { mat: o.lit ? lmat(0xff5040) : T.mat(0xa83a30), t: 0.004 }));
       g.add(B(0.26, 1.2, 0.03, 0xe6e0d0, W / 2 - 0.85, 1.5, D / 2 + 0.02));
-      g.add(S(0.24, 1.18, signTex('pb', 'Ｂ町巡査派出所', { vert: true, fs: 44, bg: '#e6e0d0', fg: '#1d1a16', border: false }), W / 2 - 0.85, 1.5, D / 2 + 0.037));
+      g.add(S(0.24, 1.18, signTex('pb', 'B읍순사파출소', { vert: true, fs: 44, bg: '#e6e0d0', fg: '#1d1a16', border: false }), W / 2 - 0.85, 1.5, D / 2 + 0.037));
       g.add(B(1.5, 0.15, 0.45, K.stone, 0, 0.075, D / 2 + 0.25));
       // 안: 뒷벽 선반과 전구
       g.add(B(1.6, 0.03, 0.3, K.cedar, -0.6, 1.7, -D / 2 + 0.2));
@@ -1576,7 +1576,7 @@
   });
 
   R('police-desk', {
-    name: '派出所 책상과 의자', room: '4 B町 派出所', kind: 'floor', size: [1.0, 0.92, 1.05],
+    name: '파출소 책상과 의자', room: '4 B町 派出所', kind: 'floor', size: [1.0, 0.92, 1.05],
     desc: '安藤 巡査의 외짝 서랍 책상(고증 추정: 삼나무 니스 칠 1.0×0.6m, 높이 0.74m, 오른쪽 서랍 셋)과 곡목 의자, 위에 잉크병과 펜, 압지, 순찰 장부. 앞(+z)이 의자 쪽(출입구를 보고 앉는다).',
     build: () => {
       const g = grp(), top = 0.74, vm = grainMat('desk-v', '#6a4529');
@@ -1602,7 +1602,7 @@
   });
 
   R('ando-notebook', {
-    name: '安藤 巡査의 수첩', room: '4 B町 派出所', kind: 'hand', size: [0.18, 0.012, 0.14],
+    name: '안도 순사의 수첩', room: '4 B町 派出所', kind: 'hand', size: [0.18, 0.012, 0.14],
     desc: '원작 F: 安藤 巡査가 주머니에서 꺼낸 수첩. 네 건의 도난 날짜 2월 11일·18일·25일·3월 4일, 「何れも夜中の午前五時前」. 고증 추정: 검은 가죽 표지 순사 수첩(9×14cm, 펼쳐 18cm), 연필 세로쓰기, 손때. 피해자 이름은 원작에 없어 「某方」로 둔다. 요일은 적지 않는다(달력 퍼즐). 상태: o.closed 이면 덮은 수첩.',
     build: (o = {}) => {
       const g = grp();
@@ -1611,7 +1611,7 @@
         paperBase(x, w, h, { bg: '#ece6d2', n: 100, seed: 61 });
         x.strokeStyle = 'rgba(60,80,140,.3)'; x.lineWidth = 1; for (let i = 0; i < 12; i++) { const cx = w - 14 - i * 28; x.beginPath(); x.moveTo(cx, 10); x.lineTo(cx, h - 10); x.stroke(); }
         x.fillStyle = 'rgba(60,40,20,.5)'; x.fillRect(w / 2 - 1, 0, 2, h);
-        vpage(x, w, h, ['豚盗難', '第一　二月十一日　黒豚', '　某方', '第二　二月十八日　黒豚', '　某方', '第三　二月廿五日　白豚', '　某方', null, '第四　三月四日　白豚', '　ヨークシャー', '　六十貫　牝', '何レモ午前五時前'], { cw: 28, fs: 17, top: 18, right: 14, col: '#3a3a40' });
+        vpage(x, w, h, ['돼지 도난', '제1　2월 11일　흑돼지', '　모씨 댁', '제2　2월 18일　흑돼지', '　모씨 댁', '제3　2월 25일　흰돼지', '　모씨 댁', null, '제4　3월 4일　흰돼지', '　요크셔', '　60관　암컷', '모두 오전 5시 전'], { cw: 28, fs: 17, top: 18, right: 14, col: '#3a3a40' });
       });
       g.add(B(0.18, 0.006, 0.14, 0x141414, 0, 0.003, 0, { t: 0.002 }));
       g.add(B(0.175, 0.005, 0.135, 0xece6d2, 0, 0.0085, 0, { ink: false }));
@@ -1625,8 +1625,8 @@
   const calTex = () => tex('cal-1934', 360, 480, (x, w, h) => {
     x.fillStyle = '#efe9da'; x.fillRect(0, 0, w, h);
     x.fillStyle = '#2a2520'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = `bold 22px ${FM}`; x.fillText('昭和九年', 80, 30); x.font = `bold 90px ${FG}`; x.fillText('3', w / 2 + 20, 70); x.font = `bold 28px ${FM}`; x.fillText('月', w / 2 + 80, 90);
-    const days = ['日', '月', '火', '水', '木', '金', '土'];
+    x.font = `bold 22px ${FM}`; x.fillText('쇼와 9년', 80, 30); x.font = `bold 90px ${FG}`; x.fillText('3', w / 2 + 20, 70); x.font = `bold 28px ${FM}`; x.fillText('월', w / 2 + 80, 90);
+    const days = ['일', '월', '화', '수', '목', '금', '토'];
     const grid = (x0, y0, cw, chh, first, n, fs, red) => {
       x.font = `${Math.round(fs * 0.8)}px ${FM}`;
       days.forEach((d, i) => { x.fillStyle = i === 0 ? '#b8302a' : '#2a2520'; x.fillText(d, x0 + i * cw + cw / 2, y0); });
@@ -1634,15 +1634,15 @@
       for (let d = 1; d <= n; d++) { const k = first + d - 1, c = k % 7, r = Math.floor(k / 7); x.fillStyle = c === 0 || red.includes(d) ? '#b8302a' : '#2a2520'; x.fillText(String(d), x0 + c * cw + cw / 2, y0 + 26 + r * chh); }
     };
     grid(20, 150, 46, 50, 4, 31, 26, [21]);
-    x.font = `12px ${FM}`; x.fillStyle = '#b8302a'; x.fillText('春季皇靈祭', 20 + 3 * 46 + 23, 150 + 26 + 3 * 50 + 18);
+    x.font = `12px ${FM}`; x.fillStyle = '#b8302a'; x.fillText('춘계황령제', 20 + 3 * 46 + 23, 150 + 26 + 3 * 50 + 18);
     x.strokeStyle = 'rgba(0,0,0,.2)'; x.strokeRect(236, 18, 112, 92);
-    x.fillStyle = '#2a2520'; x.font = `12px ${FM}`; x.fillText('二月', 292, 26);
+    x.fillStyle = '#2a2520'; x.font = `12px ${FM}`; x.fillText('2월', 292, 26);
     grid(240, 40, 15, 13, 4, 28, 10, [11]);
-    x.fillStyle = '#2a3a5a'; x.font = `bold 20px ${FM}`; x.fillText('Ｈ銀行　Ｂ支店', w / 2, h - 26);
+    x.fillStyle = '#2a3a5a'; x.font = `bold 20px ${FM}`; x.fillText('H은행　B지점', w / 2, h - 26);
     speck(x, w, h, 80, '#8a7a5a', 2, 9, 0.05, 0.2);
   });
   R('calendar-1934', {
-    name: '昭和九年 3월 달력(H銀行 B支店)', room: '4 B町 派出所', kind: 'wall', size: [0.38, 0.52, 0.02],
+    name: '쇼와 9년 3월 달력(H은행 B지점)', room: '4 B町 派出所', kind: 'wall', size: [0.38, 0.52, 0.02],
     desc: '派出所 벽의 달력(게임 창작 장치, 내용은 실제 1934년 달력): 큰 3월(3월 1일 목요일, 일요일과 3월 21일 春季皇靈祭는 빨강)과 오른쪽 위의 작은 2월(2월 11일 紀元節 빨강). 원작 F에서 片山이 「今日は月曜日」(3월 5일)에서 역산해 네 날짜가 모두 일요일임을 알아내는 계산을, 플레이어가 이 달력으로 한다. 아래 광고 「Ｈ銀行　Ｂ支店」(원작 F의 B町 기관 「H銀行の支店」). 벽 높이 1.55m(중심).',
     build: () => {
       const g = grp();
@@ -1655,14 +1655,14 @@
   });
 
   R('town-schedule', {
-    name: '町内 定日표(派出所 게시)', room: '4 B町 派出所', kind: 'wall', size: [0.5, 0.7, 0.02],
+    name: '읍내 정일표(파출소 게시)', room: '4 B町 派出所', kind: 'wall', size: [0.5, 0.7, 0.02],
     desc: '원작 F에서 安藤이 입으로 든 B町의 주기적인 일들을 派出所 게시판의 종이 한 장으로 옮긴 것(게임 창작 — 내용은 원작 그대로): 일요일 쉬는 곳(H銀行 支店·町役場·信用組合·農蚕学校·小学校), 製絲工場 휴업 매월 1·15일, 床屋 7의 날, 錢湯 5의 날, 卵市 5일 걸러, 繭市(아직 안 섬), 農蚕学校 農科 즉매회 「毎週土曜日午後」. 7일 주기인 것만 남기는 소거 퍼즐의 재료. 원작의 「月に二回」 숫자 착오(정독 노트 11절)는 피해 날짜 수만 적는다. 압정 넷, 바랜 붓글씨. 벽 높이 1.5m(중심).',
     build: () => {
       const g = grp();
       const t = tex('town-sched', 360, 500, (x, w, h) => {
         paperBase(x, w, h, { bg: '#e6dcc2', n: 140, seed: 71, stains: [[0.1, 0.1, 0.12, 'rgba(120,90,50,.3)']] });
-        vpage(x, w, h, ['町内定日表', null, '日曜休　Ｈ銀行支店・町役場', '　　　　信用組合・農蚕學校・小學校', '製絲工場休業　毎月一日十五日', '床屋休　七ノ日', '錢湯休　五ノ日', '卵市　五日目毎', '繭市　未ダ立タズ', '農蚕學校農科即賣會', '　毎週土曜日午後', null], { cw: 28, fs: 18, top: 24, right: 14, col: '#2a2520', scrib: 'rgba(0,0,0,0)' });
-        x.fillStyle = '#b8302a'; x.beginPath(); x.arc(40, h - 40, 16, 0, 7); x.fill(); x.fillStyle = '#efe6cf'; x.font = `bold 14px ${FM}`; x.textAlign = 'center'; x.fillText('Ｂ町', 40, h - 40);
+        vpage(x, w, h, ['읍내 정일표', null, '일요 휴무　H은행 지점·읍사무소', '　　　　신용조합·농잠학교·소학교', '실 공장 휴무　매달 1일·15일', '이발소 휴무　7의 날', '목욕탕 휴무　5의 날', '달걀 장　5일 걸러', '고치 장　아직 안 섬', '농잠학교 농과 즉매회', '　매주 토요일 오후', null], { cw: 28, fs: 18, top: 24, right: 14, col: '#2a2520', scrib: 'rgba(0,0,0,0)' });
+        x.fillStyle = '#b8302a'; x.beginPath(); x.arc(40, h - 40, 16, 0, 7); x.fill(); x.fillStyle = '#efe6cf'; x.font = `bold 14px ${FM}`; x.textAlign = 'center'; x.fillText('B읍', 40, h - 40);
       });
       g.add(S(0.48, 0.66, t, 0, 1.5, 0.006));
       [[-0.22, 1.81], [0.22, 1.81], [-0.22, 1.19], [0.22, 1.19]].forEach(([x, y]) => g.add(C(0.008, 0.008, 0.012, 0x9a3a30, x, y, 0.009, { rx: PI / 2, seg: 8, t: 0.001 })));
@@ -1680,7 +1680,7 @@
     speck(x, w, h, 60, '#3a4a2a', 6, 5, 0.1, 0.3);
   });
   R('pigsty', {
-    name: '杉皮葺 豚舎(우리 둘)', room: '5 네 번째 피해 농가', kind: 'floor', size: [4.14, 2.49, 2.89],
+    name: '삼나무 껍질 지붕 돼지우리(우리 둘)', room: '5 네 번째 피해 농가', kind: 'floor', size: [4.14, 2.49, 2.89],
     desc: '원작 F: 「穢いムッとする様な杉皮葺の豚舎」, 「低い柵の開き扉」 — 문을 열면 돼지가 깨어 다가오고, 干菓子를 주면 따라 나온다. 고증 추정: 1間×1間(1.82m) 우리 둘을 나란히 지은 외쪽지붕 헛간(앞 처마 1.75m, 뒤 2.35m), 杉皮 지붕을 대나무 누름대로 누름, 거친 삼나무 기둥과 판벽(뒤·옆), 앞은 높이 0.9m의 낮은 나무 울타리와 우리마다 開き扉, 진흙 바닥에 짚 깔개. 오른쪽(+x) 우리가 60貫 요크셔 암퇘지를 도둑맞은 빈 우리. 돼지는 만들지 않는다(소리와 짚 움직임으로만 — 수위 처리). 상태: o.open 이면 오른쪽 우리 開き扉가 밖으로 열려 있다(도둑이 연 그대로).',
     build: (o = {}) => {
       const g = grp(), W = 3.64, D = 1.82, hf = 1.75, hb = 2.25, wd = 0x5e4a36;
@@ -1719,7 +1719,7 @@
   });
 
   R('pig-trough', {
-    name: '돼지 먹이통(飼槽)', room: '5 네 번째 피해 농가', kind: 'floor', size: [1.2, 0.27, 0.42],
+    name: '돼지 먹이통', room: '5 네 번째 피해 농가', kind: 'floor', size: [1.2, 0.27, 0.42],
     desc: '豚舎 안쪽의 먹이통(고증 추정: 통나무를 파낸 길이 1.2m 구유, 안에 쌀겨 죽 찌꺼기). 빈 우리의 통은 먹이가 그대로 말라 있다(도둑맞은 뒤 아무도 먹지 않음 — 분위기 단서).',
     build: (o = {}) => {
       const g = grp();
@@ -1770,7 +1770,7 @@
     for (let i = 0; i < 22; i++) { const a = r() * PI * 2, d = Math.sqrt(r()) * 0.024 * sc; if (broken && Math.cos(a) > 0.3) continue; seeds.push(sg(0.0022 * sc, x + Math.cos(a + ry) * d, y + 0.005 * sc, z - Math.sin(a + ry) * d, 1, 0.55, 1.4, 5)); }
   }
   R('harigashi-bait', {
-    name: '貼菓子 미끼(독 과자 서너 장)', room: '6 松林 잠복 → 7 機関庫 事務室', kind: 'hand', size: [0.14, 0.02, 0.1],
+    name: '붙임과자 미끼(독 과자 서너 장)', room: '6 松林 잠복 → 7 機関庫 事務室', kind: 'hand', size: [0.14, 0.02, 0.1],
     desc: '원작 H: 범인이 먹다 남긴 미끼를 片山이 외투 주머니에서 꺼낸다 — 「花の様な煎餅」 3~4장, 「斑に赤や青の着色」, 표면에 「小豆を二つに割った位の小さな木の実みたいなもの」가 빼곡히 붙었다, 「子供の玩具の小さな風車みたいな、如何にも不味そうな煎餅」. 이 지방에서 「貼菓子」라 부르는 장례 전용 飾菓子이고, 붙은 열매는 莽草(しきみ)의 열매. 고증 추정 치수: 지름 6cm·두께 5mm, 열매 조각 4mm. 접은 갱지 위에 석 장 반(한 장은 깨짐). 상태: o.paper=false 이면 종이 없이 과자만.',
     build: (o = {}) => {
       const g = grp(), body = [], seeds = [];
@@ -1862,7 +1862,7 @@
     x.lineWidth = 4; x.beginPath(); x.moveTo(64, 64); x.lineTo(64 + Math.cos(ma) * 44, 64 + Math.sin(ma) * 44); x.stroke();
   });
   R('glow-watch', {
-    name: '片山의 夜光 손목시계', room: '6 松林 잠복', kind: 'hand', size: [0.036, 0.012, 0.24],
+    name: '가타야마의 야광 손목시계', room: '6 松林 잠복', kind: 'hand', size: [0.036, 0.012, 0.24],
     desc: '원작 G: 片山이 「夜光時計」를 보니 4시 30분, 이어 4시 42분에 夜行 旅客列車가 지나간다. 고증 추정: 1930년대 남자 손목시계 — 지름 3.2cm 니켈 둥근 케이스, 검은 문자판에 라듐 야광 숫자와 바늘, 갈색 가죽 줄(펼친 길이 24cm). 상태: o.time = 바늘 시각(기본 \'04:30\'; 퍼즐에서 \'04:42\', \'04:47\'), o.lit 이면 야광이 초록으로 빛난다(어둠 속).',
     build: (o = {}) => {
       const g = grp(), time = o.time || '04:30';
@@ -1877,7 +1877,7 @@
   });
 
   R('hire-car', {
-    name: '운전수 딸린 자동차(ハイヤー, 포드 A형 계열 세단)', room: '6 松林 잠복(들판)', kind: 'floor', size: [3.93, 1.78, 1.78],
+    name: '운전수 딸린 자동차(전세 승용차, 포드 A형 계열 세단)', room: '6 松林 잠복(들판)', kind: 'floor', size: [3.93, 1.78, 1.78],
     desc: '원작 G: 片山은 새벽 3시에 吉岡을 깨워 「自動車」로 30분 가까이 어둠 속을 달려 들판에 세우고 松林에 들어간다. 운전수는 독에 걸린 돼지를 두고 B町 派出所로 보내진다. 차종은 원작에 없어 고증 추정: 1930년대 초 일본 지방 도시의 ハイヤー로 흔하던 미국제 4문 세단(포드 A형, 1928~31) — 길이 3.95m, 폭 1.7m, 높이 1.75m, 검은 차체, 니켈 라디에이터 껍데기, 큰 둥근 전조등 둘, 흙받이와 발판, 철사 바퀴살 19인치, 뒤 예비 타이어. 상표는 넣지 않았다. 길이 방향 x(+x가 앞). 상태: o.lit 이면 전조등이 켜진다.',
     build: (o = {}) => {
       const g = grp(), bk = 0x18181a, wr = 0.34;
@@ -1914,7 +1914,7 @@
   // 7 H機関庫 事務室(3월 11~13일) — 片山의 「根拠地」
   // ======================================================================
   R('office-desk', {
-    name: '機関庫 事務室 양수 책상(片山의 자리)', room: '7 機関庫 事務室', kind: 'floor', size: [1.2, 1.12, 0.72],
+    name: '기관고 사무실 양수 책상(가타야마의 자리)', room: '7 機関庫 事務室', kind: 'floor', size: [1.2, 1.12, 0.72],
     desc: '원작 H: 片山은 機関庫 事務室을 「根拠地」로 삼아 이틀 동안 미끼 과자를 연구한다. 생김새는 고증 추정(鉄道省 사무실의 양수 책상): 니스 칠 1.2×0.7m, 높이 0.74m, 양쪽 서랍 셋씩과 놋쇠 손잡이, 초록 압지판, 잉크스탠드와 펜, 손잡이 달린 확대경, 갓 달린 탁상 전등(초록 유리 갓), 서류철. 앞(+z)이 앉는 쪽. 상태: o.lit 이면 탁상 전등이 켜진다.',
     build: (o = {}) => {
       const g = grp(), top = 0.74, vm = grainMat('desk-office', '#6a4529', { dirt: 30 });
@@ -1961,7 +1961,7 @@
   });
 
   R('botany-book', {
-    name: '식물 도감(しきみ의 장을 펼침)', room: '7 機関庫 事務室', kind: 'hand', size: [0.38, 0.04, 0.27],
+    name: '식물 도감(붓순나무 쪽을 펼침)', room: '7 機関庫 事務室', kind: 'hand', size: [0.38, 0.04, 0.27],
     desc: '원작 H: 片山이 이틀 동안 조사해 밝힌 莽草(しきみ) — 「日本産大茴香」, 莽草·ハナシバ라고도 하는 木蘭科 상록 소교목, 열매에 「シキミン酸」, 묘지에 심고 가지를 관에 넣고 잎·껍질로 抹香을 만든다. 그 내용을 펼친 식물 도감 한 쪽으로 보여 준다(게임 창작: 특정 판본을 본뜨지 않은 「植物圖鑑」, 왼쪽은 가지·잎·꽃·별 모양 열매 그림, 오른쪽은 원작의 설명만 옛 문어체로 적은 글). 작중 독성 설명은 1934년 당시 지식이므로 화면 글자도 원작 설명 그대로 둔다.',
     build: () => {
       const g = grp();
@@ -1973,10 +1973,10 @@
         [[90, 260, -0.6], [120, 210, 0.7], [140, 170, -0.5], [165, 130, 0.6], [185, 95, -0.4]].forEach(([cx, cy, a]) => { x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = 'rgba(70,90,60,.35)'; x.beginPath(); x.ellipse(28, 0, 30, 10, 0, 0, 7); x.fill(); x.stroke(); x.beginPath(); x.moveTo(0, 0); x.lineTo(58, 0); x.stroke(); x.restore(); });
         const star = (cx, cy, r) => { for (let k = 0; k < 8; k++) { const a = k * PI / 4; x.beginPath(); x.ellipse(cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55, r * 0.5, r * 0.22, a, 0, 7); x.stroke(); } };
         star(70, 90, 26); star(200, 250, 20);
-        x.fillStyle = '#3a3428'; x.font = `14px ${FM}`; x.textAlign = 'center'; x.fillText('果實', 70, 132); x.fillText('果實（割リタル所）', 200, 286);
+        x.fillStyle = '#3a3428'; x.font = `14px ${FM}`; x.textAlign = 'center'; x.fillText('열매', 70, 132); x.fillText('열매(쪼갠 곳)', 200, 286);
         // 오른쪽: 글
-        vpage(x, w, h, ['しきみ', '莽草　はなしば', '木蘭科ノ常綠小喬木', '日本産大茴香トモ云フ', '中部以南ノ山野ニ自生ス', '果實ニしきみん酸ヲ含ミ', '痙攣毒ナリ　猛毒ニハ非ズ', '墓地ニ植ヱ　枝ヲ棺ニ納ル', '葉ヲ乾シ皮ヲ搗キテ', '抹香ト爲ス'], { cw: 23, fs: 17, top: 24, right: 14, col: '#2a2520' });
-        x.fillStyle = '#2a2520'; x.font = `12px ${FM}`; x.textAlign = 'center'; x.fillText('植物圖鑑　一〇八', w * 0.75, h - 12);
+        vpage(x, w, h, ['붓순나무', '목련과의 상록 소교목', '일본산 대회향이라고도 함', '중부 이남 산과 들에 자람', '열매에 시킴산이 들어 있어', '경련을 일으키나 맹독은 아님', '묘지에 심고', '가지를 관에 넣음', '잎을 말리고 껍질을 찧어', '가루향을 만든다'], { cw: 23, fs: 17, top: 24, right: 14, col: '#2a2520' });
+        x.fillStyle = '#2a2520'; x.font = `12px ${FM}`; x.textAlign = 'center'; x.fillText('식물도감　108', w * 0.75, h - 12);
       });
       g.add(B(0.38, 0.025, 0.27, 0x3a4a3a, 0, 0.0125, 0, { t: 0.002 }));
       g.add(M(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 16, 1, false, -0.48, 0.96).rotateX(PI / 2).scale(0.95, 0.06, 1), 0xebe4d0, 0, 0.03, 0, { ink: false }));
@@ -1999,7 +1999,7 @@
     }
   }
   R('shikimi-sprig', {
-    name: '莽草(しきみ) 가지', room: '7 機関庫 事務室 / 8 十方舎', kind: 'hand', size: [0.55, 0.03, 0.12],
+    name: '붓순나무 가지', room: '7 機関庫 事務室 / 8 十方舎', kind: 'hand', size: [0.55, 0.03, 0.12],
     desc: '원작 H의 莽草: 윤기 나는 긴 타원 잎이 가지 끝에 모여 나고, 별 모양(8갈래) 열매가 달리는 상록수. 묘지에 심고 가지를 관에 넣으며, 장의사가 다발로 판다(고증 추정). 열매 조각이 貼菓子에 붙은 독. 상태: o.bucket 이면 十方舎 가게 앞 나무 들통에 꽂아 파는 가지 여덟 다발(높이 0.55m).',
     build: (o = {}) => {
       const g = grp(), lv = [], fr = [], st = [];
@@ -2022,17 +2022,17 @@
   });
 
   R('accident-ledger', {
-    name: '444호 轢死事故 기록부', room: '7 機関庫 事務室', kind: 'hand', size: [0.4, 0.03, 0.28],
+    name: '444호 사고 기록부', room: '7 機関庫 事務室', kind: 'hand', size: [0.4, 0.03, 0.28],
     desc: '機関庫의 444호 사고 기록부(게임 창작 — 원작 B의 사실: 大正12년 이래 「二十数件」의 轢殺 「記録保持者」, 3년 전 차가운 가을비 밤 陸橋 밑의 「気の狂った四十女」, 그 뒤 長田이 화환을 49일간 다는 습관, 2월~3월의 돼지 넷). 펼친 왼쪽은 흐린 옛 기록 줄, 오른쪽 끝에 「昭和六年秋　Ｈ驛西方陸橋下　婦人（四十位）」, 이어 올해의 네 줄과 「花環」 칸(단 날짜와 49일째 내리는 날). 끼워 둔 十方舎 영수증(jippousha-receipt)이 화환을 어디서 샀는지 알려 준다. 상태: o.closed 이면 덮은 장부.',
     build: (o = {}) => {
       const g = grp();
-      if (o.closed) { g.add(B(0.2, 0.03, 0.28, 0x3a2a1c, 0, 0.015, 0, { t: 0.002 })); g.add(S(0.05, 0.2, signTex('ledger444', '事故記録 Ｄ50 444', { vert: true, fs: 22, bg: '#e2d6b8', fg: '#2a2015' }), 0.05, 0.031, 0, { rx: -PI / 2 })); return g; }
+      if (o.closed) { g.add(B(0.2, 0.03, 0.28, 0x3a2a1c, 0, 0.015, 0, { t: 0.002 })); g.add(S(0.05, 0.2, signTex('ledger444', '사고기록 D50 444', { vert: true, fs: 22, bg: '#e2d6b8', fg: '#2a2015' }), 0.05, 0.031, 0, { rx: -PI / 2 })); return g; }
       const t = tex('ledger444', 560, 392, (x, w, h) => {
         paperBase(x, w, h, { bg: '#e6dcc4', n: 220, seed: 91, stains: [[0.3, 0.3, 0.2, 'rgba(110,90,60,.25)']] });
         x.strokeStyle = 'rgba(150,60,50,.45)'; x.lineWidth = 1; for (let i = 0; i <= 18; i++) { const cx = w - 10 - i * 30; x.beginPath(); x.moveTo(cx, 10); x.lineTo(cx, h - 10); x.stroke(); }
         x.fillStyle = 'rgba(60,40,20,.5)'; x.fillRect(w / 2 - 1, 0, 2, h);
-        const cols = ['轢死事故記録　Ｄ50 444', '昭和六年秋　Ｈ驛西方陸橋下', '　婦人（四十位）　冷雨ノ夜', '　花環　長田', null,
-          '昭和九年二月十一日　Ｂ驛附近曲線', '　黒豚　花環　二・一一～三・三一', '二月十八日　同所　黒豚', '　花環　二・一八～四・七', '二月廿五日　同所　白豚', '　花環　二・二五～四・一四', '三月四日　同所　白豚', '　花環　三・四～四・二一', null, null, null, null, null];
+        const cols = ['열차 사고 기록　D50 444', '쇼와 6년 가을　H역 서쪽 육교 밑', '　부인(마흔 살쯤)　찬비 오는 밤', '　화환　오사다', null,
+          '쇼와9년 2월 11일　B역 부근 커브', '　흑돼지　화환　2.11~3.31', '2월 18일　같은 곳　흑돼지', '　화환　2.18~4.7', '2월 25일　같은 곳　흰돼지', '　화환　2.25~4.14', '3월 4일　같은 곳　흰돼지', '　화환　3.4~4.21', null, null, null, null, null];
         vpage(x, w, h, cols, { cw: 30, fs: 16, top: 18, right: 10, col: '#2a2520', seed: 3 });
       });
       g.add(B(0.4, 0.016, 0.28, 0x3a2a1c, 0, 0.008, 0, { t: 0.002 }));
@@ -2045,7 +2045,7 @@
   // 列車運行圖表(ダイヤグラム): 원작 시각(04:42 旅客이 커브 통과, 444 화물 H着 05:30)에 맞춘 게임 창작
   const diaTex = () => tex('diagram', 720, 540, (x, w, h) => {
     x.fillStyle = '#ece6d2'; x.fillRect(0, 0, w, h);
-    const st = [['Ｙ', 70], ['Ｂ　236.2', 300], ['（237）', 330], ['Ｈ　243.0', 470], ['Ｎ', 510]];
+    const st = [['Y', 70], ['B　236.2', 300], ['(237)', 330], ['H　243.0', 470], ['N', 510]];
     const t0 = 3.5, t1 = 6.5, X = (t) => 110 + (t - t0) / (t1 - t0) * (w - 140);
     x.strokeStyle = 'rgba(120,60,50,.35)'; x.lineWidth = 1;
     for (let m = 0; m <= 180; m += 10) { const xx = X(t0 + m / 60); x.lineWidth = m % 60 === 0 ? 2 : 1; x.beginPath(); x.moveTo(xx, 50); x.lineTo(xx, h - 20); x.stroke(); }
@@ -2057,13 +2057,13 @@
     line([[3.95, 70], [4.667, 300], [4.7, 330], [4.83, 470], [4.9, 510]], '#b8302a', 3);
     line([[3.9, 70], [5.167, 300], [5.2, 330], [5.5, 470]], '#1f2f5a', 3);
     line([[4.6, 510], [4.7, 470], [5.0, 300], [5.6, 70]], '#3a6a3a', 2, [8, 5]);
-    x.font = `bold 15px ${FM}`; x.fillStyle = '#b8302a'; x.fillText('上リ 夜行旅客', X(4.1), 160);
-    x.fillStyle = '#1f2f5a'; x.fillText('上リ 貨物（Ｄ50 444）', X(4.35), 230); x.fillText('Ｈ着 5.30', X(5.5) - 90, 490);
-    x.fillStyle = '#2a2520'; x.font = `bold 22px ${FM}`; x.textAlign = 'center'; x.fillText('列車運行圖表　Ｙ―Ｎ間（抄）', w / 2, 22);
+    x.font = `bold 15px ${FM}`; x.fillStyle = '#b8302a'; x.fillText('상행 야간 여객', X(4.1), 160);
+    x.fillStyle = '#1f2f5a'; x.fillText('상행 화물(D50 444)', X(4.35), 230); x.fillText('H 착 5.30', X(5.5) - 90, 490);
+    x.fillStyle = '#2a2520'; x.font = `bold 22px ${FM}`; x.textAlign = 'center'; x.fillText('열차 운행 도표　Y―N 간(발췌)', w / 2, 22);
     speck(x, w, h, 120, '#8a7a5a', 2, 4, 0.05, 0.2);
   });
   R('train-diagram', {
-    name: '列車運行圖表(ダイヤグラム)', room: '7 機関庫 事務室', kind: 'wall', size: [1.24, 0.94, 0.03],
+    name: '열차 운행 도표(다이어그램)', room: '7 機関庫 事務室', kind: 'wall', size: [1.24, 0.94, 0.03],
     desc: '機関庫 사무실 벽의 열차 운행 도표(게임 창작 장치 — 원작의 시각에 맞췄다): 가로 3:30~6:30, 세로 Y·B(236.2哩)·커브 里程標(237)·H(243.0哩)·N. 붉은 실선 上り 夜行 旅客(B 통과 4:40, 커브 4:42 — 원작 G), 남색 실선 上り 화물 D50 444(B 통과 5:10, H着 5:30 — 원작 C), 초록 점선 下り. 원작은 B~커브 「一哩足らず」, 커브~H 「約六哩」. 「旅客이 지나간 직후, 화물이 오기 전」의 틈을 보는 시각 퍼즐. 벽 높이 1.5m(중심).',
     build: () => {
       const g = grp();
@@ -2080,10 +2080,10 @@
       const g = grp();
       const t = tex('staff-card', 200, 340, (x, w, h) => {
         paperBase(x, w, h, { bg: '#ebe4cc', n: 80, seed: 101, stains: [[0.7, 0.8, 0.2, 'rgba(30,25,20,.35)']] });
-        x.fillStyle = '#2a2520'; x.textAlign = 'center'; x.font = `bold 18px ${FM}`; x.fillText('上リ　第八二四列車', w / 2, 28); x.font = `14px ${FM}`; x.fillText('貨物　Ｄ50 444', w / 2, 50);
+        x.fillStyle = '#2a2520'; x.textAlign = 'center'; x.font = `bold 18px ${FM}`; x.fillText('상행　제824열차', w / 2, 28); x.font = `14px ${FM}`; x.fillText('화물　D50 444', w / 2, 50);
         x.strokeStyle = 'rgba(60,60,60,.5)'; x.lineWidth = 1;
-        [['Ｙ', '發 1.42'], ['…', ''], ['Ｂ', '5.10 通'], ['（237）', ''], ['Ｈ', '着 5.30'], ['', ''], ['Ｈ', '發 6.25'], ['…', ''], ['Ｎ', '着 9.10']].forEach(([a, b], i) => { const y = 82 + i * 28; x.beginPath(); x.moveTo(16, y + 8); x.lineTo(w - 16, y + 8); x.stroke(); x.textAlign = 'left'; x.fillText(a, 22, y); x.textAlign = 'right'; x.fillText(b, w - 22, y); });
-        x.textAlign = 'center'; x.font = `13px ${FM}`; x.fillText('機關手　長田', w / 2, h - 18);
+        [['Y', '발 1.42'], ['…', ''], ['B', '5.10 통과'], ['(237)', ''], ['H', '착 5.30'], ['', ''], ['H', '발 6.25'], ['…', ''], ['N', '착 9.10']].forEach(([a, b], i) => { const y = 82 + i * 28; x.beginPath(); x.moveTo(16, y + 8); x.lineTo(w - 16, y + 8); x.stroke(); x.textAlign = 'left'; x.fillText(a, 22, y); x.textAlign = 'right'; x.fillText(b, w - 22, y); });
+        x.textAlign = 'center'; x.font = `13px ${FM}`; x.fillText('기관수　오사다', w / 2, h - 18);
       });
       g.add(B(0.1, 0.0015, 0.17, 0xebe4cc, 0, 0.00075, 0, { t: 0.0008 }));
       g.add(S(0.1, 0.17, t, 0, 0.0016, 0, { rx: -PI / 2 }));
@@ -2093,14 +2093,14 @@
   });
 
   R('jippousha-receipt', {
-    name: '十方舎 화환 영수증', room: '7 機関庫 事務室(사고 기록부 사이)', kind: 'hand', size: [0.08, 0.001, 0.15],
+    name: '짓포샤 화환 영수증', room: '7 機関庫 事務室(사고 기록부 사이)', kind: 'hand', size: [0.08, 0.001, 0.15],
     desc: '원작 H: 片山은 機関庫에서 オサ泉이 화환을 사는 곳을 물어 機関庫 뒤 H市 뒷골목의 十方舎를 알아낸다. 그 연결을 손에 쥐는 종이로 만든 것(게임 창작): 세로쓰기 영수증 「領收證　一金六拾錢也　但シ花環代　二月十一日　十方舎」(값은 원작 I의 60銭), 붉은 네모 도장 「十方舎」, 가게 주소 「Ｈ市　機關庫裏」. 사고 기록부에 끼워져 있다.',
     build: () => {
       const g = grp();
       const t = tex('receipt', 160, 300, (x, w, h) => {
         paperBase(x, w, h, { bg: '#efe8d4', n: 60, seed: 111, folds: [[0, 0.5, 1, 0.5]] });
-        vpage(x, w, h, [[['領收證', 20, '#2a2520', 22]], '一金六拾錢也', '但シ花環代', '右正ニ領收候也', '二月十一日', [['Ｈ市機關庫裏', 120, '#2a2520', 13]], [['十方舎', 150]]], { cw: 22, fs: 17, top: 40, right: 8, col: '#2a2520' });
-        x.strokeStyle = '#b8302a'; x.lineWidth = 3; x.strokeRect(14, 220, 44, 44); x.fillStyle = '#b8302a'; x.font = `bold 14px ${FM}`; x.textAlign = 'center'; vt(x, '十方', 30, 234, 14, 1.1); vt(x, '舎印', 46, 234, 14, 1.1);
+        vpage(x, w, h, [[['영수증', 20, '#2a2520', 22]], '일금 60전정', '단, 화환 대금', '위와 같이 받음', '2월 11일', [['H시기관고뒤', 120, '#2a2520', 13]], [['짓포샤', 150]]], { cw: 22, fs: 17, top: 40, right: 8, col: '#2a2520' });
+        x.strokeStyle = '#b8302a'; x.lineWidth = 3; x.strokeRect(14, 220, 44, 44); x.fillStyle = '#b8302a'; x.font = `bold 14px ${FM}`; x.textAlign = 'center'; vt(x, '짓포', 30, 234, 14, 1.1); vt(x, '샤인', 46, 234, 14, 1.1);
       });
       g.add(S(0.08, 0.15, t, 0, 0.0006, 0, { rx: -PI / 2 }));
       g.add(B(0.08, 0.0004, 0.15, 0xefe8d4, 0, 0.0002, 0, { ink: false }));
@@ -2109,7 +2109,7 @@
   });
 
   R('shidashi-box', {
-    name: '仕出し 찬합(重箱)', room: '7 機関庫 事務室', kind: 'hand', size: [0.24, 0.18, 0.24],
+    name: '배달 음식 찬합', room: '7 機関庫 事務室', kind: 'hand', size: [0.24, 0.18, 0.24],
     desc: '원작 H 무렵: 片山 일행은 事務室에서 저녁을 「仕出し」 요리로 먹으며 과자를 연구한다. 고증 추정: 검은 옻칠 두 단 찬합(24cm 각)과 뚜껑, 안은 붉은 칠, 배달 가게 이름을 쓴 종이띠는 생략. 상태: o.open 이면 뚜껑을 옆에 두고 한 단을 내려 반찬(달걀말이·조림·밥)이 보인다.',
     build: (o = {}) => {
       const g = grp(), bk = 0x1a1414, rd = 0x7a2a22;
@@ -2130,7 +2130,7 @@
   });
 
   R('daruma-stove', {
-    name: 'ダルマストーブ(무쇠 난로)', room: '7 機関庫 事務室 / 9 온실', kind: 'floor', size: [0.7, 2.6, 0.83],
+    name: '배불뚝이 무쇠 난로', room: '7 機関庫 事務室 / 9 온실', kind: 'floor', size: [0.7, 2.6, 0.83],
     desc: '1930년대 철도 사무실과 학교의 무쇠 달마 난로(고증 추정): 지름 0.46m 배불뚝 몸통(높이 0.9m), 운모 들여다보는 창, 재받이 문, 함석 받침판과 모래, 위 주전자, 연통(지름 12cm)이 2.4m까지 올라가 −z(벽) 쪽으로 꺾인다. 상태: o.lit 이면 창과 틈에 불빛.',
     build: (o = {}) => {
       const g = grp();
@@ -2148,7 +2148,7 @@
   });
 
   R('wall-phone', {
-    name: '鉄道 자석식 벽걸이 전화기', room: '7 機関庫 事務室', kind: 'wall', size: [0.34, 0.72, 0.25],
+    name: '철도 자석식 벽걸이 전화기', room: '7 機関庫 事務室', kind: 'wall', size: [0.34, 0.72, 0.25],
     desc: '機関庫 사무실의 鉄道 전화(고증 추정: 떡갈나무 상자, 위 종 둘, 오른쪽 발전기 손잡이, 왼쪽 걸린 수화기, 앞 나팔 송화기, 명판 「鐵道電話」). 원작 C의 「二時間程して」 커브의 흑돼지 보고, 원작 H의 葬具屋 탐문이 이 전화로 들어온다. 벽 높이 1.5m(중심). 상태: o.off 이면 수화기를 내린다(통화 중).',
     build: (o = {}) => {
       const g = grp(), y0 = 1.5;
@@ -2161,7 +2161,7 @@
       g.add(B(0.015, 0.1, 0.015, K.ironD, 0.18, y0 - 0.1, 0.08));
       g.add(C(0.012, 0.012, 0.03, 0x1a1a1a, 0.18, y0 - 0.15, 0.1, { rx: PI / 2, seg: 8 }));
       if (!o.off) { g.add(C(0.02, 0.025, 0.16, 0x1a1a1a, -0.17, y0 + 0.02, 0.08, { seg: 10 })); g.add(B(0.02, 0.06, 0.03, K.ironD, -0.15, y0 + 0.12, 0.08)); }
-      g.add(S(0.14, 0.04, signTex('rtel', '鐵道電話', { fs: 26, bg: '#c8a85a', fg: '#1a1a1a', border: false }), 0, y0 - 0.22, 0.141));
+      g.add(S(0.14, 0.04, signTex('rtel', '철도전화', { fs: 26, bg: '#c8a85a', fg: '#1a1a1a', border: false }), 0, y0 - 0.22, 0.141));
       return g;
     },
   });
@@ -2175,7 +2175,7 @@
     x.strokeStyle = 'rgba(80,70,55,.4)'; x.lineWidth = 1.5; const r = rng(key.length); for (let i = 0; i < 6; i++) { let px = r() * w, py = r() * h; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (r() - 0.5) * 40; py += r() * 30; x.lineTo(px, py); } x.stroke(); }
   });
   R('jippousha-facade', {
-    name: '十方舎 가게 앞면(2층 町家)', room: '8 十方舎 가게(뒷골목)', kind: 'wall', size: [3.94, 5.6, 0.9],
+    name: '짓포샤 가게 앞면(2층 상가 주택)', room: '8 十方舎 가게(뒷골목)', kind: 'wall', size: [3.94, 5.6, 0.9],
     desc: '원작 I 「薄穢い二階建の葬具屋」, H市 뒷골목 機関庫 뒤편, 출입구는 「門口」. 생김새는 고증 추정(쇼와 초기 지방 도시의 작은 상가 町家): 間口 2間(3.64m), 1층은 왼쪽 2/3가 門口(유리 미닫이 넷, 둘이 열림)와 오른쪽 나무 格子窓, 1층 위 기와 차양(庇)과 그 위 가로 간판 「舎方十」(오른쪽→왼쪽으로 十方舎), 문 옆 세로 간판 「葬具一式」 「花環 貼菓子 抹香」, 2층은 낮은 회벽에 나무 난간 창과 덧문, 맨 위 기와 처마. 회벽은 얼룩지고 금이 갔다. 등(z=0)이 가게 안쪽 면이고 앞면(+z)이 골목 쪽이다 — 방에서는 가게 남벽에 바깥을 보게 놓는다. 상태: o.open(기본 true) 문 둘이 열림, o.lit 이면 안의 전구 빛이 유리에 비친다.',
     build: (o = {}) => {
       const g = grp(), W = 3.64, wd = 0x3b2c20, pm = plaster('jf-plaster', '#b0a48a');
@@ -2199,9 +2199,9 @@
       g.add(B(W + 0.3, 0.06, 0.9, 0xffffff, 0, 2.55, 0.45, { mat: tileRoof(), rx: 0.28 }));
       [-1.5, 0, 1.5].forEach((x) => g.add(M(new THREE.BoxGeometry(0.05, 0.05, 0.85).rotateX(-0.6), wd, x, 2.4, 0.4)));
       g.add(B(1.8, 0.42, 0.05, 0x2a2018, 0, 3.05, 0.12));
-      g.add(S(1.74, 0.36, signTex('jippousha', '舎方十', { fs: 64, w: 360, h: 80, bg: '#2a2018', fg: '#e8dcc0', border: false }), 0, 3.05, 0.146));
+      g.add(S(1.74, 0.36, signTex('jippousha', '짓포샤', { fs: 64, w: 360, h: 80, bg: '#2a2018', fg: '#e8dcc0', border: false }), 0, 3.05, 0.146));
       g.add(B(0.28, 1.5, 0.04, 0xd8ccb0, -1.98 + 0.14 + 0.02, 1.35, 0.2));
-      g.add(S(0.26, 1.48, tex('jf-tate', 80, 440, (x, w, h) => { x.fillStyle = '#d8ccb0'; x.fillRect(0, 0, w, h); speck(x, w, h, 80, '#6a5a40', 2, 3, 0.1, 0.3); x.fillStyle = '#1d1a16'; x.font = `bold 40px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; vt(x, '葬具一式', w / 2, 40, 40, 1.15); x.font = `bold 26px ${FM}`; vt(x, '花環貼菓子抹香', w / 2, 230, 26, 1.1); }), -1.82, 1.35, 0.222));
+      g.add(S(0.26, 1.48, tex('jf-tate', 80, 440, (x, w, h) => { x.fillStyle = '#d8ccb0'; x.fillRect(0, 0, w, h); speck(x, w, h, 80, '#6a5a40', 2, 3, 0.1, 0.3); x.fillStyle = '#1d1a16'; x.font = `bold 40px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; vt(x, '장의용품', w / 2, 40, 40, 1.15); x.font = `bold 26px ${FM}`; vt(x, '화환·과자·향', w / 2, 230, 26, 1.1); }), -1.82, 1.35, 0.222));
       // 2층: 회벽, 난간 창, 덧문
       g.add(B(W, 2.6, 0.12, 0xffffff, 0, 3.8, 0.06, { mat: pm }));
       g.add(B(2.2, 0.9, 0.02, 0x241a12, -0.2, 4.0, 0.125, { ink: false }));
@@ -2214,7 +2214,7 @@
   });
 
   R('shop-floor', {
-    name: '十方舎 土間과 板の間(작업 마루)', room: '8 十方舎 가게', kind: 'floor', size: [3.64, 0.45, 5.46],
+    name: '짓포샤 흙바닥과 마루(작업 마루)', room: '8 十方舎 가게', kind: 'floor', size: [3.64, 0.45, 5.46],
     desc: '가게 겸 작업장의 바닥(고증 추정): 앞(+z, 門口 쪽) 1.8m는 다진 흙 土間(손님이 서는 곳 — 원작 I의 水槽가 손님 바로 옆), 뒤 3.66m는 높이 0.45m 板の間(주인이 앉아 薬研을 갈고 화환을 만드는 작업 마루, 뒤쪽에 유리 진열장과 장지). 경계에 느티나무 上がり框와 디딤돌. 판 위에 톱밥과 짚 부스러기.',
     build: () => {
       const g = grp(), W = 3.64, D = 5.46, dz = 1.8, hh = 0.45;
@@ -2230,7 +2230,7 @@
   });
 
   R('yagen', {
-    name: '薬研(약재 가는 쇠 홈통)과 마른 잎', room: '8 十方舎 가게', kind: 'hand', size: [0.42, 0.2, 0.36],
+    name: '약연(약재 가는 쇠 홈통)과 마른 잎', room: '8 十方舎 가게', kind: 'hand', size: [0.42, 0.2, 0.36],
     desc: '원작 I: 주인이 마른 나뭇잎을 薬研으로 「ゴリゴリ」 갈고 있다 — 莽草 잎을 갈아 抹香을 만드는 현장(정독 노트 6절 9). 고증 추정: 무쇠 배 모양 홈통(길이 40cm, 높이 12cm, V자 홈), 가운데 축이 꿰인 무쇠 바퀴(지름 18cm)와 양쪽 나무 손잡이(폭 36cm), 홈 안의 초록빛 도는 갈색 잎가루, 옆에 마른 잎 한 줌. 상태: o.empty 이면 가루가 없다.',
     build: (o = {}) => {
       const g = grp();
@@ -2247,7 +2247,7 @@
   });
 
   R('wreath-bench', {
-    name: '화환 작업판(藁台·테이프·조화)', room: '8 十方舎 가게', kind: 'floor', size: [0.9, 0.31, 0.5],
+    name: '화환 작업판(짚 틀·테이프·조화)', room: '8 十方舎 가게', kind: 'floor', size: [0.9, 0.31, 0.5],
     desc: '원작 I: 片山이 주문하자 주인은 「緑色のテープを巻いた小さな円い花環の藁台へ、白っぽい造花を差し」 화환을 만든다(60銭). 오른쪽 L: 주인은 オサ泉이 오면 일부러 화환을 천천히 만들었다. 고증 추정: 마루에 앉아 쓰는 낮은 작업판(높이 0.25m) 위에 감지 않은 짚 고리 둘, 초록 테이프 두루마리, 흰 종이 조화 더미, 철사 다발과 펜치, 가위, 풀 단지.',
     build: () => {
       const g = grp(), top = 0.25;
@@ -2267,7 +2267,7 @@
   });
 
   R('flower-tub', {
-    name: '水槽(みずおけ)의 草花', room: '8 十方舎 가게(土間)', kind: 'floor', size: [0.52, 0.78, 0.52],
+    name: '물통의 화초', room: '8 十方舎 가게(土間)', kind: 'floor', size: [0.52, 0.78, 0.52],
     desc: '원작 I: 손님 바로 옆의 「水槽(みずおけ)」 속 「美しい色々の草花」. 片山이 이 추운 철에 어디서 나느냐고 묻자 주인은 「Ｂ町の農蚕学校の温室でね――。土曜日の晩方に行けば」라고 답한다. 고증 추정: 대나무 테 두른 삼나무 물통(지름 0.5m, 높이 0.45m)에 물, 온실 꽃 — 카네이션(분홍·빨강), 스톡(흰·보라), 프리지어(노랑) — 다발마다 짚 끈, 다발 하나에 붙은 종이표 「農蚕學校溫室」(게임 창작). 3월에 피는 온실 꽃으로 정했다.',
     build: () => {
       const g = grp();
@@ -2284,7 +2284,7 @@
       g.add(MG(stems, 0x4a6a3a, { edges: false }));
       ck.forEach((c) => g.add(MG(cols[c], Number(c), { edges: false })));
       g.add(B(0.05, 0.08, 0.003, 0xeee6d0, 0.12, 0.62, 0.14, { ry: 0.6, t: 0.001 }));
-      g.add(S(0.045, 0.075, signTex('tag-onshitsu', '農蚕學校溫室', { vert: true, fs: 22, bg: '#eee6d0', fg: '#2a2520', border: false }), 0.1215, 0.62, 0.1415, { ry: 0.6 }));
+      g.add(S(0.045, 0.075, signTex('tag-onshitsu', '농잠학교온실', { vert: true, fs: 22, bg: '#eee6d0', fg: '#2a2520', border: false }), 0.1215, 0.62, 0.1415, { ry: 0.6 }));
       return g;
     },
   });
@@ -2294,7 +2294,7 @@
     for (let l = 0; l < layers; l++) { const n = Math.max(1, layers - l); for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + l; hariGeos(body, seeds, x + (n > 1 ? Math.cos(a) * 0.035 : 0), y + l * 0.006, z + (n > 1 ? Math.sin(a) * 0.035 : 0), a, seed + l * 10 + i); } }
   }
   R('glass-showcase', {
-    name: '貼菓子 유리 진열장(大きな硝子戸棚)', room: '8 十方舎 가게', kind: 'floor', size: [1.5, 1.8, 0.46],
+    name: '붙임과자 유리 진열장', room: '8 十方舎 가게', kind: 'floor', size: [1.5, 1.8, 0.46],
     desc: '원작 I: 作業場 뒤쪽에 「貼菓子」 같은 물건을 늘어놓은 「大きな硝子戸棚」 — 미끼 과자가 이 가게의 상품이라는 증거. 고증 추정: 白木 틀의 유리 장(폭 1.5m, 높이 1.8m, 깊이 0.45m), 앞 유리 미닫이 두 짝, 유리 선반 셋 — 맨 위는 굽 높은 접시(高杯) 셋에 쌓은 貼菓子 탑, 가운데는 종이 깐 쟁반의 貼菓子 줄과 상자, 아래는 抹香 봉지와 線香 상자. 상태: o.open 이면 오른쪽 유리문이 열려 있다.',
     build: (o = {}) => {
       const g = grp(), W = 1.5, H = 1.8, D = 0.45, fw = 0xc9ad84;
@@ -2320,11 +2320,11 @@
   });
 
   R('harigashi-box', {
-    name: '貼菓子 상자(御供)', room: '8 十方舎 가게 / 7 機関庫 事務室', kind: 'hand', size: [0.21, 0.065, 0.15],
+    name: '붙임과자 상자(공물용)', room: '8 十方舎 가게 / 7 機関庫 事務室', kind: 'hand', size: [0.21, 0.065, 0.15],
     desc: '十方舎가 장례 공물로 파는 貼菓子 종이 상자(게임 창작: 経木 바닥에 종이 뚜껑, 상표 종이 「御供　貼菓子　十方舎」, 검은 테 두른 흰 종이띠). 片山이 미끼와 같은 과자인지 대조할 때 쓰는 물건. 상태: o.open 이면 뚜껑을 옆에 놓고 안에 아홉 장이 세 줄로 놓인 것이 보인다.',
     build: (o = {}) => {
       const g = grp();
-      const lb = tex('hari-label', 300, 210, (x, w, h) => { x.fillStyle = '#efe9d8'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1a1a1a'; x.lineWidth = 8; x.strokeRect(10, 10, w - 20, h - 20); x.fillStyle = '#1a1a1a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold 34px ${FM}`; x.fillText('御　供', w / 2, 50); x.font = `bold 44px ${FM}`; x.fillText('貼菓子', w / 2, 110); x.font = `24px ${FM}`; x.fillText('十　方　舎', w / 2, 168); });
+      const lb = tex('hari-label', 300, 210, (x, w, h) => { x.fillStyle = '#efe9d8'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1a1a1a'; x.lineWidth = 8; x.strokeRect(10, 10, w - 20, h - 20); x.fillStyle = '#1a1a1a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold 34px ${FM}`; x.fillText('공　물', w / 2, 50); x.font = `bold 44px ${FM}`; x.fillText('붙임과자', w / 2, 110); x.font = `24px ${FM}`; x.fillText('짓　포　샤', w / 2, 168); });
       g.add(B(0.21, 0.05, 0.15, 0xd8c8a0, o.open ? -0.12 : 0, 0.025, 0, { t: 0.002 }));
       if (!o.open) { g.add(B(0.215, 0.015, 0.155, 0xefe9d8, 0, 0.057, 0, { t: 0.002 })); g.add(S(0.2, 0.14, lb, 0, 0.0652, 0, { rx: -PI / 2 })); return g; }
       g.add(B(0.2, 0.002, 0.14, 0xece6d6, -0.12, 0.051, 0, { ink: false }));
@@ -2340,7 +2340,7 @@
     x.fillStyle = 'rgba(150,130,100,.25)'; x.fillRect(10, h * 0.7, 30, 20); x.fillRect(w - 50, h * 0.3, 24, 16);   // 덧바른 종이 자국
   }, lit ? { emissive: 0x6a4a20, emissiveIntensity: 0.6 } : null);
   R('shoji-door', {
-    name: '안방으로 통하는 障子扉(조금 열림)', room: '8 十方舎 가게 / 10 안방', kind: 'wall', size: [2.73, 2.4, 0.12],
+    name: '안방으로 통하는 장지문(조금 열림)', room: '8 十方舎 가게 / 10 안방', kind: 'wall', size: [2.73, 2.4, 0.12],
     desc: '원작 I: 유리 진열장 너머 「奥座敷へ続くらしい障子扉が少しばかり明け放してある」. 그 틈으로 トヨ가 「ヘンな高さの処から、こう顔だけ出して」 거리를 본다(인물은 소품으로 만들지 않는다). J: 2~3년째 하루 종일 장지 틈으로 거리를 내다본다. 고증 추정: 가게와 안방 사이 1.5間(2.73m) 칸막이 — 가운데 1間(1.82m)에 장지 두 짝(각 0.9×1.76m, 살 가로 9칸·세로 4칸, 아래 판 0.3m), 양옆과 위(欄間 높이)는 회벽, 위에 鴨居. 종이는 누렇고 덧바른 자국. 등(z=0)이 안방 쪽, 앞(+z)이 가게 쪽. 상태: o.gap = 틈 폭(m, 기본 0.12, 0이면 닫힘), o.lit 이면 안방 전구로 종이가 따뜻하게 빛난다.',
     build: (o = {}) => {
       const g = grp(), W = 2.73, H = 2.4, ow = 1.82, oh = 1.76, gap = o.gap != null ? o.gap : 0.12, pm = plaster('shoji-wall', '#b8ab90', 200);
@@ -2364,7 +2364,7 @@
   });
 
   R('coffin-boards', {
-    name: '관 판자(棺板) 더미', room: '8 十方舎 가게 / 10 작업장', kind: 'floor', size: [1.82, 0.35, 0.6],
+    name: '관 판자 더미', room: '8 十方舎 가게 / 10 작업장', kind: 'floor', size: [1.82, 0.35, 0.6],
     desc: '원작 I·L의 관 짜기 재료: 「棺板」에 「ヨツメ・キリ」로 구멍을 내 짠다. 고증 추정: 대패질한 白木 삼나무 널(1.8m×30cm×1.5cm) 열 장을 각목 받침 둘 위에 쌓고, 짧은 마구리 널 넷과 대패, 먹통을 곁에 둔 것.',
     build: () => {
       const g = grp(), bd = [];
@@ -2379,7 +2379,7 @@
   });
 
   R('yotsume-kiri', {
-    name: 'ヨツメ・キリ(四つ目錐)', room: '8 十方舎 가게 / 10 작업장', kind: 'hand', size: [0.36, 0.03, 0.03],
+    name: '네모 송곳', room: '8 十方舎 가게 / 10 작업장', kind: 'hand', size: [0.36, 0.03, 0.03],
     desc: '원작 L(편지): 「棺板に穴をあけるヨツメ・キリ」 — 3월 17일 밤 トヨ가 손에 들고 있다가 아버지를 찌른 「大きな錐」. 고증 추정: 둥근 나무 자루(길이 20cm, 지름 2.6cm, 손때), 쇠 테, 네모뿔 끝의 강철 촉(16cm). 방 10에서는 경찰이 거둬 종이 위에 놓은 모습으로만 보이고, 피는 그리지 않는다(수위).',
     build: () => {
       const g = grp();
@@ -2392,7 +2392,7 @@
   });
 
   R('funeral-lantern', {
-    name: '장례용 흰 등롱(白張提灯)', room: '8 十方舎 가게', kind: 'hand', size: [0.26, 0.56, 0.26],
+    name: '장례용 흰 등롱', room: '8 十方舎 가게', kind: 'hand', size: [0.26, 0.56, 0.26],
     desc: '장의사가 빌려주는 흰 종이 등롱(고증 추정: 지름 26cm·높이 40cm 대나무 살 흰 종이 몸통, 위아래 검은 옻칠 테, 쇠고리와 걸쇠). 十方舎 가게 처마 안쪽에 두셋 걸려 있다. 상태: o.lit 이면 안의 초가 켜진다.',
     build: (o = {}) => {
       const g = grp();
@@ -2485,7 +2485,7 @@
   });
 
   R('sales-table', {
-    name: '農科 즉매 탁자(土曜 바자)', room: '9 農蚕学校 온실', kind: 'floor', size: [1.8, 1.21, 0.6],
+    name: '농과 즉매 탁자(토요 바자)', room: '9 農蚕学校 온실', kind: 'floor', size: [1.8, 1.21, 0.6],
     desc: '원작 F: 農蚕学校 農科가 매주 토요일 오후 학생이 기른 채소·과일·화초를 파는 바자(「仲々繁昌」). 고증 추정: 접이 나무 탁자(1.8×0.6m, 높이 0.75m) 위에 무 다발·파 다발, 신문지에 싼 꽃 다발 상자, 붓글씨 값표 「草花一束五錢」, 나무 돈궤, 뒤에 세운 종이 간판 「農科卽賣　毎週土曜日午後」. 해 질 녘이라 채소는 거의 팔렸다.',
     build: () => {
       const g = grp(), top = 0.75;
@@ -2498,17 +2498,17 @@
       g.add(B(0.4, 0.12, 0.3, 0x8a6a44, 0.35, top + 0.06, 0.05));
       for (let i = 0; i < 3; i++) { g.add(M(new THREE.ConeGeometry(0.05, 0.3, 6).rotateZ(PI / 2 - 0.1), 0xd8d0bc, 0.32, top + 0.15 + i * 0.03, -0.05 + i * 0.09, { t: 0.002 })); g.add(T.ball(0.035, [0xd98a96, 0xe8c840, 0xeae4f0][i], 0.15, top + 0.16 + i * 0.03, -0.05 + i * 0.09, { ink: false })); }
       g.add(B(0.25, 0.1, 0.18, 0x5a3e26, 0.72, top + 0.05, 0.1));
-      g.add(S(0.12, 0.2, signTex('price', '草花一束五錢', { vert: true, fs: 22, bg: '#efe9d8', fg: '#1a1a1a', border: false }), 0.6, top + 0.1, 0.25, { rx: -0.3 }));
+      g.add(S(0.12, 0.2, signTex('price', '화초한단5전', { vert: true, fs: 22, bg: '#efe9d8', fg: '#1a1a1a', border: false }), 0.6, top + 0.1, 0.25, { rx: -0.3 }));
       [-0.6, 0.6].forEach((x) => g.add(B(0.02, 0.5, 0.02, 0x6a5238, x, top + 0.25, -0.28)));
       g.add(B(1.3, 0.4, 0.01, 0xefe9d8, 0, top + 0.26, -0.27));
-      g.add(S(1.28, 0.38, signTex('bazaar', '農科卽賣　毎週土曜日午後', { fs: 40, w: 560, h: 150, bg: '#efe9d8', fg: '#1a1a1a' }), 0, top + 0.26, -0.264));
+      g.add(S(1.28, 0.38, signTex('bazaar', '즉매회　매주 토요일 오후', { fs: 40, w: 560, h: 150, bg: '#efe9d8', fg: '#1a1a1a' }), 0, top + 0.26, -0.264));
       return g;
     },
   });
 
   // 온실 판매장: 매주 토요일의 十方舎(게임 창작 — 원작 L 「毎シュウ草花を買いに行く」와 I 「土曜日の晩方」)
   R('sales-ledger', {
-    name: '온실 草花 판매장', room: '9 農蚕学校 온실', kind: 'hand', size: [0.36, 0.02, 0.26],
+    name: '온실 화초 판매장', room: '9 農蚕学校 온실', kind: 'hand', size: [0.36, 0.02, 0.26],
     desc: '온실 당번 학생이 쓰는 판매장(게임 창작). 원작의 사실 — 十方舎 주인이 매주 B町로 꽃을 사러 오고(L 「毎シュウ草花を買いに行く度に」), 그 시각은 토요일 해 질 녘(I) — 을 장부 줄로 옮겼다: 1월부터 토요일마다 「十方舎」 줄, 시각은 「暮六時」 무렵. 3월 17일 줄만 「午後四時　草花ノミ」로 이르다(L: 「今夜は草花だけ買って早く帰って来ました」). 돼지를 훔치러 밤을 넘기지 않았다는 증거 — 3월 18일 새벽 잠복이 빈손이 될 것을 알리는 단서.',
     build: () => {
       const g = grp();
@@ -2516,7 +2516,7 @@
         paperBase(x, w, h, { bg: '#e9e1cc', n: 140, seed: 121 });
         x.strokeStyle = 'rgba(60,80,140,.35)'; x.lineWidth = 1; for (let i = 0; i <= 17; i++) { const cx = w - 10 - i * 30; x.beginPath(); x.moveTo(cx, 10); x.lineTo(cx, h - 10); x.stroke(); }
         x.fillStyle = 'rgba(60,40,20,.5)'; x.fillRect(w / 2 - 1, 0, 2, h);
-        const rows = [['溫室草花賣上帳', null], ['一月廿日　十方舎　二束', '暮六時'], ['一月廿七日　十方舎　二束', '暮六時'], ['二月三日　十方舎　三束', '暮六時'], ['二月十日　十方舎　二束', '暮六時過'], ['二月十七日　十方舎　二束', '暮六時'], ['二月廿四日　十方舎　三束', '暮六時'], ['三月三日　十方舎　二束', '暮六時過'], ['三月十日　十方舎　二束', '暮六時'], ['三月十七日　十方舎　草花ノミ', '午後四時']];
+        const rows = [['온실 화초 판매장', null], ['1월 20일　짓포샤　두 단', '저녁6시'], ['1월 27일　짓포샤　두 단', '저녁6시'], ['2월 3일　짓포샤　세 단', '저녁6시'], ['2월 10일　짓포샤　두 단', '6시 지나'], ['2월 17일　짓포샤　두 단', '저녁6시'], ['2월 24일　짓포샤　세 단', '저녁6시'], ['3월 3일　짓포샤　두 단', '6시 지나'], ['3월 10일　짓포샤　두 단', '저녁6시'], ['3월 17일　짓포샤　화초만', '오후4시']];
         const cols = []; rows.forEach(([a, b], i) => { if (i === 0) cols.push([[a, 20, '#2a2520', 19]]); else cols.push([[a, 20, '#2a2520', 15], [b, 290, i === rows.length - 1 ? '#a8302a' : '#2a3a5a', 15]]); });
         vpage(x, w, h, cols, { cw: 30, fs: 15, top: 20, right: 10 });
       });
@@ -2528,7 +2528,7 @@
   });
 
   R('watering-can', {
-    name: '온실 물뿌리개(ジョウロ)', room: '9 農蚕学校 온실', kind: 'hand', size: [0.56, 0.32, 0.18],
+    name: '온실 물뿌리개', room: '9 農蚕学校 온실', kind: 'hand', size: [0.56, 0.32, 0.18],
     desc: '온실 통로에 놓인 함석 물뿌리개(고증 추정: 몸통 지름 17cm, 긴 주둥이와 놋쇠 꼭지, 위 손잡이).',
     build: () => {
       const g = grp();
@@ -2565,7 +2565,7 @@
     speck(x, w, h, 60, '#5a4a2a', 3, old ? 7 : 6, 0.05, 0.25);
   });
   R('tatami-room', {
-    name: '六畳 다다미 바닥(높이 0.45m)', room: '10 十方舎 안방', kind: 'floor', size: [3.64, 0.45, 2.73],
+    name: '다다미 여섯 장 바닥(높이 0.45m)', room: '10 十方舎 안방', kind: 'floor', size: [3.64, 0.45, 2.73],
     desc: '十方舎의 「奥座敷」(원작 I). 넓이는 원작에 없어 고증 추정: 6畳(3.64×2.73m), 다다미 여섯 장을 네 귀가 한데 모이지 않게 깐 배치, 검은 천 테두리(縁), 오래 볕을 못 봐 누렇게 바랜 돗자리, 마루 높이 0.45m(가게 板の間와 같다). 가게 쪽(+z) 끝이 장지 칸막이 자리.',
     build: () => {
       const g = grp(), hh = 0.45, mt = tatamiMat(true);
@@ -2583,7 +2583,7 @@
   });
 
   R('coffin-unfinished', {
-    name: '만들다 만 관(寝棺)', room: '10 十方舎 작업장', kind: 'floor', size: [1.95, 0.52, 0.72],
+    name: '만들다 만 관', room: '10 十方舎 작업장', kind: 'floor', size: [1.95, 0.52, 0.72],
     desc: '원작 L 맺음: 片山 일행이 十方舎에 갔을 때 아버지는 「造りかかりの棺桶」 속에 고꾸라져 식어 있었다. 시신은 만들지 않는다(수위) — 경관이 시신을 옮긴 뒤 흰 무명을 관 위에 평평하게 덮어 둔 모습으로만 보인다. 생김새는 고증 추정: 白木 삼나무 寝棺(바깥 1.85×0.5×0.45m, 널 두께 1.5cm), 한쪽 긴 옆널이 아직 붙지 않아 기대어 세워 두었고, 뚜껑 널 둘은 바닥에, 마구리에 ヨツメ・キリ로 낸 못 구멍 줄. 상태: o.cloth(기본 true) 흰 천을 덮음, o.cloth=false 이면 빈 관(바닥에 톱밥).',
     build: (o = {}) => {
       const g = grp(), L = 1.85, W = 0.5, H = 0.45, t = 0.015, wm = grainMat('sugi-board', '#d4bc94', { dirt: 10 });
@@ -2605,7 +2605,7 @@
   });
 
   R('low-desk', {
-    name: 'トヨ의 文机와 便箋', room: '10 十方舎 안방', kind: 'floor', size: [0.75, 0.33, 0.4],
+    name: '도요의 앉은뱅이책상과 편지지', room: '10 十方舎 안방', kind: 'floor', size: [0.75, 0.33, 0.4],
     desc: '안방 구석의 낮은 글상(文机, 고증 추정: 0.75×0.4m, 높이 0.3m, 오동나무). 3월 17일 밤 トヨ가 편지를 쓴 자리(원작 L: 「三月十七日夜」) — 붉은 괘선 便箋 묶음의 맨 윗장에 연필 자국이 눌려 남았고(앞 장을 뜯어 감), 몽당 연필, 구겨 버린 종이 셋, 남은 흰 종이 조화 몇 송이(그 밤 급히 만든 화환의 재료). 편지 자체는 トヨ의 품에서 나와 노인에게 간다(방 0).',
     build: () => {
       const g = grp(), top = 0.3, wm = grainMat('kiri', '#b89c78');
@@ -2623,14 +2623,14 @@
   });
 
   R('song-book', {
-    name: '유행가 노래책(歌本)', room: '10 十方舎 안방', kind: 'hand', size: [0.24, 0.008, 0.17],
+    name: '유행가 노래책', room: '10 十方舎 안방', kind: 'hand', size: [0.24, 0.008, 0.17],
     desc: '원작 J: 한 달쯤 전부터 トヨ가 아이처럼 들뜬 목소리로 부르던 「古臭い」 유행가 「カチューシャ」 「沈鐘」. 그 노래가 실린 싸구려 노래책(게임 창작: 12×17cm, 펼친 쪽의 차례에 곡 제목 「カチューシャの唄」 「沈鐘」만 보이고 가사는 흐린 줄로만 둔다 — 가사는 쓰지 않는다). 귀퉁이가 닳고 손때가 묻었다. 기분이 좋아진 시점(=돼지 사건 시작)의 단서.',
     build: () => {
       const g = grp();
       const t = tex('songbook', 360, 256, (x, w, h) => {
         paperBase(x, w, h, { bg: '#e6dcc2', n: 120, seed: 141, stains: [[0.9, 0.9, 0.12, 'rgba(90,70,40,.3)']] });
         x.fillStyle = 'rgba(60,40,20,.5)'; x.fillRect(w / 2 - 1, 0, 2, h);
-        vpage(x, w, h, [[['流行唄集　目次', 16, '#2a2520', 18]], null, [['カチューシャの唄', 20, '#2a2520', 16]], null, [['沈鐘', 20, '#2a2520', 16]], null, null, null, null, null, null, null], { cw: 26, fs: 16, top: 20, right: 10, scrib: 'rgba(80,70,55,.35)', seed: 9 });
+        vpage(x, w, h, [[['유행가집　차례', 16, '#2a2520', 18]], null, [['카추샤의 노래', 20, '#2a2520', 16]], null, [['침종', 20, '#2a2520', 16]], null, null, null, null, null, null, null], { cw: 26, fs: 16, top: 20, right: 10, scrib: 'rgba(80,70,55,.35)', seed: 9 });
       });
       g.add(B(0.24, 0.005, 0.17, 0x8a3a3a, 0, 0.0025, 0, { t: 0.0015 }));
       g.add(S(0.235, 0.165, t, 0, 0.0058, 0, { rx: -PI / 2 }));
@@ -2639,7 +2639,7 @@
   });
 
   R('hibachi', {
-    name: '火鉢과 鉄瓶', room: '10 十方舎 안방', kind: 'floor', size: [0.42, 0.5, 0.42],
+    name: '화로와 무쇠 주전자', room: '10 十方舎 안방', kind: 'floor', size: [0.42, 0.5, 0.42],
     desc: '안방의 둥근 도기 화로(고증 추정: 갈색 유약 지름 0.4m·높이 0.3m, 재 위에 五徳와 무쇠 주전자, 쇠 부젓가락). 3월 18일 아침엔 불이 꺼져 재만 남았다(밤새 아무도 불을 보지 않았다). 상태: o.lit 이면 숯불이 붉다.',
     build: (o = {}) => {
       const g = grp();
@@ -2657,7 +2657,7 @@
   });
 
   R('butsudan', {
-    name: '작은 불단(仏壇)과 樒', room: '10 十方舎 안방', kind: 'floor', size: [0.69, 0.6, 0.47],
+    name: '작은 불단과 붓순나무 가지', room: '10 十方舎 안방', kind: 'floor', size: [0.69, 0.6, 0.47],
     desc: '안방 선반 위의 작은 불단(게임 창작 — 원작 L: 어머니는 3년 전 陸橋 밑에서 죽었고, トヨ는 「お母さんのいる処へ」 가겠다고 쓴다). 고증 추정: 검은 옻칠 상자(0.45×0.6×0.35m), 열린 두 짝 문, 금박 안쪽, 검은 位牌 하나(글자는 읽히지 않게 흐림), 향로와 꺼진 線香, 촛대 둘, 꽃병에 莽草(しきみ) 가지 — 장의사 집의 불단이라 樒가 늘 있다.',
     build: () => {
       const g = grp(), bk = 0x161210, gold = 0xb89a4a;
@@ -2679,7 +2679,7 @@
   });
 
   R('toyo-seat', {
-    name: '장지 곁 トヨ의 자리(방석·半纏·손거울·빗)', room: '10 十方舎 안방', kind: 'floor', size: [0.72, 0.1, 0.6],
+    name: '장지 곁 도요의 자리(방석·솜옷·손거울·빗)', room: '10 十方舎 안방', kind: 'floor', size: [0.72, 0.1, 0.6],
     desc: '원작 I·J: 2~3년째 집 밖에 나가지 않고 장지 틈으로 하루 종일 거리를 내다보던 자리. 「ヘンな高さ」에서 얼굴만 내밀던 것은 부은 다리 때문에 앉거나 엎드린 자세였다(K에서 밝혀짐 — 다리와 몸은 소품으로 만들지 않는다). 고증 추정: 장지 바로 안쪽의 바랜 銘仙 방석(0.55×0.6m), 개어 둔 솜 半纏, 옻칠 손거울과 束髪용 빗, 틈 쪽으로 기울어 닳은 다다미 자국. 사람이 떠난 빈자리로 보여 준다.',
     build: () => {
       const g = grp();
@@ -2712,7 +2712,7 @@
   // 11 H駅 待合室(3월 18일 아침 6시 20분)
   // ======================================================================
   R('ticket-window', {
-    name: '出札口(표 파는 창구)와 운임표', room: '11 H駅 待合室', kind: 'wall', size: [2.4, 2.6, 0.36],
+    name: '매표 창구와 운임표', room: '11 H駅 待合室', kind: 'wall', size: [2.4, 2.6, 0.36],
     desc: '역 待合室 벽의 出札口(고증 추정: 니스 칠 판 칸막이 2.4m, 반원 창 둘(폭 0.36m, 높이 0.3m, 놋쇠 살), 표 내주는 대리석 받침 턱, 위에 가로 간판 「口札出」(오른쪽→왼쪽 出札口), 운임표 「運賃表」 — 행선 Ｙ·Ｂ·Ｎ 따위와 등급별 운임, 숫자는 게임 설정). 노인의 3등 硬券(방 0)도 이런 창구에서 판다. 벽 높이 0~2.6m.',
     build: () => {
       const g = grp(), vm = grainMat('tw', '#6a4529', { dirt: 20 });
@@ -2727,11 +2727,11 @@
         g.add(B(0.4, 0.05, 0.02, 0xc8a85a, x, 1.6, 0.07));
       });
       g.add(B(1.6, 0.3, 0.03, 0x2a2018, 0, 2.38, 0.075));
-      g.add(S(1.56, 0.26, signTex('shussatsu', '口札出', { fs: 64, w: 400, h: 70, bg: '#2a2018', fg: '#e8dcc0', border: false }), 0, 2.38, 0.0915));
+      g.add(S(1.56, 0.26, signTex('shussatsu', '매표구', { fs: 64, w: 400, h: 70, bg: '#2a2018', fg: '#e8dcc0', border: false }), 0, 2.38, 0.0915));
       const t = tex('fares', 300, 200, (x, w, h) => {
-        x.fillStyle = '#ece6d4'; x.fillRect(0, 0, w, h); x.fillStyle = '#1a1a1a'; x.font = `bold 22px ${FM}`; x.textAlign = 'center'; x.fillText('表賃運', w / 2, 26);
+        x.fillStyle = '#ece6d4'; x.fillRect(0, 0, w, h); x.fillStyle = '#1a1a1a'; x.font = `bold 22px ${FM}`; x.textAlign = 'center'; x.fillText('운임표', w / 2, 26);
         x.strokeStyle = 'rgba(0,0,0,.4)'; x.strokeRect(10, 36, w - 20, h - 46);
-        x.font = `16px ${FM}`; [['Ｂ', '十二錢'], ['Ｙ', '一圓八十錢'], ['Ｎ', '二圓四十錢'], ['東京', '三圓六十錢']].forEach(([a, b], i) => { x.textAlign = 'left'; x.fillText(a, 24, 64 + i * 34); x.textAlign = 'right'; x.fillText('三等 ' + b, w - 24, 64 + i * 34); });
+        x.font = `16px ${FM}`; [['B', '12전'], ['Y', '1원 80전'], ['N', '2원 40전'], ['도쿄', '3원 60전']].forEach(([a, b], i) => { x.textAlign = 'left'; x.fillText(a, 24, 64 + i * 34); x.textAlign = 'right'; x.fillText('3등 ' + b, w - 24, 64 + i * 34); });
       });
       g.add(S(0.5, 0.33, t, 0, 1.72, 0.061));
       return g;
@@ -2740,16 +2740,16 @@
 
   const ttTex = () => tex('timetable', 480, 380, (x, w, h) => {
     x.fillStyle = '#f0ead8'; x.fillRect(0, 0, w, h);
-    x.fillStyle = '#1a1a1a'; x.textAlign = 'center'; x.font = `bold 30px ${FM}`; x.fillText('表刻時車發', w / 2, 36);
+    x.fillStyle = '#1a1a1a'; x.textAlign = 'center'; x.font = `bold 30px ${FM}`; x.fillText('발차 시각표', w / 2, 36);
     x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 2; x.strokeRect(12, 50, w - 24, h - 62); x.beginPath(); x.moveTo(w / 2, 50); x.lineTo(w / 2, h - 12); x.stroke();
-    x.font = `bold 20px ${FM}`; x.fillText('上リ　Ｎ方面', w * 0.75, 76); x.fillText('下リ　Ｙ方面', w * 0.25, 76);
+    x.font = `bold 20px ${FM}`; x.fillText('상행　N 방면', w * 0.75, 76); x.fillText('하행　Y 방면', w * 0.25, 76);
     x.font = `19px ${FG}`;
-    ['4.52　夜行', '6.24', '8.40', '11.05', '13.30', '16.12', '18.45'].forEach((s, i) => x.fillText(s, w * 0.75, 110 + i * 36));
+    ['4.52　야간', '6.24', '8.40', '11.05', '13.30', '16.12', '18.45'].forEach((s, i) => x.fillText(s, w * 0.75, 110 + i * 36));
     ['5.48', '7.30', '9.55', '12.20', '15.02', '17.40', '21.15'].forEach((s, i) => x.fillText(s, w * 0.25, 110 + i * 36));
     speck(x, w, h, 60, '#8a7a5a', 2, 3, 0.05, 0.2);
   });
   R('station-timetable', {
-    name: '발차 시각표(發車時刻表)', room: '11 H駅 待合室', kind: 'wall', size: [1.24, 1.0, 0.03],
+    name: '발차 시각표', room: '11 H駅 待合室', kind: 'wall', size: [1.24, 1.0, 0.03],
     desc: '待合室 벽의 여객 발차 시각표(게임 창작 — 원작 시각에 맞춤): 가로 제목 「表刻時車發」(오른쪽→왼쪽), 上り(N 방면)와 下り(Y 방면) 두 칸. 上り 첫 줄 「4.52 夜行」은 커브를 4:42에 지난 夜行 旅客列車(원작 G)의 H 도착, 「6.24」는 3월 18일 아침 片山 일행이 B駅에서 탄 「次の旅客列車」(원작 K)의 H 도착. 화물(444호)은 여객 시각표에 없다. 벽 높이 1.7m(중심).',
     build: () => {
       const g = grp();
@@ -2760,7 +2760,7 @@
   });
 
   R('waiting-bench', {
-    name: '待合室 긴 의자', room: '11 H駅 待合室', kind: 'floor', size: [2.4, 0.86, 0.52],
+    name: '대합실 긴 의자', room: '11 H駅 待合室', kind: 'floor', size: [2.4, 0.86, 0.52],
     desc: '역 待合室의 등받이 있는 긴 나무 의자(고증 추정: 길이 2.4m, 앉는 높이 0.42m, 니스 칠 널 다섯과 등널 셋, 무쇠 다리 셋, 닳아 밝아진 앉는 자리). 앞(+z)이 앉는 사람이 보는 쪽.',
     build: () => {
       const g = grp(), wood = [], iron = [];
@@ -2786,7 +2786,7 @@
   });
 
   R('ticket-gate', {
-    name: '改札口(나무 개찰 칸)', room: '11 H駅 待合室 → 홈', kind: 'floor', size: [2.4, 1.0, 0.5],
+    name: '개찰구(나무 개찰 칸)', room: '11 H駅 待合室 → 홈', kind: 'floor', size: [2.4, 1.0, 0.5],
     desc: '待合室에서 홈으로 나가는 改札口(고증 추정: 나무 개찰 칸 둘과 그 사이 통로 0.6m, 칸 위 판에 역무원의 개찰 가위, 양옆 낮은 난간). 3월 18일 아침, 片山 일행은 이곳을 지나 날 밝은 구내를 가로지른다(원작 K).',
     build: () => {
       const g = grp(), vm = grainMat('gate', '#6a4a2c', { dirt: 40 }), fr = [];
@@ -2802,12 +2802,12 @@
   });
 
   R('station-nameboard', {
-    name: '역 이름판(驛名標)', room: '11 H駅 홈 / 12 構内', kind: 'floor', size: [1.6, 2.1, 0.12],
+    name: '역 이름판', room: '11 H駅 홈 / 12 構内', kind: 'floor', size: [1.6, 2.1, 0.12],
     desc: '홈의 역 이름판(고증 추정: 기둥 둘에 1.5×0.55m 흰 판, 가운데 큰 「Ｈ」, 아래 좌우에 옆 역 「Ｂ」(서, 下り 쪽)와 「Ｎ方面」(동, 上り 쪽)). 원작의 지명은 모두 이니셜이므로 이니셜만 쓴다.',
     build: () => {
       const g = grp();
       [-0.68, 0.68].forEach((x) => g.add(B(0.08, 2.1, 0.08, 0x2a2a2a, x, 1.05, 0)));
-      const t = tex('nameboard', 480, 176, (x, w, h) => { x.fillStyle = '#eeeae0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1a1a1a'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#1a1a1a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold 100px ${FG}`; x.fillText('Ｈ', w / 2, 72); x.fillRect(20, 128, w - 40, 3); x.font = `bold 26px ${FM}`; x.textAlign = 'left'; x.fillText('Ｂ', 30, 152); x.textAlign = 'right'; x.fillText('Ｎ方面', w - 30, 152); });
+      const t = tex('nameboard', 480, 176, (x, w, h) => { x.fillStyle = '#eeeae0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1a1a1a'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#1a1a1a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold 100px ${FG}`; x.fillText('H', w / 2, 72); x.fillRect(20, 128, w - 40, 3); x.font = `bold 26px ${FM}`; x.textAlign = 'left'; x.fillText('B', 30, 152); x.textAlign = 'right'; x.fillText('N 방면', w - 30, 152); });
       g.add(B(1.56, 0.58, 0.04, 0xeeeae0, 0, 1.75, 0.04));
       g.add(S(1.5, 0.55, t, 0, 1.75, 0.061));
       return centerXZ(g);
@@ -2818,7 +2818,7 @@
   // 12 H駅 構内와 西方 陸橋 밑(3월 18일 아침 6시 40분)
   // ======================================================================
   R('rikkyo', {
-    name: 'H駅 서쪽 陸橋(跨線 도로교)', room: '12 構内·陸橋', kind: 'floor', size: [7.0, 8.52, 18.1],
+    name: 'H역 서쪽 육교(선로 위 도로교)', room: '12 構内·陸橋', kind: 'floor', size: [7.0, 8.52, 18.1],
     desc: '원작 B·K·L: H駅에서 서쪽으로 「ホンの一丁程向う」의 陸橋(ブリッジ). 上り 열차는 이 다리 밑을 지나 H駅에 들어간다. 3년 전 가을비 밤의 어머니, 3월 18일 새벽의 トヨ가 모두 여기서 치였다. 3월 18일 아침 「冷え冷えとした陸橋」 밑에 구경꾼이 모인다. 생김새는 고증 추정: 복선을 건너는 도로 跨線橋 — 양쪽 붉은 벽돌 橋台(높이 7.1m, 두께 2.5m, 그을음과 물 얼룩), 경간 13m의 검은 판형 거더 둘(높이 1.1m)과 리벳, 폭 6m 도로 바닥, 쇠 난간과 기둥, 다리 위 전등 하나. 레일 윗면에서 거더 밑까지 5.0m. 다리 길이 방향이 z(선로를 가로지름), 선로는 x 방향으로 다리 밑을 지난다. y=0은 선로 바닥면.',
     build: () => {
       const g = grp(), span = 13, W = 6.0, ab = 2.5, Hc = 5.42, gd = 1.1, deckY = Hc + gd;
@@ -2853,7 +2853,7 @@
   });
 
   R('police-rope', {
-    name: '경찰 줄 경계(縄張り)', room: '12 陸橋 밑', kind: 'floor', size: [3.1, 0.95, 2.1],
+    name: '경찰 줄 경계', room: '12 陸橋 밑', kind: 'floor', size: [3.1, 0.95, 2.1],
     desc: '3월 18일 아침 陸橋 밑 현장을 둘러친 경관의 줄(고증 추정: 말뚝 넷(높이 0.9m)에 삼베 밧줄, 종이표 「立入ヲ禁ズ　Ｈ警察署」). 원작 K의 「黒い人垣」 구경꾼은 NPC 실루엣으로, 현장 안쪽은 이 줄과 젖은 자갈만 보인다 — 시신은 만들지 않는다(수위 처리).',
     build: () => {
       const g = grp(), st = [], pts = [[-1.5, -1.0], [1.5, -1.0], [1.5, 1.0], [-1.5, 1.0]];
@@ -2861,13 +2861,13 @@
       g.add(MG(st, 0x8a7050));
       for (let i = 0; i < 4; i++) { const [x1, z1] = pts[i], [x2, z2] = pts[(i + 1) % 4]; g.add(tube([[x1, 0.82, z1], [(x1 + x2) / 2, 0.72, (z1 + z2) / 2], [x2, 0.82, z2]], 0.008, 0xb8a888, { ts: 16 })); }
       g.add(B(0.18, 0.26, 0.004, 0xeee8d8, 0, 0.62, 1.005, { t: 0.001 }));
-      g.add(S(0.17, 0.25, signTex('keep-out', '立入ヲ禁ズ', { vert: true, fs: 26, bg: '#eee8d8', fg: '#1a1a1a', border: false }), 0, 0.62, 1.008));
+      g.add(S(0.17, 0.25, signTex('keep-out', '출입을금함', { vert: true, fs: 26, bg: '#eee8d8', fg: '#1a1a1a', border: false }), 0, 0.62, 1.008));
       return g;
     },
   });
 
   R('semaphore-signal', {
-    name: '腕木式 場内信号機', room: '12 構内·陸橋', kind: 'floor', size: [1.62, 7.47, 0.6],
+    name: '완목식 장내 신호기', room: '12 構内·陸橋', kind: 'floor', size: [1.62, 7.47, 0.6],
     desc: 'H駅 서쪽에서 上り 열차를 받아들이는 腕木式 場内信号機(고증 추정: 쇼와 초기 국철의 표준 — 높이 7m 강철 격자 기둥, 붉은 칠에 흰 띠 腕木(길이 1.2m), 붉은·초록 색유리 안경판, 石油 신호등, 사다리와 작업대, 밑동의 무게추 레버와 철선). 444호는 3월 18일 새벽 이 신호를 받고 陸橋 밑을 지났다. 상태: o.clear 이면 腕木이 45° 내려가 진행(초록), 기본은 수평 정지(빨강). o.lit 이면 신호등이 켜진다.',
     build: (o = {}) => {
       const g = grp(), H = 6.8, lat = [];
