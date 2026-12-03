@@ -109,9 +109,9 @@
   }
 
   // ---------- 텍스처 ----------
-  const FM = '"Yu Mincho","YuMincho","Hiragino Mincho ProN","MS PMincho","Noto Serif JP","Noto Serif CJK JP",serif';
-  const FG = '"Yu Gothic","YuGothic","Hiragino Sans","MS PGothic","Noto Sans JP","Noto Sans CJK JP",sans-serif';
-  const FB = '"HGGyoshotai","HG行書体","HGSeikaishotaiPRO","Yu Mincho","MS PMincho",serif';   // 붓글씨(행서) 흉내
+  const FM = '"Gowun Batang",serif';   // 한글 명조(표면 글자가 모두 한국어)
+  const FG = '"Gowun Dodum",sans-serif';
+  const FB = '"Gowun Batang",serif';   // 붓글씨 자리(한글은 바탕체로)
   const FE = '"Courier New",Courier,monospace';
   const FS = 'Georgia,"Times New Roman",serif';
   const tex = (key, w, h, draw) => T.canvasTex(ID + '-' + key, w, h, draw);
@@ -493,7 +493,7 @@
     },
   });
   R('hotel-tea-tray', {
-    name: '쟁반의 渋茶(土瓶과 湯呑)', room: '1 변두리 호텔 방', kind: 'hand', size: [0.3, 0.2, 0.3],
+    name: '쟁반의 떫은 엽차(질주전자와 찻잔)', room: '1 변두리 호텔 방', kind: 'hand', size: [0.3, 0.2, 0.3],
     desc: '「ボーイがドアの鍵と渋茶を置いて行ってしまうと」(思出の一夜). 검은 칠 둥근 쟁반, 대나무 손잡이 土瓶, 진한 엽차가 담긴 湯呑 둘(고증 추정).',
     build: () => {
       const g = grp();
@@ -513,7 +513,7 @@
     desc: '보이가 탁자에 두고 간 문 열쇠(思出の一夜). 놋쇠 막대열쇠에 타원형 번호패(번호 「七號」는 고증 추정 — 원작에 방 번호 없음).',
     build: () => {
       const g = grp();
-      const tag = tex('keytag', 128, 72, (x, w, h) => { x.fillStyle = '#b08d4a'; x.fillRect(0, 0, w, h); x.fillStyle = '#4a3a1a'; x.font = `bold 34px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('七號', w / 2, h / 2 + 2); });
+      const tag = tex('keytag', 128, 72, (x, w, h) => { x.fillStyle = '#b08d4a'; x.fillRect(0, 0, w, h); x.fillStyle = '#4a3a1a'; x.font = `bold 34px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('7호', w / 2, h / 2 + 2); });
       g.add(C(0.003, 0.003, 0.07, K.brass, -0.015, 0.004, 0, { rz: PI / 2, seg: 8 }));
       g.add(torus(0.009, 0.0025, K.brass, -0.056, 0.004, 0, { rx: PI / 2 }));
       g.add(B(0.012, 0.004, 0.01, K.brass, 0.017, 0.004, 0.007));
@@ -553,7 +553,7 @@
     x.strokeRect(255, 300, 70, 70); L([[250, 300], [290, 282], [330, 300]]);   // 흰 큰 土蔵
     x.strokeRect(272, 318, 12, 10);
     for (let i = 0; i < 9; i++) L([[20 + i * 44, h - 40], [44 + i * 44, h - 92 - (i % 3) * 18], [64 + i * 44, h - 40]]);   // 앞쪽 바위산 중턱
-    if (pencil) { x.fillStyle = 'rgba(60,60,64,.8)'; x.font = `16px ${FG}`; x.textAlign = 'left'; x.fillText('牛', 110, 236); }
+    if (pencil) { x.fillStyle = 'rgba(60,60,64,.8)'; x.font = `16px ${FG}`; x.textAlign = 'left'; x.fillText('소', 110, 236); }
   });
   R('coast-sketch', {
     name: '호텔 용전의 해안 스케치', room: '1 변두리 호텔 방 / 4 鎌倉 洋館', kind: 'hand', size: [0.18, 0.002, 0.26],
@@ -566,7 +566,7 @@
     },
   });
   R('tourmaline-ring', {
-    name: '電気石 반지', room: '1 변두리 호텔 방 / 2 木崎家', kind: 'hand', size: [0.021, 0.027, 0.007],
+    name: '전기석 반지', room: '1 변두리 호텔 방 / 2 木崎家', kind: 'hand', size: [0.021, 0.027, 0.007],
     desc: '화자가 한 달 월급을 털어 산, 初代의 탄생석 電気石(토르말린) 반지(異様なる恋). 日比谷公園 벤치에서 끼워 줬다. 가는 금 고리에 분홍 토르말린 하나(색은 고증 추정).',
     build: () => {
       const g = grp();
@@ -577,7 +577,7 @@
     },
   });
   R('tesage-bag', {
-    name: '初代의 손가방', room: '1 변두리 호텔 방 / 2 木崎家', kind: 'hand', size: [0.25, 0.27, 0.08],
+    name: '하쓰요의 손가방', room: '1 변두리 호텔 방 / 2 木崎家', kind: 'hand', size: [0.25, 0.27, 0.08],
     desc: '初代가 늘 들고 다니며 「命から二番目に大切な」 系図帳을 넣어 두던 手提袋(異様なる恋). 사건 밤 월급이 든 채 책상 위에 있다가 범인이 가져갔다(入口のない部屋). 1920년대 양장·화장 겸용의 놋쇠 틀 입맞춤 잠금 가방, 갈색 가죽(고증 추정).',
     build: () => {
       const g = grp();
@@ -594,7 +594,7 @@
   // ======================================================================
   const pillarMat = () => woodMat('sugi-pillar', '#8e6440', 9);
   R('shinkabe-wall', {
-    name: '真壁 흙벽 1間 모듈', room: '2 木崎家 / 7 神田 探偵本部 / 8 諸戸屋敷', kind: 'wall', size: [1.925, 2.42, 0.155],
+    name: '기둥이 드러난 흙벽 한 칸 모듈', room: '2 木崎家 / 7 神田 探偵本部 / 8 諸戸屋敷', kind: 'wall', size: [1.925, 2.42, 0.155],
     desc: '기둥이 드러나는 일본식 真壁 벽 한 칸(기둥 중심 간격 1間=1.82m, 3寸5分 기둥, 천장고 2.42m, 長押 1.87m, 고증 추정). 聚楽풍 모래벽, 畳寄せ, 回り縁, 長押의 놋쇠 釘隠し. 원작: 木崎家 「壁は完全だし」(入口のない部屋), 神田 셋방 「大きな雨漏りのしみのある壁」(乃木将軍の秘密). 상태: o.stain 이면 빗물 샌 큰 얼룩(神田), o.old 면 벗겨진 자리가 있는 낡은 벽(諸戸屋敷), o.nageshi = false 면 長押 없음(부엌·뒷방).',
     build: (o = {}) => {
       const g = grp(), H = 2.42;
@@ -611,7 +611,7 @@
     },
   });
   R('tatami-mat', {
-    name: '다다미 한 장(江戸間)', room: '2 木崎家 / 7 神田 / 9 土蔵 위층', kind: 'floor', size: [0.88, 0.056, 1.76],
+    name: '다다미 한 장', room: '2 木崎家 / 7 神田 / 9 土蔵 위층', kind: 'floor', size: [0.88, 0.056, 1.76],
     desc: '도쿄의 江戸間 다다미(0.88×1.76m, 두께 5.5cm, 고증 추정), 검은 무명 縁. 玄関 4畳半·茶の間 6畳·奥の間 6畳(入口のない部屋), 神田 셋방의 「赤茶けた畳」, 土蔵 위층 「畳が十枚」(人外境便り)를 이것으로 깐다. 상태: o.faded 이면 붉게 바랜 다다미.',
     build: (o = {}) => {
       const g = grp();
@@ -621,7 +621,7 @@
     },
   });
   R('kizaki-front', {
-    name: '木崎家 앞면(格子戸·格子窓·軒燈)', room: '2 木崎家', kind: 'wall', size: [2.95, 2.72, 0.69],
+    name: '기자키 집 앞면(격자문·격자창·처마 등)', room: '2 木崎家', kind: 'wall', size: [2.95, 2.72, 0.69],
     desc: '巣鴨宮仲, 이웃 古道具屋와 한 동(一棟)을 나눠 쓰는 단층 長屋의 木崎家 쪽 앞면 1間半. 원작: 드나드는 곳은 「表の格子戸」, 그 밖엔 「厳重に釘づけになった格子窓」, 처마 軒燈 불빛 아래 낯선 노인이 서서 안을 엿보았다(怪老人·入口のない部屋 — 노인의 외모는 단서로 쓰지 않는다). 두 짝 格子戸(폭 1間, 높이 1.7m), 내민 격자창(出格子) 살 7개와 못 머리, 판자 차양 위 기와, 문기둥 표찰과 軒燈 유리의 「木崎」는 고증 추정. 상태: o.open 이면 격자문 한 짝을 연다, o.lit 이면 軒燈이 켜진다.',
     build: (o = {}) => {
       const g = grp(), H = 2.55;
@@ -653,9 +653,9 @@
       g.add(B(2.95, 0.035, 0.62, K.sugiD, 0, 2.58, 0.32, { rx: 0.2 }));
       g.add(B(2.95, 0.05, 0.6, 0xffffff, 0, 2.625, 0.32, { rx: 0.2, mat: tileMat('kizaki', 6, 16, 5) }));
       [-1.3, 1.3].forEach((x) => g.add(B(0.06, 0.08, 0.55, K.sugiD, x, 2.5, 0.3)));
-      const plate = tex('hyosatsu', 64, 192, (x, w, h) => { x.fillStyle = '#d6c6a0'; x.fillRect(0, 0, w, h); speck(x, w, h, 40, '#6a5a3a', 1.5, 3); x.fillStyle = '#222'; x.font = `bold 46px ${FM}`; vtext(x, '木崎', w / 2, 52, 46); });
+      const plate = tex('hyosatsu', 64, 192, (x, w, h) => { x.fillStyle = '#d6c6a0'; x.fillRect(0, 0, w, h); speck(x, w, h, 40, '#6a5a3a', 1.5, 3); x.fillStyle = '#222'; x.font = `bold 46px ${FM}`; vtext(x, '기자키', w / 2, 52, 46); });
       g.add(B(0.07, 0.21, 0.012, 0xffffff, 0.455, 1.5, 0.111, { mat: T.mat(0xffffff, { map: plate }) }));
-      const lanT = (lit) => (lit ? bmatT : tmat)(lit ? 'kento-lit' : 'kento', 128, 160, (x, w, h) => { x.fillStyle = lit ? '#f4dc9a' : '#d9d3c0'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2018'; x.font = `bold 54px ${FM}`; vtext(x, '木崎', w / 2, 46, 54); });
+      const lanT = (lit) => (lit ? bmatT : tmat)(lit ? 'kento-lit' : 'kento', 128, 160, (x, w, h) => { x.fillStyle = lit ? '#f4dc9a' : '#d9d3c0'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2018'; x.font = `bold 42px ${FM}`; vtext(x, '기자키', w / 2, 36, 42); });
       g.add(tube([[-0.455, 2.4, 0.105], [-0.455, 2.42, 0.25], [-0.455, 2.38, 0.38]], 0.007, K.ironD));
       g.add(B(0.18, 0.24, 0.18, 0xffffff, -0.455, 2.2, 0.38, { mat: lanT(!!o.lit) }));
       g.add(C(0.02, 0.15, 0.06, K.ironD, -0.455, 2.35, 0.38, { seg: 4, ry: PI / 4 }));
@@ -664,7 +664,7 @@
     },
   });
   R('genkan-step', {
-    name: '玄関 土間과 上がり框', room: '2 木崎家', kind: 'floor', size: [1.82, 0.43, 1.22],
+    name: '현관 흙바닥과 마루 턱', room: '2 木崎家', kind: 'floor', size: [1.82, 0.43, 1.22],
     desc: '格子戸 안쪽 三和土 土間과 4畳半으로 오르는 높이 42cm의 上がり框. 원작: 마루 밑이 밖으로 드러난 곳 하나가 「玄関の靴脱ぎの所」이고 「厚い板でふさいであって」 뗀 흔적이 없다(入口のない部屋). 그 두꺼운 蹴込み板에 못 머리, 靴脱ぎ石 위에 나막신 한 켤레(고증 추정).',
     build: () => {
       const g = grp();
@@ -682,12 +682,12 @@
     },
   });
   R('shoji-pair', {
-    name: '障子 두 짝(敷居·鴨居)', room: '2 木崎家 茶の間↔台所', kind: 'wall', size: [1.82, 1.82, 0.105],
+    name: '장지문 두 짝(문지방·상인방)', room: '2 木崎家 茶の間↔台所', kind: 'wall', size: [1.82, 1.82, 0.105],
     desc: '茶の間와 부엌 사이 「障子一重」(入口のない部屋). 1間 폭에 두 짝, 안목 높이 5尺7寸(1.73m), 가로살이 촘촘한 横繁 障子(고증 추정). 상태: o.open 이면 한 짝을 열어 겹친다, o.torn 이면 종이에 구멍.',
     build: (o = {}) => slidingPair((w, h) => shojiLeaf(w, h, { torn: o.torn }), o),
   });
   R('katteguchi', {
-    name: '勝手口 腰高障子 두 짝과 心張り棒', room: '2 木崎家 台所', kind: 'wall', size: [1.82, 1.82, 0.47],
+    name: '부엌문 장지문 두 짝과 버팀막대', room: '2 木崎家 台所', kind: 'wall', size: [1.82, 1.82, 0.47],
     desc: '부엌 뒤쪽 「二枚の障子の勝手口」(入口のない部屋). 아래 60cm가 널인 腰高障子 두 짝. 문단속은 당시 長屋 관행대로 버팀막대(心張り棒)를 질렀다(고증 추정) — 사건 아침 「表口も裏口も中から締りがしてあった」. 상태: o.open 이면 막대를 치우고 한 짝을 연다.',
     build: (o = {}) => {
       const g = slidingPair((w, h) => shojiLeaf(w, h, { koshi: true }), o);
@@ -696,12 +696,12 @@
     },
   });
   R('fusuma-pair', {
-    name: '襖 두 짝', room: '2 木崎家 茶の間↔奥の間', kind: 'wall', size: [1.82, 1.82, 0.105],
+    name: '맹장지 두 짝', room: '2 木崎家 茶の間↔奥の間', kind: 'wall', size: [1.82, 1.82, 0.105],
     desc: '어머니가 6시에 열고 初代의 침실을 들여다본 「茶の間の襖」(入口のない部屋). 엷은 구름무늬 鳥の子 종이, 검은 칠 縁, 둥근 놋쇠 引手(고증 추정). 상태: o.open 이면 한 짝을 연다.',
     build: (o = {}) => slidingPair((w, h, s) => fusumaLeaf(w, h, s), o),
   });
   R('engawa-amado', {
-    name: '縁側와 덧문(雨戸)·クルル·戸袋', room: '2 木崎家 奥の間', kind: 'floor', size: [3.79, 1.89, 0.94],
+    name: '툇마루와 덧문·나무 빗장·두껍닫이', room: '2 木崎家 奥の間', kind: 'floor', size: [3.79, 1.89, 0.94],
     desc: '初代의 방(奥の間 6畳)이 안뜰에 면한 縁側. 원작: 「雨戸は一枚一枚クルルがあって中途ではずせない」, 이웃 2~3명이 열 때도 잠겨 있었다(入口のない部屋). 縁板 1間半(2.73m)×폭 3尺, 바깥 두 줄 敷居에 덧문 석 장(각 0.92×1.73m), 안쪽 띠장마다 아래쪽에 クルル(落とし), 끝에 戸袋(고증 추정). 상태: o.open 이면 덧문을 모두 戸袋에 넣는다(아침 6시 「雨戸のすき間」의 빛은 조명으로).',
     build: (o = {}) => {
       const g = grp(), run = 2.73, H = 1.73, lw = 0.92;
@@ -720,7 +720,7 @@
     for (let i = -h; i < w + h; i += 9) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.stroke(); x.beginPath(); x.moveTo(i + h, 0); x.lineTo(i, h); x.stroke(); }
   });
   R('engawa-wire-skirt', {
-    name: '縁の下의 철망', room: '2 木崎家 안뜰 쪽', kind: 'wall', size: [1.82, 0.5, 0.1],
+    name: '툇마루 밑의 철망', room: '2 木崎家 안뜰 쪽', kind: 'wall', size: [1.82, 0.5, 0.1],
     desc: '縁側 밑을 안뜰에서 본 모습(높이는 안뜰 땅 기준). 원작: 「縁側の下は犬猫の入らぬ様に一面に金網が張ってある」, 최근 뗀 흔적 없음(入口のない部屋). 縁框, 床束 둘과 束石, 마름모 철망(고증 추정). 안뜰 흙은 축축하고 발자국이 없다.',
     build: () => {
       const g = grp(), wire = wireMat();
@@ -731,7 +731,7 @@
     },
   });
   R('kururu-latch', {
-    name: '덧문의 クルル(확대)', room: '2 木崎家 奥の間', kind: 'hand', size: [0.16, 0.2, 0.06],
+    name: '덧문의 나무 빗장(확대)', room: '2 木崎家 奥の間', kind: 'hand', size: [0.16, 0.2, 0.06],
     desc: '덧문 아래 모서리와 敷居 한 토막. 띠장에 박은 못을 축으로 나무 빗장이 돌아 내려가 敷居 구멍에 꽂힌다(「クルル」, 고증 추정의 구조). 밖에서는 손이 닿지 않아 덧문을 중간에서 뗄 수 없다. 상태: o.open 이면 빗장을 돌려 올린 상태(기본은 잠김).',
     build: (o = {}) => {
       const g = grp();
@@ -746,7 +746,7 @@
     },
   });
   R('cleanout-hatch', {
-    name: '변소 掃除口(5寸 각)', room: '2 木崎家 縁側 바깥', kind: 'wall', size: [0.91, 0.75, 0.1],
+    name: '변소 퍼내는 구멍(5치 각)', room: '2 木崎家 縁側 바깥', kind: 'wall', size: [0.91, 0.75, 0.1],
     desc: '初代 방 縁側 쪽 변소의 분뇨 퍼내는 구멍. 원작: 「用心深い家主が近頃取りかえたばかりの、やっと五寸角程の小さなもの」(入口のない部屋) — 15cm 각, 사람은 못 지나간다. 낡은 下見板 바깥벽에 새 나무 틀과 작은 여닫이, 옛 큰 구멍을 메운 자국(고증 추정). 상태: o.open 이면 뚜껑이 열린다.',
     build: (o = {}) => {
       const g = grp(), nw = 0xc19a68;
@@ -763,7 +763,7 @@
     },
   });
   R('akaritori-cord', {
-    name: '부엌 明りとり와 細引き·折釘', room: '2 木崎家 台所', kind: 'wall', size: [0.66, 2.5, 0.95],
+    name: '부엌 채광창과 가는 끈·ㄱ자 못', room: '2 木崎家 台所', kind: 'wall', size: [0.66, 2.5, 0.95],
     desc: '부엌 지붕의 채광창. 원작: 「台所の屋根の明り取りの戸は、開閉する細引きが、折釘にくくりつけたままになっていた」(入口のない部屋). 기둥의 ㄱ자 못(折釘)에 8자로 감아 묶은 가는 삼끈이 천장의 0.6m 각 突き上げ戸까지 올라간다(구조는 고증 추정). 상태: o.open 이면 창을 밀어 올린 상태(기본은 닫혀 묶인 그대로).',
     build: (o = {}) => {
       const g = grp(), cord = 0xcdbf9a;
@@ -782,7 +782,7 @@
     },
   });
   R('ageita-floor', {
-    name: '부엌 板の間와 上げ板(3尺 사방)', room: '2 木崎家 台所 / 3 古道具屋 台所', kind: 'floor', size: [1.82, 0.03, 0.91],
+    name: '부엌 마루방과 마루 뚜껑(3자 사방)', room: '2 木崎家 台所 / 3 古道具屋 台所', kind: 'floor', size: [1.82, 0.03, 0.91],
     desc: '밀실의 진짜 출입구. 원작: 「台所の板の間に、三尺四方位、上げ板になった所がある」 — 숯·장작을 넣는 곳이고 그 밑은 칸막이 없이 두 집 공통의 마루 밑으로 이어진다(盲点の作用). 3畳 부엌의 土間 앞 半間 폭 板の間(1.82×0.91m)에 폭 전체를 차지하는 0.91m 각 들어 올리는 판, 손가락 홈(배치 고증 추정). 古道具屋 부엌에도 같은 것이 있다. 상태: o.open 이면 판을 세워 열고 숯가마니·장작과 캄캄한 마루 밑이 보인다.',
     build: (o = {}) => {
       const g = grp(), bm = boardMat('itanoma', '#9c7a52', 8, { horiz: true }), hx = 0.2, hz = 0, s = 0.91;
@@ -801,7 +801,7 @@
     },
   });
   R('kamado', {
-    name: '竈(へっつい, 두 구)', room: '2 木崎家 台所', kind: 'floor', size: [1.24, 0.75, 0.66],
+    name: '부뚜막(아궁이 두 개)', room: '2 木崎家 台所', kind: 'floor', size: [1.24, 0.75, 0.66],
     desc: '어머니가 6시에 일어나 「前の晩から用意してある竈」에 불을 붙였다(入口のない部屋). 도쿄 長屋의 黒漆喰 두 구 へっつい: 왼쪽에 鍔 달린 羽釜와 나무 뚜껑, 오른쪽에 냄비, 앞에 아치형 焚口 둘, 위에 火吹き竹(고증 추정). 상태: o.lit 이면 焚口에 불빛.',
     build: (o = {}) => {
       const g = grp(), km = plasterMat('kamado', '#3e3b38', 2, 26, { under: '#6a5a48' });
@@ -823,7 +823,7 @@
     },
   });
   R('fuzukue', {
-    name: '初代의 앉은뱅이책상과 手文庫', room: '2 木崎家 奥の間', kind: 'floor', size: [0.9, 0.47, 0.5],
+    name: '하쓰요의 앉은뱅이책상과 문갑', room: '2 木崎家 奥の間', kind: 'floor', size: [0.9, 0.47, 0.5],
     desc: '奥の間의 初代 책상. 원작: 「机の上の置電燈」이 켜진 채였고 월급 든 手提袋가 책상 위에 있었다, 그 전에 어머니가 「机の抽斗や手文庫を調べる」 듯 서랍 안이 흐트러져 있었다(入口のない部屋·怪老人). 다다미방의 앉은뱅이 책상(폭 3尺, 높이 36cm), 오른쪽 서랍 하나, 왼쪽에 검은 칠 手文庫(고증 추정). 상태: o.open 이면 서랍이 빠져 종이가 흐트러지고 手文庫 뚜껑이 어긋난다.',
     build: (o = {}) => {
       const g = grp(), km = woodMat('sakura', '#6e4430', 13), dz = o.open ? 0.2 : 0;
@@ -842,7 +842,7 @@
     },
   });
   R('oki-dento', {
-    name: '置電燈(탁상 전등)', room: '2 木崎家 奥の間', kind: 'floor', size: [0.22, 0.38, 0.22],
+    name: '탁상 전등', room: '2 木崎家 奥の間', kind: 'floor', size: [0.22, 0.38, 0.22],
     desc: '사건 아침까지 켜져 있던 「机の上の置電燈」(入口のない部屋). 다이쇼 시대 가정용 탁상 전등: 무쇠 받침, 놋쇠 기둥과 비틀어 켜는 소켓, 젖빛 유리 갓, 탄소·텅스텐 전구(고증 추정). 상태: o.lit 이면 켜진다.',
     build: (o = {}) => {
       const g = grp();
@@ -867,7 +867,7 @@
     }),
   });
   R('futon-set', {
-    name: '이불(敷布団·掛布団·括り枕)', room: '2 木崎家 奥の間 / 9 土蔵 위층', kind: 'floor', size: [1.26, 0.225, 1.95],
+    name: '이불(요·덮는 이불·베개)', room: '2 木崎家 奥の間 / 9 土蔵 위층', kind: 'floor', size: [1.26, 0.225, 1.95],
     desc: '初代가 누워 초콜릿을 몇 개 먹은 잠자리(入口のない部屋). 흰 홑청 敷布団(1.0×1.95m), 더러워진 붉은 更紗 무늬 掛布団과 흰 襟, 메밀껍질 括り枕와 枕紙(고증 추정). 사람은 놓지 않는다. 상태: o.turned 이면 掛布団이 발치로 젖혀진 모습(발견 당시 「蒲団がはねのけられて」), o.stack 이면 土蔵 위층 구석에 개어 쌓은 이불(人外境便り 「隅に積み重ねた蒲団」).',
     build: (o = {}) => {
       const g = grp(), m = futonMats();
@@ -900,7 +900,7 @@
     },
   });
   R('tanto-shirasaya', {
-    name: '白鞘의 단도', room: '2 木崎家 / 5 鎌倉 해안', kind: 'hand', size: [0.29, 0.025, 0.025],
+    name: '흰 칼집의 단도', room: '2 木崎家 / 5 鎌倉 해안', kind: 'hand', size: [0.29, 0.025, 0.025],
     desc: '初代와 深山木를 찌른 흉기와 같은 종류. 원작: 「小型の白鞘の短刀」, 「どこの金物店にでも売っている様な、玩具みたいな安物」, 지문 없음(入口のない部屋·理外の理). 흰 朴나무 칼집과 자루, 날 15cm(고증 추정). 피는 표현하지 않는다. 상태: o.drawn 이면 칼집에서 뺀 모습.',
     build: (o = {}) => {
       const g = grp(), wm = woodMat('hoo', '#d9cfae', 19);
@@ -928,7 +928,7 @@
     },
   });
   R('chabudai', {
-    name: 'ちゃぶ台', room: '2 木崎家 茶の間', kind: 'floor', size: [0.75, 0.333, 0.75],
+    name: '밥상', room: '2 木崎家 茶の間', kind: 'floor', size: [0.75, 0.333, 0.75],
     desc: '「横に長い六畳の茶の間」의 둥근 접이식 밥상(지름 2尺5寸, 고증 추정). 茶の間는 부엌과 障子 한 겹이라 어둡고 눅눅하다.',
     build: () => {
       const g = grp();
@@ -939,7 +939,7 @@
     },
   });
   R('kaichu-dento', {
-    name: '懐中電灯', room: '2 木崎家(현장 조사) / 11 古井戸(게임 도구)', kind: 'hand', size: [0.21, 0.054, 0.054],
+    name: '손전등', room: '2 木崎家(현장 조사) / 11 古井戸(게임 도구)', kind: 'hand', size: [0.21, 0.054, 0.054],
     desc: '원작의 섬 장면에는 양초·성냥·行燈·提灯뿐이고 손전등은 나오지 않는다. 게임에서 플레이어가 천장 속·마루 밑을 비춰 보는 도구로 넣었다(게임 추가). 다이쇼 시대의 니켈 도금 원통형 건전지 손전등, 나팔형 머리와 볼록 렌즈, 밀어 켜는 스위치(고증 추정). 상태: o.lit 이면 렌즈가 빛난다.',
     build: (o = {}) => {
       const g = grp();
@@ -956,7 +956,7 @@
   // 3. 古道具屋 — 같은 동의 다른 반쪽, 七宝 꽃병 한 쌍
   // ======================================================================
   R('shop-front', {
-    name: '古道具屋 가게 앞(유리 미닫이)', room: '3 古道具屋', kind: 'wall', size: [3.9, 2.78, 0.75],
+    name: '골동품상 가게 앞(유리 미닫이)', room: '3 古道具屋', kind: 'wall', size: [3.9, 2.78, 0.75],
     desc: '初代 집과 한 지붕을 쓰는 이웃 古道具屋(入口のない部屋). 2間 폭 가게 앞에 유리 미닫이 넉 장(아래 腰板), 欄間 널, 판자 차양과 기와, 기둥에 세로 간판 「古道具」(간판 글씨와 유리문은 다이쇼 시대 도쿄 소매점의 고증 추정). 사건 아침 구경꾼의 「休憩所」가 됐다. 상태: o.open 이면 한 짝을 연다.',
     build: (o = {}) => {
       const g = grp(), pm = woodMat('kizaki-pillar', '#6a5038', 11);
@@ -981,14 +981,14 @@
       g.add(B(3.64, 0.4, 0.05, 0xffffff, 0, 2.4, 0.04, { mat: plasterMat('nagaya', '#c4b9a2', 2, 23) }));
       g.add(B(3.9, 0.035, 0.66, K.sugiD, 0, 2.62, 0.34, { rx: 0.2 }));
       g.add(B(3.9, 0.05, 0.64, 0xffffff, 0, 2.665, 0.34, { rx: 0.2, mat: tileMat('kizaki', 6, 16, 5) }));
-      const sign = tex('furudougu', 96, 360, (x, w, h) => { x.fillStyle = '#3a2a1c'; x.fillRect(0, 0, w, h); speck(x, w, h, 80, '#000', 2, 7, 0.05, 0.2); x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 5; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = '#e8dfc6'; x.font = `bold 72px ${FM}`; vtext(x, '古道具', w / 2, 70, 72, { gap: 1.25 }); });
+      const sign = tex('furudougu', 96, 360, (x, w, h) => { x.fillStyle = '#3a2a1c'; x.fillRect(0, 0, w, h); speck(x, w, h, 80, '#000', 2, 7, 0.05, 0.2); x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 5; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = '#e8dfc6'; x.font = `bold 72px ${FM}`; vtext(x, '골동품', w / 2, 70, 72, { gap: 1.25 }); });
       g.add(B(0.28, 1.05, 0.035, 0xffffff, 1.6, 1.55, 0.16, { mat: T.mat(0xffffff, { map: sign }) }));
       g.add(B(0.02, 0.1, 0.02, K.ironD, 1.6, 2.12, 0.15));
       return g;
     },
   });
   R('curio-shelf', {
-    name: '古道具 진열 선반', room: '3 古道具屋', kind: 'floor', size: [1.8, 1.55, 0.46],
+    name: '골동품 진열 선반', room: '3 古道具屋', kind: 'floor', size: [1.8, 1.55, 0.46],
     desc: '허름한 고물상의 잡동사니 선반(고증 추정): 아래 칸 화로·쇠주전자·벽시계, 가운데 칸 찻잔 더미·청동 거울·놋 장식물·말아 둔 족자, 윗칸 작은 항아리·담배합·벼루상자, 값 쪽지. 칠보 꽃병 한 쌍은 「この見すぼらしい店には惜しい様な」 물건이었다(古道具屋の客).',
     build: () => {
       const g = grp(), sw = woodMat('shelf', '#5e4632', 41);
@@ -1048,7 +1048,7 @@
     speck(x, w, h, 120, '#1e3324', 2, 83, 0.05, 0.2);
   });
   R('shippo-vase', {
-    name: '七宝 꽃병(揚羽 무늬)', room: '3 古道具屋 / 6 池袋 諸戸 응접실', kind: 'floor', size: [0.32, 0.754, 0.32],
+    name: '칠보 꽃병(호랑나비 무늬)', room: '3 古道具屋 / 6 池袋 諸戸 응접실', kind: 'floor', size: [0.32, 0.754, 0.32],
     desc: '「魔法の壺」. 원작 실측: 「高さはせいぜい二尺四五寸、さし渡しも広い所で一尺余り」, 입구는 어른 머리가 안 들어간다(魔法の壺). 「燗徳利を大きくした様な」 모양, 나팔꽃형(朝顔形) 입구, 「くすんだ黄色の地に…銀線でふちをとった黒っぽい揚羽の蝶」가 흩어진 무늬(古道具屋の客·七宝の花瓶). 높이 75cm, 최대 지름 32cm, 목 안지름 약 16cm, 놋쇠 覆輪. 한 쌍 중 하나는 6월 25일 낮 보자기째 반출, 하나는 諸戸가 사서 池袋 응접실에 둠 — 두 개 배치. 상태: o.wrapped 이면 唐草 大風呂敷로 싼 모습(매듭의 늘어진 틈으로 아이가 드나들었다). 아이는 만들지 않는다.',
     build: (o = {}) => {
       const g = grp();
@@ -1073,20 +1073,20 @@
     if (side === 'cover') {
       x.fillStyle = '#c9b78a'; x.fillRect(0, 0, w, h); speck(x, w, h, 200, '#6a5a3a', 2, 64, 0.05, 0.2);
       x.fillStyle = '#e8dfc6'; x.fillRect(w / 2 - 40, 40, 80, 300); x.fillStyle = '#1f1b16';
-      x.font = `bold 66px ${FM}`; vtext(x, '大福帳', w / 2, 92, 66, { gap: 1.15 });
-      x.font = `24px ${FM}`; vtext(x, '大正十四年', w / 2, 380, 24);
+      x.font = `bold 54px ${FM}`; vtext(x, '판매장부', w / 2, 88, 54, { gap: 1.15 });
+      x.font = `20px ${FM}`; vtext(x, '다이쇼 14년', w / 2, 380, 20);
       return;
     }
     x.strokeStyle = 'rgba(160,60,50,.45)'; x.lineWidth = 1;
     for (let i = 0; i <= 5; i++) { x.beginPath(); x.moveTo(w - 12 - i * 35, 14); x.lineTo(w - 12 - i * 35, h - 14); x.stroke(); }
     x.font = `22px ${FB}`;
     const cols = side === 'r'
-      ? ['六月廿四日夜', '一　七寶花瓶　壹個', '　代金受取　風呂敷包ニテ預リ', '六月廿五日晝', '　右　使ノ者引取']
-      : ['同', '一　七寶花瓶　壹個', '　洋服ノ若紳士', '　人力車ニテ池袋迄'];
+      ? ['6월 24일 밤', '칠보 꽃병 한 개', ' 대금 받음 보자기에 싸서 맡아 둠', '6월 25일 낮', ' 위 물건 심부름꾼이 찾아감']
+      : ['위와 같음', '칠보 꽃병 한 개', ' 양복 입은 젊은 신사', ' 인력거로 이케부쿠로까지'];
     cols.forEach((c, i) => vtext(x, c, w - 30 - i * 35, 34, 22, { jit: 0.15, seed: 7 + i }));
   });
   R('sales-ledger', {
-    name: '古道具屋의 大福帳', room: '3 古道具屋', kind: 'hand', size: [0.165, 0.04, 0.47],
+    name: '골동품상의 판매 장부', room: '3 古道具屋', kind: 'hand', size: [0.165, 0.04, 0.47],
     desc: '원작에서 꽃병 판매 경위는 수다쟁이 노주인 부부의 말로만 나온다(古道具屋の客): 한 쌍 중 하나는 상인풍 남자가 전날 밤(6/24) 돈을 치르고 보자기에 싸 맡겨 두었다가 「二十五日でした。丁度お隣に騒動のあった日」 낮에 심부름꾼이 짊어지고 갔고, 하나는 오른뺨에 점 있는 양복 신사가 인력거로 池袋까지 가져갔다. 그 증언을 장부 기재로 옮긴 것은 게임 추가. 세로 長帳, 상단 매다는 끈. 상태: o.open 이면 펼친 두 쪽.',
     build: (o = {}) => {
       const g = grp();
@@ -1104,7 +1104,7 @@
     },
   });
   R('crawlspace-module', {
-    name: '두 집 공통의 縁の下(1間 구간)', room: '3 古道具屋 ↔ 2 木崎家 마루 밑', kind: 'floor', size: [1.82, 0.5, 1.82],
+    name: '두 집 공통의 마루 밑(한 칸 구간)', room: '3 古道具屋 ↔ 2 木崎家 마루 밑', kind: 'floor', size: [1.82, 0.5, 1.82],
     desc: '「一棟の家は天井裏も縁の下も共通」 — 칸막이가 없다(盲点の作用). 높이 50cm(1尺5寸 남짓)의 마루 밑 한 칸: 축축한 흙바닥, 束石 위 床束, 大引과 根太, 마루판 아랫면(구조 치수 고증 추정). 友之助가 「物音も立てず」 기어 오간 길. 이어 붙여 古道具屋 부엌 上げ板에서 木崎家 부엌 上げ板까지 잇는다. 상태: o.mesh 이면 바깥쪽 면에 철망.',
     build: (o = {}) => {
       const g = grp();
@@ -1126,7 +1126,7 @@
   // 4. 鎌倉 深山木幸吉의 洋館 (7월 5일 아침)
   // ======================================================================
   R('miyamagi-porch', {
-    name: '深山木의 파란 칠 洋館 현관', room: '4 鎌倉 深山木 洋館', kind: 'floor', size: [2.4, 3.0, 0.78],
+    name: '미야마기의 파란 칠 서양관 현관', room: '4 鎌倉 深山木 洋館', kind: 'floor', size: [2.4, 3.0, 0.78],
     desc: '「粗末な青ペンキ塗りの木造洋館」. 현관을 열어젖히고 돌계단에 아이 4~5명이 앉고 그는 「一段高い敷居の所に」 책상다리를 하고 유행가를 불렀다(奇妙な友人). 폭 2.4m 바깥벽 한 칸: 벗겨진 파란 칠 下見板, 흰 칠 문틀, 4판 문(0.86×1.98m), 높이 12cm 문지방, 화강암 돌계단 두 단(치수 고증 추정). 상태: o.open 이면 문을 바깥으로 활짝 연다.',
     build: (o = {}) => {
       const g = grp(), bm = boardMat('bluepaint', '#56778d', 10, { horiz: true, lap: true, peel: '#8a7a64' });
@@ -1190,7 +1190,7 @@
       [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => g.add(C(0.03, 0.025, top - 0.035, K.darkW, sx * 0.54, (top - 0.035) / 2, sz * 0.31, { seg: 10 }))));
       [[-0.4, -0.1], [-0.12, 0.16]].forEach(([x, z]) => g.add(C(0.1, 0.075, 0.015, 0xe6e2d8, x, top + 0.0075, z, { seg: 24 })));
       g.add(lathe([[0, 0], [0.03, 0], [0.04, 0.07], [0.036, 0.07], [0.027, 0.004], [0, 0.004]], 0xe6e2d8, -0.4, top + 0.015, -0.1, { mat: dmat(0xe6e2d8) }));
-      const can = tmat('can', 128, 64, (x, w, h) => { x.fillStyle = '#b8b4a8'; x.fillRect(0, 0, w, h); x.fillStyle = '#9a3a2e'; x.fillRect(0, 12, w, 40); x.fillStyle = '#f0e8d0'; x.font = `bold 22px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('罐詰', w / 2, h / 2); });
+      const can = tmat('can', 128, 64, (x, w, h) => { x.fillStyle = '#b8b4a8'; x.fillRect(0, 0, w, h); x.fillStyle = '#9a3a2e'; x.fillRect(0, 12, w, 40); x.fillStyle = '#f0e8d0'; x.font = `bold 22px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('통조림', w / 2, h / 2); });
       [[0.2, -0.15, 0], [0.32, -0.04, 0]].forEach(([x, z]) => g.add(C(0.037, 0.037, 0.1, 0xffffff, x, top + 0.05, z, { mat: can, seg: 16 })));
       g.add(C(0.037, 0.037, 0.1, 0xffffff, 0.24, top + 0.037, 0.14, { mat: can, seg: 16, rz: PI / 2, ry: 0.4 }));
       g.add(lathe([[0, 0], [0.035, 0], [0.036, 0.15], [0.016, 0.2], [0.013, 0.25], [0, 0.25]], 0x4a3018, 0.46, top, -0.22));
@@ -1200,11 +1200,11 @@
     },
   });
   R('okamochi', {
-    name: '소바집 배달통(岡持)', room: '4 鎌倉 深山木 洋館', kind: 'floor', size: [0.42, 0.52, 0.28],
+    name: '소바집 배달통', room: '4 鎌倉 深山木 洋館', kind: 'floor', size: [0.42, 0.52, 0.28],
     desc: '홀에 흩어진 살림 중 「蕎麦屋の岡持」(奇妙な友人) — 독신자의 배달 음식. 붉은 칠이 닳은 나무 배달통, 앞 미닫이판에 「御蕎麥」, 손잡이 막대(글씨는 고증 추정).',
     build: () => {
       const g = grp();
-      const fr = tex('okamochi', 128, 128, (x, w, h) => { x.fillStyle = '#6a2a20'; x.fillRect(0, 0, w, h); speck(x, w, h, 120, '#2a1410', 3, 5, 0.1, 0.35); x.fillStyle = '#e8d8b0'; x.font = `bold 26px ${FM}`; vtext(x, '御蕎麥', w / 2, 24, 26, { gap: 1.12 }); });
+      const fr = tex('okamochi', 128, 128, (x, w, h) => { x.fillStyle = '#6a2a20'; x.fillRect(0, 0, w, h); speck(x, w, h, 120, '#2a1410', 3, 5, 0.1, 0.35); x.fillStyle = '#e8d8b0'; x.font = `bold 26px ${FM}`; vtext(x, '소바', w / 2, 24, 26, { gap: 1.12 }); });
       g.add(B(0.4, 0.36, 0.26, K.lacqR, 0, 0.18, 0));
       g.add(B(0.36, 0.32, 0.008, 0xffffff, 0, 0.18, 0.134, { mat: T.mat(0xffffff, { map: fr }) }));
       g.add(B(0.42, 0.02, 0.28, K.darkW, 0, 0.37, 0));
@@ -1223,9 +1223,9 @@
         x.strokeStyle = 'rgba(170,70,60,.5)'; x.lineWidth = 1;
         for (let i = 0; i <= 10; i++) { x.beginPath(); x.moveTo(w - 20 - i * 32, 20); x.lineTo(w - 20 - i * 32, h - 20); x.stroke(); }
         x.fillStyle = 'rgba(55,55,60,.92)'; x.font = `26px ${FG}`;
-        vtext(x, '貴様はもう生かして置けぬ。', w - 36, 46, 26, { jit: 0.35, seed: 31 });
-        vtext(x, '明正午限り貴様の命はない', w - 68, 46, 26, { jit: 0.35, seed: 32 });
-        vtext(x, 'ものと思え。', w - 100, 46, 26, { jit: 0.35, seed: 33 });
+        vtext(x, '네놈을 더는 살려 둘 수 없다', w - 36, 46, 26, { jit: 0.35, seed: 31 });
+        vtext(x, '내일 정오를 끝으로', w - 68, 46, 26, { jit: 0.35, seed: 32 });
+        vtext(x, '네 목숨은 없는 줄 알아라', w - 100, 46, 26, { jit: 0.35, seed: 33 });
         for (let i = 0; i < 6; i++) scribble(x, w - 132 - i * 32, 46, h - 40 - (i % 3) * 60, 24, 40 + i, 'rgba(55,55,60,.5)');
       });
       g.add(flat(0.18, 0.25, t, -0.065, 0.001, 0));
@@ -1253,7 +1253,7 @@
     },
   });
   R('diving-tower', {
-    name: '해수욕장 飛込台', room: '5 鎌倉 해안', kind: 'floor', size: [1.86, 5.4, 3.3],
+    name: '해수욕장 다이빙대', room: '5 鎌倉 해안', kind: 'floor', size: [1.86, 5.4, 3.3],
     desc: '「飛込台からは、次々と美しい肉体が、空中に弧を描いて」(明正午限り) — 화자는 이걸 보느라 深山木에게서 잠시 눈을 뗐다. 다이쇼 말 湘南 해수욕장의 물속 목조 다이빙대(고증 추정): 통나무 기둥 넷, 높이 3.6m 판대, 세 면 난간, 앞으로 내민 흰 칠 도움판, 뒤쪽 사다리, 깃대. y=0은 바닥 모래, 물높이는 약 1.2m로 둔다.',
     build: () => {
       const g = grp(), wd = woodMat('drift', '#8a8172', 57), H = 3.6;
@@ -1287,7 +1287,7 @@
       g.add(C(0.015, 0.015, 1.4, K.darkW, 0.0, 1.7, -0.15, { seg: 6 }));
       g.add(C(0.04, 0.8, 0.3, 0xffffff, 0.0, 2.45, -0.15, { seg: 16, mat: tmat('stripe', 128, 32, (x, w, h) => { for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#e8e2d0' : '#b0443a'; x.fillRect(i * 8, 0, 8, h); } }) }));
       g.add(C(0.012, 0.015, 2.5, K.bamboo, 0.68, 1.25, 0.25, { seg: 6 }));
-      const ban = tex('icecream-nobori', 64, 300, (x, w, h) => { x.fillStyle = '#efe9d8'; x.fillRect(0, 0, w, h); x.fillStyle = '#b0302a'; x.fillRect(0, 0, w, 10); x.font = `bold 34px ${FG}`; vtext(x, 'アイスクリーム', w / 2, 38, 34, { gap: 1.12 }); });
+      const ban = tex('icecream-nobori', 64, 300, (x, w, h) => { x.fillStyle = '#efe9d8'; x.fillRect(0, 0, w, h); x.fillStyle = '#b0302a'; x.fillRect(0, 0, w, 10); x.font = `bold 34px ${FG}`; vtext(x, '아이스크림', w / 2, 38, 34, { gap: 1.12 }); });
       g.add(S(0.28, 1.3, ban, 0.53, 1.8, 0.25));
       return centerXZ(g);
     },
@@ -1371,7 +1371,7 @@
   });
   function chocoPieces(g, n, x0, y, z0, pitch) { for (let i = 0; i < n; i++) g.add(lump(0.022, 0.012, 0.022, 0xc9c9c2, x0 + (i % 3) * pitch, y, z0 + Math.floor(i / 3) * pitch, 260 + i, { amp: 0.25, ink: false })); }
   R('chocolate-tin', {
-    name: '銀座에서 산 초콜릿 깡통', room: '2 木崎家(사라진 물건) / 6 池袋 응접실', kind: 'hand', size: [0.096, 0.028, 0.096],
+    name: '긴자에서 산 초콜릿 깡통', room: '2 木崎家(사라진 물건) / 6 池袋 응접실', kind: 'hand', size: [0.096, 0.028, 0.096],
     desc: '6월 24일 밤 화자가 銀座 과자점 유리 진열장에서 산 것: 「丸く平べったい、掌に入る程の小さな」 깡통, 「宝石みたいに色々の模様」, 1円도 안 된다(入口のない部屋). 지름 9.5cm, 높이 2.5cm, 짙은 남색 바탕에 금테와 붉은·녹색·청색 보석 무늬, 안에 은박 초콜릿 아홉 개(치수·색은 고증 추정). 사건 뒤 손가방과 함께 사라졌다 — 범인이 아이라는 증거. 상태: o.open 이면 뚜껑을 옆에 둔다.',
     build: (o = {}) => {
       const g = grp(), lidM = T.mat(0xffffff, { map: jewelLid() });
@@ -1402,7 +1402,7 @@
       const g = grp();
       g.add(B(0.4, 0.002, 0.32, K.kraft, 0, 0.001, 0, { t: 0.001 }));
       [[0, 0.17, 0.4, 0.04, 0.5], [0, -0.17, 0.4, 0.04, -0.5]].forEach(([x, z, w, d, r]) => g.add(B(w, 0.002, d, K.kraft, x, 0.012, z, { rx: r, t: 0.001 })));
-      const lab = tmat('choco-box', 192, 120, (x, w, h) => { x.fillStyle = '#e8dcc0'; x.fillRect(0, 0, w, h); x.fillStyle = '#8a2a24'; x.fillRect(0, 0, w, 26); x.fillRect(0, h - 18, w, 18); x.fillStyle = '#3a2418'; x.font = `bold 30px ${FG}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('チヨコレート', w / 2, 60); x.font = `14px ${FS}`; x.fillText('CHOCOLATE', w / 2, 88); });
+      const lab = tmat('choco-box', 192, 120, (x, w, h) => { x.fillStyle = '#e8dcc0'; x.fillRect(0, 0, w, h); x.fillStyle = '#8a2a24'; x.fillRect(0, 0, w, 26); x.fillRect(0, h - 18, w, 18); x.fillStyle = '#3a2418'; x.font = `bold 30px ${FG}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('초콜릿', w / 2, 60); x.font = `14px ${FS}`; x.fillText('CHOCOLATE', w / 2, 88); });
       g.add(B(0.16, 0.035, 0.1, 0xffffff, -0.08, 0.0195, -0.05, { mat: lab, ry: 0.15 }));
       g.add(B(0.12, 0.03, 0.08, 0x3a4a6a, 0.1, 0.017, -0.07, { ry: -0.2 }));
       g.add(C(0.04, 0.04, 0.03, 0xa8302a, 0.08, 0.017, 0.08, { seg: 24 }));
@@ -1413,7 +1413,7 @@
   });
   const chochinMat = (lit) => (lit ? bmatT : tmat)(lit ? 'chochin-lit' : 'chochin', 128, 128, (x, w, h) => { x.fillStyle = lit ? '#f6d48a' : '#e6dcc4'; x.fillRect(0, 0, w, h); x.strokeStyle = lit ? 'rgba(150,90,30,.6)' : 'rgba(110,90,60,.6)'; x.lineWidth = 2; for (let y = 4; y < h; y += 8) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } });
   R('chochin', {
-    name: '弓張提灯', room: '6 池袋 諸戸 저택 뜰 / 8 諸戸屋敷 / 10 섬의 밤길', kind: 'hand', size: [0.24, 0.75, 0.2],
+    name: '활대 초롱', room: '6 池袋 諸戸 저택 뜰 / 8 諸戸屋敷 / 10 섬의 밤길', kind: 'hand', size: [0.24, 0.75, 0.2],
     desc: '저격 직후 諸戸가 書生에게 켜 오게 한 「提灯」 두 개로 문밖과 뜰을 뒤졌다(乃木将軍の秘密). 섬에는 전등이 없어 밤길에도 쓴다. 대나무 활대에 매단 종이 등(지름 20cm, 높이 32cm), 검은 칠 위아래 뚜껑(고증 추정, 문장 없음). 상태: o.lit 이면 켜진다.',
     build: (o = {}) => {
       const g = grp(), cm = chochinMat(!!o.lit);
@@ -1444,7 +1444,7 @@
     },
   });
   R('nageshi-frame', {
-    name: '長押에 걸린 낡은 액자', room: '7 神田 探偵本部', kind: 'wall', size: [1.1, 0.5, 0.16],
+    name: '인방에 걸린 낡은 액자', room: '7 神田 探偵本部', kind: 'wall', size: [1.1, 0.5, 0.16],
     desc: '화자가 두 권(系図帳·잡기장)을 숨긴 곳: 「長押にかけてあった古い額の、裏の表装の破れ目に」 밀어 넣었다(北川刑事と一寸法師) — 그리고 도둑맞았다(岩屋島). 長押 한 토막, 앞으로 기울여 건 검은 테의 扁額(0.9×0.36m), 바랜 裂地 표장, 글씨 「温故知新」(오른쪽에서 왼쪽으로)은 고증 추정. 오른쪽 아래 찢어진 틈. 상태: o.hidden 이면 틈에서 두 권의 모서리가 비어져 나온다.',
     build: (o = {}) => {
       const g = grp();
@@ -1453,7 +1453,7 @@
         x.fillStyle = '#6a5a46'; x.fillRect(0, 0, w, h); speck(x, w, h, 200, '#3a2e22', 2, 271, 0.05, 0.2);
         x.fillStyle = '#e2d8be'; x.fillRect(24, 20, w - 48, h - 40); speck(x, w, h, 80, '#8a7a5a', 2, 272, 0.04, 0.12);
         x.fillStyle = '#1f1a16'; x.font = `bold 62px ${FB}`; x.textAlign = 'center'; x.textBaseline = 'middle';
-        ['新', '知', '故', '温'].forEach((c, i) => x.fillText(c, 70 + i * 74, h / 2 + 2));
+        ['신', '지', '고', '온'].forEach((c, i) => x.fillText(c, 70 + i * 74, h / 2 + 2));
         x.fillStyle = '#a83a2a'; x.fillRect(w - 50, 30, 14, 14);
         x.strokeStyle = '#1a1410'; x.lineWidth = 3; x.beginPath(); x.moveTo(w - 70, h - 22); x.lineTo(w - 26, h - 34); x.stroke();
       });
@@ -1474,7 +1474,7 @@
     x.globalAlpha = 1;
   });
   R('nogi-bust', {
-    name: '코 떨어진 乃木大将 석고 흉상', room: '7 神田 探偵本部', kind: 'hand', size: [0.26, 0.36, 0.17],
+    name: '코 떨어진 노기 대장 석고 흉상', room: '7 神田 探偵本部', kind: 'hand', size: [0.26, 0.36, 0.17],
     desc: '深山木가 등기소포로 보낸 「品物」. 원작: 석고에 물감을 칠해 청동처럼 보이게 한 乃木大将 반신상, 「肖像屋の店先に…ころがっている」 흔한 물건, 오래돼 물감이 벗겨지고 「鼻が欠けて」 있다(鼻欠けの乃木大将). 한 번 둘로 쪼갰다가 새 석고로 붙인 가는 선이 손끝에 침을 묻혀 문지르면 보인다, 속엔 솜(乃木将軍の秘密·「弥陀の利益」). 높이 36cm, 군복 깃과 훈장, 수염(치수 고증 추정). 상태: o.broken 이면 기둥에 부딪쳐 깬 뒤 — 조각, 솜, 그 속의 系図帳과 잡기장.',
     build: (o = {}) => {
       const g = grp(), bm = bronzeMat(), seam = 0xd6d0c0;
@@ -1523,9 +1523,9 @@
       scribble(x, w - 34, 30, 200, 20, 313, 'rgba(40,30,20,.4)');
       x.beginPath(); x.moveTo(w - 90, 0); x.lineTo(w - 90, 40); x.stroke();
       x.fillStyle = '#1f1a16'; x.font = `bold 30px ${FM}`;
-      vtext(x, '九代', w - 90, 64, 26); vtext(x, '春延', w - 90, 140, 34);
-      x.font = `18px ${FM}`;
-      ['幼名又四郎', '享和三年家督', '賜二百石', '文政十二年三月二十一日没'].forEach((c, i) => vtext(x, c, w - 128 - i * 26, 60, 17));
+      vtext(x, '9대', w - 90, 56, 26); x.font = `bold 22px ${FM}`; vtext(x, '하루노부', w - 90, 114, 22);
+      x.font = `15px ${FM}`;
+      ['아명 마타시로', '교와 3년 가독 상속', '녹봉 200석', '분세이 12년 3월 21일', '사망'].forEach((c, i) => vtext(x, c, w - 128 - i * 26, 60, 15));
       x.strokeStyle = '#b03a2e'; x.beginPath(); x.moveTo(w - 90, 200); x.lineTo(w - 90, 300); x.lineTo(0, 300); x.stroke();
     } else {
       x.beginPath(); x.moveTo(w, 300); x.lineTo(30, 300); x.stroke();
@@ -1536,11 +1536,11 @@
     paperBG(x, w, h, '#d9ccaa', 321, { age: 0.35 });
     for (let i = 0; i < 8; i++) scribble(x, w - 20 - i * 30, 20, h - 30, 18, 322 + i, 'rgba(60,50,40,.18)');   // 비쳐 보이는 반고의 옛 글씨
     x.fillStyle = 'rgba(200,170,90,.25)'; x.fillRect(0, 0, w, 14); x.fillRect(0, h - 14, w, 14);   // 풀 자국
-    x.fillStyle = '#16120e'; x.font = `bold 34px ${FB}`;
-    ['神と仏がおうたなら', '巽の鬼をうちやぶり', '弥陀の利益をさぐるべし', '六道の辻に迷うなよ'].forEach((c, i) => vtext(x, c, w - 44 - i * 52, 34, 31, { jit: 0.12, seed: 330 + i, gap: 1.02 }));
+    x.fillStyle = '#16120e'; x.font = `bold 24px ${FB}`;
+    ['신과 부처가 만나거든', '손방의 귀신을 쳐부수고', '미타의 이익을 찾을지어다', '육도의 갈림길에서 헤매지 마라'].forEach((c, i) => vtext(x, c, w - 44 - i * 52, 26, 23, { jit: 0.12, seed: 330 + i, gap: 1.02 }));
   });
   R('keizucho', {
-    name: '樋口家의 系図帳', room: '1 호텔(맡김) / 7 神田 探偵本部', kind: 'hand', size: [0.165, 0.013, 0.245],
+    name: '히구치 집안의 계보책', room: '1 호텔(맡김) / 7 神田 探偵本部', kind: 'hand', size: [0.165, 0.013, 0.245],
     desc: '세 살 初代의 보자기에 들어 있던 계보첩, 初代가 「命から二番目に大切な」 것이라며 화자에게 맡겼다. 「古風な織物の表紙」, 무사풍 이름들이 「朱線」으로 이어질 뿐, 앞부분이 찢겨 藩·주소가 없다. 기재 예 「九代、春延、幼名又四郎、享和三年家督、賜二百石、文政十二年三月二十一日没」(異様なる恋·「弥陀の利益」). 남색 亀甲 무늬 직물 표지, 오른쪽 철, 16.5×24.5cm(치수 고증 추정). 春延 외의 이름은 원문에 없어 번진 먹으로 둔다. 상태: o.open 이면 펼친 두 쪽, o.peeled 면 深山木가 벗긴 표지 — 겉 직물과 심지 사이 덧댄 반고의 주문이 드러난다.',
     build: (o = {}) => {
       const g = grp();
@@ -1563,7 +1563,7 @@
     },
   });
   R('ango-hogo', {
-    name: '표지 속 반고(주문 4행)', room: '7 神田 探偵本部', kind: 'hand', size: [0.155, 0.002, 0.235],
+    name: '표지 속 파지(주문 4행)', room: '7 神田 探偵本部', kind: 'hand', size: [0.155, 0.002, 0.235],
     desc: '系図帳 표지의 직물 뒤에 덧댄(裏打ち) 반고에 쓴 검은 글씨(「弥陀の利益」). 원문 그대로 「神と仏がおうたなら／巽の鬼をうちやぶり／弥陀の利益をさぐるべし／六道の辻に迷うなよ」, お家流를 흉내 낸 교양 없는 노인의 서툰 붓글씨. 반고라 옛 글씨가 희미하게 비치고 가장자리에 풀 자국. 春雄의 조부가 썼다(大団円).',
     build: () => grp(flat(0.155, 0.235, hogoTex(), 0, 0.001, 0)),
   });
@@ -1571,7 +1571,7 @@
     if (side === 'cover') {
       x.fillStyle = '#7d8670'; x.fillRect(0, 0, w, h); speck(x, w, h, 300, '#3a4030', 3, 341, 0.1, 0.3);
       x.strokeStyle = '#2e3226'; x.lineWidth = 3; x.strokeRect(16, 16, w - 32, h - 32); x.lineWidth = 1; x.strokeRect(22, 22, w - 44, h - 44);
-      x.fillStyle = '#e2dcc8'; x.fillRect(w / 2 - 30, 60, 60, 170); x.fillStyle = '#2a2a24'; x.font = `bold 42px ${FM}`; vtext(x, '雜記帳', w / 2, 98, 42, { gap: 1.12 });
+      x.fillStyle = '#e2dcc8'; x.fillRect(w / 2 - 30, 60, 60, 170); x.fillStyle = '#2a2a24'; x.font = `bold 42px ${FM}`; vtext(x, '잡기장', w / 2, 98, 42, { gap: 1.12 });
       x.fillStyle = 'rgba(30,26,20,.5)'; [[0, 0], [w, 0], [0, h], [w, h]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 26, 0, 7); x.fill(); });
       return;
     }
@@ -1579,7 +1579,7 @@
     x.strokeStyle = 'rgba(80,100,140,.25)'; x.lineWidth = 1; for (let i = 0; i < 12; i++) { x.beginPath(); x.moveTo(w - 16 - i * 20, 10); x.lineTo(w - 16 - i * 20, h - 10); x.stroke(); }
     const n = side === 'r' ? 11 : 6;
     for (let i = 0; i < n; i++) scribble(x, w - 26 - i * 20, 20, h - 20 - (i * 37 % 60), 14, 350 + i + (side === 'r' ? 0 : 20), 'rgba(70,70,76,.55)');
-    if (side === 'l') { x.fillStyle = 'rgba(60,60,66,.85)'; x.font = `17px ${FG}`; vblock(x, 'どうかもう一度、あの人が来て下さいますように。', w - 26 - 6 * 20, 22, 16, 20, 20, { jit: 0.3, seed: 361 }); }
+    if (side === 'l') { x.fillStyle = 'rgba(60,60,66,.85)'; x.font = `17px ${FG}`; vblock(x, '부디 그 사람이 한번 더 와 주시기를', w - 26 - 6 * 20, 22, 16, 10, 20, { jit: 0.3, seed: 361 }); }
   });
   R('zakki-cho', {
     name: '쌍둥이 수기(연필 잡기장)', room: '7 神田 探偵本部', kind: 'hand', size: [0.15, 0.012, 0.21],
@@ -1604,21 +1604,21 @@
     x.strokeStyle = 'rgba(60,60,66,.9)'; x.fillStyle = 'rgba(60,60,66,.9)'; x.lineWidth = 1.6;
     const P = (a, b, s) => { x.beginPath(); x.arc(a, b, 3, 0, 7); x.fill(); x.font = `15px ${FG}`; x.textAlign = 'left'; x.fillText(s, a + 6, b - 4); };
     if (side === 'tri-r') {   // 鳥居–地蔵–그림자 삼각형 縮図(三角形の頂点)
-      P(40, 60, '鳥居'); P(140, 230, '地藏'); P(110, 240, '影');
+      P(40, 60, '도리이'); P(140, 230, '지장'); P(110, 240, '그림자');
       x.beginPath(); x.moveTo(40, 60); x.lineTo(140, 230); x.moveTo(40, 60); x.lineTo(110, 240); x.stroke();
       x.beginPath(); x.moveTo(110, 240); x.lineTo(140, 230); x.stroke();
-      x.font = `14px ${FG}`; x.fillText('二間', 112, 262); x.fillText('五時二十五分', 20, 285);
+      x.font = `14px ${FG}`; x.fillText('두 칸', 112, 262); x.fillText('5시 25분', 20, 285);
       x.beginPath(); x.arc(40, 60, 40, 1.0, 1.17); x.stroke();
     } else if (side === 'tri-l') {   // 이튿날: 土蔵 용마루 그림자 + 鬼瓦 2尺 보정 → 제3 꼭짓점
-      P(40, 50, '蔵の棟'); P(120, 220, '影'); P(150, 205, '井戸');
+      P(40, 50, '창고 용마루'); P(120, 220, '그림자'); P(150, 205, '우물');
       x.beginPath(); x.moveTo(40, 50); x.lineTo(120, 220); x.moveTo(40, 50); x.lineTo(150, 205); x.stroke();
-      x.font = `14px ${FG}`; x.fillText('鬼瓦　約二尺', 16, 270); x.fillText('五時二十五分', 16, 290);
+      x.font = `14px ${FG}`; x.fillText('귀면와 약 2자', 16, 270); x.fillText('5시 25분', 16, 290);
     } else {   // 기억으로 다시 그린 상상도(奇妙な通信)
       x.beginPath(); x.moveTo(10, 120); x.lineTo(w - 10, 120); x.stroke();
       x.beginPath(); x.moveTo(15, 110); x.quadraticCurveTo(60, 88, 110, 112); x.stroke();
       x.strokeRect(110, 140, 40, 40); x.beginPath(); x.moveTo(20, 200); x.lineTo(w - 10, 196); x.stroke();
       x.beginPath(); x.moveTo(30, 170); x.quadraticCurveTo(70, 140, 105, 170); x.stroke();
-      x.font = `14px ${FG}`; x.textAlign = 'left'; x.fillText('牛', 50, 84);
+      x.font = `14px ${FG}`; x.textAlign = 'left'; x.fillText('소', 50, 84);
     }
   });
   R('techo-notebook', {
@@ -1641,7 +1641,7 @@
     },
   });
   R('yanagi-gori', {
-    name: '柳行李', room: '7 神田(가져온 짐) / 화자의 방 押入', kind: 'floor', size: [0.76, 0.33, 0.46],
+    name: '버들고리', room: '7 神田(가져온 짐) / 화자의 방 押入', kind: 'floor', size: [0.76, 0.33, 0.46],
     desc: '화자가 乃木 석고상을 깊이 숨긴 「押入れの中の、がらくた道具を入れた行李」(鼻欠けの乃木大将) — 방이 두 번 뒤져졌지만 무사했다. 버들가지 엮음 몸통에 깊은 뚜껑, 두 줄로 묶은 삼끈(2尺5寸×1尺5寸, 고증 추정). 상태: o.open 이면 뚜껑을 옆에 세우고 헌 신문에 싼 덩어리와 잡동사니가 보인다.',
     build: (o = {}) => {
       const g = grp(), wm = tmat('yanagi', 128, 128, (x, w, h) => { x.fillStyle = '#b8a070'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 5) { x.fillStyle = (y / 5) % 2 ? 'rgba(90,70,40,.35)' : 'rgba(240,225,180,.3)'; x.fillRect(0, y, w, 4); } x.strokeStyle = 'rgba(90,70,40,.4)'; for (let xx = 0; xx < w; xx += 12) { x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, h); x.stroke(); } });
@@ -1664,7 +1664,7 @@
   const kawaraLichen = () => tmat('kawara-oni', 128, 128, (x, w, h) => { x.fillStyle = '#5a5d61'; x.fillRect(0, 0, w, h); speck(x, w, h, 160, '#2e3034', 2, 421, 0.1, 0.3); speck(x, w, h, 70, '#a8a46a', 4, 422, 0.2, 0.5); });
   const dozoWall = () => plasterMat('dozo', '#e3dfd4', 14, 401, { under: '#7d6648' });
   R('rotten-gate', {
-    name: '諸戸屋敷의 썩은 표문', room: '8 諸戸屋敷 앞', kind: 'floor', size: [3.2, 3.12, 1.3],
+    name: '모로토 저택의 썩은 표문', room: '8 諸戸屋敷 앞', kind: 'floor', size: [3.2, 3.12, 1.3],
     desc: '멀리서는 성곽 같은 큰 지붕이었지만 가까이 가면 「崩れた土塀、腐った門」(諸戸屋敷). 문 안은 경계 없이 곧장 뒤뜰. 기와 얹은 腕木門(폭 2.4m, 기둥 7寸 각), 빠진 기와, 한 짝은 조금 열리고 한 짝은 경첩이 빠져 비스듬히 처진 널문, 발치의 무너진 흙덩이(형식·치수 고증 추정).',
     build: () => {
       const g = grp(), wd = woodMat('rotten', '#5f554a', 411), tm = tileMat('gate', 5, 14, 412);
@@ -1680,7 +1680,7 @@
     },
   });
   R('dobei-wall', {
-    name: '기와 얹은 土塀 1間 구간', room: '8 諸戸屋敷 / 9 土蔵 담 밖', kind: 'floor', size: [1.9, 2.45, 0.62],
+    name: '기와 얹은 토담 한 칸 구간', room: '8 諸戸屋敷 / 9 土蔵 담 밖', kind: 'floor', size: [1.9, 2.45, 0.62],
     desc: '初代의 기억에 「万里の長城の様に」 위엄 있던 토담(思出の一夜), 지금은 무너지고 벗겨졌다(諸戸屋敷). 土蔵이 이 담에 바짝 붙어 서 있어 담 밖 길에서 창을 올려다볼 수 있다(諸戸屋敷·三日間). 막돌 기단 위 높이 1.85m 흙벽(두께 42cm)에 흰 회반죽이 벗겨져 荒壁이 드러나고, 위에 맞배 기와(치수 고증 추정). 상태: o.collapsed 이면 한가운데가 무너져 내린 구간.',
     build: (o = {}) => {
       const g = grp(), pm = plasterMat('dobei', '#d6d0c0', 10, 431, { under: '#7d6648' }), tm = tileMat('dobei', 4, 12, 432);
@@ -1716,7 +1716,7 @@
     },
   });
   R('garden-shrine', {
-    name: '뜰의 お社', room: '8 諸戸屋敷 뜰', kind: 'floor', size: [1.2, 1.75, 1.2],
+    name: '뜰의 사당', room: '8 諸戸屋敷 뜰', kind: 'floor', size: [1.2, 1.75, 1.2],
     desc: '넓은 뜰 안에 「何を祭ったのか、可成立派なお社がある」(神と仏) — 주문의 「神」으로는 쓰이지 않는 함정. 화강암 두 단 기단 위 맞배지붕 목조 祠(폭 0.6m), 격자 문, 지붕 위 鰹木 셋(형식 고증 추정).',
     build: () => {
       const g = grp(), sm = stoneMat('shrine', K.granite, 461, true), wd = woodMat('shrine', '#8a7656', 462);
@@ -1733,7 +1733,7 @@
   });
   const andonPaper = (lit) => (lit ? bmatT : tmat)(lit ? 'andon-lit' : 'andon', 64, 128, (x, w, h) => { x.fillStyle = lit ? '#f0b870' : '#e2d8bc'; x.fillRect(0, 0, w, h); speck(x, w, h, 30, lit ? '#a06030' : '#8a7a5a', 2, 471, 0.1, 0.3); x.fillStyle = lit ? 'rgba(120,60,20,.5)' : 'rgba(80,60,40,.4)'; x.fillRect(0, h / 2 - 1, w, 2); });
   R('andon', {
-    name: '行燈', room: '8 諸戸屋敷 객실', kind: 'floor', size: [0.3, 0.8, 0.3],
+    name: '사방등', room: '8 諸戸屋敷 객실', kind: 'floor', size: [0.3, 0.8, 0.3],
     desc: '섬에는 전기가 없다. お高가 「部屋の隅の行燈」을 둘 사이에 놓고 불을 켜자 붉은 빛 속에 丈五郎의 얼굴이 떠올랐다(諸戸屋敷). 검은 칠 置き行燈(높이 80cm, 한 변 30cm), 종이 네 면, 안쪽 기름 접시와 등심, 위 손잡이(고증 추정). 사람은 만들지 않는다. 상태: o.lit 이면 켜진다.',
     build: (o = {}) => {
       const g = grp(), pm = andonPaper(!!o.lit);
@@ -1750,7 +1750,7 @@
     },
   });
   R('tokonoma', {
-    name: '객실의 큰 床の間', room: '8 諸戸屋敷 객실', kind: 'wall', size: [2.95, 2.42, 0.78],
+    name: '객실의 큰 벽감', room: '8 諸戸屋敷 객실', kind: 'wall', size: [2.95, 2.42, 0.78],
     desc: '뜰에 면한 객실, 丈五郎가 「大きな床の間を背にして」 앉았다(諸戸屋敷). 폭 1間半의 床の間: 검은 칠 床框(높이 12cm), 床板, 껍질 벗긴 통나무 床柱, 落とし掛け, 곰팡이 얼룩 진 聚楽 벽, 바랜 산수 족자(족자 그림은 고증 추정). 외관에 비해 안은 손질됐지만 폐허 같다.',
     build: () => {
       const g = grp(), wm = plasterMat('toko', '#a89070', 4, 481, { under: '#6d5638' });
@@ -1776,7 +1776,7 @@
     },
   });
   R('tatami-corridor', {
-    name: '붉게 바랜 다다미 복도(1間 구간)', room: '8 諸戸屋敷 긴 복도', kind: 'floor', size: [1.82, 0.056, 1.82],
+    name: '붉게 바랜 다다미 복도(한 칸 구간)', room: '8 諸戸屋敷 긴 복도', kind: 'floor', size: [1.82, 0.056, 1.82],
     desc: '모퉁이를 돌면 「十間もある長い廊下」, 폭은 1間 이상, 옛날식으로 「赤茶けた畳が敷いてある」, 처마가 깊고 창이 적어 저녁처럼 어둡다(片輪者の群). 1間 폭 복도에 다다미 두 장을 가로로 깐 구간, 가운데가 걸어 닳았다. 열 개를 이어 10間을 만든다.',
     build: () => {
       const g = grp(), tm = tatamiMat(true);
@@ -1794,7 +1794,7 @@
     g.add(C(0.012, 0.012, 0.03, K.ironD, x + 0.075, y, z, { rz: PI / 2, seg: 8 }));
   };
   R('akazu-door', {
-    name: '開かずの部屋의 板戸와 海老錠', room: '8 諸戸屋敷 긴 복도', kind: 'wall', size: [2.03, 2.3, 0.16],
+    name: '열리지 않는 방의 널문과 자물통', room: '8 諸戸屋敷 긴 복도', kind: 'wall', size: [2.03, 2.3, 0.16],
     desc: '土蔵 말고도 「入口の板戸に、古風な錠前のおろしてある部屋」가 여기저기 있고, 한 방에선 신음이, 한 방에선 무언가 계속 덜컹거리는 소리가 났다(三日間). 안에 갇힌 사람들은 피해자이며 소품으로 만들지 않는다 — 문과 소리만. 杉 널문 두 짝, 쇠고리(掛金)에 녹슨 海老錠(형식 고증 추정). 상태: o.open 이면 자물쇠를 풀고 한 짝을 연다(片輪者の群의 해방).',
     build: (o = {}) => {
       const g = grp(), dm = boardMat('itado', '#6a5038', 5, { weather: true });
@@ -1837,7 +1837,7 @@
     return g;
   }
   R('onigawara', {
-    name: '土蔵 용마루의 鬼瓦', room: '9 土蔵 지붕 / 10 그림자 측량', kind: 'floor', size: [0.66, 0.66, 0.16],
+    name: '흙벽 창고 용마루의 귀면와', room: '9 土蔵 지붕 / 10 그림자 측량', kind: 'floor', size: [0.66, 0.66, 0.16],
     desc: '土蔵 용마루 양 끝의 큰 귀면 기와, 「東京などでは滅多に見られない古風な珍らしい形」, 丈五郎가 새벽 안개 속에 떼어 간 것은 「二尺以上もある大きな瓦」(屋上の怪老人). 동남쪽(巽) 끝의 것이 주문의 「巽の鬼」 — 답은 기와가 아니라 그 그림자다(三角形の頂点). 높이 66cm(2尺 남짓), 두께 10cm 판에 뿔·눈·송곳니·구름 소용돌이를 붙인 いぶし 기와, 지의류 얼룩(얼굴 형태 고증 추정). 상태: o.broken 이면 丈五郎가 깨 본 뒤 — 속엔 아무것도 없다.',
     build: (o = {}) => oniGroup(o),
   });
@@ -1850,7 +1850,7 @@
     w.add(B(1.15, 0.05, 0.35, 0xffffff, 0, 0.5, 0.17, { rx: 0.25, mat: tileMat('dozo', 6, 18, 404) }));
   }
   R('dozo-exterior', {
-    name: '흰 土蔵 외관(2층, 鬼瓦)', room: '9 土蔵 / 8 諸戸屋敷 뜰 / 10 그림자 측량', kind: 'floor', size: [7.23, 8.12, 7.54],
+    name: '흰 흙벽 창고 외관(2층, 귀면와)', room: '9 土蔵 / 8 諸戸屋敷 뜰 / 10 그림자 측량', kind: 'floor', size: [7.23, 8.12, 7.54],
     desc: '初代의 기억 속 「白い大きな土蔵」, 지금은 흰 벽이 군데군데 벗겨져 해 질 녘엔 쥐색으로 흐려진다(岩屋島). 토담에 바짝 붙어 서고, 2층 뒤쪽(담 밖 쪽)에 굵은 쇠막대 박힌 작은 창(諸戸屋敷). 수기: 창은 위층 둘·아래층 둘, 각각 쇠막대 다섯, 문은 늘 밖에서 잠기는 「厚い壁の様な扉」(人外境便り). 바닥 6×6m(안쪽 약 3間 사방), 처마 5.9m, 용마루 꼭대기 7.52m, 鬼瓦 꼭대기 8.12m — 용마루보다 2尺(0.6m) 높아 「約二尺丈け余計に」 보정과 맞춘다(치수 고증 추정), 막돌 기단, 아래 1.5m는 焼杉 널, 처마 밑 두꺼운 鉢巻, 맞배 いぶし 기와, 정면 観音開き 土扉와 차양. 용마루는 x축, +x 끝을 동남(巽)으로 놓는다. 상태: o.oni = \'missing\' 이면 +x(巽) 끝 鬼瓦가 없다(屋上の怪老人 이후).',
     build: (o = {}) => {
       const g = grp(), pm = dozoWall(), tm = tileMat('dozo', 6, 18, 404);
@@ -1880,7 +1880,7 @@
     },
   });
   R('dozo-door', {
-    name: '土蔵의 두꺼운 観音開き 土扉', room: '9 土蔵', kind: 'wall', size: [1.9, 2.6, 0.42],
+    name: '흙벽 창고의 두꺼운 양쪽 여닫이 흙문', room: '9 土蔵', kind: 'wall', size: [1.9, 2.6, 0.42],
     desc: '「厚い壁の様な扉」, 늘 밖에서 잠긴다(人外境便り). 후반에 丈五郎 부부를 가둘 땐 「土蔵の扉は決して開かぬこと、食事は庭に面した窓から」(三角形の頂点), 吉이 이 문을 열어 준다(刑事来る). 두께 18cm 회반죽 문짝 두 장에 계단식 턱(段), 쇠 경첩 띠, 녹슨 자물쇠, 안쪽 격자 미닫이(구조 고증 추정). 상태: o.open 이면 문짝을 좌우로 연다.',
     build: (o = {}) => {
       const g = grp(), pm = dozoWall();
@@ -1900,7 +1900,7 @@
     },
   });
   R('dozo-window', {
-    name: '土蔵 창(안쪽, 쇠막대 다섯)', room: '9 土蔵 위층', kind: 'wall', size: [1.4, 1.4, 0.3],
+    name: '흙벽 창고 창(안쪽, 쇠막대 다섯)', room: '9 土蔵 위층', kind: 'wall', size: [1.4, 1.4, 0.3],
     desc: '수기: 창은 「からだの半分位の大きさ」, 「太い鉄の棒が五本ずつ」 흰 흙에 박혀 있다 — 쌍둥이가 손끝에서 피가 날 때까지 교대로 파서 한 개의 한쪽 끝을 빼낸 적이 있다(人外境便り·奇妙な通信). 창으로 보이는 것: 산, 바다, 바람에 풀이 흔들리는 들판, 바다 저편 「牛の寝た形」의 곶. 안쪽에서 본 두께 30cm 벽, 0.7×0.6m 창, 지름 2.5cm 쇠막대 다섯, 창턱의 손톱 자국(치수 고증 추정). 紙つぶて가 오가는 창. 상태: o.loose 이면 가운데 막대의 아래 끝이 회반죽에서 빠져 있다.',
     build: (o = {}) => {
       const g = grp(), pm = plasterMat('dozo-in', '#d8d2c2', 3, 405, { under: '#7d6648' });
@@ -1925,7 +1925,7 @@
     },
   });
   R('dozo-ladder', {
-    name: '土蔵 안 사다리(梯子)', room: '9 土蔵', kind: 'floor', size: [0.5, 2.86, 1.06],
+    name: '흙벽 창고 안 사다리', room: '9 土蔵', kind: 'floor', size: [0.5, 2.86, 1.06],
     desc: '위층 판자 밑의 「もう一つの四角な所」로 「梯子で降りる」(人外境便り) — 두 사람이 붙은 몸이라 하루 대여섯 번 보통 사람의 배로 힘들게 오르내렸다. 杉 사다리, 길이 3m, 기울기 약 70°, 발판 간격 27cm(고증 추정).',
     build: () => {
       const g = grp(), L = 3.0, th = 0.33;
@@ -1952,7 +1952,7 @@
     },
   });
   R('shamisen-hung', {
-    name: '벽 못에 걸린 三味線', room: '9 土蔵 위층', kind: 'wall', size: [0.19, 1.02, 0.1],
+    name: '벽 못에 걸린 샤미센', room: '9 土蔵 위층', kind: 'wall', size: [0.19, 1.02, 0.1],
     desc: '「壁の釘にかけた三味線」(人外境便り). 늙은 노래 선생 助八가 쌍둥이에게 노래와 三味線을 가르쳤고 秀가 잘 탄다. 길이 약 98cm 細棹 三味線, 검은 天神과 상아색 줄감개 셋, 닳은 가죽의 胴(고증 추정). 天神을 못에 걸어 胴이 아래로 늘어진다.',
     build: () => {
       const g = grp();
@@ -1980,7 +1980,7 @@
     },
   });
   R('dozo-tansu', {
-    name: '아래층 箪笥', room: '9 土蔵 아래층', kind: 'floor', size: [0.95, 1.0, 0.45],
+    name: '아래층 옷장', room: '9 土蔵 아래층', kind: 'floor', size: [0.95, 1.0, 0.45],
     desc: '아래층엔 여러 모양의 상자와 「着物を入れた箪笥」, 변기(人外境便り). 검게 탄 杉 箪笥(0.95×1.0m), 작은 서랍 둘과 긴 서랍 셋, 쇠 고리 손잡이와 모서리 쇠(고증 추정). 상태: o.open 이면 가운데 서랍이 빠져 낡은 옷이 보인다.',
     build: (o = {}) => {
       const g = grp(), wd = woodMat('tansu', '#5e4430', 521);
@@ -1999,7 +1999,7 @@
     },
   });
   R('tarai', {
-    name: '나무 대야(盥)', room: '9 土蔵 아래층', kind: 'floor', size: [0.61, 0.22, 0.61],
+    name: '나무 대야', room: '9 土蔵 아래층', kind: 'floor', size: [0.61, 0.22, 0.61],
     desc: '「一と月に一度位、おとしさんが…盥にお湯を入れて」 아래층 마루로 가져와 몸을 씻었다(鋸と鏡). 지름 60cm 杉 판재 대야, 대나무 테 둘(고증 추정). 상태: o.water 이면 물이 담긴다.',
     build: (o = {}) => {
       const g = grp(), sm = tmat('tarai', 256, 64, (x, w, h) => { x.fillStyle = '#9c7a50'; x.fillRect(0, 0, w, h); for (let i = 0; i < 24; i++) { x.fillStyle = 'rgba(40,25,10,.4)'; x.fillRect(i * w / 24, 0, 1.5, h); } grainLines(x, 0, w, h, 30, 531); }, { side: THREE.DoubleSide });
@@ -2012,22 +2012,22 @@
   const bookCover = (kind) => tex('book-' + kind, 160, 230, (x, w, h) => {
     if (kind === 'kodomo') {
       x.fillStyle = '#d9c9a0'; x.fillRect(0, 0, w, h); x.fillStyle = '#b8402e'; x.fillRect(0, 0, w, 46);
-      x.fillStyle = '#f2e8cc'; x.font = `bold 30px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('界世供子', w / 2, 24);
+      x.fillStyle = '#f2e8cc'; x.font = `bold 24px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('어린이 세계', w / 2, 24);
       x.fillStyle = '#e8a040'; x.beginPath(); x.arc(110, 110, 30, 0, 7); x.fill(); x.strokeStyle = '#3a5a8a'; x.lineWidth = 3; x.beginPath(); x.moveTo(20, 200); x.lineTo(60, 120); x.lineTo(90, 200); x.stroke();
       x.fillStyle = '#5a8a5a'; x.fillRect(0, 190, w, 40);
     } else if (kind === 'taiyo') {
       x.fillStyle = '#c9b88a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#6a3a2a'; x.lineWidth = 4; x.strokeRect(10, 10, w - 20, h - 20);
       x.fillStyle = '#a83a2a'; x.beginPath(); x.arc(w / 2, 130, 34, 0, 7); x.fill();
-      x.fillStyle = '#2a1a14'; x.font = `bold 40px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('陽太', w / 2, 52);
+      x.fillStyle = '#2a1a14'; x.font = `bold 40px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('태양', w / 2, 52);
     } else {
       x.fillStyle = '#4a5a6a'; x.fillRect(0, 0, w, h); x.fillStyle = '#e2d8be'; x.fillRect(w - 50, 20, 32, 130);
-      x.fillStyle = '#2a2420'; x.font = `bold 26px ${FM}`; vtext(x, '思出の記', w - 34, 40, 26, { gap: 1.08 });
+      x.fillStyle = '#2a2420'; x.font = `bold 20px ${FM}`; vtext(x, '추억의기록', w - 34, 40, 20, { gap: 1.08 });
     }
     speck(x, w, h, 120, '#3a3020', 3, kind.length * 31, 0.06, 0.2);
     x.fillStyle = 'rgba(40,30,20,.3)'; [[0, 0], [w, h]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 24, 0, 7); x.fill(); });
   });
   R('three-books', {
-    name: '「子供世界」「太陽」「思出の記」', room: '9 土蔵 위층', kind: 'hand', size: [0.165, 0.045, 0.235],
+    name: '『어린이 세계』 『태양』 『추억의 기록』', room: '9 土蔵 위층', kind: 'hand', size: [0.165, 0.045, 0.235],
     desc: '助八가 자기 고리짝에서 꺼내 열두 살쯤의 秀에게 준 세 권 — 그림 많은 「子供世界」, 여러 글이 늘어선 「太陽」, 가장 좋아한 「思出の記」(鋸と鏡). 秀가 세상과 글을 배운 유일한 창. 아동잡지·종합잡지·소설책을 쌓은 모습, 표지 그림은 고증 추정(가로 제목은 전쟁 전 관행대로 오른쪽부터).',
     build: () => {
       const g = grp();
@@ -2040,11 +2040,11 @@
   const noteTex = (from) => tex('kamitsubute-' + from, 260, 360, (x, w, h) => {
     paperBG(x, w, h, '#e6dfca', from === 'moroto' ? 541 : 542, { age: 0.2, folds: [[0.1, 0.2, 0.9, 0.35], [0.2, 0.9, 0.7, 0.1], [0.05, 0.6, 0.95, 0.62]] });
     x.fillStyle = 'rgba(60,60,66,.9)';
-    if (from === 'moroto') { x.font = `34px ${FG}`; vblock(x, '今は何も考えられぬ。明日もう一度来て下さい', w - 40, 40, 32, 9, 46, { jit: 0.15, seed: 543 }); }
-    else { x.font = `21px ${FG}`; vblock(x, 'ワタシノコトワ、本ヲヒロウタ人ニキイテ下サイ、サウシテワタシヲ此所カラダシテ下サイ、アナタワ、キレイデ、カシコイ人デスカラ、キツト助ケテ下サイマス。', w - 24, 26, 20, 15, 25, { jit: 0.4, seed: 544 }); }
+    if (from === 'moroto') { x.font = `34px ${FG}`; vblock(x, '지금은 아무것도 생각할 수 없네.내일 한 번 더 와 주게.', w - 40, 40, 32, 9, 46, { jit: 0.15, seed: 543 }); }
+    else { x.font = `21px ${FG}`; vblock(x, '저의 일은 책을 주운 사람에게 물어 주세요. 그리고 저를 여기서 꺼내 주세요. 당신은 고운 분, 영리한 분이니까 꼭 구해 주실 거예요.', w - 24, 26, 20, 15, 25, { jit: 0.4, seed: 544 }); }
   });
   R('kamitsubute', {
-    name: '紙つぶて(土蔵 창의 쪽지)', room: '9 土蔵 담 밖', kind: 'hand', size: [0.13, 0.004, 0.18],
+    name: '종이 팔매(흙벽 창고 창의 쪽지)', room: '9 土蔵 담 밖', kind: 'hand', size: [0.13, 0.004, 0.18],
     desc: '土蔵 창과 담 밖 바위 사이를 오간 종이 뭉치. 기본은 秀의 첫 쪽지, 연필 가타카나 원문 그대로 「ワタシノコトワ、本ヲヒロウタ人ニキイテ下サイ、サウシテワタシヲ此所カラダシテ下サイ、アナタワ、キレイデ、カシコイ人デスカラ、キツト助ケテ下サイマス。」(三日間). o.from = \'moroto\' 면 諸戸의 큰 글씨 답장 「今は何も考えられぬ。明日もう一度来て下さい」(屋上の怪老人). 수첩을 찢은 13×18cm 종이에 구김 자국. 상태: o.crumpled 이면 던지기 전 뭉친 공(o.from 이 moroto 면 작은 돌을 싸서 던졌다 — 神と仏).',
     build: (o = {}) => {
       const g = grp();
@@ -2122,7 +2122,7 @@
     },
   });
   R('irori-hearth', {
-    name: '囲炉裏와 自在鉤', room: '10 徳さん의 오두막', kind: 'floor', size: [1.0, 2.07, 0.9],
+    name: '바닥 화덕과 솥걸이 갈고리', room: '10 徳さん의 오두막', kind: 'floor', size: [1.0, 2.07, 0.9],
     desc: '천장판이 없어 지붕 안쪽이 그대로 보이는 오두막(屋上の怪老人)의 화덕 — 원작엔 불 피우는 곳이 적혀 있지 않아 紀州 어촌의 囲炉裏로 정했다(고증 추정). 炉縁(0.9m 각), 재와 숯, 그을린 들보에서 내린 대나무 自在鉤, 물고기 모양 横木, 무쇠 냄비. 상태: o.lit 이면 숯불이 붉다.',
     build: (o = {}) => {
       const g = grp();
@@ -2153,7 +2153,7 @@
     },
   });
   R('boro-nunoko', {
-    name: '徳さん 아들의 누더기 솜옷과 頬冠り 수건', room: '10 徳さん의 오두막', kind: 'hand', size: [0.56, 0.13, 0.42],
+    name: '도쿠 영감 아들의 누더기 솜옷과 머리 수건', room: '10 徳さん의 오두막', kind: 'hand', size: [0.56, 0.13, 0.42],
     desc: '화자의 변장: 「潮臭いボロ布子」를 입고(殺人遠景), 「頬冠り」를 깊이 쓰고 손발에 진흙을 발랐다(神と仏). 기운 자국투성이의 남색 무명 솜옷을 갠 것과 흰 바탕 남색 무늬 手拭い(고증 추정).',
     build: () => {
       const g = grp(), pm = tmat('boro', 128, 128, (x, w, h) => { x.fillStyle = '#2e3b52'; x.fillRect(0, 0, w, h); const r = rng(751); for (let i = 0; i < 12; i++) { x.fillStyle = ['#4a5a72', '#3a3428', '#5a6a5a', '#2a2a36'][i % 4]; x.fillRect(r() * w, r() * h, 14 + r() * 26, 10 + r() * 20); } speck(x, w, h, 200, '#c8c0a8', 1.5, 752, 0.05, 0.2); });
@@ -2188,7 +2188,7 @@
     },
   });
   R('cloth-tape', {
-    name: '가죽 케이스의 布巻尺(曲尺 눈금)', room: '3 古道具屋(꽃병 재기) / 10 서쪽 해안', kind: 'hand', size: [0.38, 0.023, 0.075],
+    name: '가죽 케이스의 천 줄자(자 눈금)', room: '3 古道具屋(꽃병 재기) / 10 서쪽 해안', kind: 'hand', size: [0.38, 0.023, 0.075],
     desc: '원작은 鳥居–地蔵 거리와 그림자 간격을 「正確に測って」 수첩에 縮図를 그렸다고만 하고 도구는 적지 않는다(三角形の頂点). 게임에서 꽃병 실측(2尺4~5寸)과 그림자 측량에 쓰는 도구로 넣었다(게임 추가). 다이쇼 시대 尺 눈금 천 줄자, 둥근 가죽 케이스와 놋쇠 손잡이, 30cm쯤 당겨 뺀 모습(고증 추정).',
     build: () => {
       const g = grp();
@@ -2196,14 +2196,14 @@
       g.add(C(0.0378, 0.0378, 0.003, K.brass, 0, 0.0215, 0, { seg: 28 }));
       g.add(B(0.03, 0.004, 0.008, K.brass, 0.01, 0.024, 0, { ry: 0.6 }));
       g.add(C(0.004, 0.004, 0.006, 0x2a1a14, 0.022, 0.027, 0.012, { seg: 8 }));
-      const tape = tex('kanejaku', 512, 24, (x, w, h) => { x.fillStyle = '#e6dcc0'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2420'; const px = w / 9.9; for (let i = 0; i <= 99; i++) { const m = i % 10 === 0 ? 14 : i % 5 === 0 ? 10 : 6; x.fillRect(i * px / 10 * 1, 0, 1, m); } x.font = `11px ${FM}`; ['一', '二', '三', '四', '五', '六', '七', '八', '九'].forEach((c, i) => x.fillText(c, (i + 1) * px - 5, 21)); });
+      const tape = tex('kanejaku', 512, 24, (x, w, h) => { x.fillStyle = '#e6dcc0'; x.fillRect(0, 0, w, h); x.fillStyle = '#2a2420'; const px = w / 9.9; for (let i = 0; i <= 99; i++) { const m = i % 10 === 0 ? 14 : i % 5 === 0 ? 10 : 6; x.fillRect(i * px / 10 * 1, 0, 1, m); } x.font = `11px ${FM}`; ['1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach((c, i) => x.fillText(c, (i + 1) * px - 5, 21)); });
       g.add(flat(0.3, 0.016, tape, 0.0375 + 0.15, 0.002, 0.02));
       g.add(B(0.006, 0.01, 0.018, K.brass, 0.34, 0.005, 0.02));
       return centerXZ(g);
     },
   });
   R('eboshi-iwa', {
-    name: '烏帽子岩과 꼭대기의 石の鳥居', room: '10 서쪽 해안', kind: 'floor', size: [3.4, 6.3, 2.8],
+    name: '에보시바위와 꼭대기의 돌 도리이', room: '10 서쪽 해안', kind: 'floor', size: [3.4, 6.3, 2.8],
     desc: '주문의 「神」. 섬 서쪽 해안(저택과는 중앙 岩山 반대편), 기암 가운데 두드러진 「烏帽子の形をした大きな岩」 꼭대기에 「二見ヶ浦の夫婦岩の様に」 돌로 깎은 작은 鳥居, 御影石이 거무스름한 이끼에 덮여 바위의 일부로 보인다(神と仏). 높이 5.6m 바위(앞으로 굽은 관모 모양)와 높이 0.75m 鳥居(치수 고증 추정 — 그림자 계산을 위해 정함). 이 鳥居의 그림자가 石地蔵에 닿는 시각을 잰다.',
     build: () => {
       const g = grp(), rm = stoneMat('eboshi', K.rock, 701, true), tm = stoneMat('torii', K.graniteD, 706, true);
@@ -2222,7 +2222,7 @@
     },
   });
   R('ishi-jizo', {
-    name: '눈코입이 닳은 石地蔵', room: '10 서쪽 해안 언덕', kind: 'floor', size: [0.56, 1.31, 0.5],
+    name: '눈코입이 닳은 돌 지장보살', room: '10 서쪽 해안 언덕', kind: 'floor', size: [0.56, 1.31, 0.5],
     desc: '주문의 「仏」. 烏帽子岩과 마주 보는 약간 높은 언덕, 섬을 일주하던 옛 사람길 가에 이정표처럼 섰다. 공양물 없이 눈·코·입이 닳아 「のっぺらぼう」, 넘어지지 않게 대좌에 꽤 큰 돌을 썼다(神と仏). 큰 막돌 대좌 두 단과 연화좌, 높이 0.75m 몸(전체 1.3m), 寶珠를 든 손 자리(치수 고증 추정 — 그림자가 「石地蔵と肩を並べる」 높이를 재는 기준).',
     build: () => {
       const g = grp(), pm = stoneMat('jizo', K.granite, 711, true);
@@ -2242,7 +2242,7 @@
   // ======================================================================
   const darkInside = () => MC.darkIn || (MC.darkIn = T.mat(0x0c0b0a, { side: THREE.BackSide }));
   R('old-well', {
-    name: '古井戸(이끼 낀 돌 井桁)', room: '11 古井戸 / 9 土蔵 뒤 숲', kind: 'floor', size: [1.4, 0.86, 1.4],
+    name: '오래된 우물(이끼 낀 돌 우물틀)', room: '11 古井戸 / 9 土蔵 뒤 숲', kind: 'floor', size: [1.4, 0.86, 1.4],
     desc: '표문에서 土蔵 뒤로 도는 길 중간, 「沙漠のオアシス」처럼 우거진 작은 숲 한가운데 「苔むした石の井桁」, 이 섬엔 과분할 만큼 훌륭한 古井戸(諸戸屋敷). 들여다보면 캄캄한 땅속에서 냉기가 오른다(古井戸の底). 이튿날 5시 25분 그림자 삼각형의 제3 꼭짓점. 돌 쌓은 井筒(바깥지름 1.2m, 높이 0.5m) 위에 화강암 들보 넷을 井자로 엇걸었다(형식 고증 추정). 상태: o.rope 이면 諸戸가 「井桁の石に一巻き」 감아 화자를 내린 어구용 밧줄.',
     build: (o = {}) => {
       const g = grp(), sm = stoneMat('well', K.graniteD, 601, true, true), bm = stoneMat('igeta', K.granite, 602, true);
@@ -2284,7 +2284,7 @@
     },
   });
   R('well-bottom', {
-    name: '우물 바닥과 깨진 横穴', room: '11 古井戸', kind: 'floor', size: [1.44, 1.8, 2.12],
+    name: '우물 바닥과 깨진 옆굴', room: '11 古井戸', kind: 'floor', size: [1.44, 1.8, 2.12],
     desc: '「打破り」의 실물. 바닥 물은 「やっと踝を没する程」 얼음처럼 차갑고, 「底から二三尺の所に、二尺四方位」 돌벽이 깨진 캄캄한 옆굴이 있다 — 주변 돌이 헐겁고 빼냈다 다시 끼운 자리도 있으며, 물속에 「楔形の石塊」 서너 개(古井戸の底·八幡の藪知らず). 10년 전 그 남자가 깬 것. 옆에서 바람이 불어와 성냥이 꺼진다. 바닥 높이 1.8m 토막, 0.6m 각 横穴(바닥에서 0.65~1.25m)과 1m 길이 굴 입구, 물 깊이 9cm.',
     build: () => {
       const g = grp(), sm = stoneMat('well', K.graniteD, 601, true, true), gap = 0.68;
@@ -2312,13 +2312,13 @@
     },
   });
   R('matchbox', {
-    name: '성냥갑(燐寸)', room: '11 古井戸 / 12 종유동', kind: 'hand', size: [0.076, 0.017, 0.036],
+    name: '성냥갑', room: '11 古井戸 / 12 종유동', kind: 'hand', size: [0.076, 0.017, 0.036],
     desc: '화자는 성냥을 품고 우물에 내려가 1間마다 켜서 바닥과 바람을 쟀다(古井戸の底). 미로에선 밀물에 「マッチがしめってしまっている」(暗中の水泳) — 그 뒤로는 칠흑. 당시 수출용 안전성냥 소갑(5.6×3.6cm), 라벨 「安全燐寸」과 닻 그림(라벨 도안은 고증 추정), 빠져나온 속갑과 붉은 성냥머리. 상태: o.wet 이면 젖어 검게 번진 상태.',
     build: (o = {}) => {
       const g = grp(), wet = !!o.wet;
       const lab = tex(wet ? 'match-wet' : 'match', 112, 72, (x, w, h) => {
         x.fillStyle = wet ? '#6a5a40' : '#d8b04a'; x.fillRect(0, 0, w, h); x.fillStyle = wet ? '#3a2a20' : '#9a2a22'; x.fillRect(6, 6, w - 12, h - 12); x.fillStyle = wet ? '#8a7a5a' : '#f0e4c0';
-        x.font = `bold 14px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('安全燐寸', w / 2, 18);
+        x.font = `bold 14px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('안전성냥', w / 2, 18);
         x.strokeStyle = x.fillStyle; x.lineWidth = 3; x.beginPath(); x.moveTo(w / 2, 28); x.lineTo(w / 2, 58); x.moveTo(w / 2 - 14, 46); x.quadraticCurveTo(w / 2, 62, w / 2 + 14, 46); x.moveTo(w / 2 - 8, 32); x.lineTo(w / 2 + 8, 32); x.stroke();
         if (wet) speck(x, w, h, 60, '#1a1410', 6, 661, 0.2, 0.5);
       });
@@ -2359,7 +2359,7 @@
     },
   });
   R('westminster-cigs', {
-    name: 'ウェストミンスタア 한 갑', room: '12 종유동 막다른 단', kind: 'hand', size: [0.085, 0.021, 0.065],
+    name: '웨스트민스터 한 갑', room: '12 종유동 막다른 단', kind: 'hand', size: [0.085, 0.021, 0.065],
     desc: '諸戸가 「トランクに用意していたウェストミンスタア」 한 갑을 품고 왔다 — 성냥을 아끼려 첫 개비 불로 다음 개비를 붙였고, 던진 꽁초가 「ジュッ」 하고 꺼져 밀물을 알렸다(八幡の藪知らず·魔の淵の主). 영국제 궐련 20개비 판지 갑(도안은 상표를 흉내 내지 않은 고증 추정). 상태: o.open 이면 뚜껑을 열어 궐련 끝이 보인다.',
     build: (o = {}) => {
       const g = grp();
@@ -2435,7 +2435,7 @@
   const ellR = (rx, rz, p) => 1 / Math.sqrt((Math.cos(p) / rx) ** 2 + (Math.sin(p) / rz) ** 2);
 
   R('cave-crawlway', {
-    name: '横穴에서 기어가는 굴(2m)', room: '12 종유동 미로 입구', kind: 'floor', size: [0.9, 0.67, 2.0],
+    name: '옆굴에서 기어가는 굴(2m)', room: '12 종유동 미로 입구', kind: 'floor', size: [0.9, 0.67, 2.0],
     desc: '横穴에서 「五六間」은 기어서 간다 — 諸戸가 양초를 들고 앞서 기고 화자가 실타래를 들고 뒤따랐다(八幡の藪知らず). 폭 0.72m, 높이 0.62m의 낮은 석회암 굴 2m 구간, 젖은 진흙 바닥(치수 고증 추정). 이어 붙여 쓴다.',
     build: () => {
       const g = grp();
@@ -2457,7 +2457,7 @@
     },
   });
   R('cave-fork', {
-    name: '갈림길(枝道가 좌우로 열린 구간)', room: '12 종유동 미로', kind: 'floor', size: [3.5, 1.58, 2.4],
+    name: '갈림길(곁굴이 좌우로 열린 구간)', room: '12 종유동 미로', kind: 'floor', size: [3.5, 1.58, 2.4],
     desc: '「洞窟の横腹に、又別の洞穴が口を開いて」 — 2間마다 하나꼴로 枝道가 나타나 셀 수 없다(八幡の藪知らず). 본 통로(폭 1.3m) 가운데에서 좌우로 폭 0.9m, 높이 1.05m의 곁굴이 갈라지는 구간. 줄 없이 들어서면 온 길을 잃는다.',
     build: () => {
       const g = grp();
@@ -2472,7 +2472,7 @@
     },
   });
   R('cave-hall', {
-    name: '蜘蛛手의 広間', room: '12 종유동 미로', kind: 'floor', size: [8.37, 3.21, 8.15],
+    name: '거미발 굴방', room: '12 종유동 미로', kind: 'floor', size: [8.37, 3.21, 8.15],
     desc: '갑자기 나타나는 아주 큰 「広間」, 「五つも六つもの洞穴が四方から集まって」 거미발 같다(八幡の藪知らず). 바닥엔 곳곳에 「二尺程低くなった段」이 있어 둘이 겹쳐 넘어지며 실타래를 놓쳤다. 지름 약 6.4×5.6m, 천장 3m의 둥근 방, 굴 입구 다섯과 짧은 굴, 높이 0.6m 단(이 단 아래가 줄을 잃은 자리), 종유석·석순(규모 고증 추정). 큰 박쥐가 산다.',
     build: () => {
       const g = grp(), rx = 3.2, rz = 2.8, H = 3.0, phis = [0.3, 1.5, 2.6, 3.7, 5.0];
@@ -2489,7 +2489,7 @@
     },
   });
   R('cave-step', {
-    name: '2尺 단차가 있는 넓은 굴(3m)', room: '12 종유동 미로', kind: 'floor', size: [2.6, 2.15, 3.0],
+    name: '두 자 높이 단이 있는 넓은 굴(3m)', room: '12 종유동 미로', kind: 'floor', size: [2.6, 2.15, 3.0],
     desc: '넓은 洞窟 바닥이 갑자기 「二尺程低くなった段」(八幡の藪知らず). 어둠 속에서 헛디뎌 諸戸와 화자가 겹쳐 넘어지고, 그때 오른손의 실타래가 사라졌다. 폭 2.2m, 높이 2m 굴의 뒤쪽 절반이 0.6m 높은 단(가장자리 울퉁불퉁).',
     build: () => {
       const g = grp(), lm = limeMat('ledge', 844);
@@ -2526,7 +2526,7 @@
     },
   });
   R('cave-loop', {
-    name: '離れ島(바깥 벽과 이어지지 않은 바위 기둥)', room: '12 종유동 미로 — 絶望', kind: 'floor', size: [9.4, 2.1, 6.4],
+    name: '떨어진 섬(바깥 벽과 이어지지 않은 바위 기둥)', room: '12 종유동 미로 — 絶望', kind: 'floor', size: [9.4, 2.1, 6.4],
     desc: '벽 짚기가 실패한 이유. 미로 속에 「突当りのない、つまり完全な輪になった道」 — 벽이 바깥 벽과 이어지지 않은 「離れ島」가 있어, 오른손을 벽에서 떼지 않고 걸어도 약 1시간마다 손끝에 「同じ恰好の岩」가 돌아왔다(絶望). 낮고 넓은 방(7.2×6m, 높이 1.9m) 가운데에 천장까지 닿는 바위 기둥이 서고 그 둘레가 고리 통로가 된다. 좌우 두 출구. 기둥 앞면 손 높이의 혹 세 개가 「같은 바위」 촉감 단서(게임 추가).',
     build: () => {
       const g = grp(), rx = 3.6, rz = 3.0, H = 1.9;
@@ -2540,7 +2540,7 @@
   });
   const twineMat = () => tmat('twine', 128, 128, (x, w, h) => { x.fillStyle = '#b8a070'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(90,70,40,.55)'; x.lineWidth = 2; for (let i = -h; i < w; i += 6) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.stroke(); } x.strokeStyle = 'rgba(230,210,160,.4)'; for (let i = 0; i < w; i += 10) { x.beginPath(); x.moveTo(i, h); x.lineTo(i + h * 0.6, 0); x.stroke(); } });
   R('asanawa-ball', {
-    name: '麻縄 실타래', room: '12 종유동 미로', kind: 'hand', size: [0.39, 0.18, 0.19],
+    name: '삼끈 실타래', room: '12 종유동 미로', kind: 'hand', size: [0.39, 0.18, 0.19],
     desc: '「即興詩人」의 카타콤을 흉내 낸 길잡이: 「網に使う細い麻縄を、出来るだけ長くつなぎ合わせて、玉にした」 것, 끝은 横穴 입구의 돌에 묶었다(八幡の藪知らず). 지름 18cm 실타래(고증 추정)와 풀려 나간 끝. 단에서 넘어지며 놓쳤다. 상태: o.small 이면 거의 다 풀려 지름 7cm.',
     build: (o = {}) => {
       const g = grp(), r0 = o.small ? 0.035 : 0.09, tm = twineMat();
@@ -2551,7 +2551,7 @@
     },
   });
   R('rope-cut-end', {
-    name: '麻縄의 잘린 단면(확대)', room: '12 종유동 미로 — 麻縄の切口', kind: 'hand', size: [0.245, 0.007, 0.026],
+    name: '삼끈의 잘린 단면(확대)', room: '12 종유동 미로 — 麻縄の切口', kind: 'hand', size: [0.245, 0.007, 0.026],
     desc: '1시간 넘게 찾은 줄 끝은 당길수록 계속 끌려왔다. 諸戸: 「この切口は決して岩角で擦り切れたものじゃない。鋭利な刃物で切断した跡だ」, 위치는 입구 근처 — 다시 감으니 실타래가 원래 크기 그대로였다(麻縄の切口). 굵기 6mm 삼끈 한 토막, 날붙이로 자른 납작하고 깨끗한 단면. 상태: o.frayed 이면 바위 모서리에 쓸려 끊긴 경우의 비교용 — 섬유가 부스스 풀린 끝.',
     build: (o = {}) => {
       const g = grp(), c = 0xb8a070;
@@ -2562,7 +2562,7 @@
     },
   });
   R('thick-rope-trail', {
-    name: '丈五郎가 깔아 둔 굵은 삼끈(2m)', room: '12 종유동 미로 — 狂える悪魔', kind: 'floor', size: [0.26, 0.018, 2.02],
+    name: '조고로가 깔아 둔 굵은 삼끈(2m)', room: '12 종유동 미로 — 狂える悪魔', kind: 'floor', size: [0.26, 0.018, 2.02],
     desc: '몇 번째 잠에서 깬 徳さん: 「紐がある。紐がある」 — 그러나 「僕達のよりも太い」(狂える悪魔). 뒤따라 들어와 우리 줄을 자른 丈五郎가 따로 깐 탈출로, 경찰은 금화를 꺼내려 이 줄을 남겨 두었다(刑事来る). 굵기 1.8cm 삼끈이 동굴 바닥을 구불구불 2m(굵기 고증 추정).',
     build: () => {
       const pts = []; for (let i = 0; i <= 8; i++) pts.push([Math.sin(i * 1.1) * 0.11, 0.009, -1 + i * 0.25]);
@@ -2571,7 +2571,7 @@
   });
   const coinMat = () => tmat('gold-coins', 128, 128, (x, w, h) => { x.fillStyle = '#b8902e'; x.fillRect(0, 0, w, h); const r = rng(901); for (let i = 0; i < 60; i++) { const cx = r() * w, cy = r() * h; x.fillStyle = r() < 0.5 ? '#e0c060' : '#9a7424'; x.beginPath(); x.arc(cx, cy, 6, 0, 7); x.fill(); x.strokeStyle = 'rgba(80,60,20,.6)'; x.stroke(); } });
   R('treasure-jars', {
-    name: '금화 항아리(甕)와 흩어진 금화', room: '12 종유동 미로 — 보물실', kind: 'floor', size: [2.0, 0.73, 1.62],
+    name: '금화 항아리와 흩어진 금화', room: '12 종유동 미로 — 보물실', kind: 'floor', size: [2.0, 0.73, 1.62],
     desc: '양초 빛 속, 洞窟 한구석의 「幾つかの甕」에서 금화를 움켜쥐어 뿌리면 「チャリンチャリン」, 발밑은 「銀杏の落葉の様に一面の金色」(狂える悪魔). 倭寇 선조의 재보, 시가 100만 円 가까이(大団円). 높이 70cm의 재유약 흘러내린 갈색 큰 독 다섯(하나는 쓰러짐), 썩은 나무 뚜껑, 바닥의 금화(독의 산지·금화 모양은 원문에 없어 고증 추정). 미쳐 춤추는 丈五郎는 만들지 않는다.',
     build: () => {
       const g = grp(), jm = tmat('kame', 256, 128, (x, w, h) => { x.fillStyle = '#5e4028'; x.fillRect(0, 0, w, h); for (let i = 0; i < 30; i++) { x.fillStyle = `rgba(110,120,80,${0.2 + (i % 3) * 0.1})`; x.fillRect(i * 9, 0, 4, 30 + (i * 13) % 50); } speck(x, w, h, 200, '#2a1a10', 2, 911, 0.1, 0.3); }, { side: THREE.DoubleSide }), cm = coinMat();
@@ -2623,7 +2623,7 @@
   // 에필로그 — 片瀬의 바닷가, 道雄 아버지의 편지
   // ======================================================================
   R('final-letter', {
-    name: '道雄 아버지의 편지(巻紙)와 봉투', room: '에필로그 片瀬', kind: 'hand', size: [0.6, 0.036, 0.22],
+    name: '미치오 아버지의 편지(두루마리)와 봉투', room: '에필로그 片瀬', kind: 'hand', size: [0.6, 0.036, 0.22],
     desc: '道雄는 30년 만에 친가(紀州 新宮 근처의 豪農)로 돌아가 한 달도 못 돼 병으로 죽었다. 그 아버지의 사망 통지 한 구절이 소설의 마지막 문장이다: 「道雄は最後の息を引取る間際まで、父の名も母の名も呼ばず、ただあなた様の御手紙を抱きしめ、あなた様のお名前のみ呼び続け申候」(大団円). 붓으로 쓴 候文 巻紙(높이 18cm)를 펼친 모습 — 앞부분은 원문이 없어 흐린 먹 자국으로 두고 끝 구절만 원문 그대로. 봉투 앞면 「蓑浦様」(봉투는 고증 추정).',
     build: () => {
       const g = grp();
@@ -2631,11 +2631,11 @@
         paperBG(x, w, h, '#ece4cc', 941, { age: 0.12 });
         for (let i = 0; i < 12; i++) scribble(x, w - 30 - i * 34, 26, h - 40 - (i % 4) * 30, 24, 942 + i, 'rgba(30,26,22,.35)');
         x.fillStyle = '#1c1814'; x.font = `26px ${FB}`;
-        vblock(x, '道雄は最後の息を引取る間際まで、父の名も母の名も呼ばず、ただあなた様の御手紙を抱きしめ、あなた様のお名前のみ呼び続け申候', w - 30 - 12 * 34, 28, 25, 12, 34, { jit: 0.12, seed: 960 });
+        vblock(x, '미치오는 숨을 거두는 마지막 순간까지 아비의 이름도 어미의 이름도 부르지 않고 오직 귀하의 편지를 끌어안은 채 귀하의 이름만을 불렀사옵니다', w - 30 - 12 * 34, 28, 25, 12, 34, { jit: 0.12, seed: 960 });
       });
       g.add(flat(0.42, 0.18, lt, -0.02, 0.001, 0));
       g.add(C(0.018, 0.018, 0.18, 0xe6dcc2, -0.248, 0.018, 0, { rx: PI / 2, seg: 16 }));
-      const env = tex('envelope', 90, 200, (x, w, h) => { paperBG(x, w, h, '#e8dcc0', 951); x.fillStyle = '#1c1814'; x.font = `bold 34px ${FB}`; vtext(x, '蓑浦様', w / 2, 52, 34, { gap: 1.15 }); x.font = `16px ${FB}`; vtext(x, '親展', w / 2 - 28, 150, 16); });
+      const env = tex('envelope', 90, 200, (x, w, h) => { paperBG(x, w, h, '#e8dcc0', 951); x.fillStyle = '#1c1814'; x.font = `bold 24px ${FB}`; vtext(x, '미노우라 님', w / 2, 34, 24, { gap: 1.1 }); x.font = `16px ${FB}`; vtext(x, '친전', w / 2 - 28, 150, 16); });
       g.add(B(0.09, 0.002, 0.2, 0xe8dcc0, 0.29, 0.003, 0.0, { ry: 0.15, t: 0.0008 }));
       g.add(flat(0.09, 0.2, env, 0.29, 0.0042, 0.0, { rz: 0.15 }));
       return centerXZ(g);
