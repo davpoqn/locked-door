@@ -1,5 +1,5 @@
 // 〈글로버 가 11번지〉 방 9: 모틀레이크의 방 — 변장한 윔프와 한밤에 방을 뒤져(소파 속 열쇠, 『Bradshaw』 속 편지, 면도칼 둘, 수표), 두 기차 사이 모틀레이크가 11번지에 있을 수 있었던 시간을 『Bradshaw』와 증언으로 계산한다(숫자 6칸).
-// 근거: design/puzzles/06-big-bow.md 「방 9」, design/themes/06-big-bow.md 「9. 모틀레이크의 방」 배치표(면도칼은 손이 닿게 벽난로 선반 앞쪽 끝으로), 원작 2·8·10장.
+// 근거: design/puzzles/06-big-bow.md ‘방 9’, design/themes/06-big-bow.md ‘9. 모틀레이크의 방’ 배치표(면도칼은 손이 닿게 벽난로 선반 앞쪽 끝으로), 원작 2·8·10장.
 // 검사: tools/puzzles/06-big-bow/room09.py
 G.registerRoom('06-big-bow', 9, {
   title: '모틀레이크의 방',

@@ -1,5 +1,5 @@
 // 〈그린 저택〉 방 9: 그린 부인의 방 — 그로스의 네 쪽을 다섯 범행에 맞추고(선택형 4칸), 이 설계를 한 사람의 이름을 대고(글자 3칸), 동기·빠진 한 줄·부인의 잔·지금 가는 곳을 짚는다(선택형 4칸). 테마 엔딩.
-// 근거: design/puzzles/09-greene.md 「방 9」, design/themes/09-greene.md 「방 9」 배치표(장식장·연철 램프·태피스트리만 문과 겹치지 않게 옮김), 원작 XII·XIII·XVII·XX·XXI·XXIII·XXIV·XXV·XXVI.
+// 근거: design/puzzles/09-greene.md ‘방 9’, design/themes/09-greene.md ‘방 9’ 배치표(장식장·연철 램프·태피스트리만 문과 겹치지 않게 옮김), 원작 XII·XIII·XVII·XX·XXI·XXIII·XXIV·XXV·XXVI.
 // 검사: tools/puzzles/09-greene/room09.py
 G.registerRoom('09-greene', 9, {
   title: '그린 부인의 방',

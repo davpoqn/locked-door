@@ -1,5 +1,5 @@
 // 〈화이트 게이블스〉 방 10: 차고 — 도로 안내서와 운행 수첩, 사우샘프턴 도착 시각으로 차가 말스톤을 늦어도 언제 떠났어야 하는지 셈한다(숫자 4칸).
-// 근거: design/puzzles/05-trent.md 「방 10」, design/themes/05-trent.md 「방 10」 배치표, 원작 5·6·7·11장. 검사: tools/puzzles/05-trent/room10.py
+// 근거: design/puzzles/05-trent.md ‘방 10’, design/themes/05-trent.md ‘방 10’ 배치표, 원작 5·6·7·11장. 검사: tools/puzzles/05-trent/room10.py
 G.registerRoom('05-trent', 10, {
   title: '차고',
   intro: '화요일 오후 2시가 넘은 한낮, 집 뒤 차고. 마로의 알리바이는 월요일 아침 6시 반, 이 차로 사우샘프턴 베드퍼드 호텔에 닿았다는 것이다.',

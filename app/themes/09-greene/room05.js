@@ -1,5 +1,5 @@
 // 〈그린 저택〉 방 5: 리넨 벽장 — 11/30 낮, 2층 복도 뒤쪽. 문마다 닫아 보며 렉스가 들은 '딸깍'을 찾고, 드러깃 밑의 덧신으로 발자국을 만든 사람의 길을 밝힌다(선택형 4칸).
-// 근거: design/puzzles/09-greene.md 「방 5」, design/themes/09-greene.md 「방 0」「방 5」 배치표(복도 뒤쪽 z 0~9.4), 원작 VIII·XI·XIV·XV·XVI.
+// 근거: design/puzzles/09-greene.md ‘방 5’, design/themes/09-greene.md ‘방 0’‘방 5’ 배치표(복도 뒤쪽 z 0~9.4), 원작 VIII·XI·XIV·XV·XVI.
 // 검사: tools/puzzles/09-greene/room05.py
 G.registerRoom('09-greene', 5, {
   title: '리넨 벽장',

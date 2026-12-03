@@ -1,6 +1,6 @@
 // 〈화이트 게이블스〉 방 8: 부인의 침실과 발코니 — 침대에서 보이는 것, 셀레스틴의 아침, 프랑스식 창의 큰 지문, 나간 길을 가린다(선택형 4칸).
 // 방 크기는 설계서 4.6×5.6 m에 발코니 띠 1.0 m를 붙였다(칸막이 z 5.6에 프랑스식 창, 틈으로 발코니에 나설 수 있다).
-// 근거: design/puzzles/05-trent.md 「방 8」, design/themes/05-trent.md 「방 8」 배치표, 원작 5·8·9·11·15장. 검사: tools/puzzles/05-trent/room08.py
+// 근거: design/puzzles/05-trent.md ‘방 8’, design/themes/05-trent.md ‘방 8’ 배치표, 원작 5·8·9·11·15장. 검사: tools/puzzles/05-trent/room08.py
 G.registerRoom('05-trent', 8, {
   title: '부인의 침실과 발코니',
   intro: '화요일 오후 2시, 맨더슨 방 옆 서재 위의 큰 침실. 11시 반에 맨더슨 방에 든 "다른 사람"은 계단으로 내려오지 않았다.',

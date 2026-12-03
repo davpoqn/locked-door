@@ -1,5 +1,5 @@
 // 〈그린 저택〉 방 6: 렉스의 방 — 상처 높이와 에이다 방 맨틀의 깨끗한 칸을 거울처럼 뒤집어 숨은 패널을 연다(숫자 2칸), 통로 속 흔적과 소리의 길로 렉스를 쏜 장치를 적는다(선택형 5칸).
-// 근거: design/puzzles/09-greene.md 「방 6」, design/themes/09-greene.md 「방 6」 배치표(북벽 책장 둘 대신 창 하나, 서벽 책장은 창을 비켜 옮김), 원작 XIII·XIV·XV·XVI·XVII·XXVI.
+// 근거: design/puzzles/09-greene.md ‘방 6’, design/themes/09-greene.md ‘방 6’ 배치표(북벽 책장 둘 대신 창 하나, 서벽 책장은 창을 비켜 옮김), 원작 XIII·XIV·XV·XVI·XVII·XXVI.
 // 검사: tools/puzzles/09-greene/room06.py
 G.registerRoom('09-greene', 6, {
   title: '렉스의 방',
@@ -51,14 +51,14 @@ G.registerRoom('09-greene', 6, {
       look: '키 1.62 m의 렉스가 열린 패널을 들여다보려고 고개를 조금 숙이면, 오른눈 위 이마가 꼭 아랫줄 높이(1.55 m)에 온다. 패널에서 한 자쯤. 그는 통로 속을 보았지만 사람은 보지 못했다.' },
 
     // ── 바닥과 가구 ──
-    { id: 'spot', model: 'pamphlet-pile', at: [2.1, 1.0], rot: 15, name: '맨틀 앞 바닥(사진 번호표 「3」)',
-      look: '렉스가 쓰러졌던 자리에 경찰 사진 번호표 「3」. 곁에 그가 쓰던 팸플릿 더미가 무너져 있다.' },
+    { id: 'spot', model: 'pamphlet-pile', at: [2.1, 1.0], rot: 15, name: '맨틀 앞 바닥(사진 번호표 ‘3’)',
+      look: '렉스가 쓰러졌던 자리에 경찰 사진 번호표 ‘3’. 곁에 그가 쓰던 팸플릿 더미가 무너져 있다.' },
     { model: 'pamphlet-pile', at: [0.4, 0.9], rot: 40, deco: true },
     { model: 'pamphlet-pile', at: [6.6, 3.0], rot: -20, deco: true },
     { model: 'rex-bookcase', at: [0, 3.4], rot: 90, deco: true },
     { model: 'rex-bookcase', at: [7.0, 3.8], rot: -90, deco: true },
     { id: 'table', model: 'rex-work-table', at: [5.9, 1.8], rot: -90, name: '작업 탁자',
-      look: '기울인 제도판에 별자리 도면, 컴퍼스와 T자, 잉크병, 녹색 갓 스탠드. 수학과 천문학. 다락 지붕에 망원경을 두고 싶어 했다고 한다. 제도판 귀퉁이에 연필로 적은 시각 「11:15 M. 전화 — 시내로?」.' },
+      look: '기울인 제도판에 별자리 도면, 컴퍼스와 T자, 잉크병, 녹색 갓 스탠드. 수학과 천문학. 다락 지붕에 망원경을 두고 싶어 했다고 한다. 제도판 귀퉁이에 연필로 적은 시각 ‘11:15 M. 전화 — 시내로?’.' },
     { model: 'rex-daybed', at: [1.1, 4.3], rot: 180, deco: true },
     { id: 'door', model: 'dressing-room-door', at: [0, 1.4], rot: 90, opts: { open: 0.9 }, name: '열린 복도 문',
       look: '스프루트가 올라왔을 때 활짝 열려 있었다. 복도 건너편이 줄리아의 빈 방, 바로 옆이 에이다 방 문이다. 문이 열려 있었는데도 2층의 누구도 총소리를 듣지 못했다.' },
@@ -71,7 +71,7 @@ G.registerRoom('09-greene', 6, {
     { id: 'sproot', model: 'common:person', at: [0.9, 3.0], rot: 60, opts: { top: 'jacket', topColor: '#1e1e22', bottomColor: '#1e1e22', hair: 'short', hairColor: '#e8e6e0', height: 1.58 }, name: '스프루트',
       look: '<div class="paper">스프루트 — "11시 조금 넘어 검사님이 렉스 도련님께 전화를 하셨고, 곧 두 번째 전화가 왔습니다. 저는 팬트리로 돌아가 유리잔을 닦았지요. 몇 분 뒤 총소리가 났습니다. 그런데 나리, 위층이 아니라 바로 옆 리셉션룸 벽난로 속에서 난 것처럼 또렷했습니다. 식당에 나가 귀를 기울이고 올라와 보니 이 방 문이 열려 있었습니다.<br><br>내려와서 보니 리셉션룸 쇠살대에 그을음 덩어리가 새로 떨어져 있었습니다. 그 연통은 원래 잘 빨지 않아서요. 리셉션룸은 에이다 아가씨 방 바로 아래입니다."</div>' },
     { id: 'heath', model: 'common:person', at: [5.0, 3.6], rot: -140, opts: { top: 'coat', topColor: '#3a3a3e', bottomColor: '#2a2a2e', hat: 'bowler', hatColor: '#1e1e22', height: 1.8 }, name: '히스 경사',
-      look: '<div class="paper">히스 — "시벨라 양은 욕실에서 개를 씻기고 있었고, 폰 블론 의사는 그 방에 있었소. 부인 방 문은 열려 있었지. 아무도 못 들었다는 거요. 1층 홀 테이블의 은 우편함(pyx)도 뒤졌소 — 렉스한테 「전용 우편함」에서 파란 봉투를 가져오라 했다길래. 텅 비었더군. 렉스 주머니에도 봉투는 없소."<br><br>마크햄의 메모 — 11시 15분, 에이다의 부탁으로 렉스에게 전화해 검사실로 오라고 함. 곧 에이다가 같은 전화로 렉스에게: "우리 전용 우편함에 내 파란 봉투가 있어. 아무도 모르게 가져와." 렉스는 그로부터 5분이 안 되어 죽었다. 에이다는 그 시각 우리와 증권거래소 방청석에 있었다.</div>' },
+      look: '<div class="paper">히스 — "시벨라 양은 욕실에서 개를 씻기고 있었고, 폰 블론 의사는 그 방에 있었소. 부인 방 문은 열려 있었지. 아무도 못 들었다는 거요. 1층 홀 테이블의 은 우편함(pyx)도 뒤졌소 — 렉스한테 ‘전용 우편함’에서 파란 봉투를 가져오라 했다길래. 텅 비었더군. 렉스 주머니에도 봉투는 없소."<br><br>마크햄의 메모 — 11시 15분, 에이다의 부탁으로 렉스에게 전화해 검사실로 오라고 함. 곧 에이다가 같은 전화로 렉스에게: "우리 전용 우편함에 내 파란 봉투가 있어. 아무도 모르게 가져와." 렉스는 그로부터 5분이 안 되어 죽었다. 에이다는 그 시각 우리와 증권거래소 방청석에 있었다.</div>' },
     { id: 'markham', model: 'common:person', at: [1.4, 1.4], rot: 120, opts: { top: 'coat', topColor: '#2c2c30', bottomColor: '#24242a', hat: 'top', hatColor: '#151518', hair: 'short', hairColor: '#6a6560', height: 1.82 }, name: '마크햄',
       look: '"범인도 총도 보이지 않았다는 건가, 밴스?"',
       lock: {

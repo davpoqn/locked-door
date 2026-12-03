@@ -1,6 +1,6 @@
 // 〈화이트 게이블스〉 방 2: 스톡 의사의 진료소 — 시신에서 벗겨 펼쳐 둔 소지품을 드로잉의 습관과 맞대어 '서두름·공들임·평소대로'로 가른다(선택형 7칸).
 // 시신은 만들지 않는다(설계서 0절): 진찰대는 비어 있고 소지품만 펼쳐 둔다.
-// 근거: design/puzzles/05-trent.md 「방 2」, design/themes/05-trent.md 「방 2」 배치표, 원작 3·4·8장. 검사: tools/puzzles/05-trent/room02.py
+// 근거: design/puzzles/05-trent.md ‘방 2’, design/themes/05-trent.md ‘방 2’ 배치표, 원작 3·4·8장. 검사: tools/puzzles/05-trent/room02.py
 G.registerRoom('05-trent', 2, {
   title: '진료소',
   intro: '화요일 아침 7시 50분, 마을 스톡 의사의 진료소. 벗겨 낸 옷과 소지품이 진찰대 위에 발견 당시 모습 그대로 놓여 있다.',

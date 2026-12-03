@@ -1,5 +1,5 @@
 // 〈화이트 게이블스〉 방 1: 말스톤 호텔 베란다 — 지배인·컵플스·풍경의 말로 비숍스브리지에서 바다까지 길가의 순서를 세운다(순서 자물쇠 4칸).
-// 근거: design/puzzles/05-trent.md 「방 1」, design/themes/05-trent.md 「방 1」(베란다 12×3 m에 앞 잔디 6 m를 붙여 12×9 m), 원작 3장.
+// 근거: design/puzzles/05-trent.md ‘방 1’, design/themes/05-trent.md ‘방 1’(베란다 12×3 m에 앞 잔디 6 m를 붙여 12×9 m), 원작 3장.
 // 검사: tools/puzzles/05-trent/room01.py
 G.registerRoom('05-trent', 1, {
   title: '호텔 베란다',

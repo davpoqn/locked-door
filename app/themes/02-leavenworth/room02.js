@@ -1,5 +1,5 @@
 // 〈레번워스 저택〉 방 2: 1층 큰 객실 — 검시 심리의 증언과 증거물로 그 밤에 일어난 일곱 가지를 차례로 잇는다(순서 자물쇠).
-// 근거: design/puzzles/02-leavenworth.md 「방 2」, design/themes/02-leavenworth.md 「방 2」 배치표, 원작 2~5·7·8장.
+// 근거: design/puzzles/02-leavenworth.md ‘방 2’, design/themes/02-leavenworth.md ‘방 2’ 배치표, 원작 2~5·7·8장.
 // 검사: tools/puzzles/02-leavenworth/room02.py
 G.registerRoom('02-leavenworth', 2, {
   title: '1층 큰 객실',
@@ -35,7 +35,7 @@ G.registerRoom('02-leavenworth', 2, {
     },
     hanky: {
       name: '엘리너 이니셜 손수건', model: 'eleanore-handkerchief', opts: { folded: true },
-      look: '서재 안락의자 쿠션 뒤에서 찾은 손수건. 「E. L.」 자수, 총신을 닦은 기름과 그을음, 희미한 제비꽃 향. 오후 심리에 증거물로 제시되었다가 다시 맡았다.',
+      look: '서재 안락의자 쿠션 뒤에서 찾은 손수건. ‘E. L.’ 자수, 총신을 닦은 기름과 그을음, 희미한 제비꽃 향. 오후 심리에 증거물로 제시되었다가 다시 맡았다.',
       actions: [{ label: '펼쳐서 다림 금을 살핀다', say: '네 겹으로 다린 금이 칼날처럼 서 있다. 기름에 절어 구겨진 것은 한쪽 귀퉁이뿐이다. 빨아 다린 뒤 이 손수건이 쓰인 것은 그 한 번뿐이다.' }],
     },
     cylinder: {
@@ -52,7 +52,7 @@ G.registerRoom('02-leavenworth', 2, {
     },
     robbins: {
       name: '로빈스 명함', model: 'robbins-card',
-      look: '「Mr. Le Roy Robbins」. 인쇄가 아니라 그 자리에서 펜으로 쓴 명함이다. 시원하게 흘려 쓴 필체. 토머스가 그 밤 엘리너 양에게 가져갔다가 거절당했다. 그라이스가 "가져가 두시오. 필체는 언젠가 쓸모가 있소" 한다.',
+      look: '‘Mr. Le Roy Robbins’. 인쇄가 아니라 그 자리에서 펜으로 쓴 명함이다. 시원하게 흘려 쓴 필체. 토머스가 그 밤 엘리너 양에게 가져갔다가 거절당했다. 그라이스가 "가져가 두시오. 필체는 언젠가 쓸모가 있소" 한다.',
     },
     record: {
       name: '기자의 속기록(사본)', model: 'gryce-report',
@@ -117,7 +117,7 @@ G.registerRoom('02-leavenworth', 2, {
     { id: 'candle', model: 'paraffin-candle', at: [5.75, 3.66], y: 0.78, rot: -20, if: '@day', name: '반쯤 탄 파라핀 양초',
       look: '촛대 없이 들고 다니는 맨 양초. 반쯤 탔고 촛농이 흘러내린 채 굳었다. 그라이스가 아침에 마차 마당 풀밭에서 주웠다. 부엌문과 옆길 철문 사이 한가운데, 뒷문으로 나간 사람이 반드시 지나는 자리다. 정문 쪽이 아니다. 풀잎과 흙이 붙어 있다.' },
     { id: 'card', model: 'robbins-card', at: [5.6, 4.02], y: 0.78, rot: 10, if: '@day', take: 'robbins', name: '로빈스 명함',
-      look: '그 밤의 손님이 남긴 명함. 그 자리에서 펜으로 쓴 이름 「Mr. Le Roy Robbins」.' },
+      look: '그 밤의 손님이 남긴 명함. 그 자리에서 펜으로 쓴 이름 ‘Mr. Le Roy Robbins’.' },
     { model: 'parlor-chair', at: [3.6, 2.6], rot: 90, deco: true },
     { model: 'parlor-chair', at: [3.6, 3.4], rot: 90, deco: true },
     { model: 'parlor-chair', at: [3.6, 4.2], rot: 90, deco: true },

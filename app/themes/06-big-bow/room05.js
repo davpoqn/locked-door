@@ -1,5 +1,5 @@
 // 〈글로버 가 11번지〉 방 5: 2층 앞 침실 — 그로드먼이 건넨 수첩(시각 기록)과 방의 흔적을 대조해, 흔적 여섯이 언제 생겼는지 가른다(선택형 6칸 × 넷). 밤새 그대로였던 것만 남기면 밤새 봉인된 방이 드러난다.
-// 근거: design/puzzles/06-big-bow.md 「방 5」, design/themes/06-big-bow.md 「5. 2층 앞 침실」 배치표와 시신·상처 처리 방안(조사 시점은 시신을 옮긴 오후), 원작 1·2·3·12장.
+// 근거: design/puzzles/06-big-bow.md ‘방 5’, design/themes/06-big-bow.md ‘5. 2층 앞 침실’ 배치표와 시신·상처 처리 방안(조사 시점은 시신을 옮긴 오후), 원작 1·2·3·12장.
 // 검사: tools/puzzles/06-big-bow/room05.py
 G.registerRoom('06-big-bow', 5, {
   title: '2층 앞 침실',

@@ -1,5 +1,5 @@
 // 〈그린 저택〉 방 4: 체스터의 방 — 책을 든 채 앉아 맞은 체스터, 판지 본에 꼭 맞지만 말라 있는 옷장의 덧신. 쏜 자리·몸짓·어젯밤의 덧신·그 주인을 적는다(선택형 4칸).
-// 근거: design/puzzles/09-greene.md 「방 4」, design/themes/09-greene.md 「방 4」 배치표(침대만 책상과 겹치지 않게 서쪽으로 1.0 m), 원작 IV·V·VIII·IX·XI·XII·XVI.
+// 근거: design/puzzles/09-greene.md ‘방 4’, design/themes/09-greene.md ‘방 4’ 배치표(침대만 책상과 겹치지 않게 서쪽으로 1.0 m), 원작 IV·V·VIII·IX·XI·XII·XVI.
 // 검사: tools/puzzles/09-greene/room04.py
 G.registerRoom('09-greene', 4, {
   title: '체스터의 방',
@@ -53,7 +53,7 @@ G.registerRoom('09-greene', 4, {
     { id: 'checks', model: 'cancelled-checks', at: [4.2, 2.1], y: 0.8, rot: 90, if: 'd.open', name: '취소 수표 뭉치',
       look: '"PAID" 천공이 찍힌 연녹색 수표들. 은행 이름은 바래 읽을 수 없다. 이 뒤에 총이 있었다.' },
     { id: 'chair', model: 'sleepy-hollow-chair', at: [2.75, 2.75], rot: 120, name: '슬리피 할로 안락의자',
-      look: '깊고 낮은 적갈 플러시 안락의자. 좌석에 사진 번호표 「1」. 체스터는 가운과 펠트 실내화 차림으로 몸이 조금 앞으로 쏠린 채 머리를 뒤로 젖히고 앉아 있었다고 한다. 눈을 부릅뜨고 입을 벌린 채.' },
+      look: '깊고 낮은 적갈 플러시 안락의자. 좌석에 사진 번호표 ‘1’. 체스터는 가운과 펠트 실내화 차림으로 몸이 조금 앞으로 쏠린 채 머리를 뒤로 젖히고 앉아 있었다고 한다. 눈을 부릅뜨고 입을 벌린 채.' },
     { id: 'book', model: 'hydrotherapy-book', at: [2.45, 3.15], rot: 30, name: '바닥의 작은 책',
       look: '『Hydrotherapy and Constipation』. 의자 팔걸이에 늘어진 체스터의 손 바로 밑 바닥에 떨어져 있었다. 펼쳐진 채 엎어져, 책장 사이에 담뱃재가 끼었다. 그는 이 책을 읽던 중 손에서 놓쳤다. 일어나지도, 책을 내려놓지도 않았다.' },
 

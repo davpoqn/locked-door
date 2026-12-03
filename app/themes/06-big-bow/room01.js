@@ -1,5 +1,5 @@
 // 〈글로버 가 11번지〉 방 1: 11번지 부엌 — 선반 시계와 세인트 던스턴 종으로 지금이 6시 45분임을 확인하고, 불 피우는 15분을 빼서 부인이 일어난 시각을 답한다(숫자 3칸).
-// 근거: design/puzzles/06-big-bow.md 「방 1」, design/themes/06-big-bow.md 「1. 11번지 부엌」 배치표, 원작 1·2·10장.
+// 근거: design/puzzles/06-big-bow.md ‘방 1’, design/themes/06-big-bow.md ‘1. 11번지 부엌’ 배치표, 원작 1·2·10장.
 // 검사: tools/puzzles/06-big-bow/room01.py
 G.registerRoom('06-big-bow', 1, {
   title: '11번지 부엌',

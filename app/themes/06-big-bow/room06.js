@@ -1,9 +1,9 @@
 // 〈글로버 가 11번지〉 방 6: 검시 심리장 — 신문 게시판의 오답 추리 여섯을 앞 방의 증거로 하나씩 반박한다(선택형 6칸). 반박할 수 없는 한 장(첫 발견자 범인설)이 남고, 두 투고를 나란히 놓아 본다(조합).
-// 근거: design/puzzles/06-big-bow.md 「방 6」, design/themes/06-big-bow.md 「6. 검시 심리장」 배치표(탁자 위 문서는 손이 닿게 앞쪽으로), 원작 2·3·4장.
+// 근거: design/puzzles/06-big-bow.md ‘방 6’, design/themes/06-big-bow.md ‘6. 검시 심리장’ 배치표(탁자 위 문서는 손이 닿게 앞쪽으로), 원작 2·3·4장.
 // 검사: tools/puzzles/06-big-bow/room06.py
 G.registerRoom('06-big-bow', 6, {
   title: '검시 심리장',
-  intro: '12월 7일, 보우 교구 회관 2층, 검시 심리 둘째 날. 벽 게시판에 「The Big Bow Mystery」를 풀었다는 신문 투고들이 오려 붙었다.',
+  intro: '12월 7일, 보우 교구 회관 2층, 검시 심리 둘째 날. 벽 게시판에 ‘The Big Bow Mystery’를 풀었다는 신문 투고들이 오려 붙었다.',
   place: '교구 회관',
   stand: [7.2, 1.2], face: 'w',   // 동쪽 구석에서 증언대와 게시판이 있는 서쪽을 본다
   size: [9.0, 6.5], height: 4.2, cut: 's',
@@ -69,7 +69,7 @@ G.registerRoom('06-big-bow', 6, {
     { id: 'elton', model: 'elton-letter', at: [4.7, 1.55], y: 0.765, name: '엘턴 목사가 낭독한 편지',
       look: '죽기 열흘쯤 전 콘스턴트 씨가 어릴 적 친구 엘턴 목사에게 쓴 편지. 쇼펜하우어를 "비관론자의 유쾌한 딸랑이"라 부르며 읽는다고, 노동 지도자들은 서로 질투한다고, 루시는 아직 이탈리아 미술관을 돌고 있다고. 우울하지만 유서는 아니다. 방청석에서 웃음이 났다.' },
     { id: 'pm1', model: 'pell-mell-press', at: [5.1, 1.5], y: 0.765, take: 'pm_spec', name: '『Pell Mell Press』 오늘 아침자',
-      look: '「THE BIG BOW MYSTERY SOLVED.」라는 표제 아래 익명 투고.' },
+      look: '‘THE BIG BOW MYSTERY SOLVED.’라는 표제 아래 익명 투고.' },
     { id: 'pm2', model: 'pell-mell-press', at: [5.55, 1.5], y: 0.765, opts: { letter: 'grodman' }, take: 'pm_grod', name: '『Pell Mell Press』 석간',
       look: '같은 표제 아래 실명 답장. 서명 "George Grodman, 46 Glover Street, Bow".' },
     { model: 'windsor-chair', at: [4.5, 0.55], rot: 0, deco: true },

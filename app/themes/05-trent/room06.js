@@ -1,5 +1,5 @@
 // 〈화이트 게이블스〉 방 6: 응접실 — 메이블의 escritoire 속 가계부와 지갑, 그녀의 말로 일요일 밤 맨더슨이 빌려 간 돈을 셈한다(숫자 4칸: 파운드·실링).
-// 근거: design/puzzles/05-trent.md 「방 6」, design/themes/05-trent.md 「방 6」 배치표, 원작 4·7·15장. 검사: tools/puzzles/05-trent/room06.py
+// 근거: design/puzzles/05-trent.md ‘방 6’, design/themes/05-trent.md ‘방 6’ 배치표, 원작 4·7·15장. 검사: tools/puzzles/05-trent/room06.py
 G.registerRoom('05-trent', 6, {
   title: '응접실',
   intro: '화요일 정오, 크림색 벽지의 응접실. 일요일 밤 드라이브 직전 맨더슨은 여기서 아내를 몇 분 만났다. 지금은 검은 상복의 부인이 창가에 서 있다.',

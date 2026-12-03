@@ -388,6 +388,6 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
   ];
 
   G.COUNTRY = { fr: '프랑스', us: '미국', uk: '영국', jp: '일본', kr: '한국' };
-  G.ACTS = { 기: '起 · 시작', 승: '承 · 전개', 전: '轉 · 뒤집힘', 결: '結 · 결말' };
+  G.ACTS = { 기: '기 · 시작', 승: '승 · 전개', 전: '전 · 뒤집힘', 결: '결 · 결말' };
   G.catalog = (id) => G.CATALOG.find((t) => t.id === id) || null;
 })();

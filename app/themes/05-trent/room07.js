@@ -1,5 +1,5 @@
 // 〈화이트 게이블스〉 방 7: 맨더슨의 방 — 터진 에나멜 구두, 밑창의 붉은 자갈, 옮겨진 의치 그릇, 의자 위 사냥 재킷을 읽어 "그날 밤 이 방에 든 사람"을 가린다(선택형 5칸).
-// 근거: design/puzzles/05-trent.md 「방 7」, design/themes/05-trent.md 「방 7」 배치표, 원작 4·5·11·15장. 검사: tools/puzzles/05-trent/room07.py
+// 근거: design/puzzles/05-trent.md ‘방 7’, design/themes/05-trent.md ‘방 7’ 배치표, 원작 4·5·11·15장. 검사: tools/puzzles/05-trent/room07.py
 G.registerRoom('05-trent', 7, {
   title: '맨더슨의 방',
   intro: '화요일 오후 1시, 계단 오른쪽 첫 방. 흰 회칠 벽에 좁은 나무 침대뿐인 "수도사의 방"이다. 서재 창 밖에 찍힌 것은 이 방 구두 선반의 에나멜 구두였다.',
@@ -60,7 +60,7 @@ G.registerRoom('05-trent', 7, {
         { if: 'shoe.trees', text: '구두골을 빼 보니 다른 구두와 똑같은 구두골이다. 헐겁지도 빡빡하지도 않다 — 구두골이 가죽을 터뜨린 것이 아니다.' },
       ],
       actions: [
-        { label: '돋보기로 갑피를 본다', if: '!shoe.mag', set: 'shoe.mag', say: '두 짝을 창빛에 대고 돋보기로 이음선을 따라갔다. 나도 모르게 멘델스존의 「무언가」를 아주 작게 휘파람으로 불고 있었다.' },
+        { label: '돋보기로 갑피를 본다', if: '!shoe.mag', set: 'shoe.mag', say: '두 짝을 창빛에 대고 돋보기로 이음선을 따라갔다. 나도 모르게 멘델스존의 ‘무언가’를 아주 작게 휘파람으로 불고 있었다.' },
         { label: '구두골을 빼 본다', if: '!shoe.trees', set: 'shoe.trees', say: '구두골을 뽑아 다른 구두의 것과 견주었다.' },
       ] },
     // ── 서쪽 벽: 창과 세면대 ──

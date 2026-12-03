@@ -1,5 +1,5 @@
 // 〈그린 저택〉 방 8: 드레싱룸 — 첫날 밤의 문 상태를 되살려 부인 머리맡에서 에이다 방의 소리를 듣고, 부검 결과와 맞대어 피해자의 두 이야기를 시험한다(선택형 6칸).
-// 근거: design/puzzles/09-greene.md 「방 8」, design/themes/09-greene.md 「방 8」(크기는 3.2×2.4 → 3.6×2.8로 넓힘), 원작 III·VI·IX·XIX·XXI·XXII.
+// 근거: design/puzzles/09-greene.md ‘방 8’, design/themes/09-greene.md ‘방 8’(크기는 3.2×2.4 → 3.6×2.8로 넓힘), 원작 III·VI·IX·XIX·XXI·XXII.
 // 검사: tools/puzzles/09-greene/room08.py
 G.registerRoom('09-greene', 8, {
   title: '드레싱룸',

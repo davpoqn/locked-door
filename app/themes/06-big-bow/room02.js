@@ -1,5 +1,5 @@
 // 〈글로버 가 11번지〉 방 2: 1층 복도와 현관 — 현관문의 잠금 넷(latch-key 자물쇠·큰 자물쇠와 고리·빗장·체인)을 만져 보고 latch-key로 시험해, 4시 25분 뒤 이 집에 드나들 수 있었던 사람을 가린다(선택형 3칸).
-// 근거: design/puzzles/06-big-bow.md 「방 2」, design/themes/06-big-bow.md 「2. 1층 복도와 현관」 배치표(옷걸이·가스등은 잘라 낸 왼벽에서 오른벽으로 옮김), 원작 1·2·3장.
+// 근거: design/puzzles/06-big-bow.md ‘방 2’, design/themes/06-big-bow.md ‘2. 1층 복도와 현관’ 배치표(옷걸이·가스등은 잘라 낸 왼벽에서 오른벽으로 옮김), 원작 1·2·3장.
 // 검사: tools/puzzles/06-big-bow/room02.py
 G.registerRoom('06-big-bow', 2, {
   title: '1층 복도와 현관',

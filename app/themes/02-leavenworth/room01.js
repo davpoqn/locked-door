@@ -1,5 +1,5 @@
 // 〈레번워스 저택〉 방 1: 2층 서재와 침실 — 의자의 방향·거리·권총(총신과 실린더 따로)·문단속으로 범인이 쏜 자리와 빠져나간 길을 가린다(선택형 4칸).
-// 근거: design/puzzles/02-leavenworth.md 「방 1」, design/themes/02-leavenworth.md 「방 1」 배치표(평면도 1단위 = 0.1 m), 원작 1·2·3·5·8장, 미주 평면도.
+// 근거: design/puzzles/02-leavenworth.md ‘방 1’, design/themes/02-leavenworth.md ‘방 1’ 배치표(평면도 1단위 = 0.1 m), 원작 1·2·3·5·8장, 미주 평면도.
 // 검사: tools/puzzles/02-leavenworth/room01.py
 G.registerRoom('02-leavenworth', 1, {
   title: '2층 서재와 침실',
@@ -39,7 +39,7 @@ G.registerRoom('02-leavenworth', 1, {
     },
     hanky: {
       name: '엘리너 이니셜 손수건', model: 'eleanore-handkerchief', opts: { folded: true },
-      look: '고운 리넨 손수건. 모서리에 흰 실로 「E. L.」 자수. 한쪽이 검은 기름과 그을음으로 길게 더럽혀졌다. 총신을 감싸 쥐고 훑어 닦은 자국이다. 다림질해 접은 금이 아직 날카롭다. 코를 대니 기름 냄새 밑으로 희미하게 제비꽃 향이 난다.',
+      look: '고운 리넨 손수건. 모서리에 흰 실로 ‘E. L.’ 자수. 한쪽이 검은 기름과 그을음으로 길게 더럽혀졌다. 총신을 감싸 쥐고 훑어 닦은 자국이다. 다림질해 접은 금이 아직 날카롭다. 코를 대니 기름 냄새 밑으로 희미하게 제비꽃 향이 난다.',
     },
     revolver: {
       name: 'S&W 32구경 리볼버', model: 'sw-revolver',
@@ -108,7 +108,7 @@ G.registerRoom('02-leavenworth', 1, {
     { id: 'stand', model: 'shaving-stand', at: [14.05, 7.52], rot: 180, state: { open: 'stand.open', empty: 'got_revolver' }, name: '면도대',
       look: '침대 머리맡 오른쪽, 남벽에 붙은 면도대. 맨 위 서랍이 잠겨 있고 열쇠가 꽂힌 채다. 고인은 이 서랍에 작은 권총을 두었다. 여기서 통로를 지나 서재 의자까지는 10 m 남짓이다.',
       looks: [
-        { if: 'stand.open', text: '서랍 속에 자주색 벨벳 케이스와 판지 탄약 상자(「No. 32」, 50발들이).' },
+        { if: 'stand.open', text: '서랍 속에 자주색 벨벳 케이스와 판지 탄약 상자(‘No. 32’, 50발들이).' },
         { if: 'counted', text: '탄약 상자의 탄을 하나하나 세었다. 42발.' },
       ],
       actions: [

@@ -1,5 +1,5 @@
 // 〈글로버 가 11번지〉 방 11: 중앙형사법원 — 증거물 판의 자물쇠·열쇠·빗장 받이쇠를 윔프의 이론대로, 증언대로 번갈아 놓아 보고 증인들의 말과 맞춰, 문이 부서지기 전 침실이 어땠는지 다시 세운다(선택형 5칸). 거짓 단서(윔프의 빗장 트릭, 검찰의 "차에 탄 약")에는 반박이 이 방에 있다.
-// 근거: design/puzzles/06-big-bow.md 「방 11」, design/themes/06-big-bow.md 「11. 중앙형사법원 법정」 배치표, 원작 10장(재판), 1·2·3장.
+// 근거: design/puzzles/06-big-bow.md ‘방 11’, design/themes/06-big-bow.md ‘11. 중앙형사법원 법정’ 배치표, 원작 10장(재판), 1·2·3장.
 // 검사: tools/puzzles/06-big-bow/room11.py
 G.registerRoom('06-big-bow', 11, {
   title: '중앙형사법원',

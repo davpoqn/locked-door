@@ -1,6 +1,6 @@
 // 〈화이트 게이블스〉 방 13: 세인트 제임스 아파트(1년 반 뒤) — 분홍 테이프 열쇠와 부서진 서류 지갑을 맞추고 마로의 고백을 들어, 1막의 맞지 않는 조각들이 맨더슨의 덫에서 한 노릇을 가린다(선택형 7칸, 2막 결).
 // 회상(응접실 창의 그림자, 후사경, 8번 그린)은 장면으로 세우지 않고 마로의 말로 듣는다.
-// 근거: design/puzzles/05-trent.md 「방 13」, design/themes/05-trent.md 「방 13」 배치표, 원작 15장. 검사: tools/puzzles/05-trent/room13.py
+// 근거: design/puzzles/05-trent.md ‘방 13’, design/themes/05-trent.md ‘방 13’ 배치표, 원작 15장. 검사: tools/puzzles/05-trent/room13.py
 G.registerRoom('05-trent', 13, {
   title: '세인트 제임스 아파트',
   intro: '사건으로부터 1년 반, 겨울 저녁. 세인트 제임스 공원이 내려다보이는 마로의 방에서 그가 내 원고를 무릎에 놓고 말한다. "세 번 읽었습니다."',
@@ -20,7 +20,7 @@ G.registerRoom('05-trent', 13, {
 <b>맞지 않는 조각</b>(붉게): 부서진 서류 지갑, 29파운드 10실링, 책상의 1000파운드와 다이아몬드, 두 손목의 멍, 떠나기 전 맨더슨 자신이 한 "달빛 드라이브".
 <b>그렇다면 마로는 왜 연기했나.</b></div>`,
     },
-    manuscript: { name: '트렌트의 원고', model: 'trent-manuscript', look: '「Marlstone, June 16th」. 마로가 세 번 읽고 책상 우물 뒤에 두었던 것을 돌려받았다.' },
+    manuscript: { name: '트렌트의 원고', model: 'trent-manuscript', look: '‘Marlstone, June 16th’. 마로가 세 번 읽고 책상 우물 뒤에 두었던 것을 돌려받았다.' },
     mabel3: { name: '메이블의 고백', model: 'diary-leaves', look: '남편은 마로를 질투했다(망상). 마로는 의심받는 줄 끝내 몰랐다. 남편은 오히려 그에게 더 친절했다 — 무언가 꾸미는 것 같았다.' },
     lettercase: { name: '부서진 서류 지갑', model: 'broken-letter-case', look: '맞지 않는 조각: 두꺼운 가죽 서류 지갑, 8×6인치. 작은 자물쇠가 달린 끈의 고정쇠가 가죽째 뜯겨 나갔다. 맨더슨 방 서랍장 위에 있었다.' },
     loan: { name: '빌려 간 돈(29파운드 10실링)', model: 'diary-leaves', look: '맞지 않는 조각: 늘 100파운드를 지니던 맨더슨이 10시 직전 아내에게서 빌려 간 29파운드 10실링.' },

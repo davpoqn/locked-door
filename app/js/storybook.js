@@ -151,7 +151,10 @@ G.Storybook = (() => {
 #sb .dots { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 6px; }
 #sb .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(239,228,204,.25); }
 #sb .dots i.on { background: #c9a24f; }
-#sb .go { position: absolute; left: 50%; top: 74%; transform: translateX(-50%); border: 0; border-radius: 999px; background: linear-gradient(#e7c06a, #c9973a); color: #2a1a06; font: inherit; font-weight: 700;
+#sb .gos { position: absolute; left: 50%; top: 72%; transform: translateX(-50%); display: flex; gap: 14px; white-space: nowrap; }
+#sb .gos .go { white-space: nowrap; font-size: clamp(13px, 1.8vw, 20px); padding: .55em 1.4em; }
+#sb .go.alt { background: rgba(20,14,10,.75); color: #efe4cc; box-shadow: 0 0 0 1.5px #c9a24f inset; }
+#sb .go { border: 0; border-radius: 999px; background: linear-gradient(#e7c06a, #c9973a); color: #2a1a06; font: inherit; font-weight: 700;
   padding: .6em 1.8em; font-size: clamp(14px, 2vw, 22px); box-shadow: 0 3px 0 #6e4d17; cursor: pointer; }
 #sb .tip { position: absolute; z-index: 6; left: 50%; bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 22px); transform: translateX(-50%); padding: 6px 16px; border-radius: 999px;
   background: rgba(20,14,10,.75); color: #efe4cc; font-size: 14px; white-space: nowrap; opacity: 0; transition: opacity .5s; pointer-events: none; }
@@ -193,7 +196,7 @@ G.Storybook = (() => {
       const book = root.querySelector('.book'), dots = root.querySelector('.dots');
       const pages = scenes.map((s, i) => {
         const el = document.createElement('div'); el.className = 'pg'; el.style.zIndex = scenes.length - i;
-        el.innerHTML = s.svg() + (s.cap ? `<div class="cap${s.dark ? ' dark' : ''}">${s.cap}</div>` : '') + (s.last ? `<button class="go">${opts.again ? '덮기' : '조사 시작'}</button>` : '') + '<div class="shade"></div>';
+        el.innerHTML = s.svg() + (s.cap ? `<div class="cap${s.dark ? ' dark' : ''}">${s.cap}</div>` : '') + (s.last ? `<div class="gos">${opts.again ? '<button class="go" data-choice="close">덮기</button>' : opts.resume ? '<button class="go" data-choice="resume">여기서부터 이어하기</button><button class="go alt" data-choice="restart">처음부터 다시하기</button>' : '<button class="go" data-choice="start">조사 시작</button>'}</div>` : '') + '<div class="shade"></div>';
         book.appendChild(el); dots.appendChild(document.createElement('i'));
         return el;
       });
@@ -215,11 +218,11 @@ G.Storybook = (() => {
       };
       const next = () => { if (at >= pages.length - 1) return; sound(scenes[at + 1]); at++; show(); };
       const prev = () => { if (at > 0) { at--; show(6000); } };
-      const finish = () => {
+      const finish = (choice) => {
         if (closed) return; closed = true; clearTimeout(timer); clearTimeout(tipT);
         root.classList.add('dive');   // 책 속으로
         setTimeout(() => { root.classList.remove('in'); }, 700);
-        setTimeout(() => { root.remove(); removeEventListener('keydown', key); if (done) done(); }, 1300);
+        setTimeout(() => { root.remove(); removeEventListener('keydown', key); if (done) done(choice); }, 1300);
       };
       const key = (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); } if (e.key === 'ArrowLeft') prev(); if (e.key === 'Escape') { at = pages.length - 1; show(); } };
       addEventListener('keydown', key);
@@ -232,7 +235,12 @@ G.Storybook = (() => {
       root.addEventListener('click', (e) => {
         if (swiped) { swiped = false; return; }
         if (e.target.closest('.ui')) return;
-        if (e.target.closest('.go')) return finish();
+        const btn = e.target.closest('.go');
+        if (btn) {
+          // 처음부터 다시하기는 한 번 더 눌러 확인한다(진행이 지워진다)
+          if (btn.dataset.choice === 'restart' && !btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = '한 번 더 누르면 진행이 지워집니다'; return; }
+          return finish(btn.dataset.choice);
+        }
         if (e.clientX < innerWidth * 0.3) prev(); else next();
       });
       root.querySelector('.skip').onclick = () => { at = pages.length - 1; show(); };

@@ -1,5 +1,5 @@
 // 〈글로버 가 11번지〉 방 4: 글로버 가 — 46번지 문을 두드려 놓고 그로드먼을 기다리는 7분 동안, 길에서 11번지 침실 창을 올려다보며 창으로 드나들 수 있었는지 가린다(선택형 3칸).
-// 근거: design/puzzles/06-big-bow.md 「방 4」, design/themes/06-big-bow.md 「4. 글로버 가」 배치표(14.4×9.2 m), 원작 1·2·3장.
+// 근거: design/puzzles/06-big-bow.md ‘방 4’, design/themes/06-big-bow.md ‘4. 글로버 가’ 배치표(14.4×9.2 m), 원작 1·2·3장.
 // 집들은 정면(terrace-front)을 길 쪽에 세우고, 뒤쪽 몸채는 buildings 로 막았다. 검사: tools/puzzles/06-big-bow/room04.py
 G.registerRoom('06-big-bow', 4, {
   title: '글로버 가',

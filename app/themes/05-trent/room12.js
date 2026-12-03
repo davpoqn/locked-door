@@ -1,5 +1,5 @@
 // 〈화이트 게이블스〉 방 12: 햄스테드 응접실(1년 뒤) — 메이블의 고백과 유언장, 파리의 소식으로 1막 원고의 다섯 주장이 서는지 무너지는지 다시 가른다(선택형 5칸, 2막 시작).
-// 근거: design/puzzles/05-trent.md 「방 12」, design/themes/05-trent.md 「방 12」 배치표, 원작 12·13·14장. 검사: tools/puzzles/05-trent/room12.py
+// 근거: design/puzzles/05-trent.md ‘방 12’, design/themes/05-trent.md ‘방 12’ 배치표, 원작 12·13·14장. 검사: tools/puzzles/05-trent/room12.py
 G.registerRoom('05-trent', 12, {
   title: '햄스테드 응접실',
   intro: '1년 남짓 뒤, 늦여름 해 질 녘, 런던 햄스테드 메이블의 응접실. 그녀가 정면으로 그날의 이야기를 꺼냈다. "당신이 생각한 것은 사실이 아니에요."',
@@ -15,7 +15,7 @@ G.registerRoom('05-trent', 12, {
   items: {
     notebook: {
       name: '트렌트의 수첩', model: 'diary-leaves',
-      look: `<div class="paper"><b>1막의 원고</b>(「Marlstone, June 16th」, 발표하지 않음)
+      look: `<div class="paper"><b>1막의 원고</b>(‘Marlstone, June 16th’, 발표하지 않음)
 ① 그 밤 서재에 앉고 맨더슨 방에 든 "맨더슨"은 마로였다 — 지문(그릇·서랍·창·디캔터 = 마로가 쥔 종잇장), 한 치수 큰 구두, O.U.D.S.
 ② 그는 잠든 부인의 방을 지나 발코니로 나갔다 — 계단과 1층, 0시 12분.
 ③ 마로가 10~11시에 먼 곳에서 "J. M." 총으로 맨더슨을 쐈다.

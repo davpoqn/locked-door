@@ -1,5 +1,5 @@
 // 〈레번워스 저택〉 방 7: 다락의 방(그라이스 집) — 메리를 지목한 그라이스의 보고서를 행동마다 고쳐 쓴다. 손수건·봉투·열쇠·편지 띠·고백서·총성, 여섯 가지를 한 일을 각각 가린다(선택형 6칸). 테마 엔딩.
-// 근거: design/puzzles/02-leavenworth.md 「방 7」, design/themes/02-leavenworth.md 「방 7」 배치표, 원작 36~39장(자백은 엔딩으로).
+// 근거: design/puzzles/02-leavenworth.md ‘방 7’, design/themes/02-leavenworth.md ‘방 7’ 배치표, 원작 36~39장(자백은 엔딩으로).
 // 검사: tools/puzzles/02-leavenworth/room07.py
 G.registerRoom('02-leavenworth', 7, {
   title: '다락의 방',
@@ -57,7 +57,7 @@ G.registerRoom('02-leavenworth', 7, {
       look: '3월 4일: 저녁 8시께 나갔다가 야간 문지기 말로 10시 전에 돌아와 방에 들었다. <b>3월 5일: 종일 호텔을 나서지 않았다.</b> 저녁에 Post를 보고 식사도 하지 않고 방으로.',
     },
     confession: {
-      name: '「한나의 고백」', model: 'forged-confession', opts: { folded: true },
+      name: '‘한나의 고백’', model: 'forged-confession', opts: { folded: true },
       look: '서재 원고 용지 열째 묶음의 한 장을 잘라 쓴 위조 고백. 연필 인쇄체. "열쇠를 손에 들고 그 방에서 나오던 <b>검은 콧수엄</b>의 키 크고 멋진 신사"를 찾아가라고 한다. 이름은 쓰지 않았다.',
     },
     enote: {

@@ -1,6 +1,6 @@
 // 〈화이트 게이블스〉 방 11: 호텔의 방들(트렌트의 거실과 아래층 암실) — 건판을 현상하고 종잇장에 램프블랙을 뿌려 지문을 대조한 뒤, 1막의 해답을 원고 다섯 줄로 세운다(선택형 5칸, 1막 결).
 // 검시 법정(설계서 (c) 16×8 m)은 공간으로 만들지 않고 검시 기록(문서)으로 대신한다. 암실은 거실 동쪽에 칸막이로 붙였다.
-// 근거: design/puzzles/05-trent.md 「방 11」, design/themes/05-trent.md 「방 11」, 원작 7·8·9·10·11장. 검사: tools/puzzles/05-trent/room11.py
+// 근거: design/puzzles/05-trent.md ‘방 11’, design/themes/05-trent.md ‘방 11’, 원작 7·8·9·10·11장. 검사: tools/puzzles/05-trent/room11.py
 G.registerRoom('05-trent', 11, {
   title: '호텔의 방들',
   intro: '수요일 6월 16일 초저녁, 말스톤 호텔 내 거실. 검시는 오후 4시 "신원 미상의 인물(들)에 의한 살인"으로 끝났다.',
@@ -71,7 +71,7 @@ G.registerRoom('05-trent', 11, {
     },
     manuscript: {
       name: '트렌트의 원고', model: 'trent-manuscript',
-      look: '긴 봉투. 몰로이 경에게 보내는 짧은 사신과, 「Marlstone, June 16th」 날짜의 세 번째이자 마지막 특전. 확대 인화 열두 장을 동봉했다. 빗속에서 맨더슨 부인의 거실 탁자 한가운데에 두고 나왔다 — 그녀가 읽고, 원하면 없애라고.',
+      look: '긴 봉투. 몰로이 경에게 보내는 짧은 사신과, ‘Marlstone, June 16th’ 날짜의 세 번째이자 마지막 특전. 확대 인화 열두 장을 동봉했다. 빗속에서 맨더슨 부인의 거실 탁자 한가운데에 두고 나왔다 — 그녀가 읽고, 원하면 없애라고.',
     },
   },
   props: [
@@ -101,7 +101,7 @@ G.registerRoom('05-trent', 11, {
         id: 'manuscript', log: '건판을 현상하고 램프블랙으로 지문을 대조해 1막의 해답을 원고 다섯 줄로 세웠다. 그 밤의 맨더슨은 마로였고, 진짜 맨더슨은 10시부터 11시 사이에 죽었다. 마로는 발코니로 나갔고 흉기는 마로의 총이며, 위장한 까닭은 알리바이였다.', type: 'choice', labels: ['그 밤의 맨더슨', '맨더슨이 죽은 때', '위장자가 나간 길', '흉기', '위장한 까닭'],
         slotOptions: [['맨더슨', '마로', '버너', '마틴'], ['10~11시', '자정 무렵', '새벽 2~4시'], ['계단', '발코니', '현관'], ['마로의 총', '맨더슨의 총', '버너의 총'], ['알리바이', '다이아몬드', '부인을 위해']],
         answer: ['마로', '10~11시', '발코니', '마로의 총', '알리바이'], maxTries: 3, button: '원고를 쓴다',
-        prompt: '「Marlstone, June 16th」 — 몰로이 경에게 보내는 마지막 특전. 그날 밤의 일을 다섯 줄로 세운다.<br>11시에 서재에 앉아 11시 반에 맨더슨 방에 든 사람은 누구인가 · 맨더슨은 언제 죽었나 · 위장자는 어디로 나갔나 · 흉기는 · 왜 맨더슨을 연기했나<br><small>칸을 누르면 보기가 바뀐다.</small>',
+        prompt: '‘Marlstone, June 16th’ — 몰로이 경에게 보내는 마지막 특전. 그날 밤의 일을 다섯 줄로 세운다.<br>11시에 서재에 앉아 11시 반에 맨더슨 방에 든 사람은 누구인가 · 맨더슨은 언제 죽었나 · 위장자는 어디로 나갔나 · 흉기는 · 왜 맨더슨을 연기했나<br><small>칸을 누르면 보기가 바뀐다.</small>',
       } },
     { id: 'lampblack', model: 'lampblack-bottle', at: [2.4, 1.7], y: 0.8, rot: 0, name: '램프블랙 병',
       look: '짙은 검은 가루가 든 작고 뭉툭한 병. 흰 종이와 상아에는 회색 가루 대신 이것을 쓴다.',
@@ -113,7 +113,7 @@ G.registerRoom('05-trent', 11, {
     { model: 'inquisition-chair', at: [2.0, 1.15], rot: 0, deco: true },
     { model: 'inquisition-chair', at: [2.95, 2.1], rot: -90, deco: true },
     { model: 'drawing-room-settee', at: [2.4, 3.8], rot: 180, deco: true },
-    { id: 'pic', model: 'silent-sympathy-print', at: [1.4, 0], rot: 0, name: '「Silent Sympathy」',
+    { id: 'pic', model: 'silent-sympathy-print', at: [1.4, 0], rot: 0, name: '‘Silent Sympathy’',
       look: '밴버리의 어느 호텔에서 이것과 똑같은 그림에 구두를 던진 적이 있다. 어디서나 같은 그림이다.' },
     { model: 'flat-fireplace', at: [3.8, 0], rot: 0, opts: { lit: false }, deco: true },
     { model: 'bedroom-door', at: [4.3, 4.2], rot: 180, deco: true },

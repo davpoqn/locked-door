@@ -1,5 +1,5 @@
 // 〈화이트 게이블스〉 방 0: 『레코드』 사주실 — Bradshaw 시간표의 각주와 받아쓰기·벽시계·전화로 탈 열차를 하나로 좁혀 도착 시각을 전보에 적는다(숫자 4칸).
-// 근거: design/puzzles/05-trent.md 「방 0」, design/themes/05-trent.md 「방 0」 배치표, 원작 2장. 검사: tools/puzzles/05-trent/room00.py
+// 근거: design/puzzles/05-trent.md ‘방 0’, design/themes/05-trent.md ‘방 0’ 배치표, 원작 2장. 검사: tools/puzzles/05-trent/room00.py
 G.registerRoom('05-trent', 0, {
   title: '신문사 사주실',
   intro: '6월 14일 월요일 오후, 런던 Fleet Street 뒷골목의 신문사 사주실. 미국의 거물 시그스비 맨더슨이 잉글랜드 남쪽 바닷가 별장에서 총에 맞아 죽었다.',
@@ -46,7 +46,7 @@ G.registerRoom('05-trent', 0, {
       look: '붉은 가죽을 씌운 마호가니 탁자. 교정쇄 더미 옆에 실버가 전보 용지를 펴 두었다. 오늘 밤 열차를 정하면 말스톤 호텔 지배인에게 마중을 부탁하는 전보를 친다.',
       lock: {
         id: 'wire', log: '시간표 각주와 받아쓰기, 벽시계, 전화로 탈 열차를 하나로 좁혔다. 패딩턴 자정발 완행뿐이었고, 도착은 07:00이라고 전보에 적었다.', type: 'digits', labels: ['시', '시', '분', '분'], answer: '0700', maxTries: 3, button: '전보 용지에 적는다',
-        prompt: '전보 용지: 「말스톤 호텔 지배인 앞 — 트렌트 내일 아침 비숍스브리지 <b>__:__</b> 도착 열차로 감. 역에 차 바람. 몰로이」<br>부검 전에 시신을 볼 수 있게 닿는 열차의 <b>비숍스브리지 도착 시각</b>을 네 자리(24시간제)로 적는다.',
+        prompt: '전보 용지: ‘말스톤 호텔 지배인 앞 — 트렌트 내일 아침 비숍스브리지 <b>__:__</b> 도착 열차로 감. 역에 차 바람. 몰로이’<br>부검 전에 시신을 볼 수 있게 닿는 열차의 <b>비숍스브리지 도착 시각</b>을 네 자리(24시간제)로 적는다.',
       } },
     { model: 'candlestick-telephone', at: [3.6, 2.0], y: 0.76, rot: 200, id: 'phone', state: { lifted: 'call' }, name: '탁상 전화기',
       look: '검은 칠 캔들스틱 전화기. 장거리 통화는 음질이 나빠서 "speak clearly"를 외쳐야 한다.',

@@ -1,5 +1,5 @@
 // 〈글로버 가 11번지〉 방 10: 클럽 홀 — 초상화 제막과 체포, 난투 끝에 홀이 캄캄해진다. 마지막 불빛에 본 자리와 불이 켜진 뒤의 흔적으로 가스를 잠근 사람·잠근 곳·톰이 나간 문을 가린다(선택형 3칸).
-// 근거: design/puzzles/06-big-bow.md 「방 10」, design/themes/06-big-bow.md 「10. 브레이크 오 데이 클럽 홀」 배치표(18×11 m, 연단 위 사람은 손이 닿게 연단 앞 가장자리에), 원작 8·9·10장.
+// 근거: design/puzzles/06-big-bow.md ‘방 10’, design/themes/06-big-bow.md ‘10. 브레이크 오 데이 클럽 홀’ 배치표(18×11 m, 연단 위 사람은 손이 닿게 연단 앞 가장자리에), 원작 8·9·10장.
 // 검사: tools/puzzles/06-big-bow/room10.py
 G.registerRoom('06-big-bow', 10, {
   title: '클럽 홀',

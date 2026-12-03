@@ -1,5 +1,5 @@
 // 〈그린 저택〉 방 1: 줄리아의 방 — 숨은 스위치·안쪽 열쇠·침대의 자세·화약흔·3분 20초 재연으로 강도설에 맞서는 다섯 가지를 적는다(선택형 5칸).
-// 근거: design/puzzles/09-greene.md 「방 1」, design/themes/09-greene.md 「방 1」 배치표, 원작 II·III·VII·VIII.
+// 근거: design/puzzles/09-greene.md ‘방 1’, design/themes/09-greene.md ‘방 1’ 배치표, 원작 II·III·VII·VIII.
 // 검사: tools/puzzles/09-greene/room01.py
 G.registerRoom('09-greene', 1, {
   title: '줄리아의 방',

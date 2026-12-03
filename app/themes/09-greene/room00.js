@@ -1,5 +1,5 @@
 // 〈그린 저택〉 방 0: 중앙 계단과 복도 — 목소리·간호사·체스터·스프루트의 말로 문패 없는 여섯 침실의 주인을 정한다(선택형 6칸).
-// 근거: design/puzzles/09-greene.md 「방 0」, design/themes/09-greene.md 「방 0」 배치표(복도 z 2.4~18.0 구간을 z 0~15.6으로 옮김), 원작 II·III·IX.
+// 근거: design/puzzles/09-greene.md ‘방 0’, design/themes/09-greene.md ‘방 0’ 배치표(복도 z 2.4~18.0 구간을 z 0~15.6으로 옮김), 원작 II·III·IX.
 // 검사: tools/puzzles/09-greene/room00.py
 G.registerRoom('09-greene', 0, {
   title: '중앙 계단과 복도',

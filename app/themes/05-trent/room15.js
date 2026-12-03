@@ -1,5 +1,5 @@
 // 〈화이트 게이블스〉 방 15: 호텔 필기실 — 벨 기록부와 웨이터·야간 포터·지배인의 말로 그린의 세 번째 사람, 그가 온 길과 들어온 곳, 쏜 까닭을 가린다(선택형 4칸).
-// 근거: design/puzzles/05-trent.md 「방 15」, design/themes/05-trent.md 「방 15」 배치표, 원작 3·15·16장. 검사: tools/puzzles/05-trent/room15.py
+// 근거: design/puzzles/05-trent.md ‘방 15’, design/themes/05-trent.md ‘방 15’ 배치표, 원작 3·15·16장. 검사: tools/puzzles/05-trent/room15.py
 G.registerRoom('05-trent', 15, {
   title: '호텔 필기실',
   intro: '같은 밤 자정 가까이, 말스톤 호텔 뒤편의 빈 필기실. 지배인이 벨 기록부를 들고 왔다.',

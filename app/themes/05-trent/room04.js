@@ -1,5 +1,5 @@
 // 〈화이트 게이블스〉 방 4: 서재 — 벽난로 시계로 일요일 23:15(마틴의 기억)와 화요일을 오가며, 그날 밤 서재의 '맨더슨'이 평소와 어디가 달랐는지 가른다(선택형 7칸).
-// 근거: design/puzzles/05-trent.md 「방 4」, design/themes/05-trent.md 「방 4」 배치표, 원작 4·11·15장. 검사: tools/puzzles/05-trent/room04.py
+// 근거: design/puzzles/05-trent.md ‘방 4’, design/themes/05-trent.md ‘방 4’ 배치표, 원작 4·11·15장. 검사: tools/puzzles/05-trent/room04.py
 G.registerRoom('05-trent', 4, {
   title: '서재',
   intro: '화요일 오전 10시 반, 화이트 게이블스 남쪽 모서리의 서재. 집사 마틴은 일요일 밤 11시 15분, 이 방 책상 앞의 주인을 마지막으로 보았다.',

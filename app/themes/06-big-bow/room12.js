@@ -1,5 +1,5 @@
 // 〈글로버 가 11번지〉 방 12: 내무장관의 서재 — 처형 전날 밤. 그로드먼의 "선입견" 강의를 듣고 9시 2분의 1초를 세 자리에서 되짚은 뒤, 그가 건넨 단서들의 어긋남으로 진상을 장관 앞에서 말한다(선택형 7칸). 그리고 책상 위의 전신.
-// 근거: design/puzzles/06-big-bow.md 「방 12」, design/themes/06-big-bow.md 「12. 내무장관의 서재」 배치표(탁자 위 물건은 손이 닿게 앞쪽으로)와 자살 장면 처리(보여 주지 않음), 원작 11·12장.
+// 근거: design/puzzles/06-big-bow.md ‘방 12’, design/themes/06-big-bow.md ‘12. 내무장관의 서재’ 배치표(탁자 위 물건은 손이 닿게 앞쪽으로)와 자살 장면 처리(보여 주지 않음), 원작 11·12장.
 // 검사: tools/puzzles/06-big-bow/room12.py
 G.registerRoom('06-big-bow', 12, {
   title: '내무장관의 서재',
@@ -140,7 +140,7 @@ G.registerRoom('06-big-bow', 12, {
     { id: 'grodman', model: 'common:person', at: [4.9, 3.6], rot: -90, if: '!end', opts: { top: 'coat', topColor: '#2e2a26', hair: 'curly', hairColor: '#8a8580', height: 1.76 }, name: '조지 그로드먼',
       look: '창백하지만 눈이 번득인다. 벽난로 곁에 서서 장관과 나를 번갈아 본다.',
       looks: [
-        { if: 'lecture&!has:pellpair&!has:samehand', text: '강의 메모를 그 두 투고와 나란히 놓아 봐야겠다. 「안경」 투고와 그로드먼 씨의 석간 투고는 보우 교구 회관 탁자에 놓여 있던 『Pell Mell Press』 두 부에 실렸다. 거기 두고 왔다.<br><br>' },
+        { if: 'lecture&!has:pellpair&!has:samehand', text: '강의 메모를 그 두 투고와 나란히 놓아 봐야겠다. ‘안경’ 투고와 그로드먼 씨의 석간 투고는 보우 교구 회관 탁자에 놓여 있던 『Pell Mell Press』 두 부에 실렸다. 거기 두고 왔다.<br><br>' },
         { if: 'lecture&!accused', text: '"부인은 살해된 하숙인을 보리라 예상했고, 그래서 그걸 봤소. 그럼 자네는 무엇을 예상했나, 얘야? 문이 열린 그 순간을 다시 보게. 셋이 있었지. 소거법을 써 보게."' },
         { if: 'accused&!rang', text: '"훌륭하군. 내 조수로 손색이 없어." 그로드먼 씨는 조끼 주머니에서 작은 약병을, 외투 안주머니에서 흑단 면도칼을 꺼내 책상에 내려놓았다. "증거물이 필요하겠지요, 장관님. 비서를 부르시오. 받아 적게 하시오."' },
         { if: 'rang&!cable.read', text: '그로드먼 씨가 전보식 말투로 차분히 불러 준다. 템플턴의 연필이 사각거린다.' },

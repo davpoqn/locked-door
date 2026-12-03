@@ -1,6 +1,6 @@
 // 〈화이트 게이블스〉 방 3: 정원·작은 흰 문·연장 헛간 — 들리지 않은 총성과 잠긴 문들, 눌린 풀로 시신이 헛간 뒤에 오기까지를 되짚는다(선택형 4칸).
 // 시신은 만들지 않는다: 발견 자리는 눌린 풀(trampled-grass)로만 보인다.
-// 근거: design/puzzles/05-trent.md 「방 3」, design/themes/05-trent.md 「방 3」(46×60 m 부지에서 북서 모서리를 16×14 m로 잘라 거리를 줄임), 원작 4·11·15장.
+// 근거: design/puzzles/05-trent.md ‘방 3’, design/themes/05-trent.md ‘방 3’(46×60 m 부지에서 북서 모서리를 16×14 m로 잘라 거리를 줄임), 원작 4·11·15장.
 // 검사: tools/puzzles/05-trent/room03.py
 G.registerRoom('05-trent', 3, {
   title: '정원과 연장 헛간',

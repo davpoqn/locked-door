@@ -1,5 +1,5 @@
 // 〈글로버 가 11번지〉 방 3: 계단과 2층 거실 — 6시 50분부터 8시 반까지 대답 없는 침실 문을 두드리며(시각 다섯), 손잡이·열쇠 구멍·판자·맞닿은 벽·굴뚝으로 침실이 어떻게 닫혔는지 가린다(선택형 3칸).
-// 근거: design/puzzles/06-big-bow.md 「방 3」, design/themes/06-big-bow.md 「3. 계단·2층 층계참(갤러리)·거실」(원점 = 집 기준 x 0, z 3.6), 원작 1·2·3장.
+// 근거: design/puzzles/06-big-bow.md ‘방 3’, design/themes/06-big-bow.md ‘3. 계단·2층 층계참(갤러리)·거실’(원점 = 집 기준 x 0, z 3.6), 원작 1·2·3장.
 // 검사: tools/puzzles/06-big-bow/room03.py
 G.registerRoom('06-big-bow', 3, {
   title: '계단과 2층 거실',

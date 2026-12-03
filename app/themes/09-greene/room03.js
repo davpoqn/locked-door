@@ -1,5 +1,5 @@
 // 〈그린 저택〉 방 3: 돌 발코니 — 11/12 아침, 집 서북 모퉁이 바깥. 덧신 자국을 재고 견주어 스니트킨의 조서 다섯 칸을 채운다(선택형 5칸). 판지 본을 얻는다.
-// 근거: design/puzzles/09-greene.md 「방 3」, design/themes/09-greene.md 「방 3」(발코니 배치) + 1-1(날씨), 원작 VIII·XVI. 앞길 소품 snow-walk는 이 방을 위해 더했다.
+// 근거: design/puzzles/09-greene.md ‘방 3’, design/themes/09-greene.md ‘방 3’(발코니 배치) + 1-1(날씨), 원작 VIII·XVI. 앞길 소품 snow-walk는 이 방을 위해 더했다.
 // 검사: tools/puzzles/09-greene/room03.py
 G.registerRoom('09-greene', 3, {
   title: '돌 발코니',

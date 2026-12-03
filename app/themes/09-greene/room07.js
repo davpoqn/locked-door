@@ -1,5 +1,5 @@
 // 〈그린 저택〉 방 7: 잠긴 서재 — 성냥·촛불·커튼으로 12년 잠긴 방을 비추며 밤 손님의 여섯 가지(열쇠·빛·몇 번·읽는 말·숨긴 것·책이 가리키는 이)를 적는다(선택형 6칸).
-// 근거: design/puzzles/09-greene.md 「방 7」, design/themes/09-greene.md 「방 7」 배치표(서벽은 잘라 냄, 책장은 창·문·흉상 서가를 비켜 일곱), 원작 III·XII·XVIII·XXVI·미주 20.
+// 근거: design/puzzles/09-greene.md ‘방 7’, design/themes/09-greene.md ‘방 7’ 배치표(서벽은 잘라 냄, 책장은 창·문·흉상 서가를 비켜 일곱), 원작 III·XII·XVIII·XXVI·미주 20.
 // 검사: tools/puzzles/09-greene/room07.py
 G.registerRoom('09-greene', 7, {
   title: '잠긴 서재',

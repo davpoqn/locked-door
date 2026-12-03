@@ -157,14 +157,28 @@ G.Screens = (() => {
       if (!r) { G.UI.toast('이 사건의 공간은 아직 만들고 있습니다.', 3200); return show('library'); }
       G.Play.start(id, r.n);
     };
-    // 처음 여는 책이면 시작 그림책(인물·관계·그곳에서 벌어진 일)을 먼저 넘겨 보고 책 속으로 들어간다. 방은 그동안 불러 둔다.
+    // 시작 그림책(인물·관계·그곳에서 벌어진 일)을 넘겨 보고 책 속으로 들어간다. 방은 그동안 불러 둔다.
+    //  처음: 마지막 장의 "조사 시작". 중간에 나갔다 다시 오면: 그림책을 다시 넘겨 보고(건너뛰기 가능) "여기서부터 이어하기" 또는 "처음부터 다시하기".
+    //  그림책이 아직 없는 테마는 중간일 때만 같은 두 갈래를 창으로 묻는다.
     const ready = new Promise((res) => (t.legacy ? res() : G.loadRooms(id, res)));
     const save = G.Save.theme(id);
-    if (!save.story && G.Storybook) {
-      G.Storybook.open(id, () => { save.story = 1; try { G.Save.persist(); } catch (e) { /* 저장소 막힘 */ } ready.then(go); });
-      return;
-    }
-    ready.then(go);
+    const begun = save.at !== undefined || Object.keys(save.cleared || {}).length > 0;
+    const mark = () => { G.Save.theme(id).story = 1; try { G.Save.persist(); } catch (e) { /* 저장소 막힘 */ } };
+    const after = (choice) => {
+      if (choice === 'restart') G.Save.resetTheme(id);
+      mark(); ready.then(go);
+    };
+    if (!G.Storybook) return ready.then(go);
+    G.Storybook.has(id, (yes) => {
+      if (yes) return G.Storybook.open(id, after, { resume: begun });
+      if (!begun) return after();
+      G.UI.modal({
+        title: t.title, html: '<p>지난번에 멈춘 곳에서 이어 갈까요, 처음부터 다시 할까요?</p>',
+        actions: [{ label: '처음부터 다시하기', onClick: () => G.UI.modal({ title: '처음부터 다시하기', html: '<p>이 사건의 진행(가방·수첩·푼 공간)이 지워집니다.</p>',
+          actions: [{ label: '그만두기', onClick: () => show('library') }, { label: '지우고 처음부터', primary: true, onClick: () => after('restart') }] }) },
+        { label: '여기서부터 이어하기', primary: true, onClick: () => after('resume') }],
+      });
+    });
   }
 
   // ----- 공간 상태(지도) -----

@@ -1,5 +1,5 @@
 // 〈화이트 게이블스〉 방 16: 셰퍼드 식당(에필로그) — 컵플스의 고백을 듣고, 세 해답을 묶어 그 밤의 흔적 열둘이 각각 누구의 손에서 나왔는지 가른다(선택형 12칸, 테마의 마지막 방).
-// 근거: design/puzzles/05-trent.md 「방 16」, design/themes/05-trent.md 「방 E」(14×6 m 그대로), 원작 16장. 검사: tools/puzzles/05-trent/room16.py
+// 근거: design/puzzles/05-trent.md ‘방 16’, design/themes/05-trent.md ‘방 E’(14×6 m 그대로), 원작 16장. 검사: tools/puzzles/05-trent/room16.py
 G.registerRoom('05-trent', 16, {
   title: '셰퍼드 식당',
   intro: '런던, 겨울 저녁 7시 반, 셰퍼드 식당. 컵플스 씨가 맞은편에 앉아 이야기를 시작하려 한다.',

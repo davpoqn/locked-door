@@ -90,6 +90,14 @@ G.Save = (() => {
     return t.states[n];
   }
 
+  // 테마 하나를 처음부터(그 테마의 공간·가방·수첩·그림을 지운다). 마지막 위치가 이 테마면 그것도 지운다.
+  function resetTheme(themeId) {
+    delete data.themes[themeId];
+    if (data.last && data.last.theme === themeId) delete data.last;
+    try { Object.keys(localStorage).filter((k) => k.startsWith(`${DRAW}${themeId}.`)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* 저장소 막힘 */ }
+    persist();
+  }
+
   function resetStage(themeId, n) { delete theme(themeId).states[n]; persist(); }
 
   function setLast(themeId, n) { data.last = { theme: themeId, stage: n }; theme(themeId).at = n; persist(); }
@@ -105,5 +113,5 @@ G.Save = (() => {
     try { return localStorage.getItem(`${DRAW}${themeId}.${n}.${layer}`); } catch (e) { return null; }
   }
 
-  return { load, persist, theme, stageState, resetStage, setLast, saveDrawing, loadDrawing, reset, replace, bought, addPurchase, get data() { return data; } };
+  return { load, persist, theme, stageState, resetStage, resetTheme, setLast, saveDrawing, loadDrawing, reset, replace, bought, addPurchase, get data() { return data; } };
 })();

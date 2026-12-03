@@ -1,5 +1,5 @@
 // 〈레번워스 저택〉 방 6: 빈 거실(그라이스 집) — 고백서와 5번가 서재의 원고 용지 묶음을 빛에 비추고, 잘린 가장자리로 괘선 번호를 되짚고, 장 수를 세어 고백서 종이가 나온 묶음을 찾는다(숫자 4칸).
-// 근거: design/puzzles/02-leavenworth.md 「방 6」, design/themes/02-leavenworth.md 「방 6」 배치표와 1-4의 종이 규격, 원작 34·35장.
+// 근거: design/puzzles/02-leavenworth.md ‘방 6’, design/themes/02-leavenworth.md ‘방 6’ 배치표와 1-4의 종이 규격, 원작 34·35장.
 // 검사: tools/puzzles/02-leavenworth/room06.py
 G.registerRoom('02-leavenworth', 6, {
   title: '빈 거실',
@@ -15,7 +15,7 @@ G.registerRoom('02-leavenworth', 6, {
   startItems: ['confession', 'copybook'],
   items: {
     confession: {
-      name: '「한나의 고백」', model: 'forged-confession', opts: { folded: true },
+      name: '‘한나의 고백’', model: 'forged-confession', opts: { folded: true },
       look: `<div class="paper">상업용 편지지 크기(가로 13 cm, 세로 <b>20.3 cm</b>)의 흰 괘선지. 첫 괘선이 <b>위 가장자리에서 6 mm</b> 아래에 있고, 그 아래로 8 mm 간격. <b>위쪽과 오른쪽</b> 가장자리는 가위로 자른 물결선, <b>왼쪽과 아래쪽</b>은 공장에서 자른 곧은 선이다. 어느 모서리에도 제조사 스탬프가 없다. 연필로 쓴 서툰 인쇄체.</div>`,
     },
     copybook: {

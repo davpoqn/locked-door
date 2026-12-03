@@ -1,5 +1,5 @@
 // 〈화이트 게이블스〉 방 9: 비서 마로의 방 — "J. M." 리볼버, 구두 줄, 벽난로 선반의 사진들을 읽고, 위장자에게 꼭 필요했던 재주를 옥스퍼드에 묻는 전보를 친다(글자 6칸).
-// 근거: design/puzzles/05-trent.md 「방 9」, design/themes/05-trent.md 「방 9」 배치표, 원작 5·6·9·11장. 검사: tools/puzzles/05-trent/room09.py
+// 근거: design/puzzles/05-trent.md ‘방 9’, design/themes/05-trent.md ‘방 9’ 배치표, 원작 5·6·9·11장. 검사: tools/puzzles/05-trent/room09.py
 G.registerRoom('05-trent', 9, {
   title: '비서의 방',
   intro: '화요일 오후 3시, 맨더슨 방 맞은편의 비서 마로의 방. 지팡이와 낚싯대, 파이프와 옛 편지가 어지럽게 널려 있다.',

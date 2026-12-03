@@ -1,5 +1,5 @@
 // 〈그린 저택〉 방 2: 에이다의 방 — 에이다의 진술을 방에 맞춰 쓰러진 곳·불이 켜진 때·그가 나간 문·쏜 거리를 적는다(선택형 4칸). 맨틀·거울·창은 뒤 방을 위한 씨앗.
-// 근거: design/puzzles/09-greene.md 「방 2」, design/themes/09-greene.md 「방 2」 배치표, 원작 III·V·VI·VII.
+// 근거: design/puzzles/09-greene.md ‘방 2’, design/themes/09-greene.md ‘방 2’ 배치표, 원작 III·V·VI·VII.
 // 검사: tools/puzzles/09-greene/room02.py
 G.registerRoom('09-greene', 2, {
   title: '에이다의 방',
