@@ -122,8 +122,8 @@
   // ---------- 글자·종이 ----------
   const MJ = '"Batang","바탕","Nanum Myeongjo","Noto Serif KR","AppleMyungjo",serif';
   const GT = '"Malgun Gothic","맑은 고딕","Gulim","Nanum Gothic","Noto Sans KR",sans-serif';
-  const VROT = '─―…「」『』()（）〜~-:';
-  const VPUN = '.,。、';
+  const VROT = '─―…『』()〜~-:';
+  const VPUN = '.,';
   function wrapV(str, n) {
     const out = [];
     str.split('\n').forEach((para) => {
@@ -131,7 +131,7 @@
       if (!ch.length) { out.push(''); return; }
       while (i < ch.length) {
         const seg = ch.slice(i, i + n); i += n;
-        while (i < ch.length && '.,!?」』)…'.includes(ch[i])) { seg.push(ch[i]); i++; }
+        while (i < ch.length && '.,!?』)…’”'.includes(ch[i])) { seg.push(ch[i]); i++; }
         out.push(seg.join(''));
       }
     });
@@ -195,10 +195,10 @@
     x.font = `${Math.round(r * 0.36)}px ${MJ}`; x.fillText(date, cx, cy); x.fillText(time, cx, cy + r * 0.62);
     x.restore();
   }
-  function stamp(x, sx, sy, color = '#7e5f8e', val = '參錢') {
+  function stamp(x, sx, sy, color = '#7e5f8e', val = '삼전') {
     x.fillStyle = '#f3efe4'; x.fillRect(sx - 2, sy - 2, 38, 44);
     x.fillStyle = color; x.fillRect(sx, sy, 34, 40);
-    x.fillStyle = '#efe6ee'; x.font = `9px ${MJ}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('郵便', sx + 17, sy + 8);
+    x.fillStyle = '#efe6ee'; x.font = `9px ${MJ}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('우편', sx + 17, sy + 8);
     x.font = `bold 10px ${MJ}`; x.fillText(val, sx + 17, sy + 33);
     x.strokeStyle = '#efe6ee'; x.lineWidth = 1; x.beginPath(); x.arc(sx + 17, sy + 20, 6, 0, 7); x.stroke();
   }
@@ -207,8 +207,8 @@
     return TX('env-' + k, 180, 400, (x, w, h) => {
       agePaper(x, w, h, o.red ? '#a8382e' : (o.base || '#ece4cf'), o.seed || 11, 5, o.red ? '60,10,5' : '120,90,40');
       if (o.stamp !== false) stamp(x, 12, 14, o.red ? '#4f6a5a' : '#7e5f8e');
-      if (o.pm) postmark(x, 42, 60, 30, o.pm[0], o.pm[1], o.pm[2] || '后4-8');
-      if (o.sokdal) { x.strokeStyle = '#c2352c'; x.lineWidth = 3; x.strokeRect(126, 12, 42, 100); vwrite(x, ['速達'], { right: 147, top: 26, size: 32, color: '#c2352c', font: GT, weight: 'bold' }); }
+      if (o.pm) postmark(x, 42, 60, 30, o.pm[0], o.pm[1], o.pm[2] || '후4-8');
+      if (o.sokdal) { x.strokeStyle = '#c2352c'; x.lineWidth = 3; x.strokeRect(126, 12, 42, 100); vwrite(x, ['속달'], { right: 147, top: 26, size: 32, color: '#c2352c', font: GT, weight: 'bold' }); }
       if (o.addr) vwrite(x, wrapV(o.addr, 18), { right: o.sokdal ? 112 : 152, top: 124, size: 14, lh: 1.05, step: 18, hand: true, seed: o.seed, color: o.red ? '#140c0a' : '#1d1a17' });
       if (o.name) vwrite(x, [o.name], { right: 92, top: o.addr ? 128 : 110, size: 30, lh: 1.12, hand: true, seed: (o.seed || 1) + 3, weight: 'bold', color: o.red ? '#140c0a' : '#1d1a17' });
       if (o.from) vwrite(x, [o.from], { right: 36, top: 250, size: 13, hand: true, seed: (o.seed || 1) + 5 });
@@ -593,7 +593,7 @@
     desc: '공작부인 생일 가장무도회 초대장(10장: 「무도회 초대장이 중앙아파트로」 김수일에게도 왔다). 날짜는 1장 원문 「일천구백 삼십 ×년 삼월 십 오일」 — 7장 해월 편지의 「사월 초 열흘」과 대조하는 단서. 나머지 문구·공작 문양·테두리는 고증 추정. 상태: o.env 이면 봉투를 곁들인다.',
     build: (o = {}) => {
       const g = new THREE.Group();
-      add(g, S(0.2, 0.002, 0.14, 0xf2ece0, 0, 0.001, 0, { t: 0.001 }), flat(0.196, 0.136, cardTex('invite', [['공작부인 주은몽 생일 가장무도회', 17, 92, 'bold'], ['일천구백 삼십 ×년 삼월 십 오일 밤', 14, 128], ['한강 건너편 명수대 주은몽 댁', 13, 158], ['가장(假裝)을 하시고 오시옵기를', 12, 188, '', '#6a5a44']], { border: '#a3843f', peacock: true }), 0, 0.0022, 0));
+      add(g, S(0.2, 0.002, 0.14, 0xf2ece0, 0, 0.001, 0, { t: 0.001 }), flat(0.196, 0.136, cardTex('invite', [['공작부인 주은몽 생일 가장무도회', 17, 92, 'bold'], ['일천구백 삼십 ×년 삼월 십 오일 밤', 14, 128], ['한강 건너편 명수대 주은몽 댁', 13, 158], ['가장을 하시고 오시옵기를', 12, 188, '', '#6a5a44']], { border: '#a3843f', peacock: true }), 0, 0.0022, 0));
       if (o.env) add(g, S(0.21, 0.002, 0.15, 0xe9dfc6, 0.02, 0.0005, 0.03, { t: 0.001, ry: 0.2 }));
       return g;
     },
@@ -602,7 +602,7 @@
     name: '이선배의 명함', room: '1 명수대 무도회 홀', kind: 'hand', size: [0.055, 0.0015, 0.091],
     desc: '원작 1장 명함 「화가 이선배(李宣培)」 한 줄 — 「청년화가 김수일군을 대신하여 찾아온 사람」. 경찰서 「경성시민 직업별 장부」 화가란에 없는 이름(공간 4). 흰 명함지에 한자 세로 인쇄(배치는 고증 추정).',
     build: () => {
-      const tex = TX('meishi', 132, 220, (x, w, h) => { agePaper(x, w, h, '#f4f1e8', 12, 2); vwrite(x, ['李宣培'], { right: w / 2, top: 40, size: 34, lh: 1.25 }); vwrite(x, ['畵家'], { right: w / 2 + 40, top: 46, size: 15 }); });
+      const tex = TX('meishi', 132, 220, (x, w, h) => { agePaper(x, w, h, '#f4f1e8', 12, 2); vwrite(x, ['이선배'], { right: w / 2, top: 40, size: 34, lh: 1.25 }); vwrite(x, ['화가'], { right: w / 2 + 40, top: 46, size: 15 }); });
       return grp(S(0.055, 0.0015, 0.091, 0xf4f1e8, 0, 0.00075, 0, { t: 0.0008 }), flat(0.054, 0.09, tex, 0, 0.0016, 0));
     },
   });
@@ -1008,7 +1008,7 @@
       else dr.position.set(0, top - 0.1, 0.02);
       g.add(dr);
       add(g, Y(0.07, 0.08, 0.02, C.brass, 0.5, top + 0.01, -0.22, { seg: 14 }), rod([0.5, top + 0.02, -0.22], [0.5, top + 0.34, -0.22], 0.008, C.brass), M(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 14, 1, false, 0, PI), o.lit ? LIT : T.mat(0x2f6a4a, { transparent: true, opacity: 0.9 }), 0.5, top + 0.4, -0.2, { rz: HP, t: 0.002 }));
-      const tit = ['假裝術', '擬聲學', '變裝', '犯罪學', '指紋法', 'DISGUISE'];
+      const tit = ['가장술', '의성학', '변장', '범죄학', '지문법', 'DISGUISE'];
       for (let i = 0; i < 6; i++) g.add(B(0.2, 0.045, 0.28, [0x5a2a22, 0x2a3a5a, 0x3a5a3a, 0x6a5a3a, 0x3a2a2a, 0x4a4a2a][i], -0.5 + (i % 2) * 0.03, top + 0.0225 + i * 0.046, -0.12 + (i % 3) * 0.01, { t: 0.003, ry: (i % 3 - 1) * 0.08 }));
       g.add(vsheet(0.05, 0.27, spinesTex('desk', 4, ['#5a2a22'], tit), -0.39, top + 0.14, -0.12, { ry: HP }));
       add(g, B(0.24, 0.03, 0.12, C.brassD, 0.05, top + 0.015, -0.28), Y(0.022, 0.022, 0.04, 0x2a3a6a, 0.0, top + 0.05, -0.28, { seg: 10 }), Y(0.022, 0.022, 0.04, 0x1a1a1a, 0.1, top + 0.05, -0.28, { seg: 10 }));
@@ -1016,7 +1016,7 @@
     },
   });
   R('tamjeong-ilgi', {
-    name: '「탐정일기(探偵日記)」 노트', room: '4 유불란 서재', kind: 'hand', size: [0.26, 0.04, 0.34],
+    name: '‘탐정일기’ 노트', room: '4 유불란 서재', kind: 'hand', size: [0.26, 0.04, 0.34],
     desc: '원작 25장 「조그만 서류함 → 등에 금자로 「탐정일기(探偵日記)」라 쓴 커다란 노트」 — 유불란은 출발 전 20분간 기록하고 「만일 내가 죽고 … 돌아오지 못하게 되는 때는 이 설합속에 들어있는 탐정일기를 임경부께」. 검은 가죽 장정, 등과 표지에 금박 글씨. 상태: o.open 이면 펼친 면(만년필 잔글씨, 마지막 장에 「해월은 항상 임경부와 같이 있다」 — 25장 전화 대사를 옮겨 적은 것, 게임용 재구성), o.box 이면 뚜껑 열린 나무 서류함에 들어 있다.',
     build: (o = {}) => {
       const g = new THREE.Group(), w = 0.24, d = 0.32;
@@ -1028,8 +1028,8 @@
         return g;
       }
       add(g, S(w, 0.034, d, C.leatherK, 0, by + 0.017, 0, { t: 0.002 }), S(w - 0.01, 0.028, d - 0.008, 0xf0ead8, 0.006, by + 0.017, 0, { t: 0.001 }));
-      g.add(flat(0.16, 0.06, TX('ilgi-cover', 256, 96, (x, ww, hh) => { x.fillStyle = '#231d19'; x.fillRect(0, 0, ww, hh); x.fillStyle = '#d6b45a'; x.font = `bold 48px ${MJ}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('探偵日記', ww / 2, hh / 2); }), 0, by + 0.0345, -0.05));
-      g.add(vsheet(0.03, 0.2, TX('ilgi-spine', 48, 320, (x, ww, hh) => { x.fillStyle = '#231d19'; x.fillRect(0, 0, ww, hh); vwrite(x, ['探偵日記'], { right: ww / 2, top: 40, size: 34, lh: 1.6, color: '#d6b45a', weight: 'bold' }); }), -w / 2 - 0.0005, by + 0.017, 0, { ry: -HP, rz: HP }));
+      g.add(flat(0.16, 0.06, TX('ilgi-cover', 256, 96, (x, ww, hh) => { x.fillStyle = '#231d19'; x.fillRect(0, 0, ww, hh); x.fillStyle = '#d6b45a'; x.font = `bold 48px ${MJ}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('탐정일기', ww / 2, hh / 2); }), 0, by + 0.0345, -0.05));
+      g.add(vsheet(0.03, 0.2, TX('ilgi-spine', 48, 320, (x, ww, hh) => { x.fillStyle = '#231d19'; x.fillRect(0, 0, ww, hh); vwrite(x, ['탐정일기'], { right: ww / 2, top: 40, size: 34, lh: 1.6, color: '#d6b45a', weight: 'bold' }); }), -w / 2 - 0.0005, by + 0.017, 0, { ry: -HP, rz: HP }));
       return g;
     },
   });
@@ -1057,7 +1057,7 @@
       const tex = TX('jangbu', 600, 400, (x, w, h) => {
         agePaper(x, w, h, '#ece4cf', 23, 5); x.fillStyle = 'rgba(40,30,20,.22)'; x.fillRect(w / 2 - 2, 0, 4, h);
         x.strokeStyle = 'rgba(160,60,50,.45)'; for (let cx = w - 30; cx > 20; cx -= 26) { x.beginPath(); x.moveTo(cx, 60); x.lineTo(cx, h - 20); x.stroke(); }
-        vwrite(x, ['화가(畵家)'], { right: w - 40, top: 70, size: 22, weight: 'bold', color: '#2a2622' });
+        vwrite(x, ['화가'], { right: w - 40, top: 70, size: 22, weight: 'bold', color: '#2a2622' });
         for (let cx = w - 70; cx > 30; cx -= 26) if (Math.abs(cx - w / 2) > 14) scribV(x, cx, 80, 120 + ((cx * 7) % 160), cx);
       });
       return grp(S(0.56, 0.05, 0.38, 0x2a3a4a, 0, 0.025, 0, { t: 0.003 }), S(0.54, 0.008, 0.37, 0xece4cf, 0, 0.054, 0, { t: 0.001 }), flat(0.54, 0.37, tex, 0, 0.0582, 0));
@@ -1130,7 +1130,7 @@
       for (let i = 0; i < 22; i++) { const a = (i / 22) * PI * 2; g.add(ball(0.065, pal[i % 5], Math.cos(a) * 0.38, cy + Math.sin(a) * 0.38, 0.1)); }
       add(g, ball(0.1, 0xf4f2ea, 0, cy, 0.06), ball(0.06, 0xe8c8c8, 0.08, cy - 0.08, 0.1));
       const rib = (t, x, rz) => g.add(vsheet(0.11, 1.05, TX('ribbon-' + t, 48, 460, (c, w, h) => { c.fillStyle = '#f2ece0'; c.fillRect(0, 0, w, h); c.fillStyle = '#b03a2e'; c.fillRect(0, 0, 4, h); c.fillRect(w - 4, 0, 4, h); vwrite(c, [t], { right: w / 2, top: 40, size: 30, lh: 1.35, color: '#1d1a17' }); }), x, cy - 0.85, 0.14, { rz }));
-      rib('祝 結婚', -0.14, 0.04); rib('×× 一同', 0.14, -0.04);
+      rib('축 결혼', -0.14, 0.04); rib('×× 일동', 0.14, -0.04);
       return g;
     },
   });
@@ -1149,7 +1149,7 @@
     },
   });
   R('gyoui', {
-    name: '출입구 옆 교의(交椅)', room: '5 부민관 2층 중강당', kind: 'floor', size: [0.66, 1.12, 0.62],
+    name: '출입구 옆 교의', room: '5 부민관 2층 중강당', kind: 'floor', size: [0.66, 1.12, 0.62],
     desc: '원작 4장 「임경부가 홀 문을 봉쇄, 신부를 출입구 옆 교의(의자)에 앉히고 손님 하나씩 필적·주소·성명 남기고 지나가게 함」. 공회당 빈객용의 무거운 참나무 팔걸이 의자, 가죽 앉는 판과 등판, 놋쇠 징. 고증 추정(모양).',
     build: () => {
       const g = new THREE.Group(), c = C.oakD;
@@ -1175,19 +1175,19 @@
   });
   // 붉은 봉투 협박장(공통 문구)
   const TXT = {
-    jeongran: '초열흘 오후 두 시 부민관에서 거행되는 결혼식에서 너는 피아노를 쳐라. 입장할 때는 웨딩마치를, 퇴장할 때는 쇼팽의 「퓨─네랄·마─치(葬送行進曲)」를 쳐라. 이 명령을 거역하는 날 너의 목숨은 없을 것이다. 다른 피아니스트를 세워도 아니 된다.\n\n공작부인에게 칼을 던진 「도화역자」로부터',
-    mariya: '이번이 세번째의 명령이다. ……백정란이 한달 후 피뭉치로 변해버릴 운명……한달 안에 나는 정란의 사령(死靈)을 위하여 장송곡을 칠 터이니……자연을 초월한 마술사의 재주를 너는 결혼식장에서 목격할 것이다.',
+    jeongran: '초열흘 오후 두 시 부민관에서 거행되는 결혼식에서 너는 피아노를 쳐라. 입장할 때는 웨딩마치를, 퇴장할 때는 쇼팽의 ‘퓨─네랄·마─치(장송행진곡)’를 쳐라. 이 명령을 거역하는 날 너의 목숨은 없을 것이다. 다른 피아니스트를 세워도 아니 된다.\n\n공작부인에게 칼을 던진 ‘도화역자’로부터',
+    mariya: '이번이 세번째의 명령이다. ……백정란이 한달 후 피뭉치로 변해버릴 운명……한달 안에 나는 정란의 죽은 넋을 위하여 장송곡을 칠 터이니……자연을 초월한 마술사의 재주를 너는 결혼식장에서 목격할 것이다.',
   };
   R('bulgeun-bongtu', {
     name: '붉은 봉투 협박장(명령서)', room: '5 부민관 2층 중강당', kind: 'hand', size: [0.34, 0.006, 0.28],
     desc: '원작 3장 첫 협박장: 「새빨간(주홍빛) 봉투, "백정란 앞", 발신인 없음, 광화문국 일부인. 편지지도 핏빛 주홍」, 서명 「공작부인에게 칼을 던진 「도화역자」로부터」. 4장 마리야가 받은 3통 「이번이 세번째의 명령」, 「붉은 봉투와 편지는 피(血)를 의미한다」. 편지 본문은 노트의 요지·인용을 이어 붙인 재구성(원문 전문이 노트에 없음). 상태: o.to=jeongran(기본) | mariya(봉투 세 통 중 셋째를 편 것), o.open=false 면 봉투만.',
     build: (o = {}) => {
       if (o.to === 'mariya') {
-        const g = letterSet(envTex('mariya', { red: true, name: '김마리야 앞', pm: ['光化門', '13.5.8'], seed: 33 }), [letterTex('mariya', TXT.mariya, { red: true, seed: 6 })], Object.assign({ red: true }, o));
+        const g = letterSet(envTex('mariya', { red: true, name: '김마리야 앞', pm: ['광화문', '13.5.8'], seed: 33 }), [letterTex('mariya', TXT.mariya, { red: true, seed: 6 })], Object.assign({ red: true }, o));
         [0.03, 0.06].forEach((d, i) => add(g, S(0.1, 0.002, 0.22, C.bloodP, -0.15 - d, 0.0002 - (i + 1) * 0.0001 + 0.0001, -d, { t: 0.001, ry: 0.2 + i * 0.15 })));
         return g;
       }
-      return letterSet(envTex('jeongran', { red: true, name: '백정란 앞', pm: ['光化門', '13.5.3'], seed: 31 }), [letterTex('jeongran', TXT.jeongran, { red: true, seed: 4 })], Object.assign({ red: true }, o));
+      return letterSet(envTex('jeongran', { red: true, name: '백정란 앞', pm: ['광화문', '13.5.3'], seed: 31 }), [letterTex('jeongran', TXT.jeongran, { red: true, seed: 4 })], Object.assign({ red: true }, o));
     },
   });
   R('sokdal-yeopseo', {
@@ -1195,8 +1195,8 @@
     desc: '원작 3장 정란이 문학수에게 보낸 속달 엽서: 「오늘 밤 여덟 시에 다방 「백구」로 꼭 와 주세요 … 까닭 모를 어떤 무서운 처지 … ── 백 정 란」. 관제엽서 뒷면 펜글씨(가운데 생략은 원문 인용 그대로). 상태: o.front 이면 앞면(붉은 「速達」 표시와 주소 — 주소는 고증 추정).',
     build: (o = {}) => {
       const tex = o.front
-        ? TX('sokdal-f', 180, 280, (x, w, h) => { agePaper(x, w, h, '#efe8d4', 8, 3); x.fillStyle = '#c2352c'; x.font = `bold 22px ${GT}`; x.textAlign = 'center'; x.fillText('郵便はがき', w / 2, 24); x.strokeStyle = '#c2352c'; x.lineWidth = 3; x.strokeRect(120, 40, 46, 88); vwrite(x, ['速達'], { right: 143, top: 50, size: 30, color: '#c2352c', font: GT, weight: 'bold' }); vwrite(x, ['문 학 수 씨'], { right: 80, top: 70, size: 26, hand: true, weight: 'bold' }); postmark(x, 40, 70, 24, '光化門', '13.5.3', '前8-12'); })
-        : TX('sokdal-b', 180, 280, (x, w, h) => { agePaper(x, w, h, '#efe8d4', 9, 3); vwrite(x, wrapV('오늘 밤 여덟 시에 다방 「백구」로 꼭 와 주세요 … 까닭 모를 어떤 무서운 처지 …', 12), { right: 160, top: 20, size: 16, lh: 1.08, step: 22, hand: true, color: '#1a2a5a' }); vwrite(x, ['── 백 정 란'], { right: 30, top: 140, size: 15, hand: true, color: '#1a2a5a' }); });
+        ? TX('sokdal-f', 180, 280, (x, w, h) => { agePaper(x, w, h, '#efe8d4', 8, 3); x.fillStyle = '#c2352c'; x.font = `bold 22px ${GT}`; x.textAlign = 'center'; x.fillText('우편엽서', w / 2, 24); x.strokeStyle = '#c2352c'; x.lineWidth = 3; x.strokeRect(120, 40, 46, 88); vwrite(x, ['속달'], { right: 143, top: 50, size: 30, color: '#c2352c', font: GT, weight: 'bold' }); vwrite(x, ['문 학 수 씨'], { right: 80, top: 70, size: 26, hand: true, weight: 'bold' }); postmark(x, 40, 70, 24, '광화문', '13.5.3', '전8-12'); })
+        : TX('sokdal-b', 180, 280, (x, w, h) => { agePaper(x, w, h, '#efe8d4', 9, 3); vwrite(x, wrapV('오늘 밤 여덟 시에 다방 ‘백구’로 꼭 와 주세요 … 까닭 모를 어떤 무서운 처지 …', 12), { right: 160, top: 20, size: 16, lh: 1.08, step: 22, hand: true, color: '#1a2a5a' }); vwrite(x, ['── 백 정 란'], { right: 30, top: 140, size: 15, hand: true, color: '#1a2a5a' }); });
       return grp(S(0.09, 0.0012, 0.14, 0xefe8d4, 0, 0.0006, 0, { t: 0.0006 }), flat(0.088, 0.138, tex, 0, 0.0013, 0));
     },
   });
@@ -1217,7 +1217,7 @@
     f.position.set(x, h, z); f.rotation.y = ry; g.add(f);
   }
   R('yeoin-gunsang', {
-    name: '석고상 「여인군상(女人群像)」', room: '6 삼청동 아뜨리에', kind: 'floor', size: [1.6, 2.16, 0.96],
+    name: '석고상 ‘여인군상’', room: '6 삼청동 아뜨리에', kind: 'floor', size: [1.6, 2.16, 0.96],
     desc: '원작 9장 「등신대 석고상 「여인군상」 = 포즈 다른 벌거벗은 여인 셋이 먼 천공을 바라보며 선 군상, 작년 초가을 착수, 6월 초순 제일미술전람회 출품 예정」, 백영호가 그 앞에 쓰러졌다(시신은 만들지 않는다). 타원 석고 받침(높이 0.4m 나무 대 포함) 위 등신대 세 인물. 수위: 세부 묘사 없이 단순화하고 옷 주름 띠를 둘러 원작의 구도(포즈가 다른 셋, 하늘을 우러름)만 살린다.',
     build: () => {
       const g = new THREE.Group();
@@ -1329,12 +1329,12 @@
     },
   });
   const ELEGY = [
-    '십 삼년 전 ── 비로봉 밑 산골짜기, 그 바위 위에서 나는 삼백예순 닷새하고 또 두달을 기다렸다. 바위를 주먹으로 두드리며 통곡하였다. 바랑을 메고 목탁을 들고 팔년 동안 너를 찾았다. ……사월 초 열흘 밤 공작부인의 생일날 밤 ── 나에게는 비상한 재주가 있다. 나의 위대한 마시(魔視)를 보라.',
-    '오늘 아침 일곱시 사십 삼분 너는 잠을 깨었다. 여덟시 십 오분까지 천장을 쳐다보며 백도사를 생각하였다. ……열한시 십분 아뜨리에에서 석고상 「여인군상」을 보았다. 한시 삼십분 점심 ── 달걀 두 알과 커피 한 잔. 정란의 방에서 「항가리안 랍소디」에 맞추어 이분 동안 춤을 추었다. 네시 오상억. 다섯시 삼십분 남수가 김수일의 편지를. 여섯시 오십분 임경부. 여덟시 삼십 오분 임경부가 돌아갔다.',
+    '십 삼년 전 ── 비로봉 밑 산골짜기, 그 바위 위에서 나는 삼백예순 닷새하고 또 두달을 기다렸다. 바위를 주먹으로 두드리며 통곡하였다. 바랑을 메고 목탁을 들고 팔년 동안 너를 찾았다. ……사월 초 열흘 밤 공작부인의 생일날 밤 ── 나에게는 비상한 재주가 있다. 나의 위대한 악마의 눈을 보라.',
+    '오늘 아침 일곱시 사십 삼분 너는 잠을 깨었다. 여덟시 십 오분까지 천장을 쳐다보며 백도사를 생각하였다. ……열한시 십분 아뜨리에에서 석고상 ‘여인군상’을 보았다. 한시 삼십분 점심 ── 달걀 두 알과 커피 한 잔. 정란의 방에서 ‘항가리안 랍소디’에 맞추어 이분 동안 춤을 추었다. 네시 오상억. 다섯시 삼십분 남수가 김수일의 편지를. 여섯시 오십분 임경부. 여덟시 삼십 오분 임경부가 돌아갔다.',
     '이 편지는 칼에 꽂혀 일분 후에는 너의 침대 옆 벽 위에 박힐 것이다.\n나는 여기 있다! 나는 항상 너와 같이 있는 것이다.\n\n복수귀 해월로부터 나에게 절망과 암흑을 던져준 계집에게',
   ];
   R('elegy-pyeonji', {
-    name: '해월의 「엘레지(悲歌)」 편지', room: '7 삼청동 은몽의 침실', kind: 'hand', size: [0.43, 0.008, 0.31],
+    name: '해월의 ‘엘레지’ 편지', room: '7 삼청동 은몽의 침실', kind: 'hand', size: [0.43, 0.008, 0.31],
     desc: '원작 7장 비수에 꿰여 벽에 박힌 붉은 봉투 속 편지: 13년 전 회상과 8년 방랑, 그리고 은몽의 그날 하루를 분 단위로 기록(7:43 기상 … 11:10 아뜨리에 「여인군상」 … 1:30 점심 달걀 두 알과 커피 한 잔 … 「항가리안 랍소디」에 맞춰 2분 춤 … 4:00 오상억 … 5:30 남수 … 6:50 임경부 … 8:35 퇴장), 「나는 여기 있다! 나는 항상 너와 같이 있는 것이다.」, 서명 「복수귀 해월로부터 나에게 절망과 암흑을 던져준 계집에게」. 세 장의 핏빛 편지지 — 인용 부분은 원문, 그 사이 문장은 노트 요지를 편지글로 옮긴 재구성. 비수 구멍이 봉투와 편지를 꿰뚫었다. 상태: o.open=false 면 봉투만.',
     build: (o = {}) => {
       const g = letterSet(envTex('elegy', { red: true, stamp: false, seed: 52 }), ELEGY.map((t, i) => letterTex('elegy' + i, t, { red: true, seed: 20 + i, n: 20, size: 19 })), Object.assign({ red: true }, o));
@@ -1472,7 +1472,7 @@
     build: () => grp(tor(0.016, 0.004, C.brass, -0.04, 0.004, 0, { rx: HP, t: 0.001 }), rod([-0.024, 0.004, 0], [0.052, 0.004, 0], 0.0035, C.brassD), S(0.014, 0.004, 0.018, C.brassD, 0.044, 0.004, 0.009, { t: 0.0008 }), S(0.004, 0.004, 0.006, C.brassD, 0.04, 0.004, 0.02, { t: 0.0005 })),
   });
   R('hobak-locket', {
-    name: '호박(琥珀) 로켓트', room: '8 삼청동 미술품 수집실', kind: 'hand', size: [0.1, 0.015, 0.07],
+    name: '호박 로켓트', room: '8 삼청동 미술품 수집실', kind: 'hand', size: [0.1, 0.015, 0.07],
     desc: '원작 9장 「문학수가 불상 뒤에서 발견. 뚜껑 안에 사진: 스물이 될락말락, 갸름한 얼굴, 머리를 길게 땋아 늘인 처녀」, 23장 「은몽이 다년간 지니던 것」 — 은몽의 「치명적 실수」. 금테 두른 타원 호박 로켓과 가는 금 사슬, 안쪽 타원 사진(사진 1, 엄여분). 상태: o.open 이면 뚜껑이 열려 사진이 보인다.',
     build: (o = {}) => {
       const g = new THREE.Group(), amber = T.mat(0xc07a24, { transparent: true, opacity: 0.88 });
@@ -1495,15 +1495,15 @@
     name: '명함판 처녀 사진', room: '8 삼청동(이층 응접실, 남수의 포켓)', kind: 'hand', size: [0.066, 0.0025, 0.104],
     desc: '원작 12장 남수가 수첩에서 꺼낸 명함판 사진: 「머리 길게 땋아 늘인 시골처녀 상반신, 갸름한 얼굴, 긴 눈썹, 부옇게 퇴색」, 유불란 「적어도 이십년 전, 아니 근 삼십년 전에 찍은 사진」. 14장: 원소유자는 백영호, 19장: 문호 책상 서랍에서 없어졌던 평양서 찍은 여분 사진(사진 2). 두꺼운 대지 아래 사진관 금박 글자 「平壤 ××寫眞館」은 고증 추정.',
     build: () => {
-      const mount = TX('mount', 132, 208, (x, w, h) => { x.fillStyle = '#5a4a3a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a3843f'; x.lineWidth = 1.5; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#b8984a'; x.font = `11px ${MJ}`; x.textAlign = 'center'; x.fillText('平壤 ××寫眞館', w / 2, h - 14); });
+      const mount = TX('mount', 132, 208, (x, w, h) => { x.fillStyle = '#5a4a3a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a3843f'; x.lineWidth = 1.5; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#b8984a'; x.font = `11px ${MJ}`; x.textAlign = 'center'; x.fillText('평양 ××사진관', w / 2, h - 14); });
       return grp(S(0.066, 0.002, 0.104, 0x5a4a3a, 0, 0.001, 0, { t: 0.0008 }), flat(0.065, 0.103, mount, 0, 0.0021, 0), flat(0.054, 0.076, photoTex('meishi', { fade: 0.9 }), 0, 0.0023, -0.008));
     },
   });
   R('namsu-sucheop', {
-    name: '남수의 수첩(「부부암의 비밀」)', room: '8 삼청동(이층 응접실, 남수의 포켓)', kind: 'hand', size: [0.2, 0.012, 0.13],
+    name: '남수의 수첩(‘부부암의 비밀’)', room: '8 삼청동(이층 응접실, 남수의 포켓)', kind: 'hand', size: [0.2, 0.012, 0.13],
     desc: '원작 13장 「처녀 사진 끼운 수첩 페이지에 남수 글씨로 "부부암(夫婦岩)의 비밀"이 여기저기 너저분하게 가득」 — 유불란이 사진과 함께 자기 포켓에 넣었다. 검은 가죽 수첩을 펼친 면, 연필로 휘갈긴 같은 글귀와 물음표, 사진을 끼웠던 모서리 홈. 핏자국은 표현하지 않는다.',
     build: () => {
-      const pg = TX('sucheop', 400, 260, (x, w, h) => { agePaper(x, w, h, '#efe8d8', 15, 4); x.fillStyle = 'rgba(40,30,20,.25)'; x.fillRect(w / 2 - 2, 0, 4, h); const r = rng(6); x.fillStyle = '#3a3a40'; [[20, 30, -0.1], [210, 60, 0.15], [40, 120, 0.05], [230, 160, -0.2], [60, 210, 0.1], [180, 230, 0]].forEach(([px, py, a], i) => { x.save(); x.translate(px, py); x.rotate(a); x.font = `${i === 0 ? 'bold ' : ''}${17 + r() * 5}px ${MJ}`; x.fillText(i === 0 ? '부부암(夫婦岩)의 비밀' : '부부암의 비밀' + (i % 2 ? '?' : ''), 0, 0); x.restore(); }); x.strokeStyle = '#3a3a40'; x.beginPath(); x.moveTo(300, 100); x.lineTo(380, 90); x.stroke(); x.strokeRect(310, 20, 70, 50); });
+      const pg = TX('sucheop', 400, 260, (x, w, h) => { agePaper(x, w, h, '#efe8d8', 15, 4); x.fillStyle = 'rgba(40,30,20,.25)'; x.fillRect(w / 2 - 2, 0, 4, h); const r = rng(6); x.fillStyle = '#3a3a40'; [[20, 30, -0.1], [210, 60, 0.15], [40, 120, 0.05], [230, 160, -0.2], [60, 210, 0.1], [180, 230, 0]].forEach(([px, py, a], i) => { x.save(); x.translate(px, py); x.rotate(a); x.font = `${i === 0 ? 'bold ' : ''}${17 + r() * 5}px ${MJ}`; x.fillText(i === 0 ? '부부암의 비밀' : '부부암의 비밀' + (i % 2 ? '?' : ''), 0, 0); x.restore(); }); x.strokeStyle = '#3a3a40'; x.beginPath(); x.moveTo(300, 100); x.lineTo(380, 90); x.stroke(); x.strokeRect(310, 20, 70, 50); });
       return grp(S(0.2, 0.006, 0.13, C.leatherK, 0, 0.003, 0, { t: 0.001 }), S(0.19, 0.005, 0.12, 0xefe8d8, 0, 0.0085, 0, { t: 0.0006 }), flat(0.188, 0.118, pg, 0, 0.0111, 0));
     },
   });
@@ -1572,11 +1572,11 @@
     });
   }
   R('hoeoe', {
-    name: '호외(號外)', room: '9 삼청동 정원 / 16 명수대 응접실', kind: 'hand', size: [0.3, 0.002, 0.42],
+    name: '호외', room: '9 삼청동 정원 / 16 명수대 응접실', kind: 'hand', size: [0.3, 0.002, 0.42],
     desc: '원작 9장 「방울 소리 울리는 호외」: 「홍의의 복수귀는 드디어 백영호씨를 죽였다」, 「복수귀의 눈초리! 난무하는 복수귀의 칼날!」, 「악마의 명령서, 붉은 봉투는 또 무엇을 말하는가?」, 「미술품 수집실에서 얻은 이상한 로켓트!」. 26장 제1·2·3 호외: 「공작부인 주은몽의 살해!」, 「해월의 최후의 발악!」, 「폭로된 해월의 정체!」, 「살인귀 의학박사 문학수!」. 신문 이름은 원문대로 「××일보」, 판형·배치는 고증 추정. 상태: o.ho=9(기본) | 26.',
     build: (o = {}) => {
       const heads = o.ho === 26 ? [['공작부인 주은몽의 살해!', 34], ['해월의 최후의 발악!', 30], ['폭로된 해월의 정체!', 26], ['살인귀 의학박사 문학수!', 22]] : [['홍의의 복수귀는 드디어 백영호씨를 죽였다', 30], ['복수귀의 눈초리! 난무하는 복수귀의 칼날!', 22], ['악마의 명령서, 붉은 봉투는 또 무엇을 말하는가?', 18], ['미술품 수집실에서 얻은 이상한 로켓트!', 18]];
-      return grp(S(0.3, 0.0012, 0.42, C.news, 0, 0.0006, 0, { t: 0.0006 }), flat(0.298, 0.418, newsTex('hoeoe' + (o.ho || 9), heads, { extra: o.ho === 26 ? '제삼호외' : '號外', seed: o.ho || 9 }), 0, 0.0013, 0));
+      return grp(S(0.3, 0.0012, 0.42, C.news, 0, 0.0006, 0, { t: 0.0006 }), flat(0.298, 0.418, newsTex('hoeoe' + (o.ho || 9), heads, { extra: o.ho === 26 ? '제삼호외' : '호외', seed: o.ho || 9 }), 0, 0.0013, 0));
     },
   });
 
@@ -1624,12 +1624,12 @@
       if (o.open) add(g, B(0.25, 0.1, 0.17, 0x2f4a3a, 0, top - 0.06, 0.5, { t: 0.003 }), S(0.1, 0.012, 0.012, C.gold, 0, top - 0.05, 0.586, { t: 0.001 }));
       add(g, B(0.5, 0.2, 0.32, 0x6a4a2c, -0.45, top + 0.1, -0.22), S(0.5, 0.012, 0.32, C.brassD, -0.45, top + 0.2, -0.22, { t: 0.001 }), S(0.1, 0.03, 0.01, C.brass, -0.45, top + 0.14, -0.06));
       add(g, S(0.6, 0.008, 0.4, 0x3a5a3e, 0.15, top + 0.004, 0.12, { t: 0.001 }), B(0.24, 0.03, 0.12, C.brassD, 0.55, top + 0.015, -0.3), Y(0.022, 0.022, 0.04, 0x2a3a6a, 0.5, top + 0.05, -0.3, { seg: 10 }));
-      g.add(B(0.24, 0.07, 0.05, C.walnutD, 0.15, top + 0.035, -0.38)); g.add(vsheet(0.2, 0.05, TX('gyojang', 160, 40, (x, w, h) => { x.fillStyle = '#3f2a1c'; x.fillRect(0, 0, w, h); x.fillStyle = '#d6b45a'; x.font = `bold 26px ${MJ}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('校 長', w / 2, h / 2); }), 0.15, top + 0.04, -0.354));
+      g.add(B(0.24, 0.07, 0.05, C.walnutD, 0.15, top + 0.035, -0.38)); g.add(vsheet(0.2, 0.05, TX('gyojang', 160, 40, (x, w, h) => { x.fillStyle = '#3f2a1c'; x.fillRect(0, 0, w, h); x.fillStyle = '#d6b45a'; x.font = `bold 26px ${MJ}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('교 장', w / 2, h / 2); }), 0.15, top + 0.04, -0.354));
       return at(g, 0.15, top + 0.01, 0.12);
     },
   });
   R('songeumgo', {
-    name: '수금고(手金庫)', room: '11 혜성전문학교 교장실', kind: 'hand', size: [0.26, 0.13, 0.18],
+    name: '수금고', room: '11 혜성전문학교 교장실', kind: 'hand', size: [0.26, 0.13, 0.18],
     desc: '원작 13장 「테이블 서랍 속 조그만 수금고 → 편지 뭉치 중 필적 같은 영문 편지 2통」. 짙은 녹색 칠에 금줄을 넣은 무쇠 손금고(들손, 놋쇠 열쇠 구멍판). 상태: o.open 이면 뚜껑이 열려 끈으로 묶은 편지 뭉치가 보인다.',
     build: (o = {}) => {
       const g = new THREE.Group(), w = 0.25, h = 0.1, d = 0.17, c = 0x2f4a3a;
@@ -1729,25 +1729,25 @@
     desc: '원작 15장 우편배달부가 유불란을 주인으로 착각해 건넨 엽서: 「오늘밤 열시 정각에 귀하를 방문할 예정이오니 준비는 착실히 해 두었을 것으로 믿습니다.」 서명·주소 없음 → 유불란은 엽서를 현관 문틈에 던져 둔다. 뒷면 만년필 글씨(본문 원문). 상태: o.front 이면 앞면(받는 이 「청운정 ×× 황세민 귀하」와 소인 — 고증 추정, 보낸 이 칸은 비어 있다).',
     build: (o = {}) => {
       const tex = o.front
-        ? TX('bangmun-f', 180, 280, (x, w, h) => { agePaper(x, w, h, '#efe8d4', 18, 3); x.fillStyle = '#c2352c'; x.font = `bold 22px ${GT}`; x.textAlign = 'center'; x.fillText('郵便はがき', w / 2, 24); vwrite(x, ['청운정 ×× 번지'], { right: 150, top: 56, size: 14, hand: true }); vwrite(x, ['황 세 민 귀하'], { right: 100, top: 70, size: 26, hand: true, weight: 'bold' }); postmark(x, 40, 72, 24, '光化門', '13.7.5', '前8-12'); })
+        ? TX('bangmun-f', 180, 280, (x, w, h) => { agePaper(x, w, h, '#efe8d4', 18, 3); x.fillStyle = '#c2352c'; x.font = `bold 22px ${GT}`; x.textAlign = 'center'; x.fillText('우편엽서', w / 2, 24); vwrite(x, ['청운정 ×× 번지'], { right: 150, top: 56, size: 14, hand: true }); vwrite(x, ['황 세 민 귀하'], { right: 100, top: 70, size: 26, hand: true, weight: 'bold' }); postmark(x, 40, 72, 24, '광화문', '13.7.5', '전8-12'); })
         : TX('bangmun-b', 180, 280, (x, w, h) => { agePaper(x, w, h, '#efe8d4', 19, 3); vwrite(x, wrapV('오늘밤 열시 정각에 귀하를 방문할 예정이오니 준비는 착실히 해 두었을 것으로 믿습니다.', 11), { right: 150, top: 30, size: 17, lh: 1.08, step: 26, hand: true, color: '#1d1a17' }); });
       return grp(S(0.09, 0.0012, 0.14, 0xefe8d4, 0, 0.0006, 0, { t: 0.0006 }), flat(0.088, 0.138, tex, 0, 0.0013, 0));
     },
   });
   const DEN = {
-    peter: ['桑港', '윌리엄·엔더─슨은 당시(當時)의 명망있는 목사(牧師) ── 二十年 전까지 남지나해(南支那海)에서 해적(海賊)생활을 계속하던 황(세민) ── 상세한 것은 후보로 ── 피─터', '京城 太平通 劉不亂'],
-    park1: ['鎭南浦', '평양 영문사를 떠난 해월은 진남포서 약 오리 쯤 떨어져 있는 ×도라는 섬에서 일년 동안 생굴을 까먹다가 다시 ×도를 떠나 구월산 어떤 절간으로 들어간 자취가 판명. ×도를 떠날 때엔 해월의 폐병이 거의 절망적이었다고 ── 상세한 것은 명일 다시', '京城 太平通 劉不亂'],
-    park2: ['海州', '해월은 지금으로부터 오년 전 구월산 계명사(鷄鳴寺)에서 확실히 죽었다, 박태일', '京城 太平通 劉不亂'],
-    baek: ['哈爾濱', '하르빈에서 우연히 아버지와 남수군의 횡사(橫死)소식을 듣고 놀랐다. 오늘 오후 두 시 오십 분 차로 경성역 도착. ─ 백남철', '京城 三淸町 白貞蘭'],
+    peter: ['샌프란시스코', '윌리엄·엔더─슨은 당시의 명망있는 목사 ── 이십 년 전까지 남지나해에서 해적생활을 계속하던 황(세민) ── 상세한 것은 후보로 ── 피─터', '경성 태평통 유불란'],
+    park1: ['진남포', '평양 영문사를 떠난 해월은 진남포서 약 오리 쯤 떨어져 있는 ×도라는 섬에서 일년 동안 생굴을 까먹다가 다시 ×도를 떠나 구월산 어떤 절간으로 들어간 자취가 판명. ×도를 떠날 때엔 해월의 폐병이 거의 절망적이었다고 ── 상세한 것은 명일 다시', '경성 태평통 유불란'],
+    park2: ['해주', '해월은 지금으로부터 오년 전 구월산 계명사에서 확실히 죽었다, 박태일', '경성 태평통 유불란'],
+    baek: ['하르빈', '하르빈에서 우연히 아버지와 남수 군의 횡사 소식을 듣고 놀랐다. 오늘 오후 두 시 오십 분 차로 경성역 도착. ─ 백남철', '경성 삼청정 백정란'],
   };
   R('jeonbo', {
-    name: '전보(電報)', room: '12 청운동 / 16 명수대 / 17 노조미', kind: 'hand', size: [0.19, 0.002, 0.13],
+    name: '전보', room: '12 청운동 / 16 명수대 / 17 노조미', kind: 'hand', size: [0.19, 0.002, 0.13],
     desc: '원작 전보들의 원문: 16장 존 피터 「윌리엄·엔더─슨은 당시(當時)의 명망있는 목사(牧師) ── 二十年 전까지 남지나해(南支那海)에서 해적(海賊)생활을 계속하던 황(세민) ── 상세한 것은 후보로 ── 피─터」, 25장 박태일 진남포 발(×도·구월산), 25장 박태일 「해월은 지금으로부터 오년 전 구월산 계명사(鷄鳴寺)에서 확실히 죽었다」, 26장 가짜 「하르빈 … 오후 두 시 오십 분 차로 경성역 도착. ─ 백남철」(유불란이 친 함정). 체신국 전보 용지(붉은 테, 발신국·수신인 칸, 받아 적은 펜글씨). 용지 양식·발신국 한자(桑港·鎭南浦·海州·哈爾濱)·수신 주소는 고증 추정. 상태: o.which=peter(기본) | park1 | park2 | baek.',
     build: (o = {}) => {
       const [from, text, to] = DEN[o.which] || DEN.peter;
       const tex = TX('denbo-' + (o.which || 'peter'), 380, 260, (x, w, h) => {
         agePaper(x, w, h, '#efe6d0', 5, 3); x.strokeStyle = '#b8352c'; x.lineWidth = 3; x.strokeRect(8, 8, w - 16, h - 16); x.lineWidth = 1; x.strokeRect(14, 50, w - 28, h - 64);
-        x.fillStyle = '#b8352c'; x.font = `bold 26px ${MJ}`; x.textAlign = 'center'; x.fillText('電  報', w / 2, 36); x.font = `11px ${MJ}`; x.textAlign = 'left'; x.fillText('發信局  ' + from, 20, 30); x.fillText('受信人  ' + to, w - 150, 30);
+        x.fillStyle = '#b8352c'; x.font = `bold 26px ${MJ}`; x.textAlign = 'center'; x.fillText('전  보', w / 2, 36); x.font = `11px ${MJ}`; x.textAlign = 'left'; x.fillText('발신국  ' + from, 20, 30); x.fillText('수신인  ' + to, w - 150, 30);
         const lines = []; const ch = Array.from(text); for (let i = 0; i < ch.length; i += 25) lines.push(ch.slice(i, i + 25).join(''));
         hwrite(x, lines.slice(0, 9), { left: 22, top: 68, size: 13, lh: 20, hand: true, color: '#1a2a5a' });
       });
@@ -1829,10 +1829,10 @@
     },
   });
   R('baegwon-jipye', {
-    name: '「시퍼런 백원짜리」 열 장', room: '13 ×천 홍서방 술집 이층방', kind: 'hand', size: [0.26, 0.012, 0.18],
+    name: '‘시퍼런 백원짜리’ 열 장', room: '13 ×천 홍서방 술집 이층방', kind: 'hand', size: [0.26, 0.012, 0.18],
     desc: '원작 18장 「홍서방은 3시간 잡아떼다 백원짜리 10장(1,000원) 받고 "열 장도 눅은(싼) 셈이지요. 히히"」, 노트 8 「"시퍼런 백원짜리"」. 부채꼴로 편 조선은행권 백원권 열 장(시퍼런 바탕, 「朝鮮銀行券」·「百圓」, 초상 테두리). 도안은 고증 추정(실물 도안을 옮기지 않은 근사).',
     build: () => {
-      const tex = TX('baegwon', 340, 200, (x, w, h) => { x.fillStyle = '#5a7a8a'; x.fillRect(0, 0, w, h); x.fillStyle = '#8aa8b0'; x.fillRect(8, 8, w - 16, h - 16); x.strokeStyle = '#2a4a5a'; x.lineWidth = 2; x.strokeRect(14, 14, w - 28, h - 28); for (let i = 0; i < 30; i++) { x.beginPath(); x.arc(70, 100, 20 + i * 1.5, 0, 7); x.stroke(); } x.fillStyle = '#e8e2d0'; x.beginPath(); x.ellipse(250, 100, 50, 62, 0, 0, 7); x.fill(); x.fillStyle = '#4a5a5a'; x.beginPath(); x.ellipse(250, 92, 22, 28, 0, 0, 7); x.fill(); x.fillStyle = '#1a3040'; x.font = `bold 22px ${MJ}`; x.textAlign = 'center'; x.fillText('朝鮮銀行券', 150, 44); x.font = `bold 42px ${MJ}`; x.fillText('百圓', 150, 120); x.font = `14px ${MJ}`; x.fillText('100', 40, 180); x.fillText('100', w - 40, 30); });
+      const tex = TX('baegwon', 340, 200, (x, w, h) => { x.fillStyle = '#5a7a8a'; x.fillRect(0, 0, w, h); x.fillStyle = '#8aa8b0'; x.fillRect(8, 8, w - 16, h - 16); x.strokeStyle = '#2a4a5a'; x.lineWidth = 2; x.strokeRect(14, 14, w - 28, h - 28); for (let i = 0; i < 30; i++) { x.beginPath(); x.arc(70, 100, 20 + i * 1.5, 0, 7); x.stroke(); } x.fillStyle = '#e8e2d0'; x.beginPath(); x.ellipse(250, 100, 50, 62, 0, 0, 7); x.fill(); x.fillStyle = '#4a5a5a'; x.beginPath(); x.ellipse(250, 92, 22, 28, 0, 0, 7); x.fill(); x.fillStyle = '#1a3040'; x.font = `bold 22px ${MJ}`; x.textAlign = 'center'; x.fillText('조선은행권', 150, 44); x.font = `bold 42px ${MJ}`; x.fillText('백원', 150, 120); x.font = `14px ${MJ}`; x.fillText('100', 40, 180); x.fillText('100', w - 40, 30); });
       const g = new THREE.Group();
       for (let i = 0; i < 10; i++) { const a = -0.45 + i * 0.1; add(g, S(0.17, 0.0008, 0.1, 0x8aa8b0, Math.sin(a) * 0.05, 0.0005 + i * 0.001, -Math.cos(a) * 0.05 + 0.05, { ry: -a, t: 0.0003 }), flat(0.168, 0.098, tex, Math.sin(a) * 0.05, 0.0010 + i * 0.001, -Math.cos(a) * 0.05 + 0.05, { rz: -a })); }
       return g;
@@ -1855,7 +1855,7 @@
   // 14. 부부암 — 19·20장
   // ======================================================================
   R('bubuam', {
-    name: '부부암(夫婦岩) 두 바위', room: '14 부부암', kind: 'floor', size: [3.4, 2.6, 2.0],
+    name: '부부암 두 바위', room: '14 부부암', kind: 'floor', size: [3.4, 2.6, 2.0],
     desc: '원작 19장 「대동강을 멀리 발밑에 내려다보는 절벽 위, 그리 크지 않은 두 바위가 나란히 앉아 강을 내려다봄(거의 한 길 높이)」, 전설: 재상 후손 처녀 보배와 하인 아들 길동이 신을 가지런히 벗어 놓고 투신, 신 벗은 자리에서 돌뿌리가 돋아 사흘 만에 한 길 바위 둘이 되었다. 넓적한 너럭바위 위에 서로 기대듯 선 화강암 두 덩이(높이 2.2·2.0m), 이끼와 틈의 풀. 앞면(+z)이 강 쪽.',
     build: () => {
       const g = new THREE.Group();
@@ -1950,13 +1950,13 @@
         g.add(L(w * 0.64, 0.45, 0.45, 0x3a3c3f, 0, y + ch + 0.85 + roofH, 0));
       };
       story(H + 0.25, 18, 8, 3.4, 2.4, 2.2); story(H + 0.25 + 3.4 + 0.85 + 1.2, 15, 6, 2.6, 3.0, 2.0);
-      g.add(vsheet(1.2, 2.4, TX('hyeonpan', 64, 128, (x, w, h) => { x.fillStyle = '#1a1612'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c4a24c'; x.lineWidth = 3; x.strokeRect(3, 3, w - 6, h - 6); vwrite(x, ['崇禮門'], { right: w / 2, top: 14, size: 30, lh: 1.15, color: '#d6c08a', weight: 'bold' }); }), 0, H + 0.25 + 3.4 + 0.85 + 1.2 + 1.6, 3.06));
+      g.add(vsheet(1.2, 2.4, TX('hyeonpan', 64, 128, (x, w, h) => { x.fillStyle = '#1a1612'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c4a24c'; x.lineWidth = 3; x.strokeRect(3, 3, w - 6, h - 6); vwrite(x, ['숭례문'], { right: w / 2, top: 14, size: 30, lh: 1.15, color: '#d6c08a', weight: 'bold' }); }), 0, H + 0.25 + 3.4 + 0.85 + 1.2 + 1.6, 3.06));
       return g;
     },
   });
   function gostopTex(t, col) { return TX('gostop-' + t, 128, 128, (x, w, h) => { x.fillStyle = '#efe8d6'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1a1a1a'; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8); x.fillStyle = col; x.beginPath(); x.arc(w / 2, h / 2, 44, 0, 7); x.fill(); x.fillStyle = '#f4f0e4'; x.font = `bold ${t.length > 2 ? 30 : 40}px ${GT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, h / 2 + 2); }); }
   R('gostop-singhogi', {
-    name: '「고오·스톱」 신호기와 교통정리대', room: '15 남대문 앞 네거리 / 2장 광화문 네거리', kind: 'floor', size: [1.4, 3.3, 1.4],
+    name: '‘고오·스톱’ 신호기와 교통정리대', room: '15 남대문 앞 네거리 / 2장 광화문 네거리', kind: 'floor', size: [1.4, 3.3, 1.4],
     desc: '원작 25장 「남대문 앞 네거리 "고오·스톱" 시그날에서 택시만 건너고 경찰차는 스톱」, 16장 「"고스톱 시그날"(교통신호기) 선 광화문 네거리」, 27장 「신호 무시, 교통순경 고함」. 교통순경이 올라서는 둥근 흰 단, 기둥 위에서 손잡이로 돌리는 사각 표지통(두 면 붉은 「STOP」, 두 면 녹색 「GO」), 위에 햇볕 가리개. 1930년대 경성의 수동 회전식 표지를 본뜬 고증 추정. 상태: o.state=stop(기본, 남북 방향에 STOP) | go(90° 돌려 남북 방향에 GO).',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -1992,7 +1992,7 @@
       [-1, 1].forEach((s) => { g.add(glass(0.004, 0.42, 0.75, s * 0.723, 1.46, 0.08)); g.add(glass(0.004, 0.42, 0.75, s * 0.723, 1.46, -0.8)); add(g, S(0.01, 0.95, 0.01, 0x0a0a0a, s * 0.752, 1.22, -0.34, { ink: false }), S(0.01, 0.05, 0.08, C.nickel, s * 0.76, 1.12, 0.3)); });
       add(g, glass(1.3, 0.5, 0.004, 0, 1.47, 0.56, { rx: 0.1 }), glass(0.6, 0.25, 0.004, 0, 1.52, -1.46), B(0.08, 0.1, 0.06, 0x8a2a1e, 0.55, 0.85, -1.52));
       g.add(wheel(0, 0.95, -1.62, 0.34)); g.children[g.children.length - 1].rotation.y = HP;
-      const plate = (z, ry) => g.add(vsheet(0.3, 0.12, TX('plate', 128, 52, (x, w, h) => { x.fillStyle = '#e8e2d0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1a1a1a'; x.lineWidth = 3; x.strokeRect(2, 2, w - 4, h - 4); x.fillStyle = '#1a1a1a'; x.font = `bold 30px ${MJ}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('京 ×××', w / 2, h / 2 + 2); }), 0, 0.56, z, { ry }));
+      const plate = (z, ry) => g.add(vsheet(0.3, 0.12, TX('plate', 128, 52, (x, w, h) => { x.fillStyle = '#e8e2d0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1a1a1a'; x.lineWidth = 3; x.strokeRect(2, 2, w - 4, h - 4); x.fillStyle = '#1a1a1a'; x.font = `bold 30px ${MJ}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('경 ×××', w / 2, h / 2 + 2); }), 0, 0.56, z, { ry }));
       plate(2.165, 0); plate(-2.165, PI);
       if (o.taxi !== false) add(g, B(0.34, 0.12, 0.12, 0xd8b860, 0, 1.87, 0.4, { t: 0.003 }), vsheet(0.3, 0.09, TX('taxisign', 128, 40, (x, w, h) => { x.fillStyle = '#d8b860'; x.fillRect(0, 0, w, h); x.fillStyle = '#1a1a1a'; x.font = `bold 28px ${GT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TAXI', w / 2, h / 2 + 2); }), 0, 1.87, 0.462));
       if (o.door) { const d = grp(B(0.04, 0.95, 0.75, c, 0, 0, -0.375, { t: 0.004 })); d.position.set(-0.75, 1.2, -0.42); d.rotation.y = -1.1; g.add(d); }
@@ -2019,7 +2019,7 @@
     g.position.set(x0, 0, z0); return g;
   }
   R('heukjang-yangbok', {
-    name: '흑장(黑裝) 양장과 그물 베일 모자', room: '15 남대문 앞(오첨지 택시 뒷좌석) / 2·16 명수대', kind: 'hand', size: [0.38, 0.18, 0.46],
+    name: '흑장 양장과 그물 베일 모자', room: '15 남대문 앞(오첨지 택시 뒷좌석) / 2·16 명수대', kind: 'hand', size: [0.38, 0.18, 0.46],
     desc: '원작 21장 「흑장(黑裝) 여인, 모자와 얼굴 가린 그물 베일」(은몽의 첫 방문), 25장 「은몽은 "새카만 양복"(검은 상복 차림)」, 29장 「그 택시 안에는 은몽과 똑같은 흑장(黑裝) 양복을 입은 예쁜이」 — 똑같은 옷 두 벌이 바꿔치기의 열쇠. 개켜 놓은 검은 크레이프 원피스와 그물 베일 달린 작은 검은 모자. 상태: o.pair 이면 같은 옷 두 벌을 나란히 놓는다(대조용).',
     build: (o = {}) => { const g = new THREE.Group(); g.add(heukjang(0, 0)); if (o.pair) g.add(heukjang(0.48, 0.02)); return g; },
   });
@@ -2029,7 +2029,7 @@
     build: () => {
       const g = new THREE.Group();
       add(g, lathe([[0.03, 0], [0.035, 0.01], [0.035, 0.09], [0.015, 0.11], [0.012, 0.125], [0, 0.125]], T.mat(C.glassBr, { transparent: true, opacity: 0.85 }), -0.04, 0, 0, { t: 0.002 }), lathe([[0.012, 0], [0.016, 0.01], [0.01, 0.025], [0, 0.025]], T.mat(0x8a6a4a, { transparent: true, opacity: 0.8 }), -0.04, 0.125, 0, { t: 0.001 }));
-      g.add(vsheet(0.045, 0.05, TX('chlorolabel', 64, 72, (x, w, h) => { x.fillStyle = '#efe8d4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#7a2a22'; x.strokeRect(2, 2, w - 4, h - 4); x.fillStyle = '#1a1a1a'; x.font = `9px "Times New Roman",serif`; x.textAlign = 'center'; x.fillText('Chloro-', w / 2, 24); x.fillText('formium', w / 2, 36); x.font = `9px ${MJ}`; x.fillText('××藥房', w / 2, 58); }), -0.04, 0.055, 0.0355));
+      g.add(vsheet(0.045, 0.05, TX('chlorolabel', 64, 72, (x, w, h) => { x.fillStyle = '#efe8d4'; x.fillRect(0, 0, w, h); x.strokeStyle = '#7a2a22'; x.strokeRect(2, 2, w - 4, h - 4); x.fillStyle = '#1a1a1a'; x.font = `9px "Times New Roman",serif`; x.textAlign = 'center'; x.fillText('Chloro-', w / 2, 24); x.fillText('formium', w / 2, 36); x.font = `9px ${MJ}`; x.fillText('××약방', w / 2, 58); }), -0.04, 0.055, 0.0355));
       add(g, B(0.1, 0.012, 0.08, 0xf2eee6, 0.05, 0.006, 0.01, { ry: 0.3, t: 0.001 }), B(0.07, 0.01, 0.05, 0xf2eee6, 0.06, 0.017, 0.0, { ry: -0.2, t: 0.001 }));
       return g;
     },
@@ -2147,12 +2147,12 @@
       const d = grp(B(dw, dh, 0.035, f, 0, dh / 2, 0, { t: 0.004 }), glass(dw - 0.2, 0.6, 0.004, 0, dh * 0.72, 0.02), S(0.03, 0.12, 0.02, C.brass, dw / 2 - 0.06, 1.0, 0.025));
       d.add(M(new THREE.PlaneGeometry(dw - 0.2, 0.6), new THREE.MeshBasicMaterial({ map: skyTex('crowd') }), 0, dh * 0.72, 0.0185, { ink: false }));
       d.position.set(o.open ? -0.62 : 0, 0, 0.05); g.add(d);
-      g.add(vsheet(0.2, 0.08, TX('3deung', 96, 40, (x, w, h) => { x.fillStyle = '#e8e0c8'; x.fillRect(0, 0, w, h); x.fillStyle = '#8a2a22'; x.font = `bold 26px ${MJ}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('三 等', w / 2, h / 2); }), 0, dh + 0.08, 0.052));
+      g.add(vsheet(0.2, 0.08, TX('3deung', 96, 40, (x, w, h) => { x.fillStyle = '#e8e0c8'; x.fillRect(0, 0, w, h); x.fillStyle = '#8a2a22'; x.font = `bold 26px ${MJ}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('삼 등', w / 2, h / 2); }), 0, dh + 0.08, 0.052));
       return g;
     },
   });
   R('sinmun-gumeong', {
-    name: '「일전짜리만한 구멍」을 뚫은 신문', room: '17 노조미 이등객실', kind: 'hand', size: [0.56, 0.004, 0.4],
+    name: '‘일전짜리만한 구멍’을 뚫은 신문', room: '17 노조미 이등객실', kind: 'hand', size: [0.56, 0.004, 0.4],
     desc: '원작 26장 「해월 기사로 가득한 신문을 펴 얼굴을 가림, 신문 한복판에 "일전짜리만한 구멍"을 뚫어 삼등실로 통하는 도어를 감시」 → 「신문 구멍으로 나온 권총 부리 "오첨지! 손을 움직여서는 안된다!"」. 펼친 두 면 신문(세로쓰기, 큰 제목은 26장 호외 문구), 한복판에 1전 동전만 한(지름 23mm) 구멍. 신문 이름 「××일보」와 지면 배치는 고증 추정. 상태: o.held 이면 두 손으로 세워 든 모양(얼굴 높이 1.2m, 앉은 사람 기준).',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -2167,7 +2167,7 @@
     },
   });
   R('mauser', {
-    name: '오첨지의 「모─젤」 권총', room: '17 노조미 이등객실', kind: 'hand', size: [0.31, 0.04, 0.14],
+    name: '오첨지의 ‘모─젤’ 권총', room: '17 노조미 이등객실', kind: 'hand', size: [0.31, 0.04, 0.14],
     desc: '원작 26장 「유불란이 오첨지 포켓에서 예리한 단도 1개와 "모─젤"(마우저) 권총 1자루 압수」(단도는 bisu o.kind=dando). 방아쇠 앞에 탄창이 붙은 1930년대 마우저 자동권총(전장 약 0.31m): 긴 총열, 각진 몸체와 공이치기, 홈 파인 둥근 나무 손잡이. 옆으로 눕혀 둔다. 모양은 고증 추정.',
     build: () => {
       const s = new THREE.Group(), c = 0x2e2e30;
@@ -2204,7 +2204,7 @@
       for (let i = 0; i < n; i++) { const x = o.open ? -W / 2 + 0.03 + i * 0.012 : -W / 2 + 0.04 + i * (W - 0.08) / (n - 1); g.add(S(0.012, H - 0.06, 0.012, C.ironL, x, H / 2, 0.07, { t: 0.0008 })); }
       if (!o.open) for (let i = 0; i < n - 1; i++) { const x0 = -W / 2 + 0.04 + i * (W - 0.08) / (n - 1), x1 = x0 + (W - 0.08) / (n - 1); for (let k = 0; k < 4; k++) { const y0 = 0.2 + k * 0.5; g.add(rod([x0, y0, 0.075], [x1, y0 + 0.25, 0.075], 0.004, C.ironL)); g.add(rod([x1, y0, 0.075], [x0, y0 + 0.25, 0.075], 0.004, C.ironL)); } }
       add(g, S(W, 0.03, 0.03, C.ironL, 0, H - 0.02, 0.07), S(W, 0.03, 0.03, C.ironL, 0, 0.02, 0.07));
-      const dial = TX('eldial-' + fl, 128, 72, (x, w, h) => { x.fillStyle = '#efe6d0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#2a2622'; x.lineWidth = 2; x.beginPath(); x.arc(w / 2, h - 6, 56, PI, 0); x.stroke(); x.fillStyle = '#2a2622'; x.font = `bold 13px ${MJ}`; x.textAlign = 'center'; ['1', '2', '3', '4', '屋'].forEach((t, i) => { const a = PI + (i + 0.5) / 5 * PI; x.fillText(t, w / 2 + Math.cos(a) * 46, h - 6 + Math.sin(a) * 46); }); const a = PI + (fl - 0.5) / 5 * PI; x.strokeStyle = '#8a2a22'; x.lineWidth = 3; x.beginPath(); x.moveTo(w / 2, h - 6); x.lineTo(w / 2 + Math.cos(a) * 40, h - 6 + Math.sin(a) * 40); x.stroke(); });
+      const dial = TX('eldial-' + fl, 128, 72, (x, w, h) => { x.fillStyle = '#efe6d0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#2a2622'; x.lineWidth = 2; x.beginPath(); x.arc(w / 2, h - 6, 56, PI, 0); x.stroke(); x.fillStyle = '#2a2622'; x.font = `bold 13px ${MJ}`; x.textAlign = 'center'; ['1', '2', '3', '4', '옥'].forEach((t, i) => { const a = PI + (i + 0.5) / 5 * PI; x.fillText(t, w / 2 + Math.cos(a) * 46, h - 6 + Math.sin(a) * 46); }); const a = PI + (fl - 0.5) / 5 * PI; x.strokeStyle = '#8a2a22'; x.lineWidth = 3; x.beginPath(); x.moveTo(w / 2, h - 6); x.lineTo(w / 2 + Math.cos(a) * 40, h - 6 + Math.sin(a) * 40); x.stroke(); });
       add(g, Y(0.22, 0.22, 0.04, C.brass, 0, H + 0.55, 0.03, { rx: HP, seg: 24 }), vsheet(0.38, 0.22, dial, 0, H + 0.52, 0.052));
       add(g, S(0.1, 0.22, 0.02, C.brass, W / 2 + 0.2, 1.3, 0.09), ball(0.018, C.ebony, W / 2 + 0.2, 1.36, 0.105), ball(0.018, C.ebony, W / 2 + 0.2, 1.26, 0.105), S(0.012, 0.06, 0.02, C.ebony, W / 2 + 0.2, 1.18, 0.105));
       return g;
@@ -2254,7 +2254,7 @@
     },
   });
   R('jjokji-eunmong', {
-    name: '풍선에서 뿌린 쪽지 「은몽아, 잘 있거라!」', room: '18 광화문 네거리 / 19 홍제리', kind: 'hand', size: [0.075, 0.002, 0.115],
+    name: '풍선에서 뿌린 쪽지 “은몽아, 잘 있거라!”', room: '18 광화문 네거리 / 19 홍제리', kind: 'hand', size: [0.075, 0.002, 0.115],
     desc: '원작 27장 「광화문 네거리 상공에서 수첩에 만년필로 적어 수십 장을 뿌림: "은몽아, 잘 있거라!"」, 28장 「유불란이 떨어지는 종이 조각 "은몽아 잘있거라!"를 주움」 — 은몽이 살아 있음을 아는 자의 작별. 위 끝을 뜯어낸 수첩 한 장, 흔들린 만년필 세로글씨. 문구는 27장 원문. 상태: o.n 장 수(기본 1, 여러 장이면 흩어 놓는다).',
     build: (o = {}) => {
       const g = new THREE.Group(), n = o.n || 1, r = rng(5);
@@ -2324,7 +2324,7 @@
     },
   });
   R('ssarimun', {
-    name: '싸리문과 「복술가 박영태」 간판', room: '19 홍제리 복술가 초가', kind: 'floor', size: [1.49, 1.9, 0.16],
+    name: '싸리문과 ‘복술가 박영태’ 간판', room: '19 홍제리 복술가 초가', kind: 'floor', size: [1.49, 1.9, 0.16],
     desc: '원작 28장 「싸리문 옆에 조그만 널판자 간판 "복술가(卜術家) 박영태"」(같은 장 안에서 문영태·박영택으로도 나오지만 간판은 박영태 — 노트 1-3). 싸리 가지를 엮어 만든 사립문 한 짝과 굽은 통나무 문기둥 둘, 새끼로 묶은 돌쩌귀, 오른쪽 기둥에 못 박은 세로 널판자 간판(먹글씨). 간판 글씨 배치는 고증 추정. 상태: o.open 이면 사립문이 안쪽으로 열린다.',
     build: (o = {}) => {
       const g = new THREE.Group();
@@ -2335,7 +2335,7 @@
       gate.position.set(-0.62, 0.05, 0); gate.rotation.y = o.open ? -1.2 : 0; g.add(gate);
       [0.5, 1.3].forEach((y) => g.add(tor(0.06, 0.012, C.straw, -0.64, y, 0, { rx: HP, t: 0.001 })));
       g.add(B(0.14, 0.62, 0.025, 0x9a7a52, 0.68, 1.35, 0.07));
-      g.add(vsheet(0.13, 0.6, TX('bokseul', 52, 240, (x, w, h) => { agePaper(x, w, h, '#9a7a52', 4, 4, '40,24,10'); vwrite(x, ['卜術家'], { right: w / 2, top: 10, size: 22, lh: 1.15, color: '#1a1410', weight: 'bold' }); vwrite(x, ['박영태'], { right: w / 2, top: 100, size: 28, lh: 1.2, color: '#1a1410', weight: 'bold' }); }), 0.68, 1.35, 0.0835));
+      g.add(vsheet(0.13, 0.6, TX('bokseul', 52, 240, (x, w, h) => { agePaper(x, w, h, '#9a7a52', 4, 4, '40,24,10'); vwrite(x, ['복술가'], { right: w / 2, top: 10, size: 22, lh: 1.15, color: '#1a1410', weight: 'bold' }); vwrite(x, ['박영태'], { right: w / 2, top: 100, size: 28, lh: 1.2, color: '#1a1410', weight: 'bold' }); }), 0.68, 1.35, 0.0835));
       return g;
     },
   });
@@ -2387,7 +2387,7 @@
     },
   });
   R('santong', {
-    name: '산통(算筒)과 엽전', room: '19 홍제리 복술가 초가(건넌방 마루)', kind: 'hand', size: [0.16, 0.26, 0.1],
+    name: '산통과 엽전', room: '19 홍제리 복술가 초가(건넌방 마루)', kind: 'hand', size: [0.16, 0.26, 0.1],
     desc: '복술가 박영태의 점구: 놋쇠 테를 두른 나무 산통에 꽂힌 산가지 여덟, 옆에 엽전 셋. 원작은 점구를 묘사하지 않는다 — 직업(간판 「卜術家」)과 그의 일상을 보여 주는 고증 추정(예쁜이의 남편으로서 존중해 다룬다).',
     build: () => {
       const g = new THREE.Group();
