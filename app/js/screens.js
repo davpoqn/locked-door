@@ -157,7 +157,14 @@ G.Screens = (() => {
       if (!r) { G.UI.toast('이 사건의 공간은 아직 만들고 있습니다.', 3200); return show('library'); }
       G.Play.start(id, r.n);
     };
-    if (t.legacy) go(); else G.loadRooms(id, go);
+    // 처음 여는 책이면 시작 그림책(인물·관계·그곳에서 벌어진 일)을 먼저 넘겨 보고 책 속으로 들어간다. 방은 그동안 불러 둔다.
+    const ready = new Promise((res) => (t.legacy ? res() : G.loadRooms(id, res)));
+    const save = G.Save.theme(id);
+    if (!save.story && G.Storybook) {
+      G.Storybook.open(id, () => { save.story = 1; try { G.Save.persist(); } catch (e) { /* 저장소 막힘 */ } ready.then(go); });
+      return;
+    }
+    ready.then(go);
   }
 
   // ----- 공간 상태(지도) -----
@@ -245,7 +252,7 @@ G.Screens = (() => {
     G.UI.modal({
       title: '공간 지도', cls: 'map',
       html: map,
-      actions: [{ label: '지나온 기록', onClick: showArchive }, { label: '닫기', primary: true }],
+      actions: [...(G.STORIES && G.STORIES[t.id] ? [{ label: '그림책', onClick: () => G.Storybook.open(t.id, null, { again: true }) }] : []), { label: '지나온 기록', onClick: showArchive }, { label: '닫기', primary: true }],
       after: (body) => body.querySelectorAll('[data-room]').forEach((b) => {
         const go = () => {
           const n = +b.dataset.room, r = t.rooms.find((x) => x.n === n), st = r ? roomStatus(t, r) : '';

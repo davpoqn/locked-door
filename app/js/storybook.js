@@ -1,0 +1,222 @@
+// 시작 그림책(컷씬): 사건 파일(테마)을 처음 열 때, 책장이 넘어가며 그 책의 인물·관계·그곳에서 벌어진 일을 실루엣 삽화로 보여 준다.
+// 왜·어떻게는 보여 주지 않는다. 플레이하며 알아낸다(설계: design/13-intro-cutscenes.md).
+//   G.registerStory('<테마>', (K) => [{ cap, svg: () => K.page(...), dark?, last? }, …])   ← themes/<테마>/story.js
+//   G.Storybook.open('<테마>', done)   그림책이 없으면 바로 done()
+//   G.Storybook.has('<테마>', cb)      cb(true|false)
+// 그림 도구(G.StoryKit): 종이 결·오려 붙인 그림자 정의, 떡갈나무·성·별채, 사람 실루엣, 카메오 옆얼굴, 관계선.
+window.G = window.G || {};
+G.STORIES = G.STORIES || {};
+G.registerStory = (id, build) => { G.STORIES[id] = build; };
+
+G.StoryKit = (() => {
+  const INK = '#1b1512', PAPER = '#efe4cc', CREAM = '#e6dac0', NAVY = '#16203a', GOLD = '#c9a24f', YEL = '#d9b13b', RED = '#8e1f1f', WARM = '#f4c86a';
+  // 같은 그림이 늘 같게(씨앗 난수)
+  const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+  // ───────── 공통 정의: 종이 결, 오려 붙인 그림자, 하늘 ─────────
+  const DEFS = `<defs>
+    <filter id="sb-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .07  0 0 0 0 .04  0 0 0 .55 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+    <filter id="sb-cut" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000" flood-opacity=".38"/></filter>
+    <filter id="sb-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="28"/></filter>
+    <radialGradient id="sb-lamp"><stop offset="0" stop-color="#ffe3a0" stop-opacity=".95"/><stop offset=".5" stop-color="#f4c86a" stop-opacity=".35"/><stop offset="1" stop-color="#f4c86a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sb-dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18233f"/><stop offset=".55" stop-color="#4a4561"/><stop offset=".85" stop-color="#c98e5d"/><stop offset="1" stop-color="#e2b07a"/></linearGradient>
+    <linearGradient id="sb-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1222"/><stop offset="1" stop-color="#1f2b47"/></linearGradient>
+    <linearGradient id="sb-dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6f99"/><stop offset=".6" stop-color="#d8a98c"/><stop offset="1" stop-color="#f1d6a8"/></linearGradient>
+    <pattern id="sb-wall" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="${YEL}"/><path d="M20 6l6 14-6 14-6-14z" fill="#c99d2c" opacity=".55"/></pattern>
+    <pattern id="sb-boards" width="160" height="34" patternUnits="userSpaceOnUse"><rect width="160" height="34" fill="#8a6440"/><path d="M0 33h160M70 0v34" stroke="#5e4128" stroke-width="3"/></pattern>
+    <pattern id="sb-cork" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#a98256"/><circle cx="12" cy="14" r="2" fill="#8d6a43"/><circle cx="40" cy="30" r="1.6" fill="#c19a6b"/><circle cx="25" cy="48" r="2.2" fill="#8d6a43"/></pattern>
+  </defs>`;
+  const page = (inner, bg = PAPER) => `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${DEFS}<rect width="1600" height="900" fill="${bg}"/>${inner}<rect width="1600" height="900" filter="url(#sb-grain)" opacity=".5"/></svg>`;
+
+  // ───────── 떡갈나무·성·별채 ─────────
+  function oaks(y, color, n, size, seed, skip) {
+    const r = rnd(seed); let out = '';
+    for (let i = 0; i < n; i++) {
+      const x = -60 + (1720 / (n - 1)) * i + (r() - 0.5) * 60;
+      if (skip && x > skip[0] && x < skip[1]) continue;
+      const s = size * (0.8 + r() * 0.45);
+      out += `<rect x="${x - s * 0.06}" y="${y - s * 0.4}" width="${s * 0.12}" height="${s * 0.9}" fill="${color}"/>`;
+      for (let k = 0; k < 6; k++) out += `<circle cx="${x + (r() - 0.5) * s * 1.1}" cy="${y - s * 0.55 - r() * s * 0.6}" r="${s * (0.32 + r() * 0.22)}" fill="${color}"/>`;
+    }
+    return `<g filter="url(#sb-cut)">${out}</g>`;
+  }
+  const chateau = (x, y, c) => `<g fill="${c}" filter="url(#sb-cut)">
+    <rect x="${x}" y="${y - 120}" width="260" height="120"/><rect x="${x - 40}" y="${y - 170}" width="60" height="170"/><path d="M${x - 50} ${y - 170}l40-70 40 70z"/>
+    <rect x="${x + 230}" y="${y - 190}" width="70" height="190"/><path d="M${x + 220} ${y - 190}l45-80 45 80z"/><path d="M${x - 10} ${y - 120}l135-60 135 60z"/>
+    <rect x="${x + 110}" y="${y - 230}" width="40" height="70"/><path d="M${x + 104} ${y - 230}l26-40 26 40z"/></g>`;
+  function pavilion(x, y, opts = {}) {
+    const w = 360, h = 150, win = (wx, lit, bars) => `<rect x="${x + wx}" y="${y - 112}" width="46" height="62" fill="${lit ? WARM : '#3a4058'}"/>${bars ? [1, 2, 3].map((k) => `<rect x="${x + wx + k * 11.5 - 2}" y="${y - 112}" width="4" height="62" fill="${INK}"/>`).join('') : ''}${lit ? `<circle cx="${x + wx + 23}" cy="${y - 80}" r="70" fill="url(#sb-lamp)"/>` : ''}`;
+    return `<g filter="url(#sb-cut)"><rect x="${x}" y="${y - h}" width="${w}" height="${h}" fill="#ece3cf"/><path d="M${x - 18} ${y - h}l40-46h${w - 44}l40 46z" fill="#6f7480"/>
+      <rect x="${x + 155}" y="${y - 95}" width="50" height="95" fill="#5a4330"/></g>
+      ${win(40, opts.lab !== false, false)}${win(95, opts.lab !== false, false)}${win(255, opts.yellow !== false, true)}${win(305, false, false)}`;
+  }
+
+  // ───────── 사람 실루엣(발끝이 0, 키 1) ─────────
+  function person(o) {
+    const { kind = 'man', x, y, h, pose = 'stand', flip = false, color = INK, rot = 0 } = o;
+    const arms = {
+      stand: ['M.11 -.77L.135 -.58L.13 -.43', 'M-.11 -.77L-.135 -.58L-.13 -.43'],
+      shock: ['M.11 -.77L.2 -.88L.19 -1.02', 'M-.11 -.77L-.2 -.88L-.19 -1.02'],
+      reach: ['M.11 -.77L.25 -.73L.36 -.75', 'M-.11 -.77L-.135 -.58L-.13 -.43'],
+      point: ['M.11 -.77L.24 -.7L.34 -.66', 'M-.11 -.77L-.135 -.58L-.13 -.43'],
+      book: ['M.11 -.77L.16 -.6L.06 -.55', 'M-.11 -.77L-.16 -.6L-.06 -.55'],
+      cane: ['M.11 -.77L.14 -.6L.15 -.45', 'M-.11 -.77L-.135 -.58L-.13 -.43'],
+    }[pose];
+    let body;
+    if (kind === 'woman') {
+      body = `<path d="M-.03 -.84C-.07 -.83-.1 -.81-.1 -.77L-.055 -.58L.055 -.58L.1 -.77C.1 -.81.07 -.83.03 -.84Z"/><path d="M-.06 -.6C-.12 -.45-.17 -.2-.19 0L.19 0C.17 -.2.12 -.45.06 -.6Z"/>
+        <circle cy="-.91" r=".062"/><circle cy="-.99" r=".04"/><path d="M-.065 -.93C-.08 -.86-.07 -.84-.05 -.84L-.03 -.9Z"/>`;
+    } else {
+      body = `<path d="M-.035 -.84C-.08 -.83-.12 -.82-.125 -.77L-.11 -.42L-.125 -.3L.125 -.3L.11 -.42L.125 -.77C.12 -.82.08 -.83.035 -.84Z"/>
+        <path d="M-.075 -.32L-.065 0L-.015 0L0 -.24L.015 0L.065 0L.075 -.32Z"/><ellipse cx="-.04" cy="0" rx=".045" ry=".018"/><ellipse cx=".04" cy="0" rx=".045" ry=".018"/>
+        <circle cy="-.915" r=".068"/>`;
+    }
+    const acc = {
+      prof: '<path d="M-.05 -.9Q0 -.74.05 -.9Z"/>',
+      tophat: '<rect x="-.058" y="-1.12" width=".116" height=".15"/><rect x="-.09" y="-.98" width=".18" height=".022"/>',
+      cap: '<path d="M-.075 -.94Q0 -1.03.08 -.95L.12 -.94L-.075 -.92Z"/>',
+      brim: '<ellipse cy="-.955" rx=".14" ry=".025"/><path d="M-.06 -.96Q0 -1.06.06 -.96Z"/>',
+      boy: '<path d="M-.072 -.93Q0 -1.04.075 -.93Z"/><ellipse cx=".03" cy="-.93" rx=".09" ry=".018"/>',
+      shawl: '<path d="M-.1 -.8Q0 -.66.1 -.8L.12 -.7Q0 -.6-.12 -.7Z"/>',
+      hair: '<path d="M-.07 -.93Q0 -1.01.07 -.93L.065 -.96Q0 -1.0-.065 -.96Z"/>',
+    }[o.acc] || '';
+    const extra = (o.cane ? '<path d="M.15 -.45L.22 0" stroke="' + color + '" stroke-width=".018" fill="none"/>' : '') + (o.book ? '<rect x="-.07" y="-.6" width=".13" height=".09" fill="#efe4cc" stroke="none" transform="rotate(-10)"/>' : '') + (o.rifle ? '<path d="M-.14 -.82L.16 -1.02" stroke="' + color + '" stroke-width=".02" fill="none"/>' : '');
+    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${flip ? -h : h} ${h})" fill="${color}" stroke="none" filter="url(#sb-cut)">
+      ${body}${acc}<g fill="none" stroke="${color}" stroke-width="${kind === 'woman' ? .04 : .05}" stroke-linecap="round" stroke-linejoin="round"><path d="${arms[0]}"/><path d="${arms[1]}"/></g>${extra}</g>`;
+  }
+
+  // ───────── 옆얼굴 카메오(200×240 상자, 오른쪽을 본다) ─────────
+  const HEAD = 'M60 240C60 200 70 185 85 178C80 160 70 140 68 118C64 80 80 45 115 40C140 37 158 50 163 72C166 84 164 92 166 98L178 118C180 121 178 124 172 125L169 132C173 134 172 138 168 139C171 142 170 146 166 147C167 152 166 158 160 162C152 166 140 166 132 168L132 182C150 190 175 200 185 240Z';
+  const PROFILE = {
+    prof: `<path d="${HEAD}"/><path d="M118 140C138 150 158 152 168 149C172 168 166 192 148 206C132 212 118 200 113 184Z"/><path d="M68 120C64 100 72 92 84 96C80 110 82 124 90 140Z"/><circle cx="150" cy="99" r="10" fill="none" stroke="#e9dfc8" stroke-width="3"/><path d="M140 99L104 100" stroke="#e9dfc8" stroke-width="2.5"/>`,
+    woman: `<path d="${HEAD}"/><path d="M62 132C48 70 84 28 126 32C152 34 168 54 166 76C142 66 112 70 96 88C86 100 80 116 80 134Z"/><circle cx="72" cy="66" r="27"/><path d="M118 176C126 168 140 168 148 176L150 196L116 196Z"/><circle cx="118" cy="128" r="4" fill="#e9dfc8"/>`,
+    darzac: `<path d="${HEAD}"/><path d="M66 118C60 70 86 38 122 36C146 36 162 50 165 68C140 60 110 62 92 74C80 84 74 100 76 120Z"/><path d="M158 128C166 132 176 134 182 131C178 138 168 139 158 135Z"/>`,
+    jacques: `<path d="${HEAD}"/><path d="M60 78C68 40 140 26 170 56L192 64C176 70 150 66 128 64C106 62 80 68 60 82Z"/><path d="M134 92L160 88" stroke="#e9dfc8" stroke-width="3"/><path d="M150 158C156 164 158 170 152 176" stroke="#1b1512" stroke-width="6" fill="none"/>`,
+    concierge: `<path d="${HEAD}"/><path d="M62 74C70 44 136 32 166 58L184 64L62 84Z"/>`,
+    concierge2: `<path d="${HEAD}"/><path d="M56 150C40 80 80 26 130 30C160 34 172 58 168 80C146 64 112 64 96 82C84 98 84 130 90 160Z"/>`,
+    forester: `<path d="${HEAD}"/><ellipse cx="116" cy="62" rx="92" ry="12"/><path d="M76 60C80 22 148 20 156 60Z"/>`,
+    larsan: `<path d="${HEAD}"/><rect x="74" y="-8" width="86" height="58"/><ellipse cx="118" cy="50" rx="70" ry="9"/><path d="M158 128C168 131 180 132 186 128C182 138 168 140 158 135Z"/>`,
+  };
+  function cameo(cx, cy, key, name, line, s = 1) {
+    const rx = 92 * s, ry = 112 * s;
+    return `<g><ellipse cx="${cx}" cy="${cy}" rx="${rx + 12}" ry="${ry + 12}" fill="${GOLD}" filter="url(#sb-cut)"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#e9dfc8"/>
+      <clipPath id="sb-c${key}${cx}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath>
+      <g clip-path="url(#sb-c${key}${cx})"><g transform="translate(${cx - 118 * s} ${cy - 112 * s}) scale(${s})" fill="${INK}">${PROFILE[key]}</g></g>
+      <rect x="${cx - 110}" y="${cy + ry + 22}" width="220" height="40" rx="4" fill="${INK}"/><text x="${cx}" y="${cy + ry + 50}" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="24" fill="${PAPER}">${name}</text>
+      <text x="${cx}" y="${cy + ry + 90}" text-anchor="middle" font-family="Gowun Batang" font-size="21" fill="${INK}">${line}</text></g>`;
+  }
+  const tie = (x1, y1, x2, y2, label, dashed, color = INK) => {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${color}" stroke-width="4" ${dashed ? 'stroke-dasharray="14 12"' : ''}/>
+      <rect x="${mx - 58}" y="${my - 24}" width="116" height="44" rx="22" fill="${dashed ? RED : INK}"/><text x="${mx}" y="${my + 7}" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="22" fill="${PAPER}">${label}</text>`;
+  };
+
+
+  return { INK, PAPER, CREAM, NAVY, GOLD, YEL, RED, WARM, rnd, page, oaks, chateau, pavilion, person, cameo, tie, PROFILE, HEAD };
+})();
+
+G.Storybook = (() => {
+  const $ = (id) => document.getElementById(id);
+  const loaded = {};
+  function load(id, done) {
+    if (G.STORIES[id] || loaded[id] === 'none') return done();
+    const s = document.createElement('script');
+    s.src = `themes/${id}/story.js?v=1`;
+    s.onload = () => done(); s.onerror = () => { loaded[id] = 'none'; done(); };
+    document.head.appendChild(s);
+  }
+  const has = (id, cb) => load(id, () => cb(!!G.STORIES[id]));
+  let css = false;
+  function addCss() {
+    if (css) return; css = true;
+    const st = document.createElement('style');
+    st.textContent = `
+#sb { position: fixed; inset: 0; z-index: 80; background: radial-gradient(ellipse at 50% 40%, #2a1e14, #17110c 70%); color: #efe4cc; font-family: "Gowun Batang", serif;
+  word-break: keep-all; overflow-wrap: anywhere; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; opacity: 0; transition: opacity .6s; }
+#sb.in { opacity: 1; }
+#sb .book { position: absolute; left: 50%; top: 50%; width: min(94vw, calc(90vh * 16 / 9)); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); perspective: 2600px; transition: transform 1.3s cubic-bezier(.5,0,.3,1), opacity 1.3s; }
+#sb .book::before { content: ""; position: absolute; inset: -1.2%; border-radius: 1.2% / 2%; background: linear-gradient(90deg, #4a2c18, #6b4122 3%, #5a3519 97%, #3c2414); box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+#sb.dive .book { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+#sb .pg { position: absolute; inset: 0; transform-origin: 0 50%; transition: transform 1s cubic-bezier(.55,.05,.35,1); background: #efe4cc; border-radius: .4% / .7%; overflow: hidden; backface-visibility: hidden; }
+#sb .pg svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#sb .pg.turned { transform: rotateY(-178deg); }
+#sb .pg:not(.now) { pointer-events: none; }
+#sb .pg .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0,0,0,.25), rgba(0,0,0,0) 12%, rgba(0,0,0,0) 88%, rgba(0,0,0,.12)); }
+#sb .cap { position: absolute; left: 50%; top: 4.5%; transform: translateX(-50%); max-width: 88%; padding: .5em 1.2em; border-radius: 3px; background: rgba(239,228,204,.92); color: #1b1512;
+  font-size: clamp(13px, 2.05vw, 24px); line-height: 1.45; text-align: center; text-wrap: balance; box-shadow: 0 2px 0 rgba(0,0,0,.25); opacity: 0; transition: opacity .6s .5s; }
+#sb .pg.now .cap { opacity: 1; }
+#sb .cap.dark { background: rgba(20,16,14,.78); color: #efe4cc; }
+#sb .ui { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); display: flex; gap: 8px; }
+#sb .ui button { border: 1px solid rgba(201,162,79,.6); background: rgba(20,14,10,.6); color: #efe4cc; border-radius: 999px; padding: 8px 16px; min-height: 40px; font: inherit; font-size: 14px; cursor: pointer; }
+#sb .dots { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 6px; }
+#sb .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(239,228,204,.25); }
+#sb .dots i.on { background: #c9a24f; }
+#sb .go { position: absolute; left: 50%; top: 74%; transform: translateX(-50%); border: 0; border-radius: 999px; background: linear-gradient(#e7c06a, #c9973a); color: #2a1a06; font: inherit; font-weight: 700;
+  padding: .6em 1.8em; font-size: clamp(14px, 2vw, 22px); box-shadow: 0 3px 0 #6e4d17; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { #sb .pg, #sb .book { transition: none; } }`;
+    document.head.appendChild(st);
+  }
+  // 소리: 책장 넘기는 소리, 어두운 장(비명·총성)엔 낮은 쿵과 총성 두 발. 소리 끄기를 따른다.
+  let ac = null;
+  function sound(sc) {
+    if (G.Save && G.Save.data && G.Save.data.mute) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const t = ac.currentTime, noise = (dur, f, q, peak, at = 0) => {
+        const b = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+        const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t + at); g.gain.linearRampToValueAtTime(peak, t + at + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + at + dur); s.connect(fl).connect(g).connect(ac.destination); s.start(t + at); };
+      noise(0.45, 2400, 0.8, 0.12);
+      if (sc && sc.dark) {
+        const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(70, t + 0.5); o.frequency.exponentialRampToValueAtTime(38, t + 1.6);
+        g.gain.setValueAtTime(0.0001, t + 0.5); g.gain.exponentialRampToValueAtTime(0.5, t + 0.52); g.gain.exponentialRampToValueAtTime(0.001, t + 1.8); o.connect(g).connect(ac.destination); o.start(t + 0.5); o.stop(t + 1.9);
+        noise(0.35, 900, 0.6, 0.5, 0.9); noise(0.35, 900, 0.6, 0.45, 1.35);
+      }
+    } catch (e) { /* 소리 없음 */ }
+  }
+  // 그림책을 펼친다. 마지막 장의 "조사 시작"(또는 건너뛰기 뒤 그 단추)을 누르면 책 속으로 들어가며 done().
+  function open(id, done, opts = {}) {
+    load(id, () => {
+      const build = G.STORIES[id];
+      if (!build) return done && done();
+      addCss();
+      const scenes = build(G.StoryKit);
+      const root = document.createElement('div'); root.id = 'sb';
+      root.innerHTML = '<div class="book"></div><div class="ui"><button class="auto">자동 넘김 켬</button><button class="skip">건너뛰기 ›</button></div><div class="dots"></div>';
+      document.body.appendChild(root);
+      const book = root.querySelector('.book'), dots = root.querySelector('.dots');
+      const pages = scenes.map((s, i) => {
+        const el = document.createElement('div'); el.className = 'pg'; el.style.zIndex = scenes.length - i;
+        el.innerHTML = s.svg() + (s.cap ? `<div class="cap${s.dark ? ' dark' : ''}">${s.cap}</div>` : '') + (s.last ? `<button class="go">${opts.again ? '덮기' : '조사 시작'}</button>` : '') + '<div class="shade"></div>';
+        book.appendChild(el); dots.appendChild(document.createElement('i'));
+        return el;
+      });
+      let at = 0, timer = 0, auto = true, closed = false;
+      const show = () => {
+        pages.forEach((p, i) => { p.classList.toggle('now', i === at); p.classList.toggle('turned', i < at); });
+        [...dots.children].forEach((d, i) => d.classList.toggle('on', i === at));
+        clearTimeout(timer);
+        if (auto && at < pages.length - 1) timer = setTimeout(next, 5600);
+      };
+      const next = () => { if (at >= pages.length - 1) return; sound(scenes[at + 1]); at++; show(); };
+      const prev = () => { if (at > 0) { at--; show(); } };
+      const finish = () => {
+        if (closed) return; closed = true; clearTimeout(timer);
+        root.classList.add('dive');   // 책 속으로
+        setTimeout(() => { root.classList.remove('in'); }, 700);
+        setTimeout(() => { root.remove(); removeEventListener('keydown', key); if (done) done(); }, 1300);
+      };
+      const key = (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); } if (e.key === 'ArrowLeft') prev(); if (e.key === 'Escape') { at = pages.length - 1; show(); } };
+      addEventListener('keydown', key);
+      book.addEventListener('click', (e) => { if (e.target.closest('.go')) return finish(); next(); });
+      let sx = null;
+      book.addEventListener('pointerdown', (e) => { sx = e.clientX; });
+      book.addEventListener('pointerup', (e) => { if (sx !== null && e.clientX - sx > 60) { prev(); e.stopPropagation(); } sx = null; });
+      root.querySelector('.skip').onclick = () => { at = pages.length - 1; show(); };
+      root.querySelector('.auto').onclick = (e) => { auto = !auto; e.target.textContent = auto ? '자동 넘김 켬' : '자동 넘김 끔'; show(); };
+      requestAnimationFrame(() => root.classList.add('in'));
+      show();
+    });
+  }
+  return { open, has, load };
+})();
