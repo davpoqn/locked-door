@@ -101,7 +101,8 @@ G.Themes = (() => {
       rooms: t.stages.map((s) => ({ n: s.n, act: ACT4(s.n, t.stages.length), title: s.title, diff: s.diff })),
     };
   }
-  const all = () => [...G.CATALOG.filter((t) => !t.tutorial), get('apartment13')].filter(Boolean);
+  // 서재에 꽂히는 책: 원작 19편. 맨 처음 시안의 연습 사건(apartment13, 옛 2D 엔진)은 새 기능이 안 들어가 2026-12-07 서재에서 뺐다(조작 연습 〈첫 출근〉이 대신한다).
+  const all = () => G.CATALOG.filter((t) => !t.tutorial);
   const roomData = (id, n) => (G.ROOMS[id] && G.ROOMS[id][n]) || (G.STAGES[id] && G.STAGES[id][n]) || null;
   // 장(스테이지) 묶음: themes/<테마>/index.js 의 G.themeStages. 없는 테마는 null(장 없이 방 하나씩 돈다).
   const stages = (id) => { const s = G.THEME_STAGES && G.THEME_STAGES[id]; return Array.isArray(s) && s.length ? s : null; };
@@ -163,7 +164,8 @@ G.Screens = (() => {
 
   function renderIntro() {
     const last = G.Save.data.last;
-    $('btn-continue').hidden = !(last && (G.Themes.roomData(last.theme, last.stage) || G.catalog(last.theme)));
+    // 이어하기: 마지막에 있던 곳이 서재에 꽂힌 책일 때만(빠진 옛 연습 사건·조작 연습은 아니다)
+    $('btn-continue').hidden = !(last && G.Themes.all().some((t) => t.id === last.theme));
   }
 
   // 이어하기 지점: 마지막으로 있던 공간(없으면 null)
