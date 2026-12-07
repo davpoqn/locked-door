@@ -15,8 +15,8 @@ G.Space = (() => {
   const REACH = 0.62;     // 조사 가능한 거리(m)
   const WALL_T = 0.14;
   // 조감 카메라: 땅에서 잰 기울기, 짧은 변이 보이는 너비(m)의 절반, 카메라가 겨누는 높이(m, 탐정 가슴께)
-  // 2026-12-07: 60°는 머리만 보여서 42°로 낮추고 가슴께를 겨눈다. 세로 화면은 조금 더 가깝게.
-  const TOP = { elev: 42, half: 3.2, halfPortrait: 2.4, lookY: 0.8, follow: 0.25 };
+  // 2026-12-07: 60°는 머리만 보여서 45°로 낮추고 가슴께를 겨눈다. 세로 화면은 조금 더 가깝게.
+  const TOP = { elev: 45, half: 3.2, halfPortrait: 2.4, lookY: 0.8, follow: 0.25 };
   let ELEV = (TOP.elev * Math.PI) / 180;
   const Q = Math.PI / 2;               // 1인칭 방향 한 칸(90°)
   const PITCH = [-0.8, 0.35];          // 1인칭 위아래 한계(rad)
