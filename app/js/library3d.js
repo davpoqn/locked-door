@@ -163,6 +163,36 @@ G.Library3D = (() => {
       x.fillStyle = hexA(c.ink, 0.55); x.font = '400 16px "Gowun Dodum", sans-serif'; x.fillText('사건을 해결하면 드러납니다', w / 2, 652);
     });
   }
+  // 잠긴 책(세 권씩 열리는 서재): 숨긴 표지를 어둡게 덮고 사슬과 자물쇠를 건다. 제목은 보인다.
+  function lockedCoverCanvas(t, icon) {
+    const base = hiddenCoverCanvas(t, icon);
+    return canvas(512, 736, (x, w, h) => {
+      x.drawImage(base, 0, 0);
+      x.fillStyle = 'rgba(6,6,10,.58)'; x.fillRect(0, 0, w, h);
+      // 사슬: 표지를 가로지르는 고리 띠 둘
+      const chain = (y0, y1) => {
+        const n = 13;
+        for (let i = 0; i <= n; i++) {
+          const k = i / n, cx = 20 + (w - 40) * k, cy = y0 + (y1 - y0) * k;
+          x.save(); x.translate(cx, cy); x.rotate(Math.atan2(y1 - y0, w - 40));
+          x.strokeStyle = '#1b1d22'; x.lineWidth = 11; x.beginPath(); x.ellipse(0, 0, 22, i % 2 ? 7 : 12, 0, 0, Math.PI * 2); x.stroke();
+          x.strokeStyle = '#9aa3b2'; x.lineWidth = 6; x.stroke(); x.restore();
+        }
+      };
+      chain(330, 470); chain(470, 330);
+      // 자물쇠
+      x.save(); x.translate(w / 2, 400);
+      x.strokeStyle = '#1b1d22'; x.lineWidth = 22; x.beginPath(); x.arc(0, -18, 40, Math.PI, 0); x.lineTo(40, 10); x.moveTo(-40, -18); x.lineTo(-40, 10); x.stroke();
+      x.strokeStyle = '#8d96a6'; x.lineWidth = 13; x.stroke();
+      x.fillStyle = '#d4a63a'; x.strokeStyle = '#1b1d22'; x.lineWidth = 6;
+      x.beginPath(); x.roundRect ? x.roundRect(-62, 4, 124, 96, 16) : x.rect(-62, 4, 124, 96); x.fill(); x.stroke();
+      x.fillStyle = '#1b1d22'; x.beginPath(); x.arc(0, 40, 11, 0, Math.PI * 2); x.fill(); x.fillRect(-6, 44, 12, 30);
+      x.restore();
+      x.fillStyle = 'rgba(6,6,10,.75)'; x.fillRect(40, 588, w - 80, 78);
+      x.textAlign = 'center'; x.fillStyle = '#f3ead8'; x.font = '700 30px "Gowun Batang", serif'; x.fillText('잠긴 책', w / 2, 624);
+      x.fillStyle = 'rgba(243,234,216,.75)'; x.font = '400 17px "Gowun Dodum", sans-serif'; x.fillText('앞의 세 권을 해결하면 열립니다', w / 2, 654);
+    });
+  }
   // 도장(표지 오른쪽 아래와 사건 기록 카드): 붉은 잉크, 해결 날짜·시각과 탐정 이름. 군데군데 잉크가 덜 묻었다.
   const pad2 = (n) => String(n).padStart(2, '0');
   const dstr = (d) => `${d.getFullYear()}. ${pad2(d.getMonth() + 1)}. ${pad2(d.getDate())}`;
@@ -382,11 +412,12 @@ G.Library3D = (() => {
   function setCover(bk, cvs) { const m = bk.userData.coverMat; if (m.map) m.map.dispose(); m.map = tex(cvs); m.needsUpdate = true; }
   function refreshCover(bk, force) {
     const u = bk.userData, t = u.t, info = solvedInfo(t);
-    const key = info ? `s:${info.at}:${info.by || playerName()}` : t.legacy ? 'open' : 'hidden';
+    const lock = !info && !t.legacy && G.Themes.locked && G.Themes.locked(t.id);
+    const key = info ? `s:${info.at}:${info.by || playerName()}` : t.legacy ? 'open' : lock ? 'locked' : 'hidden';
     if (!force && u.coverKey === key) return;
     u.coverKey = key;
     setCover(bk, info ? realCoverCanvas(t, u.icon, stampCanvas(new Date(info.at), info.by || playerName()))
-      : t.legacy ? realCoverCanvas(t, u.icon) : hiddenCoverCanvas(t, u.icon));
+      : t.legacy ? realCoverCanvas(t, u.icon) : lock ? lockedCoverCanvas(t, u.icon) : hiddenCoverCanvas(t, u.icon));
   }
   function putOnShelf(g) {
     const s = g.userData.shelf; g.position.copy(s.pos); g.rotation.set(0, s.rotY, 0); g.scale.setScalar(s.s);
@@ -530,6 +561,13 @@ G.Library3D = (() => {
     // 원제·작가는 해결한 책에만(해결 전에는 나라·시대만)
     const info = done ? solvedInfo(t) : null, country = (G.COUNTRY && G.COUNTRY[t.country]) || '';
     $('lib-kick').textContent = t.legacy ? `연습 사건 · ${eraShort(t)}` : info ? `${t.original} · ${t.authorKo} · ${t.year}` : `${country} · ${eraShort(t)} · 원작은 해결하면 공개`;
+    if (!info && !t.legacy && G.Themes.locked && G.Themes.locked(t.id)) {
+      $('lib-kick').textContent = '잠긴 책';
+      $('lib-name').textContent = t.title;
+      $('lib-sub').innerHTML = '앞의 세 권을 모두 해결하면 열립니다';
+      if (hint) hint.textContent = '세 권씩 차례로 열립니다';
+      return;
+    }
     $('lib-name').textContent = t.title;
     const stateHtml = info ? `<i>사건 해결 ${dstr(new Date(info.at))}</i>` : G.UI.esc(state);
     $('lib-sub').innerHTML = `<b>${'★'.repeat(t.diff)}${'☆'.repeat(5 - t.diff)}</b> · ${ch ? `총 ${ch.length}장` : `방 ${t.rooms.length}`} · ${stateHtml}${G.Shop && G.Shop.owns(t.id) ? ' · <em>소장</em>' : ''}`;
@@ -639,6 +677,14 @@ G.Library3D = (() => {
   async function choose(i) {
     if (phase !== 'ring') return;
     const t = list[i];
+    if (G.Themes.locked && G.Themes.locked(t.id)) {
+      const need = G.Themes.needFor(t.id).map((id) => (G.Themes.get(id) || {}).title).filter(Boolean);
+      G.UI.toast(need.length ? `잠긴 책입니다. 〈${need.join('〉 〈')}〉을(를) 해결하면 열립니다.` : '잠긴 책입니다. 앞의 세 권을 해결하면 열립니다.', 3200);
+      if (G.FX) G.FX.wrong(null);
+      const bk = books[i], r0 = bk.rotation.z;
+      tween(0.4, (k) => { bk.rotation.z = r0 + Math.sin(k * Math.PI * 5) * 0.05 * (1 - k); });
+      return;
+    }
     setVortexColors(t);
     if (solved(t)) { viewSolved(i); return; }
     const p = progressOf(t);

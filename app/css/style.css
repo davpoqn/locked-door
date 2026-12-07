@@ -487,7 +487,7 @@ textarea.code { width: 100%; font: 12px/1.4 ui-monospace, Consolas, monospace; b
 .insp-stage { position: relative; flex: 1; min-width: 0; }
 #inspect-canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #inspect-canvas:active { cursor: grabbing; }
-.insp-tip { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); margin: 0; font-size: 12px; color: #a79c86; white-space: nowrap; pointer-events: none; }
+.insp-tip { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; font-size: 12px; color: #a79c86; width: 94%; text-align: center; line-height: 1.4; pointer-events: none; }
 .insp-note { width: min(420px, 42vw); margin: 16px 16px 16px 0; align-self: center; max-height: calc(100% - 32px); }
 .insp-note .modal-head h3::before { content: "들여다보기 · "; color: #ffd98a; font-size: 12px; letter-spacing: 1px; font-weight: 700; vertical-align: 1px; }
 .insp-note .btn.tool { padding: 8px 12px; font-size: 13px; }
@@ -910,3 +910,21 @@ body.mag-mode #space { cursor: zoom-in; }
 .hud-bag.got { animation: bag-got .5s cubic-bezier(.2,1.6,.4,1); }
 @keyframes bag-got { 0%, 100% { transform: none; } 35% { transform: scale(1.25) rotate(-6deg); } 70% { transform: scale(.95); } }
 @media (prefers-reduced-motion: reduce) { #stage-wrap.jolt, .hud-bag.got, .nope, .inked { animation: none; } }
+/* 들여다보기 손동작: 손가락 자리에 떠오르는 동작 이름 */
+.insp-tag { position: absolute; transform: translate(-50%, -140%); pointer-events: none; z-index: 5; white-space: nowrap;
+  background: rgba(10,13,20,.82); color: #ffd98a; border: 1px solid rgba(255,214,140,.6); border-radius: 12px; padding: 4px 10px; font-size: 13px; font-weight: 800;
+  animation: insp-tag .9s ease forwards; }
+@keyframes insp-tag { 0% { opacity: 0; transform: translate(-50%, -100%) scale(.8); } 20% { opacity: 1; transform: translate(-50%, -150%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -210%); } }
+/* 조작 연습(튜토리얼) 안내 카드: 위쪽 가운데, 작게. 카드 밖은 게임을 그대로 만질 수 있다 */
+#tut { position: fixed; left: 50%; top: max(64px, calc(env(safe-area-inset-top) + 56px)); transform: translateX(-50%); z-index: 46;
+  display: flex; align-items: center; gap: 10px; max-width: min(620px, calc(100% - 24px)); padding: 8px 8px 8px 14px; border-radius: 14px;
+  background: rgba(10,13,20,.9); border: 1.5px solid rgba(255,214,140,.65); box-shadow: 0 6px 20px rgba(0,0,0,.5); color: #f3ead8; }
+#tut[hidden] { display: none; }
+#tut .tut-n { flex: none; font-size: 11px; font-weight: 900; color: #ffd98a; letter-spacing: .5px; white-space: nowrap; }
+#tut .tut-t { margin: 0; font-size: 14px; line-height: 1.45; }
+#tut .tut-t b { color: #ffd98a; }
+#tut .tut-skip { flex: none; background: none; border: 1px solid rgba(255,255,255,.25); color: #cfc6b4; border-radius: 10px; padding: 5px 9px; font-size: 12px; }
+#tut.next { animation: tut-next .45s cubic-bezier(.2,1.5,.4,1); }
+@keyframes tut-next { 0% { transform: translateX(-50%) scale(.92); border-color: #7fe08a; } 100% { transform: translateX(-50%) scale(1); } }
+#tut.low { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; transform: none; max-width: min(46vw, 420px); }
+#tut.low.next { animation: none; }

@@ -389,5 +389,11 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
 
   G.COUNTRY = { fr: '프랑스', us: '미국', uk: '영국', jp: '일본', kr: '한국' };
   G.ACTS = { 기: '기 · 시작', 승: '승 · 전개', 전: '전 · 뒤집힘', 결: '결 · 결말' };
-  G.catalog = (id) => G.CATALOG.find((t) => t.id === id) || null;
+  // 조작 연습(튜토리얼): 서재 목록·크레딧·훈장에는 넣지 않고, 이름으로만 찾는다(js/tutorial.js)
+  G.TUTORIAL = {
+    id: '00-tutorial', title: '첫 출근', tutorial: true, original: '첫 출근', author: '연습', authorKo: '연습', year: 2026, country: 'kr', script: 'kr', diff: 1,
+    icon: 'key', cover: { bg: '#2c3a2e', ink: '#f0e6cc', accent: '#e6b04a' }, era: '탐정 사무소', hook: '조작 연습',
+    rooms: [{ n: 1, act: '기', title: '사무소' }],
+  };
+  G.catalog = (id) => G.CATALOG.find((t) => t.id === id) || (id === G.TUTORIAL.id ? G.TUTORIAL : null);
 })();

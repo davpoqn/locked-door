@@ -101,7 +101,7 @@ G.Themes = (() => {
       rooms: t.stages.map((s) => ({ n: s.n, act: ACT4(s.n, t.stages.length), title: s.title, diff: s.diff })),
     };
   }
-  const all = () => [...G.CATALOG, get('apartment13')].filter(Boolean);
+  const all = () => [...G.CATALOG.filter((t) => !t.tutorial), get('apartment13')].filter(Boolean);
   const roomData = (id, n) => (G.ROOMS[id] && G.ROOMS[id][n]) || (G.STAGES[id] && G.STAGES[id][n]) || null;
   // 장(스테이지) 묶음: themes/<테마>/index.js 의 G.themeStages. 없는 테마는 null(장 없이 방 하나씩 돈다).
   const stages = (id) => { const s = G.THEME_STAGES && G.THEME_STAGES[id]; return Array.isArray(s) && s.length ? s : null; };
@@ -121,7 +121,21 @@ G.Themes = (() => {
     const last = Math.max(0, ...Object.values(s.cleared).map((c) => (c && c.at) || 0));
     return { at: (s.solved && s.solved.at) || last || Date.now(), by: (s.solved && s.solved.by) || '' };
   };
-  return { get, all, roomData, stages, chapterOf, chapterNow, solved, solvedInfo };
+  // 세 권씩 열리는 서재: 처음엔 앞의 세 권만, 그 세 권을 모두 해결하면 다음 세 권이 열린다.
+  // 이미 시작한 책·산 책·연습 사건은 늘 열려 있다. 시험용: 주소에 ?all=1
+  const TIER = 3;
+  const order = () => G.CATALOG.filter((t) => !t.tutorial).map((t) => t.id);
+  const openCount = () => { const ids = order(); let n = TIER; while (n < ids.length && ids.slice(n - TIER, n).every((id) => solved(id))) n += TIER; return n; };
+  const begun = (id) => { const s = G.Save.theme(id); return s.at !== undefined || Object.keys(s.cleared || {}).length > 0; };
+  const locked = (id) => {
+    if (/[?&]all=1/.test(location.search)) return false;
+    const ids = order(), i = ids.indexOf(id);
+    if (i < 0 || i < openCount() || begun(id)) return false;
+    return !(G.Shop && G.Shop.owns && G.Shop.owns(id));
+  };
+  // 잠긴 책을 열려면 해결해야 할 앞 묶음의 책들(아직 못 푼 것)
+  const needFor = (id) => { const ids = order(), i = ids.indexOf(id), k = Math.floor(i / TIER) * TIER; return ids.slice(Math.max(0, k - TIER), k).filter((x) => !solved(x)); };
+  return { get, all, roomData, stages, chapterOf, chapterNow, solved, solvedInfo, locked, needFor };
 })();
 
 // ---------- 화면 ----------
@@ -175,12 +189,15 @@ G.Screens = (() => {
     const last = G.Save.data.last;
     G.Library3D.onPick = enter;
     G.Library3D.show({ walk, focus: clear || close || open || themeId || (last && last.theme) || null, open: !!open, clear, close });
+    // 처음 서재에 들어오면 조작 연습을 한 번 권한다(건너뛸 수 있다)
+    if (G.Tutorial && !G.Save.data.tutorial && !open && !clear) setTimeout(() => { if (current === 'library' && !G.UI.isOpen()) G.Tutorial.offer(); }, walk ? 2400 : 500);
   }
   // 책을 고르면(회오리 연출 뒤) 이어할 공간으로 바로 들어간다.
   // 이어할 곳: 마지막에 있던 공간 → 지금 도전할 공간. (다 푼 책은 서재에서 사건 기록 카드를 보여 주므로 여기로 오지 않는다)
   function enter(id) {
     const t = G.Themes.get(id);
     if (!t) return show('library');
+    if (G.Themes.locked(id)) { G.UI.toast('앞의 세 권을 모두 해결하면 열립니다.', 3000); return show('library'); }
     themeId = id;
     const go = () => {
       const r = resumeAt(t) || t.rooms.find((x) => ['current', 'demo'].includes(roomStatus(t, x))) || t.rooms.find((x) => roomStatus(t, x) === 'cleared');
@@ -374,6 +391,7 @@ G.Screens = (() => {
       actions: [
         { label: G.Sound && G.Sound.muted ? '소리 켜기' : '소리 끄기', quiet: true, keep: true, onClick: () => { if (G.Sound) { G.Sound.setMute(!G.Sound.muted); G.UI.toast(G.Sound.muted ? '소리(효과음·환경음)를 껐습니다.' : '소리를 켰습니다.'); settings(); } } },
         // 자유 탐색(시험): 모든 공간 열림 + 안내 끄기 + 돋보기(design/14). 저장에 남기고 다시 불러온다(주소의 ?free= 는 지워 설정이 따르게)
+        { label: '조작 연습 다시 하기', quiet: true, onClick: () => G.Tutorial && G.Tutorial.start() },
         { label: `자유 탐색(시험): ${G.FREE ? '켜짐' : '꺼짐'}`, quiet: true, keep: true, onClick: () => {
           G.Save.data.free = !G.FREE; G.Save.persist();
           const q = location.search.replace(/([?&])free=[^&]*&?/, '$1').replace(/[?&]$/, '');
@@ -551,6 +569,7 @@ G.Play = (() => {
   function entered() {
     showPlace();
     if (!cur || !cur.metric) return;
+    if (G.Tutorial && cur.themeId === G.Tutorial.id) return;   // 연습 방은 연습 안내 카드가 맡는다
     const t = G.Save.theme(cur.themeId), view = G.Space.mode;
     const live = () => cur && $('screen-play').classList.contains('active');
     let at = 3600;   // 장소 이름이 사라진 뒤
@@ -695,7 +714,7 @@ G.Play = (() => {
   const DOOR_LABEL = '문을 열고 들어간다';
   const DOOR_MODEL = /(?:^|[-_])(door|doors|gate|gates|doorway|entrance)$/i;
   function isDoor(p) {
-    if (!G.FREE || !cur || !cur.metric || !p || !p.model) return false;
+    if (!G.FREE || !cur || !cur.metric || !p || !p.model || p.noDoor) return false;   // noDoor: 방 데이터가 직접 다루는 문(연습 방)
     if (DOOR_MODEL.test(p.model.split(':').pop())) return true;
     const nm = String(p.name || '').replace(/\([^)]*\)/g, '').trim();
     return /(문|현관)$/.test(nm) && !/(key|letter|paper|note|template)/i.test(p.model);
@@ -869,13 +888,13 @@ G.Play = (() => {
       if (kind === 'break') return say(lineOf(v.id) || '탐정은 증거를 부수지 않는다. …아마도.');   // 아무것도 부수지 않는다
       say(lineOf(v.id));
     };
-    const actions = verbs.map((v) => ({ label: v.label, onClick: () => doVerb(v) }));
+    const actions = verbs.map((v) => ({ label: v.label, gesture: kindOf(v), onClick: () => doVerb(v) }));   // gesture: 들여다보기의 손동작이 이 행동을 부른다
     // 책장은 뒤지기만 있어도 "칸 훑어보기"를 붙인다
     if (!verbs.some((v) => kindOf(v) === 'skim') && verbs.some((v) => kindOf(v) === 'search') && /book|책/i.test(String(cat)))   // 반응 라이브러리의 'bookcase'(유리장 'shelf'는 아님)
-      actions.push({ label: '칸 훑어보기', onClick: () => { G.Inspect.hand(); runSkim(null); } });
+      actions.push({ label: '칸 훑어보기', gesture: 'skim', onClick: () => { G.Inspect.hand(); runSkim(null); } });
     const LBL = { open: ['열기', '닫기'], lit: ['켜기', '끄기'] };
     const FALL = { open: ['열었다.', '닫았다.'], lit: ['불을 켰다.', '불을 껐다.'] };
-    Object.keys(tg).forEach((k) => actions.push({ label: LBL[k][tg[k] ? 1 : 0], primary: true, onClick: () => {
+    Object.keys(tg).forEach((k) => actions.push({ label: LBL[k][tg[k] ? 1 : 0], primary: true, gesture: k === 'open' ? (tg[k] ? 'close' : 'open') : 'lit', onClick: () => {
       const on = !tg[k];
       skimRun = null;
       G.Space.setLocal(p, k, on);   // 모델을 바꾸고, 등불이면 그 자리의 빛도 켜고 끈다
@@ -1022,6 +1041,7 @@ G.Play = (() => {
   function solve(obj) {
     const { themeId, n, stage, st } = cur;
     if (stage.demo) return;
+    if (G.Tutorial && themeId === G.Tutorial.id) return G.Tutorial.finish();   // 조작 연습을 마쳤다
     if (G.FX) G.FX.solve();
     const save = G.Save.theme(themeId);
     const result = { stars: stars(st, stage), time: st.elapsed, wrong: st.wrong, hints: st.hints, at: Date.now() };
