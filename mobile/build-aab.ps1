@@ -1,4 +1,4 @@
-﻿# 잠긴 문 · 플레이 스토어용 AAB 만들기(서명됨)
+﻿# 탐정의 서재 · 플레이 스토어용 AAB 만들기(서명됨)
 #   powershell -ExecutionPolicy Bypass -File D:\brain-survival-game\mobile\build-aab.ps1
 # 1) app/ → www/  2) Capacitor 동기화  3) Gradle bundleRelease(업로드 키로 서명)  4) mobile\locked-door-<날짜>.aab 로 복사
 $ErrorActionPreference = 'Stop'

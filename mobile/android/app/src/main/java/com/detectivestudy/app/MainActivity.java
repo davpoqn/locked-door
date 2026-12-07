@@ -1,4 +1,4 @@
-package com.lockeddoor.app;
+package com.detectivestudy.app;
 
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;

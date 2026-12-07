@@ -1,4 +1,4 @@
-# 잠긴 문 · 아이폰 빌드 (GitHub의 macOS 서버에서)
+# 탐정의 서재 · 아이폰 빌드 (GitHub의 macOS 서버에서)
 # - 코드를 올릴 때마다: 서명 없이 빌드해 컴파일만 확인한다.
 # - Actions 탭 → iOS → Run workflow → "TestFlight로 올리기"를 켜면: 서명해서 TestFlight에 올린다.
 #   필요한 저장소 Secrets(설정 → Secrets and variables → Actions):

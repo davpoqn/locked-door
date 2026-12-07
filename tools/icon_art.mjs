@@ -93,6 +93,6 @@ export function splashHtml(w, h, fontUrl) {
     p { margin: 0; font: 700 ${Math.round(title * 0.3)}px/1 "Gowun Batang", serif; letter-spacing: ${Math.round(title * 0.12)}px; color: #e6b04a; opacity: .85; }
   </style></head><body>
     <div class="art">${iconSvg({ bg: false, scale: 0.92, size: art })}</div>
-    <h1>잠긴 문</h1><p>ESCAPE · DEDUCTION</p>
+    <h1>탐정의 서재</h1><p>ESCAPE · DEDUCTION</p>
   </body></html>`;
 }

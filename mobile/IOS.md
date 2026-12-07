@@ -1,6 +1,12 @@
-# 잠긴 문 · 아이폰 앱 (TestFlight)
+# 탐정의 서재 · 아이폰 앱 (TestFlight)
 
 아이폰 앱은 Mac에서만 빌드된다. 이 프로젝트는 GitHub의 macOS 서버(GitHub Actions)에서 빌드하고, TestFlight로 아이폰에 설치한다.
+
+## 2026-12-07 이름·번들 ID 변경
+- 앱 이름 "잠긴 문" → "탐정의 서재", 번들 ID `com.lockeddoor.app` → `com.detectivestudy.app`(안드로이드 앱 ID도 같음).
+- 아래 옛 기록의 `com.lockeddoor.app`·"잠긴 문"은 그때 기준이다. 옛 App Store Connect 앱은 새 빌드를 받지 못한다.
+- 사용자가 할 것: developer.apple.com → Identifiers에 `com.detectivestudy.app` 등록(설명 Detective Study), App Store Connect에 새 앱 "탐정의 서재" 생성(iOS, 한국어, 번들 ID `com.detectivestudy.app`, SKU 예: detectivestudy-001). TestFlight 내부 그룹도 새 앱에 다시 만든다.
+- 그 뒤 `gh workflow run iOS -R davpoqn/locked-door --ref main -f testflight=true`로 새 앱에 올린다.
 
 ## 이미 해 둔 것 (2026-12-02)
 - 아이폰용 Capacitor 프로젝트: `mobile/ios/`

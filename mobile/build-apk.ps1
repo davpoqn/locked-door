@@ -1,4 +1,4 @@
-# 잠긴 문 · 안드로이드 시험 APK 만들기
+# 탐정의 서재 · 안드로이드 시험 APK 만들기
 #   powershell -ExecutionPolicy Bypass -File D:\brain-survival-game\mobile\build-apk.ps1
 # 1) app/ → www/ (tools/build_web.mjs --app)  2) Capacitor 동기화  3) Gradle 빌드  4) mobile\locked-door-test-<날짜>.apk 로 복사
 $ErrorActionPreference = 'Stop'

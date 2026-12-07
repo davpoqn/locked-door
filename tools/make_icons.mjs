@@ -73,7 +73,7 @@ iframe { border: 0; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.5);
   <h2>홈 화면에서</h2>
   <div class="home">
     ${['메모', '사진', '지도'].map((n) => `<div class="app"><span class="fake"></span>${n}</div>`).join('')}
-    <div class="app">${at(full, 56)}잠긴 문</div>
+    <div class="app">${at(full, 56)}탐정의 서재</div>
     ${['날씨', '음악', '시계', '파일'].map((n) => `<div class="app"><span class="fake"></span>${n}</div>`).join('')}
   </div>
   <h2>첫 화면(앱을 여는 동안)</h2>

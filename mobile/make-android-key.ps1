@@ -1,4 +1,4 @@
-﻿# 잠긴 문 · 플레이 스토어 업로드 키 만들기 (한 번만)
+﻿# 탐정의 서재 · 플레이 스토어 업로드 키 만들기 (한 번만)
 #   powershell -ExecutionPolicy Bypass -File D:\brain-survival-game\mobile\make-android-key.ps1
 # 비밀번호는 직접 입력한다(화면에 안 보임). 키 파일은 D:\android key\ 에 두고, 그 위치와 비밀번호를
 # mobile\android\keystore.properties(깃에 안 올라감)에 적는다. 이 키와 비밀번호를 잃으면 앱을 업데이트할 수 없으니

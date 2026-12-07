@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">잠긴 문</string>
-    <string name="title_activity_main">잠긴 문</string>
-    <string name="package_name">com.lockeddoor.app</string>
-    <string name="custom_url_scheme">com.lockeddoor.app</string>
+    <string name="app_name">탐정의 서재</string>
+    <string name="title_activity_main">탐정의 서재</string>
+    <string name="package_name">com.detectivestudy.app</string>
+    <string name="custom_url_scheme">com.detectivestudy.app</string>
 </resources>
