@@ -121,21 +121,25 @@ G.Themes = (() => {
     const last = Math.max(0, ...Object.values(s.cleared).map((c) => (c && c.at) || 0));
     return { at: (s.solved && s.solved.at) || last || Date.now(), by: (s.solved && s.solved.by) || '' };
   };
-  // 세 권씩 열리는 서재: 처음엔 앞의 세 권만, 그 세 권을 모두 해결하면 다음 세 권이 열린다.
-  // 이미 시작한 책·산 책·연습 사건은 늘 열려 있다. 시험용: 주소에 ?all=1
+  // 골라서 여는 서재: 처음에 읽고 싶은 책 세 권을 고른다. 고른 세 권을 모두 해결하면 세 권을 더 고른다(고른 순서로 세 권씩 묶는다).
+  // 고른 책·이미 시작한 책·산 책·연습 사건은 열려 있다. 시험용: 주소에 ?all=1
   const TIER = 3;
   const order = () => G.CATALOG.filter((t) => !t.tutorial).map((t) => t.id);
-  const openCount = () => { const ids = order(); let n = TIER; while (n < ids.length && ids.slice(n - TIER, n).every((id) => solved(id))) n += TIER; return n; };
   const begun = (id) => { const s = G.Save.theme(id); return s.at !== undefined || Object.keys(s.cleared || {}).length > 0; };
+  // 고른 책 목록(저장). 예전 저장은 이미 시작한 책을 고른 것으로 본다.
+  const chosen = () => { const d = G.Save.data; if (!Array.isArray(d.books)) d.books = order().filter(begun); return d.books; };
+  // 지금까지 고를 수 있는 권수: 세 권 + (고른 순서로 세 권씩, 모두 해결한 묶음마다 세 권)
+  const picksAllowed = () => { const c = chosen(); let n = TIER; for (let k = 0; k + TIER <= c.length && c.slice(k, k + TIER).every((id) => solved(id)); k += TIER) n += TIER; return Math.min(n, order().length); };
+  const picksLeft = () => Math.max(0, picksAllowed() - chosen().length);
+  const choose = (ids) => { const c = chosen(); ids.forEach((id) => { if (!c.includes(id) && c.length < picksAllowed()) c.push(id); }); G.Save.persist(); };
   const locked = (id) => {
     if (/[?&]all=1/.test(location.search)) return false;
-    const ids = order(), i = ids.indexOf(id);
-    if (i < 0 || i < openCount() || begun(id)) return false;
+    if (!order().includes(id) || chosen().includes(id) || begun(id)) return false;
     return !(G.Shop && G.Shop.owns && G.Shop.owns(id));
   };
-  // 잠긴 책을 열려면 해결해야 할 앞 묶음의 책들(아직 못 푼 것)
-  const needFor = (id) => { const ids = order(), i = ids.indexOf(id), k = Math.floor(i / TIER) * TIER; return ids.slice(Math.max(0, k - TIER), k).filter((x) => !solved(x)); };
-  return { get, all, roomData, stages, chapterOf, chapterNow, solved, solvedInfo, locked, needFor };
+  // 더 고르려면 해결해야 할 책들: 고른 책 가운데 아직 못 푼 것
+  const needFor = () => chosen().filter((x) => !solved(x));
+  return { get, all, roomData, stages, chapterOf, chapterNow, solved, solvedInfo, locked, needFor, chosen, picksLeft, choose };
 })();
 
 // ---------- 화면 ----------
@@ -190,14 +194,20 @@ G.Screens = (() => {
     G.Library3D.onPick = enter;
     G.Library3D.show({ walk, focus: clear || close || open || themeId || (last && last.theme) || null, open: !!open, clear, close });
     // 처음 서재에 들어오면 조작 연습을 한 번 권한다(건너뛸 수 있다)
-    if (G.Tutorial && !G.Save.data.tutorial && !open && !clear) setTimeout(() => { if (current === 'library' && !G.UI.isOpen()) G.Tutorial.offer(); }, walk ? 2400 : 500);
+    // 처음 서재에 들어오면 조작 연습을 한 번 권하고(건너뛸 수 있다), 그다음엔 읽을 책을 고르게 한다
+    if (!open && !clear) setTimeout(() => {
+      if (current !== 'library' || G.UI.isOpen()) return;
+      if (G.Tutorial && !G.Save.data.tutorial) G.Tutorial.offer();
+      else if (G.Themes.picksLeft() > 0) pickBooks();
+    }, walk ? 2400 : 500);
+    const pb = $('lib-pick'); if (pb) { const n = G.Themes.picksLeft(); pb.hidden = !n; pb.textContent = `책 고르기 · ${n}권`; }
   }
   // 책을 고르면(회오리 연출 뒤) 이어할 공간으로 바로 들어간다.
   // 이어할 곳: 마지막에 있던 공간 → 지금 도전할 공간. (다 푼 책은 서재에서 사건 기록 카드를 보여 주므로 여기로 오지 않는다)
   function enter(id) {
     const t = G.Themes.get(id);
     if (!t) return show('library');
-    if (G.Themes.locked(id)) { G.UI.toast('앞의 세 권을 모두 해결하면 열립니다.', 3000); return show('library'); }
+    if (G.Themes.locked(id)) { G.UI.toast('아직 고르지 않은 책입니다. 서재에서 책을 고르세요.', 3000); return show('library'); }
     themeId = id;
     const go = () => {
       const r = resumeAt(t) || t.rooms.find((x) => ['current', 'demo'].includes(roomStatus(t, x))) || t.rooms.find((x) => roomStatus(t, x) === 'cleared');
@@ -376,6 +386,41 @@ G.Screens = (() => {
   const playerName = () => (G.Save.data && G.Save.data.name) || '무명 탐정';
 
   // ----- 설정: 저장 내보내기·불러오기·초기화 -----
+  // ----- 책 고르기: 읽고 싶은 책을 남은 권수만큼 고른다(처음 세 권, 고른 책을 다 풀면 세 권 더) -----
+  function pickBooks(pre) {
+    const left = G.Themes.picksLeft();
+    if (!left) return;
+    const esc = G.UI.esc, taken = G.Themes.chosen();
+    const list = G.Themes.all().filter((t) => !t.legacy && !taken.includes(t.id) && G.Themes.locked(t.id));
+    const need = Math.min(left, list.length);
+    const sel = new Set(pre && list.some((t) => t.id === pre) ? [pre] : []);
+    G.UI.modal({
+      title: '읽을 책 고르기',
+      html: `<p>읽고 싶은 책을 <b>${need}권</b> 고르세요. 고른 책을 모두 해결하면 세 권을 더 고를 수 있습니다.</p>
+        <div class="pick-books">${list.map((t) => `<button type="button" class="pb${sel.has(t.id) ? ' on' : ''}" data-id="${t.id}" style="--bg:${t.cover.bg};--ink:${t.cover.ink};--ac:${t.cover.accent}"><b>${esc(t.title)}</b><small>${esc((G.COUNTRY && G.COUNTRY[t.country]) || '')} · ${'★'.repeat(t.diff)}</small></button>`).join('')}</div>
+        <p class="pb-count"></p>`,
+      actions: [{ label: '나중에' }, { label: '이 책들로 정하기', primary: true, keep: true, onClick: () => {
+        if (sel.size !== need) return G.UI.toast(`${need}권을 골라 주세요. 지금 ${sel.size}권`);
+        G.Themes.choose([...sel]);
+        G.UI.hide();
+        if (G.FX) G.FX.noted(null);
+        show('library');
+        G.UI.toast(`${[...sel].map((id) => `〈${esc(G.Themes.get(id).title)}〉`).join(' ')} 이(가) 열렸습니다.`, 3600);
+      } }],
+      after: (body) => {
+        const count = () => { body.querySelector('.pb-count').textContent = `${sel.size} / ${need}권`; };
+        body.querySelectorAll('.pb').forEach((b) => { b.onclick = () => {
+          const id = b.dataset.id;
+          if (sel.has(id)) sel.delete(id);
+          else if (sel.size < need) sel.add(id);
+          else return G.UI.toast(`${need}권까지 고를 수 있습니다.`);
+          b.classList.toggle('on', sel.has(id)); if (G.FX) G.FX.tick(); count();
+        }; });
+        count();
+      },
+    });
+  }
+
   function settings() {
     G.UI.modal({
       title: '설정',
@@ -418,7 +463,7 @@ G.Screens = (() => {
     return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
   }
 
-  const api = { show, showArchive, mapModal, fragmentsOf, leaveTo, spentOf, endingOf, finish, playerName, settings, fmtTime, stateLine, enter, walkNext: false, openNext: null, clearNext: null, closeNext: null, set themeId(v) { themeId = v; }, get themeId() { return themeId; } };
+  const api = { show, pickBooks, showArchive, mapModal, fragmentsOf, leaveTo, spentOf, endingOf, finish, playerName, settings, fmtTime, stateLine, enter, walkNext: false, openNext: null, clearNext: null, closeNext: null, set themeId(v) { themeId = v; }, get themeId() { return themeId; } };
   return api;
 })();
 
@@ -678,9 +723,7 @@ G.Play = (() => {
     const p = o, { st } = cur;
     if (st.held && !say) { useItem(p); return; }
     if (p._clue === false && !say) return poke(p);   // 조사 문구가 없는 장식 소품: 들여다보기 + 반응 멘트
-    // 단서를 처음 봤을 때만 쿵(헛짚기·다시 보기·문에는 없다)
-    const fresh = !st.seen[p._id] && !say && !isDoor(p);
-    const found = () => { if (fresh && G.FX) G.FX.found(); };
+    const found = () => {};   // 처음 본 것만으로는 쿵이 없다(단서인지 알려 주지 않는다). 쿵은 행동으로 무엇을 해냈을 때(act·useItem)
     if (lockOn(p) && !st.flags[`${p.lock.id}_open`]) {
       const openLock = () => G.Locks.open({ id: p._id, _id: p._id, name: G.Space.nameOf(p), lock: p.lock });
       // 묘사가 있는 자물쇠 물건은 먼저 살펴보고, 버튼으로 자물쇠를 연다
@@ -940,7 +983,8 @@ G.Play = (() => {
     if (it) G.UI.toast(`가방에 넣었다: <b>${it.name}</b>`);
     if (G.FX) G.FX.item();
   }
-  function act(p, a) { apply(a); examine(p, a.say || '<p>…</p>'); }
+  const achieved = (a) => !!(a && (a.set || a.give || a.toggle)) && !a.solve;
+  function act(p, a) { apply(a); examine(p, a.say || '<p>…</p>'); if (achieved(a) && !a.give && G.FX) G.FX.found(); }   // 물건을 얻으면 give 가 퐁을 낸다
   // 가방 속 물건을 직접 쓰는 행동
   function itemAct(id, a) {
     const it = item(id);
@@ -965,6 +1009,7 @@ G.Play = (() => {
     st.held = null;
     apply(u);
     examine(p, u.say);
+    if (achieved(u) && !u.give && G.FX) G.FX.found();
   }
   function unlocked(obj) {
     const p = cur.stage.props.find((x) => x._id === obj._id);

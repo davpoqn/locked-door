@@ -17,6 +17,7 @@
   // 처음 입장하면 캐릭터부터 꾸민다
   $('btn-enter').onclick = () => { G.Screens.walkNext = true; G.Screens.show('library'); };   // 탐정은 남자 한 명(고르기 없음, 2026-12-02)
   $('btn-settings').onclick = () => G.Screens.settings();
+  $('lib-pick').onclick = () => G.Screens.pickBooks();   // 서재: 읽을 책 고르기(남은 권수가 있을 때만 보인다)
   const refit = () => { G.Room.fit(); G.Space.resize(); };
   window.addEventListener('orientationchange', () => setTimeout(refit, 200));
   window.addEventListener('resize', () => G.Space.resize());

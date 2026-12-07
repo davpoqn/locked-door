@@ -190,7 +190,7 @@ G.Library3D = (() => {
       x.restore();
       x.fillStyle = 'rgba(6,6,10,.75)'; x.fillRect(40, 588, w - 80, 78);
       x.textAlign = 'center'; x.fillStyle = '#f3ead8'; x.font = '700 30px "Gowun Batang", serif'; x.fillText('잠긴 책', w / 2, 624);
-      x.fillStyle = 'rgba(243,234,216,.75)'; x.font = '400 17px "Gowun Dodum", sans-serif'; x.fillText('앞의 세 권을 해결하면 열립니다', w / 2, 654);
+      x.fillStyle = 'rgba(243,234,216,.75)'; x.font = '400 17px "Gowun Dodum", sans-serif'; x.fillText('골라야 열리는 책', w / 2, 654);
     });
   }
   // 도장(표지 오른쪽 아래와 사건 기록 카드): 붉은 잉크, 해결 날짜·시각과 탐정 이름. 군데군데 잉크가 덜 묻었다.
@@ -562,10 +562,11 @@ G.Library3D = (() => {
     const info = done ? solvedInfo(t) : null, country = (G.COUNTRY && G.COUNTRY[t.country]) || '';
     $('lib-kick').textContent = t.legacy ? `연습 사건 · ${eraShort(t)}` : info ? `${t.original} · ${t.authorKo} · ${t.year}` : `${country} · ${eraShort(t)} · 원작은 해결하면 공개`;
     if (!info && !t.legacy && G.Themes.locked && G.Themes.locked(t.id)) {
-      $('lib-kick').textContent = '잠긴 책';
+      const canPick = G.Themes.picksLeft() > 0;
+      $('lib-kick').textContent = '아직 고르지 않은 책';
       $('lib-name').textContent = t.title;
-      $('lib-sub').innerHTML = '앞의 세 권을 모두 해결하면 열립니다';
-      if (hint) hint.textContent = '세 권씩 차례로 열립니다';
+      $('lib-sub').innerHTML = canPick ? '누르면 이 책을 고를 수 있습니다' : '고른 책을 모두 해결하면 세 권을 더 고를 수 있습니다';
+      if (hint) hint.textContent = canPick ? '읽고 싶은 책을 골라 여세요' : '고른 책부터 해결하세요';
       return;
     }
     $('lib-name').textContent = t.title;
@@ -678,8 +679,9 @@ G.Library3D = (() => {
     if (phase !== 'ring') return;
     const t = list[i];
     if (G.Themes.locked && G.Themes.locked(t.id)) {
-      const need = G.Themes.needFor(t.id).map((id) => (G.Themes.get(id) || {}).title).filter(Boolean);
-      G.UI.toast(need.length ? `잠긴 책입니다. 〈${need.join('〉 〈')}〉을(를) 해결하면 열립니다.` : '잠긴 책입니다. 앞의 세 권을 해결하면 열립니다.', 3200);
+      if (G.Themes.picksLeft() > 0) { G.Screens.pickBooks(t.id); return; }   // 아직 고를 수 있으면 이 책을 골라 둔 채로 고르기 창
+      const need = G.Themes.needFor().map((id) => (G.Themes.get(id) || {}).title).filter(Boolean);
+      G.UI.toast(need.length ? `고른 책 〈${need.join('〉 〈')}〉을(를) 모두 해결하면 세 권을 더 고를 수 있습니다.` : '고른 책을 모두 해결하면 세 권을 더 고를 수 있습니다.', 3600);
       if (G.FX) G.FX.wrong(null);
       const bk = books[i], r0 = bk.rotation.z;
       tween(0.4, (k) => { bk.rotation.z = r0 + Math.sin(k * Math.PI * 5) * 0.05 * (1 - k); });

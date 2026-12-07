@@ -1,6 +1,6 @@
 // 손맛 연출: 진동(햅틱) + 소리 + 화면 반응을 한곳에서. 헛짚기와 진짜 발견의 차이를 크게 둔다.
 //   G.FX.tick()        다이얼 한 칸, 가벼운 손동작(아주 짧은 진동 + 딸깍)
-//   G.FX.found()       단서를 처음 찾았을 때(쿵 + 화면 울림 + 수첩 머리에 "단서" 도장 + 묵직한 진동)
+//   G.FX.found()       숨은 것을 찾아내거나 물건을 써서 무엇이 바뀌었을 때(쿵 + 화면 울림 + 묵직한 진동). 그냥 처음 본 것에는 없다
 //   G.FX.item()        가방에 넣었을 때(퐁 + 가방 단추가 통 튄다 + 가벼운 진동)
 //   G.FX.unlock(el)    자물쇠가 열렸을 때(딸깍딸깍 철컥 + 강한 진동), el 이 있으면 그 안의 걸쇠가 튀어 오른다
 //   G.FX.noted(el)     수첩에 적는 추리가 맞았을 때(도장 소리 + 중간 진동)
@@ -41,15 +41,11 @@ G.FX = (() => {
     lastTick = now;
     sfx('tick'); haptic('tick');
   }
+  // 진짜로 무엇을 해냈을 때(숨은 것을 찾아냄, 물건을 써서 바뀜): 쿵 + 화면 울림 + 묵직한 진동.
+  // 그냥 처음 본 것에는 쓰지 않는다(단서인지 아닌지 알려 주는 꼴이 된다, 2026-12-07).
   function found() {
     sfx('thud'); haptic('heavy');
     replay($('stage-wrap'), 'jolt');
-    const head = document.querySelector('#modal .modal-head');
-    if (head) {
-      head.querySelectorAll('.stamp').forEach((s) => s.remove());
-      const s = document.createElement('span'); s.className = 'stamp'; s.textContent = '단서';
-      head.appendChild(s);
-    }
   }
   function item() {
     sfx('pop'); haptic('light');

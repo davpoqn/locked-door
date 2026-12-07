@@ -100,7 +100,7 @@ G.Tutorial = (() => {
       title: '연습 끝',
       html: '<p>잘했습니다! 걷기, 둘러보기, 조사, 손동작, 다이얼, 가방까지 모두 익혔습니다.</p>'
         + '<p>오른쪽 위 <b>돋보기</b>로는 어디든 확대해 볼 수 있고, <b>추리 노트</b>에는 본 것을 직접 적어 둘 수 있습니다.</p>'
-        + '<p>이제 서재에서 첫 사건을 고르세요. 처음엔 세 권이 열려 있고, 세 권을 모두 해결하면 다음 세 권이 열립니다.</p>',
+        + '<p>이제 서재에서 읽고 싶은 책 세 권을 고르세요. 고른 세 권을 모두 해결하면 세 권을 더 고를 수 있습니다.</p>',
       actions: [{ label: '서재로', primary: true, onClick: () => G.Screens.show('library') }],
     });
   }
@@ -111,7 +111,7 @@ G.Tutorial = (() => {
     G.UI.modal({
       title: '처음 오셨나요?',
       html: '<p>사건에 들어가기 전에, 3분짜리 연습으로 걷기·조사·손동작·다이얼 자물쇠를 먼저 익혀 볼까요?</p><p><small>건너뛰어도 설정에서 언제든 다시 할 수 있습니다.</small></p>',
-      actions: [{ label: '건너뛰기', onClick: () => { G.Save.data.tutorial = 'skipped'; G.Save.persist(); } }, { label: '연습 시작', primary: true, onClick: () => start() }],
+      actions: [{ label: '건너뛰기', onClick: () => { G.Save.data.tutorial = 'skipped'; G.Save.persist(); setTimeout(() => { if (G.Themes.picksLeft() > 0 && !G.UI.isOpen()) G.Screens.pickBooks(); }, 300); } }, { label: '연습 시작', primary: true, onClick: () => start() }],
     });
     return true;
   }
