@@ -1,57 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
     <defs>
-      <radialGradient id="bgG" cx=".5" cy=".46" r=".72"><stop offset="0" stop-color="#2c3a6e"/><stop offset=".55" stop-color="#16213f"/><stop offset="1" stop-color="#0a0f1f"/></radialGradient>
-      <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#4f6cc0" stop-opacity=".55"/><stop offset="1" stop-color="#4f6cc0" stop-opacity="0"/></radialGradient>
+      <radialGradient id="bgG" cx=".5" cy=".44" r=".74"><stop offset="0" stop-color="#5a3a24"/><stop offset=".55" stop-color="#2a1a12"/><stop offset="1" stop-color="#120a06"/></radialGradient>
+      <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f0b860" stop-opacity=".35"/><stop offset="1" stop-color="#f0b860" stop-opacity="0"/></radialGradient>
     </defs>
     <rect width="1024" height="1024" fill="url(#bgG)"/>
-    <circle cx="512" cy="560" r="420" fill="url(#glow)"/>
-  <g transform="translate(512 512) scale(0.92) translate(-512 -548)">
+    <circle cx="512" cy="540" r="430" fill="url(#glow)"/>
+  <g transform="translate(512 512) scale(0.92) translate(-508 -586)">
   <g stroke-linejoin="round" stroke-linecap="round">
-    <!-- 책장(종이) 두께: 표지 뒤로 오른쪽·아래가 보인다 -->
-    <rect x="322" y="250" width="424" height="618" rx="20" fill="#f3ead8" stroke="#1f1b24" stroke-width="16"/>
-    <path d="M352 856 H726 M736 282 V840" stroke="#c9b896" stroke-width="5"/>
-    <path d="M352 842 H722 M722 290 V832" stroke="#c9b896" stroke-width="4"/>
-    <!-- 책등 -->
-    <rect x="262" y="226" width="64" height="626" rx="18" fill="#7a1218" stroke="#1f1b24" stroke-width="16"/>
-    <path d="M276 300 H312 M276 312 H312 M276 766 H312 M276 778 H312" stroke="#e6b04a" stroke-width="6"/>
-    <!-- 앞표지 -->
-    <rect x="300" y="226" width="424" height="626" rx="22" fill="#b8202e" stroke="#1f1b24" stroke-width="16"/>
-    <rect x="336" y="262" width="352" height="554" rx="10" fill="none" stroke="#e6b04a" stroke-width="9"/>
-    <rect x="354" y="280" width="316" height="518" rx="6" fill="none" stroke="#e6b04a" stroke-width="3" stroke-opacity=".8"/>
-    <path d="M512 300 l18 18 -18 18 -18 -18z" fill="#e6b04a" stroke="#1f1b24" stroke-width="5"/>
-    <path d="M512 778 l14 14 -14 14 -14 -14z" fill="#e6b04a" stroke="#1f1b24" stroke-width="5"/>
-    <!-- 쇠사슬 X -->
-    <ellipse cx="318.0" cy="318.0" rx="29" ry="17" transform="rotate(49.9 318.0 318.0)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="318.0" cy="318.0" rx="29" ry="17" transform="rotate(49.9 318.0 318.0)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="347.8" cy="353.4" rx="27" ry="7" transform="rotate(49.9 347.8 353.4)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="377.7" cy="388.8" rx="29" ry="17" transform="rotate(49.9 377.7 388.8)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="377.7" cy="388.8" rx="29" ry="17" transform="rotate(49.9 377.7 388.8)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="407.5" cy="424.2" rx="27" ry="7" transform="rotate(49.9 407.5 424.2)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="437.4" cy="459.5" rx="29" ry="17" transform="rotate(49.9 437.4 459.5)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="437.4" cy="459.5" rx="29" ry="17" transform="rotate(49.9 437.4 459.5)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="467.2" cy="494.9" rx="27" ry="7" transform="rotate(49.9 467.2 494.9)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="497.1" cy="530.3" rx="29" ry="17" transform="rotate(49.9 497.1 530.3)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="497.1" cy="530.3" rx="29" ry="17" transform="rotate(49.9 497.1 530.3)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="526.9" cy="565.7" rx="27" ry="7" transform="rotate(49.9 526.9 565.7)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="556.8" cy="601.1" rx="29" ry="17" transform="rotate(49.9 556.8 601.1)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="556.8" cy="601.1" rx="29" ry="17" transform="rotate(49.9 556.8 601.1)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="586.6" cy="636.5" rx="27" ry="7" transform="rotate(49.9 586.6 636.5)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="616.5" cy="671.8" rx="29" ry="17" transform="rotate(49.9 616.5 671.8)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="616.5" cy="671.8" rx="29" ry="17" transform="rotate(49.9 616.5 671.8)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="646.3" cy="707.2" rx="27" ry="7" transform="rotate(49.9 646.3 707.2)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="676.2" cy="742.6" rx="29" ry="17" transform="rotate(49.9 676.2 742.6)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="676.2" cy="742.6" rx="29" ry="17" transform="rotate(49.9 676.2 742.6)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="706.0" cy="778.0" rx="27" ry="7" transform="rotate(49.9 706.0 778.0)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/>
-    <ellipse cx="706.0" cy="318.0" rx="29" ry="17" transform="rotate(130.1 706.0 318.0)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="706.0" cy="318.0" rx="29" ry="17" transform="rotate(130.1 706.0 318.0)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="676.2" cy="353.4" rx="27" ry="7" transform="rotate(130.1 676.2 353.4)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="646.3" cy="388.8" rx="29" ry="17" transform="rotate(130.1 646.3 388.8)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="646.3" cy="388.8" rx="29" ry="17" transform="rotate(130.1 646.3 388.8)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="616.5" cy="424.2" rx="27" ry="7" transform="rotate(130.1 616.5 424.2)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="586.6" cy="459.5" rx="29" ry="17" transform="rotate(130.1 586.6 459.5)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="586.6" cy="459.5" rx="29" ry="17" transform="rotate(130.1 586.6 459.5)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="556.8" cy="494.9" rx="27" ry="7" transform="rotate(130.1 556.8 494.9)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="526.9" cy="530.3" rx="29" ry="17" transform="rotate(130.1 526.9 530.3)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="526.9" cy="530.3" rx="29" ry="17" transform="rotate(130.1 526.9 530.3)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="497.1" cy="565.7" rx="27" ry="7" transform="rotate(130.1 497.1 565.7)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="467.2" cy="601.1" rx="29" ry="17" transform="rotate(130.1 467.2 601.1)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="467.2" cy="601.1" rx="29" ry="17" transform="rotate(130.1 467.2 601.1)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="437.4" cy="636.5" rx="27" ry="7" transform="rotate(130.1 437.4 636.5)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="407.5" cy="671.8" rx="29" ry="17" transform="rotate(130.1 407.5 671.8)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="407.5" cy="671.8" rx="29" ry="17" transform="rotate(130.1 407.5 671.8)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="377.7" cy="707.2" rx="27" ry="7" transform="rotate(130.1 377.7 707.2)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/><ellipse cx="347.8" cy="742.6" rx="29" ry="17" transform="rotate(130.1 347.8 742.6)" fill="none" stroke="#1f1b24" stroke-width="22"/>
-           <ellipse cx="347.8" cy="742.6" rx="29" ry="17" transform="rotate(130.1 347.8 742.6)" fill="none" stroke="#9aa3b2" stroke-width="9"/><ellipse cx="318.0" cy="778.0" rx="27" ry="7" transform="rotate(130.1 318.0 778.0)" fill="#9aa3b2" stroke="#1f1b24" stroke-width="9"/>
-    <!-- 자물쇠 -->
-    <path d="M446 600 V518 a66 66 0 0 1 132 0 V600" fill="none" stroke="#1f1b24" stroke-width="50"/>
-    <path d="M446 600 V518 a66 66 0 0 1 132 0 V600" fill="none" stroke="#9aa3b2" stroke-width="26"/>
-    <path d="M462 512 a50 50 0 0 1 34 -40" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="8"/>
-    <rect x="398" y="574" width="228" height="190" rx="32" fill="#e6b04a" stroke="#1f1b24" stroke-width="16"/>
-    <rect x="398" y="574" width="228" height="58" rx="32" fill="#fff1bf" fill-opacity=".55"/>
-    <path d="M412 724 H612" stroke="#a8742f" stroke-width="10" stroke-opacity=".7"/>
-    <circle cx="512" cy="652" r="25" fill="#1f1b24"/>
-    <path d="M500 664 L490 716 H534 L524 664 Z" fill="#1f1b24"/>
-    <!-- 탐정의 중절모(책 오른쪽 위 모서리에 비스듬히) -->
-    <g transform="rotate(14 668 236)">
-      <ellipse cx="668" cy="262" rx="158" ry="40" fill="#c99a52" stroke="#1f1b24" stroke-width="16"/>
-      <path d="M574 256 C568 180 596 128 640 130 C654 120 682 120 696 130 C740 128 768 180 762 256 Z" fill="#c99a52" stroke="#1f1b24" stroke-width="16"/>
-      <path d="M668 134 C660 160 662 186 670 204" fill="none" stroke="#8a6233" stroke-width="9"/>
-      <path d="M578 222 C640 238 700 238 758 222 L760 252 C700 268 640 268 576 252 Z" fill="#4a2e1c" stroke="#1f1b24" stroke-width="12"/>
-      <path d="M520 266 C600 286 740 286 820 262" fill="none" stroke="#e8c48a" stroke-width="6" stroke-opacity=".7"/>
-    </g>
+    <!-- 책장: 누렇게 바랜 종이, 오른쪽과 아래로 두께가 보인다 -->
+    <path d="M320 232 H752 a20 20 0 0 1 20 20 V860 a20 20 0 0 1 -20 20 H320 Z" fill="#ead9ae" stroke="#1f1b24" stroke-width="16"/>
+    <path d="M738 262 V846 M752 270 V838" stroke="#bfa673" stroke-width="5"/>
+    <path d="M340 864 H732 M350 874 H724" stroke="#bfa673" stroke-width="4"/>
+    <!-- 리본 갈피(아래로 늘어진 붉은 비단) -->
+    <path d="M592 862 L586 972 L616 948 L648 974 L646 862 Z" fill="#a3202a" stroke="#1f1b24" stroke-width="12"/>
+    <path d="M604 878 L600 950" stroke="#d9535c" stroke-width="5" stroke-opacity=".7"/>
+    <!-- 앞표지: 닳은 소가죽 -->
+    <rect x="292" y="204" width="448" height="658" rx="22" fill="#6e2b1f" stroke="#1f1b24" stroke-width="16"/>
+    <!-- 닳은 모서리(가죽이 해져 밝아짐)와 긁힌 자국 -->
+    <path d="M300 268 Q300 214 354 212 L392 212 Q330 226 316 286 Z" fill="#94442f" fill-opacity=".75"/>
+    <path d="M732 800 Q732 854 678 856 L640 856 Q704 842 718 782 Z" fill="#47190f" fill-opacity=".9"/>
+    <path d="M372 610 q34 -12 60 6 M618 268 q26 10 40 32 M402 760 q20 6 34 -4" fill="none" stroke="#94442f" stroke-width="5" stroke-opacity=".55"/>
+    <!-- 금박 테두리 두 줄 + 모서리 꽃장식 -->
+    <rect x="334" y="248" width="364" height="570" rx="10" fill="none" stroke="#d6a645" stroke-width="8"/>
+    <rect x="352" y="266" width="328" height="534" rx="5" fill="none" stroke="#d6a645" stroke-width="3" stroke-opacity=".85"/>
+    <path d="M360 326 q0 -54 54 -54 M376 288 q22 4 18 26 q-6 10 -14 2" fill="none" stroke="#d6a645" stroke-width="6"/>
+    <circle cx="372" cy="284" r="7" fill="#d6a645"/><path d="M672 326 q0 -54 -54 -54 M656 288 q-22 4 -18 26 q6 10 14 2" fill="none" stroke="#d6a645" stroke-width="6"/>
+    <circle cx="660" cy="284" r="7" fill="#d6a645"/><path d="M360 740 q0 54 54 54 M376 778 q22 -4 18 -26 q-6 -10 -14 -2" fill="none" stroke="#d6a645" stroke-width="6"/>
+    <circle cx="372" cy="782" r="7" fill="#d6a645"/><path d="M672 740 q0 54 -54 54 M656 778 q-22 -4 -18 -26 q6 -10 14 -2" fill="none" stroke="#d6a645" stroke-width="6"/>
+    <circle cx="660" cy="782" r="7" fill="#d6a645"/>
+    <!-- 제목 자리(글씨 대신 금줄) -->
+    <path d="M430 330 H594" stroke="#d6a645" stroke-width="8"/>
+    <path d="M454 352 H570" stroke="#d6a645" stroke-width="4" stroke-opacity=".85"/>
+    <path d="M454 714 H570" stroke="#d6a645" stroke-width="4" stroke-opacity=".85"/>
+    <path d="M512 734 l10 10 -10 10 -10 -10z" fill="#d6a645"/>
+    <!-- 가운데 타원 메달과 열쇠 구멍 -->
+    <ellipse cx="516" cy="528" rx="104" ry="132" fill="#47190f" stroke="#1f1b24" stroke-width="12"/>
+    <ellipse cx="516" cy="528" rx="96" ry="124" fill="none" stroke="#d6a645" stroke-width="10"/>
+    <ellipse cx="516" cy="528" rx="76" ry="102" fill="none" stroke="#d6a645" stroke-width="3" stroke-opacity=".8"/>
+    <path d="M516 404 l10 12 -10 12 -10 -12z M516 628 l10 12 -10 12 -10 -12z" fill="#f4d991"/>
+    <circle cx="516" cy="500" r="30" fill="#f4d991" stroke="#1f1b24" stroke-width="8"/>
+    <path d="M500 516 L486 594 H546 L532 516 Z" fill="#f4d991" stroke="#1f1b24" stroke-width="8"/>
+    <circle cx="516" cy="500" r="13" fill="#1f1b24"/>
+    <path d="M509 508 L503 578 H529 L523 508 Z" fill="#1f1b24"/>
+    <!-- 책등: 더 짙은 가죽에 돋을띠 다섯 -->
+    <rect x="246" y="198" width="74" height="670" rx="18" fill="#47190f" stroke="#1f1b24" stroke-width="16"/>
+    <rect x="240" y="268" width="86" height="22" rx="11" fill="#6e2b1f" stroke="#1f1b24" stroke-width="9"/><path d="M252 272 H314 M252 286 H314" stroke="#d6a645" stroke-width="3"/><rect x="240" y="392" width="86" height="22" rx="11" fill="#6e2b1f" stroke="#1f1b24" stroke-width="9"/><path d="M252 396 H314 M252 410 H314" stroke="#d6a645" stroke-width="3"/><rect x="240" y="516" width="86" height="22" rx="11" fill="#6e2b1f" stroke="#1f1b24" stroke-width="9"/><path d="M252 520 H314 M252 534 H314" stroke="#d6a645" stroke-width="3"/><rect x="240" y="640" width="86" height="22" rx="11" fill="#6e2b1f" stroke="#1f1b24" stroke-width="9"/><path d="M252 644 H314 M252 658 H314" stroke="#d6a645" stroke-width="3"/><rect x="240" y="764" width="86" height="22" rx="11" fill="#6e2b1f" stroke="#1f1b24" stroke-width="9"/><path d="M252 768 H314 M252 782 H314" stroke="#d6a645" stroke-width="3"/>
+    <path d="M262 318 V376 M262 442 V500 M262 566 V624 M262 690 V748" stroke="#94442f" stroke-width="5" stroke-opacity=".5"/>
   </g></g></svg>
