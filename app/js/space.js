@@ -14,7 +14,10 @@ G.Space = (() => {
   const SPEED = 1.7;      // 걷는 속도(m/s)
   const REACH = 0.62;     // 조사 가능한 거리(m)
   const WALL_T = 0.14;
-  const ELEV = (60 * Math.PI) / 180;   // 조감 카메라의 기울기(땅에서 잰 각)
+  // 조감 카메라: 땅에서 잰 기울기, 짧은 변이 보이는 너비(m)의 절반, 카메라가 겨누는 높이(m, 탐정 가슴께)
+  // 2026-12-07: 60°는 머리만 보여서 42°로 낮추고 가슴께를 겨눈다. 세로 화면은 조금 더 가깝게.
+  const TOP = { elev: 42, half: 3.2, halfPortrait: 2.4, lookY: 0.8, follow: 0.25 };
+  let ELEV = (TOP.elev * Math.PI) / 180;
   const Q = Math.PI / 2;               // 1인칭 방향 한 칸(90°)
   const PITCH = [-0.8, 0.35];          // 1인칭 위아래 한계(rad)
   const PITCH0 = -0.3;                 // 1인칭 기본: 살짝 내려다봐 바닥의 것도 보이게
@@ -1213,7 +1216,7 @@ G.Space = (() => {
     if (fp) drawHands(dt, time);
   }
 
-  // 조감: 말이 걷고, 카메라는 화면 가운데 40% 영역을 벗어날 때만 따라간다.
+  // 조감: 말이 걷고, 카메라는 화면 가운데 영역(TOP.follow)을 벗어날 때만 따라간다.
   function drawTop(dt, time = 0) {
     const body = token.userData.body;
     const dx = st.px - lastX, dz = st.py - lastZ, step = Math.hypot(dx, dz);
@@ -1232,24 +1235,27 @@ G.Space = (() => {
     if (u.sp) { u.sp.scale.set(u.H / 2 * k * u.flip, u.H * k, 1); u.sp.material.rotation = Math.sin(walkT) * 0.04 * walkAmp; } else token.scale.setScalar(k);
     lastX = st.px; lastZ = st.py;
 
+    ELEV = (TOP.elev * Math.PI) / 180;
     const tanV = Math.tan((camera.fov * Math.PI) / 360), asp = camera.aspect, se = Math.sin(ELEV), ce = Math.cos(ELEV);
     const c = Math.abs(Math.cos(viewAng)), s = Math.abs(Math.sin(viewAng));
     const ew = c * W + s * D, ed = s * W + c * D;
-    const close = 3 / Math.min(tanV * asp, tanV / se);                                  // 짧은 변이 약 6 m 보이는 거리
+    // 가까이 볼 때의 거리: 짧은 변이 약 (half×2) m. 세로로 좁은 화면은 너비를 다 맞추면 너무 멀어져 탐정이 콩알만 해지므로 너비는 0.75 비율까지만 맞춘다
+    const close = (asp < 1 ? TOP.halfPortrait : TOP.half) / Math.min(tanV * Math.max(asp, 0.75), tanV / se);
     const fit = Math.max((ew / 2 + 0.8) / (tanV * asp), ((ed / 2 + 0.8) * se) / tanV);    // 방 전체가 보이는 거리
     const want = lerp(close, Math.max(close, fit), zoom);
     camD = first ? want : camD + (want - camD) * (1 - Math.exp(-dt * 6));
     const hw = camD * tanV * asp, hd = (camD * tanV) / se;
     const pw = roomG.localToWorld(new V(st.px, 0, st.py));
     let gx = first ? pw.x : camT.x, gz = first ? pw.z : camT.z;
-    const zx = hw * 0.4, zz = hd * 0.4;
+    const zx = hw * TOP.follow, zz = hd * TOP.follow;   // 탐정이 화면 가운데 이 비율 밖으로 나가면 카메라가 따라간다
     if (pw.x - gx > zx) gx = pw.x - zx; if (gx - pw.x > zx) gx = pw.x + zx;
     if (pw.z - gz > zz) gz = pw.z - zz; if (gz - pw.z > zz) gz = pw.z + zz;
     // 방 밖을 너무 많이 비추지 않게 붙잡되, 화면 아래쪽(+z)은 조작 버튼에 말이 가리지 않게 조금 더 내려 준다
     const fitc = (v, half, size, more = 0) => { const lo = -size / 2 + half - 1, hi = size / 2 - half + 1 + more; return lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi); };
     gx = fitc(gx, hw, ew); gz = fitc(gz, hd, ed, hd * 0.35);
-    if (first) camT.set(gx, 0.25, gz);
+    if (first) camT.set(gx, TOP.lookY, gz);
     else { const k = 1 - Math.exp(-dt * 6); camT.x += (gx - camT.x) * k; camT.z += (gz - camT.z) * k; }
+    camT.y = TOP.lookY;
     first = false;
     camera.position.set(camT.x, camT.y + se * camD, camT.z + ce * camD);
     camera.lookAt(camT);
@@ -1628,6 +1634,7 @@ G.Space = (() => {
     tapAt: onTapAt,   // 토글 자리를 짧게 누른 것(G.Input 'tap')
     mag: magSet, get magOn() { return MAG.on; },   // 자유 탐색(시험)의 돋보기 모드
     // 점검용(콘솔·자동 검사): 장면, 카메라, 그리는 곳, 소품 목록
+    top: TOP,   // 조감 카메라 값(점검용)
     get debug() { return { scene, camera, renderer, roomG, entries, room, W, D }; },
   };
 })();
