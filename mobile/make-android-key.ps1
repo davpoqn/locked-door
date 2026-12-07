@@ -17,17 +17,24 @@ $plain1 = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropSer
 $plain2 = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($p2))
 if ($plain1 -ne $plain2) { throw '두 비밀번호가 다릅니다' }
 if ($plain1.Length -lt 8) { throw '8자 이상이어야 합니다' }
+# keytool은 영문·숫자·기호만 받는다. 한글 입력 상태로 치면 실패하니 한/영 키로 영문 상태인지 확인
+if ($plain1 -notmatch '^[\x21-\x7E]+$') { throw '비밀번호에 한글이나 공백이 들어갔습니다. 한/영 키를 눌러 영문 상태로 바꾼 뒤 영문·숫자·기호로만 다시 입력하세요' }
 
-& $keytool -genkeypair -v -keystore $jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 `
-  -storepass $plain1 -keypass $plain1 -dname "CN=Locked Door, O=Locked Door, C=KR"
-if ($LASTEXITCODE -ne 0) { throw 'keytool 실패' }
+# 비밀번호는 명령줄 대신 환경 변수로 넘긴다(기호가 섞여도 깨지지 않게)
+$env:LD_KEY_PASS = $plain1
+try {
+  & $keytool -genkeypair -v -keystore $jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 `
+    -storepass:env LD_KEY_PASS -keypass:env LD_KEY_PASS -dname "CN=Locked Door, O=Locked Door, C=KR"
+  if ($LASTEXITCODE -ne 0) { throw 'keytool 실패' }
+} finally { Remove-Item Env:LD_KEY_PASS -ErrorAction SilentlyContinue }
+$propPass = $plain1.Replace('\', '\\')   # properties 파일에서 \ 는 두 번 써야 그대로 읽힌다
 
 $props = Join-Path $PSScriptRoot 'android\keystore.properties'
 @"
 storeFile=$($jks -replace '\\','/')
-storePassword=$plain1
+storePassword=$propPass
 keyAlias=upload
-keyPassword=$plain1
+keyPassword=$propPass
 "@ | Set-Content -Encoding ascii $props
 "완료: 키 $jks"
 "설정: $props (깃에 안 올라감)"
