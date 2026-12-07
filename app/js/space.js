@@ -1184,7 +1184,7 @@ G.Space = (() => {
   // ---------- 매 프레임 ----------
   function draw(time) {
     if (!room || !renderer) return;
-    const dt = lastT ? Math.min(0.1, (time - lastT) / 1000) : 0.016;
+    const dt = lastT ? Math.min(0.1, Math.max(0, (time - lastT) / 1000)) : 0.016;   // 시각이 뒤로 가도(음수) 카메라가 튀지 않게
     lastT = time;
     if (fpMode()) drawFp(dt, time); else drawTop(dt, time);
     if (parts.length || entries.some((e) => e.wob || e.slide)) updateParts(dt);
