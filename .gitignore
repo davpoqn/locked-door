@@ -16,6 +16,7 @@
 mobile/node_modules/
 mobile/www/
 mobile/*.apk
+mobile/*.aab
 mobile/android/app/src/main/assets/public/
 mobile/android/app/src/main/assets/capacitor.config.json
 mobile/android/app/src/main/assets/capacitor.plugins.json
