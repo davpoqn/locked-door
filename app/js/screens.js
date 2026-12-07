@@ -392,6 +392,7 @@ G.Screens = (() => {
         { label: G.Sound && G.Sound.muted ? '소리 켜기' : '소리 끄기', quiet: true, keep: true, onClick: () => { if (G.Sound) { G.Sound.setMute(!G.Sound.muted); G.UI.toast(G.Sound.muted ? '소리(효과음·환경음)를 껐습니다.' : '소리를 켰습니다.'); settings(); } } },
         // 자유 탐색(시험): 모든 공간 열림 + 안내 끄기 + 돋보기(design/14). 저장에 남기고 다시 불러온다(주소의 ?free= 는 지워 설정이 따르게)
         { label: '조작 연습 다시 하기', quiet: true, onClick: () => G.Tutorial && G.Tutorial.start() },
+        { label: `화면 방향: ${G.Orient ? G.Orient.label : '자동'}`, quiet: true, keep: true, onClick: () => { if (G.Orient) { G.Orient.next(); G.UI.toast(`화면 방향: ${G.Orient.label}`); settings(); } } },
         { label: `자유 탐색(시험): ${G.FREE ? '켜짐' : '꺼짐'}`, quiet: true, keep: true, onClick: () => {
           G.Save.data.free = !G.FREE; G.Save.persist();
           const q = location.search.replace(/([?&])free=[^&]*&?/, '$1').replace(/[?&]$/, '');

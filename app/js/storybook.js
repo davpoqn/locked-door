@@ -162,6 +162,14 @@ G.Storybook = (() => {
 #sb .back { position: absolute; z-index: 6; left: max(4px, env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); width: 34px; height: 66px; display: grid; place-items: center;
   font-size: 34px; color: rgba(239,228,204,.6); background: rgba(20,14,10,.4); border-radius: 0 12px 12px 0; pointer-events: none; opacity: 0; transition: opacity .3s; }
 #sb .back.on { opacity: 1; }
+#sb .pcap { display: none; }
+@media (orientation: portrait) {
+  #sb .pg .cap { display: none; }
+  #sb .book { top: 40%; }
+  #sb .pcap { display: block; position: absolute; left: 50%; top: calc(40% + 94vw * 9 / 32 + 22px); transform: translateX(-50%); width: min(90vw, 520px); text-align: center; font-size: 19px; line-height: 1.6; color: #efe4cc; text-wrap: balance; opacity: 0; }
+  #sb .pcap.on { animation: sb-pcap .7s ease .35s forwards; }
+}
+@keyframes sb-pcap { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { #sb .pg, #sb .book { transition: none; } }`;
     document.head.appendChild(st);
   }
@@ -192,7 +200,7 @@ G.Storybook = (() => {
       addCss();
       const scenes = build(G.StoryKit);
       const root = document.createElement('div'); root.id = 'sb';
-      root.innerHTML = '<div class="book"></div><div class="ui"><button class="auto">자동 넘김 켬</button><button class="skip">건너뛰기 ›</button></div><div class="back">‹</div><div class="tip"></div><div class="dots"></div>';
+      root.innerHTML = '<div class="book"></div><div class="pcap"></div><div class="ui"><button class="auto">자동 넘김 켬</button><button class="skip">건너뛰기 ›</button></div><div class="back">‹</div><div class="tip"></div><div class="dots"></div>';
       document.body.appendChild(root);
       const book = root.querySelector('.book'), dots = root.querySelector('.dots');
       const pages = scenes.map((s, i) => {
@@ -213,6 +221,8 @@ G.Storybook = (() => {
       const show = (hold) => {
         pages.forEach((p, i) => { p.classList.toggle('now', i === at); p.classList.toggle('turned', i < at); });
         [...dots.children].forEach((d, i) => d.classList.toggle('on', i === at));
+        // 세로 화면: 그림 속 글 띠 대신 그림 아래에 크게(.pcap)
+        { const pc = root.querySelector('.pcap'), sc = scenes[at]; if (pc) { pc.innerHTML = (sc && sc.cap) || ''; pc.classList.toggle('dark', !!(sc && sc.dark)); pc.classList.remove('on'); void pc.offsetWidth; pc.classList.add('on'); } }
         backEl.classList.toggle('on', at > 0);
         clearTimeout(timer);
         if (at < pages.length - 1) { if (auto) timer = setTimeout(next, hold || 3000); tip(); }

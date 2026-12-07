@@ -228,8 +228,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
 .tabs button { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; color: var(--dim); }
 .tabs button.on { color: var(--text); border-color: var(--accent); }
-#memo-text { flex: 1; resize: none; border: none; background: #f1ede2; color: #2a2620; padding: 14px; font-size: 15px; line-height: 1.8; user-select: text; -webkit-user-select: text;
-  background-image: repeating-linear-gradient(0deg, transparent 0 26px, rgba(80,110,160,.25) 26px 27px); background-attachment: local; }
+/* 추리 노트: 글줄 높이와 종이 줄 간격을 같게(28px), 줄은 글과 함께 스크롤된다 */
+#memo-text { --rule: 28px; flex: 1; resize: none; border: none; background: #f1ede2; color: #2a2620; padding: 14px; font-size: 15px; line-height: var(--rule); user-select: text; -webkit-user-select: text;
+  background-image: linear-gradient(to bottom, transparent calc(var(--rule) - 1px), rgba(80,110,160,.25) calc(var(--rule) - 1px)); background-size: 100% var(--rule); background-position: 0 9px; background-attachment: local; }
 #memo-text:focus { outline: none; }
 
 /* 펜 */
@@ -493,8 +494,8 @@ textarea.code { width: 100%; font: 12px/1.4 ui-monospace, Consolas, monospace; b
 .insp-note .btn.tool { padding: 8px 12px; font-size: 13px; }
 @media (max-width: 760px) and (orientation: portrait) {
   #inspect { flex-direction: column; }
-  .insp-stage { flex: 0 0 52vh; }
-  .insp-note { width: auto; margin: 0 10px 10px; flex: 1; align-self: stretch; max-height: none; }
+  .insp-stage { flex: 1 1 auto; min-height: 50vh; }
+  .insp-note { width: auto; margin: 0 10px max(10px, env(safe-area-inset-bottom)); flex: 0 1 auto; align-self: stretch; max-height: 42vh; }   /* 버튼이 줄어 수첩은 글만큼만, 남는 자리는 물건에 */
   .insp-tip { white-space: normal; text-align: center; width: 90%; }
 }
 
@@ -809,7 +810,7 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 
 /* 추리 노트: 게임 안 수첩도 책갈피의 노트처럼 줄 공책에 손글씨(나눔손글씨 펜, 없으면 고운돋움) */
 #memo-text { font: 400 22px/32px "Nanum Pen Script", "Gowun Dodum", cursive; color: #22303f; padding: 10px 16px 14px;
-  background-image: repeating-linear-gradient(transparent 0 31px, rgba(90,120,160,.3) 31px 32px); background-position: 0 10px; background-attachment: local; }
+  background-image: linear-gradient(to bottom, transparent 31px, rgba(90,120,160,.3) 31px); background-size: 100% 32px; background-position: 0 5px; background-attachment: local; }   /* 줄이 손글씨 바로 밑에 오게(글줄 32px = 줄 간격) */
 #memo-text::placeholder { color: #8a7f6a; }
 /* 가방 맨 앞의 추리 노트 */
 .bag-item.note { border-color: #c99a52; box-shadow: 0 0 0 2px rgba(230,176,74,.25); }
@@ -839,15 +840,17 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 @keyframes actPulse { 50% { box-shadow: 0 4px 0 #0b0d12, 0 0 0 7px rgba(255,211,107,.25), 0 0 30px rgba(255,211,107,.9); } }
 @media (prefers-reduced-motion: reduce) { .act.ready { animation: none; } }
 
-/* 휴대폰을 세워 들었을 때(웹): 가로로 눕혀 달라는 안내 */
-#rotate-hint { display: none; }
-@media (orientation: portrait) and (pointer: coarse) and (max-width: 700px) {
-  #rotate-hint { display: flex; position: fixed; inset: 0; z-index: 200; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center;
-    background: radial-gradient(ellipse at 50% 45%, #2a2016 0%, #0d0a08 65%); color: #f3ead8; }
-  #rotate-hint p { margin: 0; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-weight: 700; font-size: 22px; }
-  #rotate-hint small { color: #a89a82; font-size: 14px; }
-  #rotate-hint .rot-ic { width: 54px; height: 90px; border: 4px solid #e6b04a; border-radius: 12px; animation: rotHint 2.4s ease-in-out infinite; }
-}
+/* 방향을 고정했는데 반대로 들었을 때(웹, 앱은 실제로 잠근다): 돌려 달라는 안내. 자동이면 뜨지 않는다 */
+#rotate-hint { display: none; position: fixed; inset: 0; z-index: 200; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center;
+  background: radial-gradient(ellipse at 50% 45%, #2a2016 0%, #0d0a08 65%); color: #f3ead8; }
+#rotate-hint p { margin: 0; font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-weight: 700; font-size: 22px; }
+#rotate-hint small { color: #a89a82; font-size: 14px; }
+#rotate-hint .rot-ic { width: 54px; height: 90px; border: 4px solid #e6b04a; border-radius: 12px; animation: rotHint 2.4s ease-in-out infinite; }
+#rotate-hint .rh-port, body.want-port #rotate-hint .rh-land { display: none; }
+body.want-port #rotate-hint .rh-port { display: block; }
+body.want-port #rotate-hint .rot-ic { animation-direction: reverse; }
+@media (orientation: portrait) and (pointer: coarse) { body.want-land #rotate-hint { display: flex; } }
+@media (orientation: landscape) and (pointer: coarse) { body.want-port #rotate-hint { display: flex; } }
 @keyframes rotHint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 
 /* ---------- 자유 탐색(시험, design/14): 돋보기 단추·렌즈, 문 열기 어둠 ---------- */
@@ -929,3 +932,19 @@ body.mag-mode #space { cursor: zoom-in; }
 #tut.low { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; transform: none; max-width: min(46vw, 420px); }
 #tut.low.next { animation: none; }
 #insp-actions:empty { display: none; }
+/* 세로 화면: 연습 안내 카드는 늘 위쪽(버튼 줄 아래)에 가로로 길게 */
+@media (orientation: portrait) {
+  #tut, #tut.low { top: calc(max(10px, env(safe-area-inset-top)) + 58px); bottom: auto; left: 10px; right: 10px; transform: none; max-width: none; }
+  #tut.next { animation: tut-next-p .45s cubic-bezier(.2,1.5,.4,1); }
+  #tut.low.next { animation: none; }
+}
+@keyframes tut-next-p { 0% { transform: scale(.94); border-color: #7fe08a; } 100% { transform: none; } }
+/* 아주 좁은 세로 화면: 위쪽 버튼 8개가 겹치지 않게 조금 작게 */
+@media (max-width: 420px) {
+  .hud-round { width: 35px; height: 35px; }
+  .hud-round svg { width: 18px; height: 18px; }
+  .hud-bag { width: 46px; height: 46px; }
+  .hud-bag svg { width: 22px; height: 22px; }
+  .hud-right { gap: 4px; }
+  .hud-left { gap: 6px; }
+}

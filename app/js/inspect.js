@@ -6,7 +6,7 @@ G.Inspect = (() => {
   const $ = (id) => document.getElementById(id);
   let renderer, scene, camera, holder, obj = null, spot, spotTgt, back, hemi, amb;
   let theta = 0.6, phi = 1.05, radius = 3.0, vel = 0, raf = 0, open = false, cur = null;
-  let torch = true, backOn = false;
+  let torch = true, backOn = false, fitK = 1;
   const ndc = new THREE.Vector2(), ray = new THREE.Raycaster();
   const plane = new THREE.Plane();
 
@@ -103,7 +103,7 @@ G.Inspect = (() => {
   }
   // 화면에서 끈 만큼(px)을 물건이 따라오게: 카메라의 오른쪽·위 방향으로, 끈 거리의 절반쯤, 최대 0.45
   function grab(dx, dy) {
-    const h = (2 * radius * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, renderer.domElement.clientHeight);
+    const h = (2 * radius * fitK * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, renderer.domElement.clientHeight);
     const right = new V().setFromMatrixColumn(camera.matrixWorld, 0), upv = new V().setFromMatrixColumn(camera.matrixWorld, 1);
     A.want.copy(right.multiplyScalar(dx * h * 0.5)).add(upv.multiplyScalar(-dy * h * 0.5));
     if (A.want.length() > 0.45) A.want.setLength(0.45);
@@ -154,6 +154,7 @@ G.Inspect = (() => {
     const c = renderer.domElement, r = c.parentElement.getBoundingClientRect();
     renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false);
     camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix();
+    fitK = camera.aspect < 1 ? 1 / Math.max(0.5, camera.aspect) : 1;
   }
 
   // 물건을 원점에 놓고 가장 긴 변이 1.1이 되게 맞춘다
@@ -215,7 +216,8 @@ G.Inspect = (() => {
       obj.position.y += Math.sin(Math.PI * (1 - A.bump)) * 0.06 * (A.bump > 0 ? 1 : 0);
     }
     A.wob = Math.max(0, A.wob - dt * 1.8); A.bump = Math.max(0, A.bump - dt * 3.2);
-    camera.position.set(radius * Math.sin(phi) * Math.sin(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.cos(theta));
+    const R = radius * fitK;   // 세로로 좁은 화면이면 조금 물러나 물건이 옆으로 잘리지 않게
+    camera.position.set(R * Math.sin(phi) * Math.sin(theta), R * Math.cos(phi), R * Math.sin(phi) * Math.cos(theta));
     camera.lookAt(0, 0, 0);
     spot.position.copy(camera.position).add(new V(0.25, 0.35, 0));
     back.position.copy(camera.position).negate().setY(0.4);

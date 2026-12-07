@@ -57,7 +57,7 @@ G.Tutorial = (() => {
     if (!active) return;
     const c = ui();
     const here = !!cur() && $('screen-play') && $('screen-play').classList.contains('active');
-    c.hidden = !here;
+    c.hidden = !here || !!((G.Memo && G.Memo.open) || (G.Pen && G.Pen.open));   // 수첩·펜을 펴면 비켜 준다
     c.classList.toggle('low', !!(G.Inspect.open || G.UI.isOpen()));   // 창이 열리면 왼쪽 아래로 비켜선다
     if (here) entered = true;
     // 연습 중에 나가기로 서재에 돌아오면 연습을 그만둔 것으로 본다

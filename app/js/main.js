@@ -9,6 +9,7 @@
   G.Space.init($('space'));
   // 테마별 원작 소품(js/props/<테마>.js)은 그 테마의 방에 들어갈 때 불러온다(G.loadPropTheme).
   G.Input.bindPad();
+  if (G.Orient) G.Orient.apply();   // 화면 방향(자동·가로 고정·세로 고정)
   G.Memo.setup();
   G.Pen.setup();
 
