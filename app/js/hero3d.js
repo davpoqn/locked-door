@@ -54,8 +54,10 @@ G.Hero3D = (() => {
     const a = amp, s = Math.sin(walkT), c = Math.cos(walkT), still = 1 - a;
     B.lUA.rotation.set(-s * 0.45 * a, 0, 1.2); B.rUA.rotation.set(s * 0.45 * a, 0, -1.2);
     B.lLA.rotation.set(0, -0.25 - Math.max(0, -s) * 0.3 * a, 0); B.rLA.rotation.set(0, 0.25 + Math.max(0, s) * 0.3 * a, 0);
-    B.lUL.rotation.x = s * 0.5 * a; B.rUL.rotation.x = -s * 0.5 * a;
-    B.lLL.rotation.x = -Math.max(0, c) * 0.75 * a; B.rLL.rotation.x = -Math.max(0, -c) * 0.75 * a;
+    // 다리: 앞으로는 크게, 뒤로는 조금만 찬다. 뒤로 크게 차면 종아리·부츠가 트렌치코트 뒷자락을 뚫고 나온다(2026-12-07).
+    const swing = (v) => (v > 0 ? v * 0.42 : v * 0.12) * a;   // + 앞, - 뒤
+    B.lUL.rotation.x = swing(s); B.rUL.rotation.x = swing(-s);
+    B.lLL.rotation.x = -Math.max(0, c) * 0.55 * a; B.rLL.rotation.x = -Math.max(0, -c) * 0.55 * a;
     B.lF.rotation.x = Math.max(0, c) * 0.3 * a; B.rF.rotation.x = Math.max(0, -c) * 0.3 * a;
     B.hips.rotation.y = s * 0.08 * a; B.spine.rotation.set(-0.04 * a, -s * 0.06 * a, 0);
     B.chest.rotation.x = -Math.sin(time * 1.7) * 0.015 * still;
