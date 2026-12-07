@@ -18,7 +18,7 @@ G.Music = (() => {
   };
   const LEVEL = { on: 0.42, low: 0.18, off: 0 };
   const SWITCH_IN = 2.6, SWITCH_OUT = 2.0, RESUME_IN = 1.6, MAX_VOICES = 3;
-  const url = (k) => `music/${k}.m4a`;
+  const url = (k) => `music/${k}.${G.MUSIC_EXT || 'm4a'}`;   // 웹 시험판(아티팩트)은 .mp4 로 싣는다(같은 MPEG-4 파일, build_web.mjs)
   const keyOf = (scene) => {
     const m = /^(\d\d)-/.exec(scene || '');
     return m && TRACKS[m[1]] ? m[1] : 'library';   // 서재·첫 화면·조작 연습(00-…)은 서재 곡

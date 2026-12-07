@@ -38,7 +38,7 @@ for (const rel of files) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   if (rel === 'index.html') {
     let html = fs.readFileSync(from, 'utf8');
-    const flag = '<script>window.G = window.G || {}; G.WEBTEST = true;</script>\n';
+    const flag = `<script>window.G = window.G || {}; G.WEBTEST = true;${artifact ? " G.MUSIC_EXT = 'mp4';" : ''}</script>\n`;
     html = html.replace('<script src="vendor/three.min.js', flag + '<script src="vendor/three.min.js');
     // 앱: 고운 글꼴은 앱 안 파일, 일본어 표지 글꼴만 인터넷이 있을 때 Google Fonts
     if (appBuild) html = html.replace(/<link id="font-web" href="[^"]*" rel="stylesheet">/, '<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="vendor/fonts-gowun.css">');
@@ -52,6 +52,9 @@ for (const rel of files) {
       html = noQuery(html);
     }
     fs.writeFileSync(to, html);
+  } else if (artifact && rel.endsWith('.m4a')) {
+    // 아티팩트는 .m4a 확장자를 싣지 못한다 → 같은 MPEG-4 오디오 파일을 .mp4 이름으로(music.js 가 G.MUSIC_EXT 를 본다)
+    fs.copyFileSync(from, to.replace(/.m4a$/, '.mp4'));
   } else if (artifact && rel.endsWith('.vrm')) {
     // 아티팩트는 .vrm 을 싣지 못한다 → 같은 이름의 base64 글자로(G.Hero3D 가 .vrm 이 없으면 이것을 읽는다)
     fs.writeFileSync(to.replace(/\.vrm$/, '.b64.txt'), fs.readFileSync(from).toString('base64'));
