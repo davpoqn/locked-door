@@ -116,7 +116,7 @@ G.Inspect = (() => {
   const SOUND = { shake: 'rustle', knock: 'knock', rub: 'rustle', flick: 'flip', lift: 'tap', push: 'scrape', dbl: 'tap' };
   function gesture(kind, x, y, sign) {
     if (!open) return;
-    const acts = (cur && cur.actions) || [];
+    const acts = [...((cur && cur.gestures) || []), ...((cur && cur.actions) || [])];
     let act = null;
     for (const k of G2K[kind] || []) { act = acts.find((a) => a.gesture === k); if (act) break; }
     // 몸 반응: 흔들면 흔들리고, 두드리면 통 튀고, 휙 넘기면 뒤집힌다
@@ -186,11 +186,7 @@ G.Inspect = (() => {
     $('insp-title').textContent = o.title || '';
     $('insp-body').innerHTML = o.html || '';
     const box = $('insp-actions'); box.innerHTML = '';
-    const tools = [
-      { label: torch ? '손전등 끄기' : '손전등 켜기', onClick: () => { torch = !torch; show(cur); } },
-      canBack && { label: backOn ? '뒤 조명 끄기' : '뒤에서 비추기', onClick: () => { backOn = !backOn; show(cur); } },
-      { label: "처음 자세", onClick: () => { theta = 0.6; phi = 1.05; radius = 3.0; } },
-    ].filter(Boolean);
+    const tools = [canBack && { label: backOn ? '뒤 조명 끄기' : '뒤에서 비추기', onClick: () => { backOn = !backOn; show(cur); } }].filter(Boolean);
     [...tools, ...(o.actions || [])].forEach((a) => {
       const b = document.createElement('button');
       b.className = 'btn' + (a.primary ? ' primary' : '') + (a.tool ? ' tool' : '');

@@ -888,10 +888,13 @@ G.Play = (() => {
       if (kind === 'break') return say(lineOf(v.id) || '탐정은 증거를 부수지 않는다. …아마도.');   // 아무것도 부수지 않는다
       say(lineOf(v.id));
     };
-    const actions = verbs.map((v) => ({ label: v.label, gesture: kindOf(v), onClick: () => doVerb(v) }));   // gesture: 들여다보기의 손동작이 이 행동을 부른다
+    // 반응 행동은 들여다보기의 손동작이 부른다(버튼 없음). 말 걸기만 버튼으로 남기고, 깨기는 뺀다.
+    const gOf = (v) => { const k = kindOf(v); return k !== 'other' ? k : /^open$/.test(v.id) ? 'open' : /^(light|lit)$/.test(v.id) ? 'lit' : 'touch'; };
+    const gestures = verbs.filter((v) => !['talk', 'break'].includes(kindOf(v))).map((v) => ({ label: v.label, gesture: gOf(v), onClick: () => doVerb(v) }));
+    const actions = verbs.filter((v) => kindOf(v) === 'talk').map((v) => ({ label: v.label, onClick: () => doVerb(v) }));
     // 책장은 뒤지기만 있어도 "칸 훑어보기"를 붙인다
     if (!verbs.some((v) => kindOf(v) === 'skim') && verbs.some((v) => kindOf(v) === 'search') && /book|책/i.test(String(cat)))   // 반응 라이브러리의 'bookcase'(유리장 'shelf'는 아님)
-      actions.push({ label: '칸 훑어보기', gesture: 'skim', onClick: () => { G.Inspect.hand(); runSkim(null); } });
+      gestures.push({ label: '칸 훑어보기', gesture: 'skim', onClick: () => { G.Inspect.hand(); runSkim(null); } });
     const LBL = { open: ['열기', '닫기'], lit: ['켜기', '끄기'] };
     const FALL = { open: ['열었다.', '닫았다.'], lit: ['불을 켰다.', '불을 껐다.'] };
     Object.keys(tg).forEach((k) => actions.push({ label: LBL[k][tg[k] ? 1 : 0], primary: true, gesture: k === 'open' ? (tg[k] ? 'close' : 'open') : 'lit', onClick: () => {
@@ -908,7 +911,7 @@ G.Play = (() => {
       G.Inspect.peek(900);
     } }));
     if (isDoor(p)) actions.push({ label: DOOR_LABEL, primary: true, onClick: () => { G.Inspect.close(); openDoor(p); } });   // 자유 탐색(시험)
-    G.Inspect.show({ model: id, kind: def && def.kind, opts: G.Space.optsOf(p), title: G.Space.nameOf(p), html: html(said || lineOf('look')), actions });
+    G.Inspect.show({ model: id, kind: def && def.kind, opts: G.Space.optsOf(p), title: G.Space.nameOf(p), html: html(said || lineOf('look')), actions, gestures });
     $('insp-body').onclick = (ev) => { const b = ev.target.closest && ev.target.closest('[data-dig]'); if (b) openItem(+b.dataset.dig); };
   }
 

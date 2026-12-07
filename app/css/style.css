@@ -928,3 +928,4 @@ body.mag-mode #space { cursor: zoom-in; }
 @keyframes tut-next { 0% { transform: translateX(-50%) scale(.92); border-color: #7fe08a; } 100% { transform: translateX(-50%) scale(1); } }
 #tut.low { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; transform: none; max-width: min(46vw, 420px); }
 #tut.low.next { animation: none; }
+#insp-actions:empty { display: none; }
