@@ -120,20 +120,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #touch { display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 12px 16px; padding-bottom: max(14px, env(safe-area-inset-bottom));
   justify-content: space-between; align-items: flex-end; pointer-events: none; }
 #touch > * { pointer-events: auto; }
-.dpad { display: grid; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 54px); }
-.dpad button { border: 2px solid rgba(0,0,0,.6); background: rgba(30,36,48,.72); border-radius: 14px; font-size: 18px; touch-action: none; }
-.dpad [data-dir=up] { grid-column: 2; grid-row: 1; }
-.dpad [data-dir=left] { grid-column: 1; grid-row: 2; }
-.dpad [data-dir=right] { grid-column: 3; grid-row: 2; }
-.dpad [data-dir=down] { grid-column: 2; grid-row: 3; }
-.dpad button.on { background: var(--accent); color: #1a1405; }
+/* 토글(조이스틱): 쉴 때는 왼쪽 아래에 흐리게, 엄지를 대면 그 자리로 옮겨 와 또렷해진다 */
+.joy { position: relative; width: 112px; height: 112px; border-radius: 50%; touch-action: none; opacity: .5; transition: opacity .15s;
+  border: 2px solid rgba(255,240,210,.35); background: radial-gradient(circle, rgba(16,20,30,.25) 0 40%, rgba(16,20,30,.5) 70%); }
+.joy i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #fff3d6, #cdb994); border: 2px solid rgba(0,0,0,.55); box-shadow: 0 3px 8px rgba(0,0,0,.45); }
+.joy.on { position: fixed; transform: translate(-50%, -50%); opacity: 1; transition: none; z-index: 6; }
 .act { width: 82px; height: 82px; border-radius: 50%; border: 3px solid #0b0d12; background: radial-gradient(circle at 35% 30%, #ffd36b, #e29b22);
   color: #2a1700; font-weight: 900; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; box-shadow: 0 4px 0 #0b0d12; }
 .act svg { width: 26px; height: 26px; }
 .act span { font-size: 13px; }
 @media (pointer: coarse) { #touch { display: flex; } #prompt { bottom: 200px; } }
 @media (pointer: coarse) and (orientation: landscape) {
-  .dpad { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); }
+  .joy { width: 100px; height: 100px; }
   .act { width: 70px; height: 70px; }
   #prompt { bottom: 14px; }
   .hud-round { width: 40px; height: 40px; }
@@ -155,8 +154,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .modal.observe .modal-head h3::before { content: "조사 기록 · "; color: #ffd98a; font-size: 12px; letter-spacing: 1px; font-weight: 700; vertical-align: 1px; }
 .modal-head .x { color: #d8c9a6; }
 .x { background: none; border: none; font-size: 18px; color: var(--dim); padding: 4px 8px; }
-.modal-body { padding: 16px 18px; overflow-y: auto; line-height: 1.8; user-select: text; -webkit-user-select: text;
-  background-image: repeating-linear-gradient(0deg, transparent 0 27px, rgba(90,120,170,.18) 27px 28px); background-attachment: local; }
+.modal-body { --rule: 28px; --pad: 14px; padding: var(--pad) 18px var(--rule); overflow-y: auto; line-height: var(--rule); user-select: text; -webkit-user-select: text;
+  position: relative; display: flow-root;
+  background-image: linear-gradient(to bottom, transparent calc(var(--rule) - 1px), rgba(90,120,170,.22) calc(var(--rule) - 1px));
+  background-size: 100% var(--rule); background-position: 0 calc(var(--pad) - 5px); background-repeat: repeat; background-attachment: local; }
+.modal-body > * { margin-top: 0; margin-bottom: 0; }
+.modal-body > p + p { margin-top: 4px; }
+.modal-body :is(p, div, span, b, i, em, strong, small, li, ul, ol, blockquote, h4, h5, a, label) { line-height: inherit; }
+.modal-body .react-line { font-size: inherit; margin: 0; }
 .modal-box .btn { background: #e6dcc4; border-color: #cdbf9e; color: #2b2620; }
 .modal-box .btn.primary { background: linear-gradient(180deg, #ffcf5f, #e9a52c); color: #241703; border: 2px solid #2b221b; box-shadow: 0 3px 0 #2b221b; }
 .modal-body table { border-collapse: collapse; width: 100%; margin: 6px 0; }
@@ -243,7 +248,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .fragment h4 { margin: 0 0 6px; color: var(--accent); }
 .fragment p { margin: 0; white-space: pre-wrap; }
 
-#toast { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); background: rgba(8,10,15,.9); border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; z-index: 40; max-width: calc(100% - 32px); text-align: center; }
+#toast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); background: rgba(8,10,15,.78); border: 1px solid var(--line); padding: 7px 14px; border-radius: 12px; z-index: 40;
+  max-width: min(520px, calc(100% - 32px)); text-align: center; font-size: 14px; line-height: 1.5; cursor: pointer; }
+#toast small { font-size: 13px; color: #d9d2c4; }
 
 /* 방 가장자리를 어둡게(정전 분위기) */
 #stage-wrap::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
@@ -261,7 +268,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* 높이가 낮은 가로 화면: 관찰 창을 촘촘하게 */
 @media (max-height: 480px) {
   .modal-head { padding: 8px 14px; }
-  .modal-body { padding: 10px 14px; line-height: 1.6; }
+  .modal-body { --rule: 26px; --pad: 10px; padding: var(--pad) 14px var(--rule); }
   .modal-actions { padding: 8px 14px; }
   .lock-slots { margin: 6px 0; }
   .lock-slot input { width: 46px; height: 48px; font-size: 24px; }
@@ -515,7 +522,6 @@ textarea.code { width: 100%; font: 12px/1.4 ui-monospace, Consolas, monospace; b
 @keyframes insp-new { from { opacity: .2; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .insp-stage.insp-fx { animation: insp-shake .5s ease; }
 @keyframes insp-shake { 0%, 100% { transform: none; } 20% { transform: translate(-7px, 2px) rotate(-.6deg); } 40% { transform: translate(6px, -2px) rotate(.5deg); } 60% { transform: translate(-4px, 1px); } 80% { transform: translate(3px, 0); } }
-.view-fp .dpad { visibility: hidden; }
 
 /* ---------- 뒤지기 2단계: 꺼낸 것 카드, 창 내리기, 창 안의 손, 화면 흔들림 ---------- */
 .dig-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }

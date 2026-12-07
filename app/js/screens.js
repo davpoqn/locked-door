@@ -43,13 +43,42 @@ G.UI = (() => {
   const isOpen = () => !$('modal').hidden;
   const blocking = () => isOpen() || !$('memo').hidden || !$('pad').hidden || (G.Inspect && G.Inspect.open) || ($('chapter-card') && !$('chapter-card').hidden);
 
-  let toastTimer = null;
+  let toastTimer = null, toastAt = 0;
   function toast(msg, ms = 2400) {
     const t = $('toast');
-    t.innerHTML = msg; t.hidden = false;
+    t.innerHTML = msg; t.hidden = false; toastAt = performance.now();
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, ms);
   }
+  // 안내는 화면 어디든 한 번 누르면 사라진다(누른 동작은 그대로 게임에 간다)
+  document.addEventListener('pointerdown', () => {
+    const t = $('toast');
+    if (t && !t.hidden && performance.now() - toastAt > 300) { t.hidden = true; clearTimeout(toastTimer); }
+  }, true);
+
+  // 수첩 줄 맞추기: 글줄이 언제나 종이 줄 위에 오게, 글이 아닌 덩어리(표·쪽지·버튼 줄) 다음 것의 위 여백을
+  // 줄 간격의 배수가 되게 늘린다. 글이 바뀌거나 창 폭이 바뀌면 다시 맞춘다.
+  function ruled(body) {
+    let queued = false;
+    const snap = () => {
+      queued = false;
+      if (!body.offsetParent) return;
+      const cs = getComputedStyle(body), rule = parseFloat(cs.lineHeight), pad = parseFloat(cs.paddingTop) || 0;
+      if (!(rule > 4)) return;
+      for (const c of body.children) {
+        c.style.marginTop = '';
+        const m = parseFloat(getComputedStyle(c).marginTop) || 0;
+        const off = (((c.offsetTop - pad) % rule) + rule) % rule;
+        if (off > 0.5 && rule - off > 0.5) c.style.marginTop = `${m + rule - off}px`;
+      }
+    };
+    const later = () => { if (!queued) { queued = true; requestAnimationFrame(snap); } };
+    new MutationObserver(later).observe(body, { childList: true, subtree: true, characterData: true });
+    if (window.ResizeObserver) new ResizeObserver(later).observe(body);
+    body.addEventListener('load', later, true);   // 썸네일 그림이 늦게 들어와 높이가 바뀔 때
+    return later;
+  }
+  ['modal-body', 'insp-body'].forEach((id) => { const b = $(id); if (b) ruled(b); });
 
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -467,7 +496,7 @@ G.Play = (() => {
     const fp = metric && G.Space.mode === 'fp';
     const zb = document.querySelector('[data-tool=zoom]'); if (zb) zb.hidden = fp;   // 1인칭은 확대할 것이 없다
     const mb = $('btn-mag'); if (mb) mb.hidden = !(G.FREE && metric);   // 자유 탐색(시험)의 돋보기
-    document.body.classList.toggle('view-fp', fp);   // 1인칭 휴대폰: 방향 패드 대신 밀어서 돌린다
+    document.body.classList.toggle('view-fp', fp);   // 1인칭: 토글로 걷고, 화면을 끌어 둘러본다
     refresh();
     if (!fp && !start.tipped && window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches) {
       start.tipped = true;
@@ -488,7 +517,7 @@ G.Play = (() => {
           ? '좌우로 밀어 방향을 바꾸고, 물건을 누르면 다가갑니다. 다가간 물건을 한 번 더 누르면 조사합니다. <b>뒤로</b>를 누르면 제자리로 돌아옵니다.'
           : '<b>← →</b>(또는 A·D)를 누르거나 좌우로 끌어 방향을 바꾸고, 물건을 클릭하면 다가갑니다. 다가간 물건을 한 번 더 클릭하면(또는 <b>E</b>) 조사합니다. <b>↓</b>·Esc로 물러납니다.<br>가방 <b>I</b> · 수첩 <b>M</b> · 펜 <b>P</b>')
         : (coarse
-          ? '왼쪽 아래 방향 패드로 움직이고, 물건 가까이에서 <b>조사</b>를 누르세요. 물건을 직접 눌러도 됩니다. 두 손가락으로 확대합니다.'
+          ? '왼쪽 아래 토글을 밀어 움직이고, 물건 가까이에서 <b>조사</b>를 누르세요. 물건을 직접 눌러도 됩니다. 두 손가락으로 확대합니다.'
           : '<b>WASD</b> 또는 방향키로 움직이고, 물건 가까이에서 <b>E</b>(또는 스페이스)로 조사합니다. 물건을 클릭해도 되고, 휠로 확대합니다.<br>가방 <b>I</b> · 수첩 <b>M</b> · 펜 <b>P</b>');
       G.UI.modal({
         title: metric ? (stage.place || stage.title || '') : `${n}. ${stage.title || ''}`,
@@ -524,20 +553,21 @@ G.Play = (() => {
     const t = G.Save.theme(cur.themeId), view = G.Space.mode;
     const live = () => cur && $('screen-play').classList.contains('active');
     let at = 3600;   // 장소 이름이 사라진 뒤
-    if (G.FREE && !entered.free) {   // 자유 탐색(시험): 켜진 첫 공간에서 한 번
-      entered.free = true;
-      setTimeout(() => { if (live()) G.UI.toast('<small>자유 탐색(시험) · 모든 공간이 열려 있고 문으로 오갑니다. 오른쪽 위 돋보기를 켜고 화면을 누른 채 움직여 보세요.</small>', 6000); }, at);
-      at += 6400;
+    // 조작 안내는 게임 전체에서 시점마다 한 번만(테마마다 다시 띄우지 않는다). 화면을 누르면 바로 사라진다.
+    const told = (G.Save.data.how2 = G.Save.data.how2 || {});
+    if (G.FREE && !told.free) {
+      told.free = true; G.Save.persist();
+      setTimeout(() => { if (live()) G.UI.toast('<small>문은 모두 열려 있습니다. 오른쪽 위 돋보기로 어디든 확대해 볼 수 있어요.</small>', 4500); }, at);
+      at += 4800;
     }
-    t.how = t.how || {};
-    if (!t.how[view]) {
-      t.how[view] = true; G.Save.persist();
+    if (!told[view]) {
+      told[view] = true; G.Save.persist();
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       const how = view === 'fp'
-        ? (coarse ? '좌우로 밀어 둘러보고, 물건을 누르면 다가가고, 한 번 더 누르면 조사합니다.' : '← → 또는 끌어서 둘러보고, 물건을 클릭하면 다가가고, 한 번 더 클릭하면 조사합니다. ↓·Esc는 뒤로.')
-        : (coarse ? '땅을 누르거나 방향 패드로 걷고, 물건을 누르면 가서 조사합니다.' : '땅을 클릭하거나 WASD·방향키로 걷고, 물건을 클릭하거나 E로 조사합니다.');
-      setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, 6000); }, at);
-      at += 6400;
+        ? (coarse ? '왼쪽 토글로 걷고, 화면을 끌어 둘러봅니다. 물건을 누르면 조사합니다.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
+        : (coarse ? '왼쪽 토글이나 땅을 눌러 걷고, 물건을 누르면 가서 조사합니다.' : '땅을 클릭하거나 WASD·방향키로 걷고, 물건을 클릭하거나 E로 조사합니다.');
+      setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, 4500); }, at);
+      at += 4800;
     }
     if (t.told) return;
     t.told = true; G.Save.persist();

@@ -2231,7 +2231,7 @@
     })];
   }
   R('list-27', {
-    name: '27인 명단(박엽지)', room: '니스 호텔 129호 / 경찰청 프라스빌 사무실', kind: 'hand', size: [0.135, 0.001, 0.21],
+    name: '27인 명단(박엽지)', room: '니스 호텔 129호 / 경찰청 프라스빌 사무실', kind: 'hand', size: [0.135, 0.001, 0.21], backlit: true,
     desc: '원작 V·X·XI·XIII: 운하 회사 사장의 편지지(박엽지 papier pelure)에 회계원이 이름 27개와 받은 액수를 위아래로 적고, 맨 아래 사장의 피 색깔 서명(la signature couleur du sang). 왼쪽 위 모서리 한 조각이 찢겨 프라스빌 금고에 있다. 원작에 나온 이름 Langeroux, Dechaumont, Vorenglade(세 번째), d’Albufex, Laybach, Victorien Mergy(1만 5천 프랑)만 읽히게 쓰고 나머지 21줄과 다른 액수는 판독되지 않는 필기로 둔다. 진짜는 종이 두께 속 "une petite croix de Lorraine presque invisible, mais que vous pouvez voir en transparence". 고증 추정: 13.5×21cm. 상태: o.fake 이면 로렌 십자가 워터마크가 없다(니스의 미끼 마개 속 가짜, XI), o.backlit 이면 창빛에 비춘 상태(진짜면 십자가가 또렷), o.ball 이면 공처럼 뭉친 상태.',
     build: (o = {}) => {
       if (o.ball) return grp(M(new THREE.IcosahedronGeometry(0.0075, 1), C.pelure, 0, 0.0075, 0, { t: 0.0008 }));
@@ -2357,7 +2357,7 @@
   });
 
   R('letterhead-sample', {
-    name: '운하 회사 사장 편지지 견본(로렌 십자가)', room: '경찰청 프라스빌 사무실', kind: 'hand', size: [0.135, 0.001, 0.21],
+    name: '운하 회사 사장 편지지 견본(로렌 십자가)', room: '경찰청 프라스빌 사무실', kind: 'hand', size: [0.135, 0.001, 0.21], backlit: true,
     desc: '원작 XI: 명단은 운하 회사 사장의 편지지에 쓰였고, 그 편지지 견본들에는 모두 거의 보이지 않는 작은 로렌 십자가(petite croix de Lorraine) 제조 표시가 종이 두께 속에 있어 빛에 비춰야(en transparence) 보인다 — 진위 판별의 기준. 설계서: 플레이어가 가짜를 손에 넣기 전에 먼저 보여 줘야 공정하다. 고증 추정: 13.5×21cm 백지 박엽지, 가운데 오른쪽 아래 2cm 높이의 가로대 둘 십자가. 상태: o.backlit 이면 창빛에 비춘 상태(십자가가 또렷).',
     build: (o = {}) => {
       const k = 'letterhead' + (o.backlit ? 'L' : '');

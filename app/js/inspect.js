@@ -87,7 +87,10 @@ G.Inspect = (() => {
     if (!renderer) setup();
     cur = o;
     if (obj) { holder.remove(obj); obj.traverse((m) => m.geometry && m.geometry.dispose()); obj = null; }
-    const g = G.PropLib.build(o.model, o.opts || {});
+    // 뒤에서 비추면 달라지는 물건(def.backlit: 종이 속 워터마크 등)만 그 단추를 보이고, 비추면 그 모습으로 만든다
+    const def = G.PropLib.get(o.model), canBack = !!(def && def.backlit);
+    if (!canBack) backOn = false;
+    const g = G.PropLib.build(o.model, Object.assign({}, o.opts || {}, backOn ? { backlit: true } : {}));
     if (g) { obj = normalize(g); holder.add(obj); }
     // 같은 물건을 다시 띄울 때(조명 바꾸기)는 보던 각도를 그대로 둔다
     if (o.model !== show.lastModel) { theta = o.kind === "wall" ? 0.25 : 0.6; phi = o.kind === "hand" ? 0.75 : 1.1; radius = 3.0; vel = 0; }
@@ -97,9 +100,9 @@ G.Inspect = (() => {
     const box = $('insp-actions'); box.innerHTML = '';
     const tools = [
       { label: torch ? '손전등 끄기' : '손전등 켜기', onClick: () => { torch = !torch; show(cur); } },
-      { label: backOn ? '뒤 조명 끄기' : '뒤에서 비추기', onClick: () => { backOn = !backOn; show(cur); } },
+      canBack && { label: backOn ? '뒤 조명 끄기' : '뒤에서 비추기', onClick: () => { backOn = !backOn; show(cur); } },
       { label: "처음 자세", onClick: () => { theta = 0.6; phi = 1.05; radius = 3.0; } },
-    ];
+    ].filter(Boolean);
     [...tools, ...(o.actions || [])].forEach((a) => {
       const b = document.createElement('button');
       b.className = 'btn' + (a.primary ? ' primary' : '') + (a.tool ? ' tool' : '');

@@ -56,6 +56,7 @@
     const m = G.Play.move;
     if (m.act) m.act(); else if (m.near) G.Play.examine(m.near);   // 실제 치수 방은 엔진이 맡는다(1인칭은 다가가기 → 조사)
   });
+  G.Input.on('tap', (x, y) => { if (playing() && G.Play.cur.metric) G.Space.tapAt(x, y); });   // 토글 자리를 짧게 누른 것은 화면 누르기
   G.Input.on('bag', () => { if (playing() && !G.Memo.open && !G.Pen.open && !G.Inspect.open) tools.bag(); });
   G.Input.on('memo', () => { if (playing() && !G.Inspect.open) tools.memo(); });
   G.Input.on('pen', () => { if (playing()) tools.pen(); });
