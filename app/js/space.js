@@ -37,7 +37,7 @@ G.Space = (() => {
   let room = null, st = null, onExamine = null, cond = () => false;
   let entries = [], solids = [], lightObjs = [], wallBoxes = [], voidBoxes = [], bldgs = [], pickList = [];
   let near = null, target = null, stuck = 0;
-  let zoom = 0.35, first = true, viewAng = 0, W = 4, D = 4, mode = 'top';
+  let zoom = 0.35, first = true, viewAng = 0, viewBase = 0, W = 4, D = 4, mode = 'top';
   let lastX = 0, lastZ = 0, walkT = 0, walkAmp = 0, hiE = null, floorMesh = null, lastT = 0;
   const camT = new V();   // 조감: 카메라가 내려다보는 땅의 점(월드)
   let camD = 10;
@@ -153,7 +153,7 @@ G.Space = (() => {
         if (pts.size === 1) { downAt = null; magStart(e); return; }
         magEnd(false);
       }
-      if (pts.size === 1) downAt = { x: e.clientX, y: e.clientY, t: performance.now(), yaw: FP.yaw, pitch: FP.pitch, moved: false };
+      if (pts.size === 1) downAt = { x: e.clientX, y: e.clientY, t: performance.now(), yaw: FP.yaw, pitch: FP.pitch, ang: viewAng, elev: TOP.elev, moved: false };
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; downAt = null; FP.drag = null; }
     });
     canvas.addEventListener('pointermove', (e) => {
@@ -162,10 +162,19 @@ G.Space = (() => {
       if (!pts.has(e.pointerId)) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2 && pinch0) { if (!fpMode()) { const [a, b] = [...pts.values()]; zoom = clamp(zoom0 - (Math.hypot(a.x - b.x, a.y - b.y) - pinch0) / 400, 0, 1); } return; }
-      if (!downAt || !fpMode() || !room || G.UI.blocking()) return;
+      if (!downAt || !room || G.UI.blocking()) return;
       const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y;
       if (!downAt.moved && Math.hypot(dx, dy) < 8) return;
       downAt.moved = true;
+      // 조감: 좌우로 끌면 탐정을 가운데 두고 돌아보고(미는 쪽을 본다), 위아래로 끌면 기울기를 바꾼다(위로 밀면 낮게, 25~72°).
+      // 실내 조감은 카메라 쪽 벽을 낮춰 둔 방이라 그 벽에서 ±40°까지만 돈다. 바깥은 한 바퀴 다 돈다.
+      if (!fpMode()) {
+        let a = downAt.ang + dx * (Math.PI / Math.max(500, canvas.clientWidth * 1.2));
+        if (!room.outdoor) a = clamp(a, viewBase - 0.7, viewBase + 0.7);
+        if (a !== viewAng) { viewAng = a; rewbox(); }
+        TOP.elev = clamp(downAt.elev + dy * 0.15, 25, 72);
+        return;
+      }
       if (FP.ap) { if (FP.ap.temp) return; back(); }   // 잠깐 밑을 비추는 동안만 돌리지 않는다
       // 1인칭: 손가락을 미는 쪽을 본다(오른쪽으로 밀면 오른쪽, 위로 밀면 위). 2026-12-07 사용자 요청으로 방향을 뒤집고
       // 감도를 낮췄다: 화면 폭만큼 끌어야 90°(예전은 60%). 놓은 자리에서 그대로 멈춘다.
@@ -184,6 +193,7 @@ G.Space = (() => {
         const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y, dt = performance.now() - downAt.t;
         if (!downAt.moved && Math.hypot(dx, dy) < 10 && dt < 600) onTapAt(e.clientX, e.clientY);
       }
+      if (downAt && downAt.moved && !fpMode() && G.Save && G.Save.data && G.Save.data.camElev !== TOP.elev) { G.Save.data.camElev = TOP.elev; try { G.Save.persist(); } catch (err) { /* 저장소 막힘 */ } }
       FP.drag = null;
       pts.delete(e.pointerId);
       if (pts.size < 2) pinch0 = 0;
@@ -198,6 +208,13 @@ G.Space = (() => {
     canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') FP.mouse = null; });
   }
   function zoomBy(d) { if (!fpMode()) zoom = clamp(zoom + d, 0, 1); }
+  // 조감을 돌렸으면 방을 그만큼 돌리고, 가림 판정용 월드 상자(소품·건물)를 다시 잰다
+  function rewbox() {
+    pivot.rotation.y = viewAng;
+    pivot.updateMatrixWorld(true);
+    entries.forEach((e) => { if (e.box) e.wbox = e.box.clone().applyMatrix4(roomG.matrixWorld); });
+    bldgs.forEach((b) => { if (b.lbox) b.wbox = b.lbox.clone().applyMatrix4(roomG.matrixWorld); });
+  }
 
   // ---------- 방 만들기 ----------
   function disposeTree(o) { o.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); }
@@ -238,7 +255,8 @@ G.Space = (() => {
     }
     mode = rm.view === 'top' || rm.view === 'fp' ? rm.view : (rm.outdoor ? 'top' : 'fp');
     const fp = fpMode();
-    viewAng = fp ? 0 : (CUT_ANG[rm.cut || 's'] || 0);
+    viewAng = viewBase = fp ? 0 : (CUT_ANG[rm.cut || 's'] || 0);
+    if (G.Save && G.Save.data && typeof G.Save.data.camElev === 'number') TOP.elev = clamp(G.Save.data.camElev, 25, 72);
     pivot.rotation.y = viewAng;
     roomG.position.set(-W / 2, 0, -D / 2);
     pivot.updateMatrixWorld(true);   // 소품의 월드 상자(가림 판정)를 이 방의 회전으로 잰다(앞 방 회전이 남아 있으면 가림이 엉뚱한 곳에서 일어난다)
@@ -600,7 +618,7 @@ G.Space = (() => {
       wallBoxes.push(new THREE.Box3(new V(x1, 0, z1), new V(x2, h, z2)));
       roomG.updateMatrixWorld(true);
       const wb = new THREE.Box3(new V(x1 - ov, 0, z1 - ov), new V(x2 + ov, h + rH, z2 + ov)).applyMatrix4(roomG.matrixWorld);
-      bldgs.push({ group: grp, wbox: wb, top: h + rH, faded: false, fade: 1, visible: true, p: {} });
+      bldgs.push({ group: grp, wbox: wb, lbox: new THREE.Box3(new V(x1 - ov, 0, z1 - ov), new V(x2 + ov, h + rH, z2 + ov)), top: h + rH, faded: false, fade: 1, visible: true, p: {} });
     });
   }
 

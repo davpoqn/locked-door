@@ -586,7 +586,7 @@ G.Play = (() => {
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       const how = view === 'fp'
         ? (coarse ? '왼쪽 토글로 걷고, 화면을 끌어 둘러봅니다. 물건을 누르면 조사합니다.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
-        : (coarse ? '왼쪽 토글이나 땅을 눌러 걷고, 물건을 누르면 가서 조사합니다.' : '땅을 클릭하거나 WASD·방향키로 걷고, 물건을 클릭하거나 E로 조사합니다.');
+        : (coarse ? '왼쪽 토글이나 땅을 눌러 걷고, 화면을 끌면 돌려 봅니다. 물건을 누르면 가서 조사합니다.' : '땅을 클릭하거나 WASD로 걷고, 끌어서 돌려 봅니다. 물건을 클릭하거나 E로 조사합니다.');
       setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, 4500); }, at);
       at += 4800;
     }
