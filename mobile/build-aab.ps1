@@ -1,8 +1,8 @@
 ﻿# 잠긴 문 · 플레이 스토어용 AAB 만들기(서명됨)
 #   powershell -ExecutionPolicy Bypass -File D:\brain-survival-game\mobile\build-aab.ps1
-# 1) app/ → www/ (tools/build_web.mjs --app)  2) Capacitor 동기화  3) Gradle 빌드  4) mobile\locked-door-test-<날짜>.apk 로 복사
+# 1) app/ → www/  2) Capacitor 동기화  3) Gradle bundleRelease(업로드 키로 서명)  4) mobile\locked-door-<날짜>.aab 로 복사
 $ErrorActionPreference = 'Stop'
-if (-not (Test-Path 'D:rain-survival-gamemobileandroidkeystore.properties')) { throw '업로드 키가 없습니다. 먼저 make-android-key.ps1 을 실행하세요' }
+if (-not (Test-Path (Join-Path $PSScriptRoot 'android\keystore.properties'))) { throw '업로드 키가 없습니다. 먼저 make-android-key.ps1 을 실행하세요' }
 $root = 'D:\brain-survival-game'
 $mobile = Join-Path $root 'mobile'
 $proj = Join-Path $mobile 'android'
