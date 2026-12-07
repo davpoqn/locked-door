@@ -870,3 +870,43 @@ body.mag-mode #space { cursor: zoom-in; }
 #door-veil.in { opacity: 1; }
 #door-veil.out { opacity: 0; transition: opacity .55s ease-out; }
 @media (prefers-reduced-motion: reduce) { #door-veil, #door-veil.out { transition-duration: .01s; } #mag-lens { transition: none; } }
+/* ---------- 손맛: 다이얼 자물쇠, 자물쇠 그림, 발견 도장, 화면 울림 ---------- */
+.lock-slots.dials { gap: 8px; row-gap: 10px; align-items: flex-start; }
+.dial { display: flex; flex-direction: column; align-items: center; gap: 2px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ns-resize; outline: none; }
+.modal-body .dial-lab { font-size: 12px; line-height: 16px; color: var(--dim); max-width: 130px; text-align: center; }
+.dial-win { position: relative; height: 102px; overflow: hidden; border-radius: 10px; padding: 0 10px; min-width: 46px;
+  background: linear-gradient(180deg, #0b0f17 0%, #1d2331 50%, #0b0f17 100%); border: 2px solid #2b221b;
+  box-shadow: inset 0 8px 10px rgba(0,0,0,.65), inset 0 -8px 10px rgba(0,0,0,.65), 0 2px 0 #cdbf9e; }
+.dial-win::before { content: ""; position: absolute; left: 0; right: 0; top: 34px; height: 34px; pointer-events: none; z-index: 1;
+  border-top: 1px solid rgba(255,211,107,.5); border-bottom: 1px solid rgba(255,211,107,.5); background: rgba(255,211,107,.08); }
+.dial-win::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(180deg, rgba(8,10,15,.88), rgba(8,10,15,0) 34%, rgba(8,10,15,0) 66%, rgba(8,10,15,.88)); }
+.dial-reel { will-change: transform; }
+.dial-reel.snap { transition: transform .13s cubic-bezier(.3,1.6,.5,1); }
+.modal-body .dial-reel b { display: block; height: 34px; line-height: 34px; text-align: center; white-space: nowrap; color: #ffd36b; font-size: 16px; font-weight: 800; }
+.modal-body .dial.num .dial-reel b { font-size: 24px; font-family: ui-monospace, Consolas, monospace; }
+.dial:focus-visible .dial-win, .dial.drag .dial-win { border-color: #b5761c; box-shadow: inset 0 8px 10px rgba(0,0,0,.65), inset 0 -8px 10px rgba(0,0,0,.65), 0 0 0 3px rgba(181,118,28,.35); }
+.dial.off { opacity: .45; pointer-events: none; }
+.lock-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0; }
+.lock-row .lock-slots { margin: 0; }
+.padlock { width: 56px; flex: none; }
+.padlock svg { display: block; width: 100%; overflow: visible; }
+.padlock .shackle { transform-box: view-box; transform-origin: 34px 62px; transition: transform .38s cubic-bezier(.2,1.8,.4,1); }
+.padlock.open .shackle { transform: translateY(-15px) rotate(-24deg); }
+.nope { animation: lock-nope .42s ease; }
+@keyframes lock-nope { 0%, 100% { transform: none; } 15% { transform: translateX(-8px) rotate(-3deg); } 35% { transform: translateX(7px) rotate(2deg); } 55% { transform: translateX(-5px); } 75% { transform: translateX(3px); } }
+.inked { animation: lock-inked .45s ease; }
+@keyframes lock-inked { 0%, 100% { transform: none; } 30% { transform: scale(.96); } 65% { transform: scale(1.02); } }
+.modal-head { position: relative; }
+.modal-head .stamp { position: absolute; right: 100px; top: 50%; font: 900 15px/1 "Gowun Batang", "AppleMyungjo", serif; color: #e0503f; border: 2.5px solid #e0503f;
+  padding: 4px 8px 3px; border-radius: 6px; letter-spacing: 3px; pointer-events: none; transform: translateY(-50%) rotate(-12deg);
+  box-shadow: 0 0 0 1px rgba(224,80,63,.25) inset; animation: stamp-in .4s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes stamp-in { 0% { opacity: 0; transform: translateY(-50%) rotate(-12deg) scale(2.6); } 60% { opacity: 1; transform: translateY(-50%) rotate(-12deg) scale(.9); } 100% { opacity: 1; transform: translateY(-50%) rotate(-12deg) scale(1); } }
+#stage-wrap.jolt { animation: stage-jolt .45s ease; }
+@keyframes stage-jolt { 0%, 100% { transform: none; } 12% { transform: translateY(6px) scale(1.015); } 30% { transform: translateY(-3px); } 50% { transform: translateY(2px); } 70% { transform: translateY(-1px); } }
+#stage-wrap.jolt::before { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; animation: jolt-flash .6s ease forwards;
+  background: radial-gradient(circle at 50% 50%, rgba(255,222,150,.25), rgba(0,0,0,.4) 72%); }
+@keyframes jolt-flash { from { opacity: 1; } to { opacity: 0; } }
+.hud-bag.got { animation: bag-got .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes bag-got { 0%, 100% { transform: none; } 35% { transform: scale(1.25) rotate(-6deg); } 70% { transform: scale(.95); } }
+@media (prefers-reduced-motion: reduce) { #stage-wrap.jolt, .hud-bag.got, .nope, .inked { animation: none; } }

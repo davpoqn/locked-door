@@ -1,59 +1,127 @@
-// 자물쇠: 입력, 시도 제한, 과열(대기 시간은 실제 시간, 게임을 꺼도 흐른다).
+// 자물쇠: 다이얼(손가락으로 굴려 칸마다 딸깍), 시도 제한, 과열(대기 시간은 실제 시간, 게임을 꺼도 흐른다).
+// 숫자(digits)·선택(choice) 칸은 위아래로 굴리는 다이얼, 글자(text) 칸은 직접 쓰는 입력칸.
+// 진짜 자물쇠(이름에 자물쇠·금고·다이얼·번호)는 위에 자물쇠 그림이 있고 맞으면 걸쇠가 튀어 오른다. 수첩에 적는 추리는 도장 소리.
 window.G = window.G || {};
 
 G.Locks = (() => {
   const COOLDOWN = [60, 300, 900];  // 1분, 5분, 15분
+  const ROW = 34;                   // 다이얼 한 칸 높이(px)
+  const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  const PADLOCK = `<div class="padlock" aria-hidden="true"><svg viewBox="0 0 120 130">
+    <path class="shackle" d="M34 62V40a26 26 0 0 1 52 0v22" fill="none" stroke="#8d96a6" stroke-width="11" stroke-linecap="round"/>
+    <path class="shackle" d="M34 62V40a26 26 0 0 1 52 0v22" fill="none" stroke="#1b1d22" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+    <rect x="16" y="58" width="88" height="64" rx="12" fill="#d4a63a" stroke="#1b1d22" stroke-width="4"/>
+    <rect x="24" y="66" width="72" height="8" rx="4" fill="#f1cf75" opacity=".7"/>
+    <circle cx="60" cy="88" r="8" fill="#1b1d22"/><path d="M56 92h8l3 16h-14z" fill="#1b1d22"/></svg></div>`;
 
   function state(lock) {
     const st = G.Play.cur.st;
     if (!st.locks[lock.id]) st.locks[lock.id] = { wrong: 0, heats: 0, until: 0, total: 0 };
     return st.locks[lock.id];
   }
+  const esc = (s) => (G.UI && G.UI.esc ? G.UI.esc(s) : String(s));
 
   function open(obj) {
     const L = obj.lock;
     const s = state(L);
     const max = L.maxTries || 3;
     let ticker = null;
-    // 선택형(choice): 칸마다 정해진 보기(방향, 별자리, 이름 등)를 눌러 돌린다. 답은 보기 배열.
     const choice = L.type === 'choice';
-    const optsOf = (i) => (L.slotOptions && L.slotOptions[i]) || L.options || [];
+    const dial = choice || L.type === 'digits';   // 굴리는 다이얼(글자 칸은 입력칸)
+    const phys = /자물쇠|금고|다이얼|번호/.test(`${obj.name || ''} ${L.button || ''}`) && !/수첩|적는|말한|답한|셈/.test(L.button || '');
+    // 선택형(choice): 칸마다 정해진 보기(방향, 별자리, 이름 등). 숫자형은 0~9.
+    const optsOf = (i) => (choice ? (L.slotOptions && L.slotOptions[i]) || L.options || [] : DIGITS);
     // 칸마다 처음 보이는 보기: 자물쇠 id 로 정해지는 자리(매번 같다). 정답이면 한 칸 옆으로 옮긴다.
     // 방 데이터에서 정답을 첫 보기에 둔 자물쇠가 많아, 0번에서 시작하면 "입력"만 눌러도 열렸다.
+    const ansAt = (i) => (Array.isArray(L.answer) ? L.answer[i] : String(L.answer)[i]);
     const startAt = (i) => {
       const opts = optsOf(i), n = opts.length;
       if (n < 2) return 0;
       let h = 7;
       for (const ch of `${L.id}:${i}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
       let k = h % n;
-      const ans = Array.isArray(L.answer) ? L.answer[i] : null;
-      if (ans !== null && opts[k] === ans) k = (k + 1) % n;
+      if (opts[k] === ansAt(i)) k = (k + 1) % n;
       return k;
     };
-    const values = L.labels.map((_, i) => (choice ? startAt(i) : 0));
-    const slots = L.labels.map((lab, i) => (choice
-      ? `<label class="lock-slot choice"><span>${lab}</span><button type="button" class="lock-pick" data-i="${i}">${optsOf(i)[values[i]]}</button></label>`
-      : `<label class="lock-slot"><span>${lab}</span>
-      <input data-i="${i}" maxlength="1" inputmode="${L.type === 'digits' ? 'numeric' : 'text'}" autocomplete="off"></label>`)).join('');
+    const values = L.labels.map((_, i) => (dial ? startAt(i) : 0));
+    const slots = L.labels.map((lab, i) => {
+      if (!dial) return `<label class="lock-slot"><span>${lab}</span><input data-i="${i}" maxlength="1" inputmode="text" autocomplete="off"></label>`;
+      const o = optsOf(i);
+      const reel = [...o, ...o, ...o].map((x) => `<b>${esc(x)}</b>`).join('');
+      return `<div class="dial${choice ? '' : ' num'}" data-i="${i}" tabindex="0" role="spinbutton" aria-label="${esc(lab)}"><span class="dial-lab">${lab}</span>
+        <div class="dial-win"><div class="dial-reel">${reel}</div></div></div>`;
+    }).join('');
 
     G.UI.modal({
       title: obj.name,
-      html: `<p>${L.prompt}</p><div class="lock-slots">${slots}</div><p class="lock-msg"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
-      actions: [{ label: '입력', primary: true, keep: true, onClick: () => submit() }],
+      html: `<p>${L.prompt}</p><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
+      actions: [{ label: phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => submit() }],
       close: () => clearInterval(ticker),
       focus: obj,
       after: (body) => {
-        const inputs = [...body.querySelectorAll(choice ? '.lock-pick' : 'input')];
-        if (choice) inputs.forEach((b, i) => {
-          const turn = (d) => { const n = optsOf(i).length; values[i] = (values[i] + d + n) % n; b.textContent = optsOf(i)[values[i]]; };
-          b.onclick = (e) => turn(e.shiftKey ? -1 : 1);
-          b.oncontextmenu = (e) => { e.preventDefault(); turn(-1); };
-        });
-        else inputs.forEach((inp, i) => {
-          inp.addEventListener('input', () => {
-            if (L.type === 'digits') inp.value = inp.value.replace(/\D/g, '');
-            if (inp.value && inputs[i + 1]) inputs[i + 1].focus();
+        const lockEl = body.querySelector('.padlock'), slotsEl = body.querySelector('.lock-slots');
+        const inputs = [...body.querySelectorAll(dial ? '.dial' : 'input')];
+        let hot = false;
+        // ---------- 다이얼 ----------
+        const showAt = (i, v) => {   // v: 실수(굴리는 중), 가운데 칸이 v 번째 보기
+          const n = optsOf(i).length, m = ((v % n) + n) % n;
+          inputs[i].querySelector('.dial-reel').style.transform = `translateY(${-(n + m - 1) * ROW}px)`;
+          inputs[i].setAttribute('aria-valuetext', optsOf(i)[Math.round(m) % n]);
+        };
+        const setVal = (i, v, snap) => {
+          const n = optsOf(i).length, k = ((Math.round(v) % n) + n) % n;
+          const reel = inputs[i].querySelector('.dial-reel');
+          if (snap) { reel.classList.add('snap'); setTimeout(() => reel.classList.remove('snap'), 140); }
+          if (k !== values[i]) { values[i] = k; }
+          showAt(i, k);
+        };
+        const step = (i, d) => { if (hot) return; setVal(i, values[i] + d, true); if (G.FX) G.FX.tick(); };
+        if (dial) inputs.forEach((el, i) => {
+          showAt(i, values[i]);
+          let drag = null;
+          el.addEventListener('pointerdown', (e) => {
+            if (hot) return;
+            e.preventDefault(); el.focus({ preventScroll: true });
+            try { el.setPointerCapture(e.pointerId); } catch (_) { /* 이미 놓음 */ }
+            drag = { y: e.clientY, v: values[i], moved: false, last: values[i] };
+            el.classList.add('drag');
           });
+          el.addEventListener('pointermove', (e) => {
+            if (!drag) return;
+            const dy = e.clientY - drag.y;
+            if (Math.abs(dy) > 5) drag.moved = true;
+            if (!drag.moved) return;
+            const fv = drag.v - dy / ROW;
+            showAt(i, fv);
+            const r = Math.round(fv);
+            if (r !== drag.last) { drag.last = r; if (G.FX) G.FX.tick(); }
+          });
+          const up = (e) => {
+            if (!drag) return;
+            const d = drag; drag = null; el.classList.remove('drag');
+            if (!d.moved) {   // 짧게 누르기: 위쪽 1/3 은 한 칸 위로, 나머지는 한 칸 아래로
+              const r = el.querySelector('.dial-win').getBoundingClientRect();
+              step(i, e.clientY < r.top + r.height / 3 ? -1 : 1);
+              return;
+            }
+            setVal(i, d.v - (e.clientY - d.y) / ROW, true);
+          };
+          el.addEventListener('pointerup', up);
+          el.addEventListener('pointercancel', up);
+          el.addEventListener('wheel', (e) => { e.preventDefault(); step(i, Math.sign(e.deltaY) || 1); }, { passive: false });
+          el.addEventListener('contextmenu', (e) => e.preventDefault());
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp') { e.preventDefault(); step(i, -1); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); step(i, 1); }
+            else if (e.key === 'ArrowRight' && inputs[i + 1]) { e.preventDefault(); inputs[i + 1].focus(); }
+            else if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && inputs[i - 1]) { e.preventDefault(); inputs[i - 1].focus(); }
+            else if (e.key === 'Enter') { e.preventDefault(); submit(); }
+            else if (!choice && /^\d$/.test(e.key)) { e.preventDefault(); setVal(i, +e.key, true); if (G.FX) G.FX.tick(); if (inputs[i + 1]) inputs[i + 1].focus(); }
+          });
+        });
+        // ---------- 글자 입력칸 ----------
+        else inputs.forEach((inp, i) => {
+          inp.addEventListener('input', () => { if (inp.value && inputs[i + 1]) inputs[i + 1].focus(); });
           inp.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') { e.preventDefault(); submit(); }
             if (e.key === 'Backspace' && !inp.value && inputs[i - 1]) inputs[i - 1].focus();
@@ -62,8 +130,8 @@ G.Locks = (() => {
         const render = () => {
           const left = Math.ceil((s.until - Date.now()) / 1000);
           const msg = body.querySelector('.lock-msg');
-          const hot = left > 0;
-          inputs.forEach((x) => { x.disabled = hot; });
+          hot = left > 0;
+          inputs.forEach((x) => { if (dial) x.classList.toggle('off', hot); else x.disabled = hot; });
           if (hot) { msg.className = 'lock-msg bad'; msg.textContent = `과열됨. ${G.Screens.fmtTime(left)} 뒤에 다시 입력할 수 있습니다.`; }
           else if (msg.dataset.hot) { msg.className = 'lock-msg'; msg.textContent = '다시 입력할 수 있습니다.'; }
           msg.dataset.hot = hot ? '1' : '';
@@ -75,42 +143,45 @@ G.Locks = (() => {
         };
         render();
         ticker = setInterval(render, 500);
-        if (!choice && !inputs[0].disabled) setTimeout(() => inputs[0].focus(), 50);
+        if (!hot && inputs[0] && !window.matchMedia('(pointer: coarse)').matches) setTimeout(() => inputs[0].focus({ preventScroll: true }), 50);
 
         function submit() {
           if (s.until > Date.now()) return;
           const msg = body.querySelector('.lock-msg');
-          const picked = choice ? values.map((v, i) => optsOf(i)[v]) : null;
-          const val = choice ? picked.join('·') : inputs.map((x) => x.value.trim()).join('');
-          if (!choice && val.length < L.labels.length) { msg.className = 'lock-msg bad'; msg.textContent = '칸을 모두 채우세요.'; return; }
+          const picked = dial ? values.map((v, i) => optsOf(i)[v]) : null;
+          const val = choice ? picked.join('·') : dial ? picked.join('') : inputs.map((x) => x.value.trim()).join('');
+          if (!dial && val.length < L.labels.length) { msg.className = 'lock-msg bad'; msg.textContent = '칸을 모두 채우세요.'; return; }
           if (L.distinct && new Set(choice ? picked : val).size < (choice ? picked.length : val.length)) { msg.className = 'lock-msg bad'; msg.textContent = '같은 것은 두 번 쓸 수 없습니다.'; return; }
           const right = choice ? JSON.stringify(picked) === JSON.stringify(L.answer) : val.toUpperCase() === String(L.answer).toUpperCase();
           if (right) {
             clearInterval(ticker);
-            msg.className = 'lock-msg ok'; msg.textContent = '딸깍.';
+            inputs.forEach((x) => x.classList.add('off'));
+            msg.className = 'lock-msg ok'; msg.textContent = phys ? '철컥.' : '수첩에 적었다.';
+            if (G.FX) { if (phys) G.FX.unlock(lockEl); else G.FX.noted(slotsEl); }
             // 방을 끝내는 자물쇠가 아니라 서랍·상자를 여는 자물쇠면(then) 효과만 적용한다
-            setTimeout(() => (L.then ? G.Play.unlocked(obj) : G.Play.solve(obj)), 500);
+            setTimeout(() => (L.then ? G.Play.unlocked(obj) : G.Play.solve(obj)), phys ? 750 : 550);
             return;
           }
           const st = G.Play.cur.st;
           s.wrong++; s.total++; st.wrong++;
-          let note = '삐빅. 틀렸다.';
+          if (G.FX) G.FX.wrong(lockEl || slotsEl);
+          let note = phys ? '덜컥. 열리지 않는다.' : '아니다. 다시 생각해 보자.';
           if (L.feedback === 'sb') {
             // 숫자야구식: S는 숫자와 자리가 모두 맞음, B는 숫자만 맞음
             const ans = String(L.answer);
             const S = [...val].filter((d, i) => d === ans[i]).length;
             const B = [...val].filter((d) => ans.includes(d)).length - S;
             (s.history = s.history || []).push({ g: val, s: S, b: B });
-            note = `삐빅. ${S}S ${B}B`;
+            note = `덜컥. ${S}S ${B}B`;
           }
           if (s.wrong >= max) {
             s.heats++; s.wrong = 0;
             s.until = Date.now() + COOLDOWN[Math.min(s.heats - 1, COOLDOWN.length - 1)] * 1000;
           } else { msg.className = 'lock-msg bad'; msg.textContent = note; }
           G.Save.persist();
-          if (!choice) inputs.forEach((x) => { x.value = ''; });
+          if (!dial) inputs.forEach((x) => { x.value = ''; });
           render();
-          if (!choice && !inputs[0].disabled) inputs[0].focus();
+          if (!dial && !inputs[0].disabled) inputs[0].focus();
         }
         open.submit = submit;
       },

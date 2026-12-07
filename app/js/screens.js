@@ -15,6 +15,7 @@ G.UI = (() => {
     eng().unfocus();
     $('modal').className = 'modal' + (focus ? ' observe' : '') + (cls ? ' ' + cls : '');
     $('modal-title').textContent = title || '';
+    document.querySelectorAll('#modal .modal-head .stamp').forEach((s) => s.remove());   // 앞 창의 "단서" 도장을 지운다
     $('modal-body').innerHTML = html || '';
     $('modal-body').scrollTop = 0;
     const box = $('modal-actions');
@@ -657,6 +658,9 @@ G.Play = (() => {
     const p = o, { st } = cur;
     if (st.held && !say) { useItem(p); return; }
     if (p._clue === false && !say) return poke(p);   // 조사 문구가 없는 장식 소품: 들여다보기 + 반응 멘트
+    // 단서를 처음 봤을 때만 쿵(헛짚기·다시 보기·문에는 없다)
+    const fresh = !st.seen[p._id] && !say && !isDoor(p);
+    const found = () => { if (fresh && G.FX) G.FX.found(); };
     if (lockOn(p) && !st.flags[`${p.lock.id}_open`]) {
       const openLock = () => G.Locks.open({ id: p._id, _id: p._id, name: G.Space.nameOf(p), lock: p.lock });
       // 묘사가 있는 자물쇠 물건은 먼저 살펴보고, 버튼으로 자물쇠를 연다
@@ -669,7 +673,8 @@ G.Play = (() => {
       if (isDoor(p)) acts.push({ label: DOOR_LABEL, onClick: () => openDoor(p) });
       acts.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
       G.Save.persist(); refresh();
-      return G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look, actions: acts, focus: p });
+      G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look, actions: acts, focus: p });
+      return found();
     }
     st.seen[p._id] = true;
     const look = lookOf(p);
@@ -681,6 +686,7 @@ G.Play = (() => {
     actions.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
     G.Save.persist(); refresh();
     G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look, actions, focus: p });
+    found();
   }
 
   // ---------- 자유 탐색(시험, G.FREE): 문을 열고 이웃 공간으로(design/14) ----------
@@ -909,6 +915,7 @@ G.Play = (() => {
     if (!st.inv.includes(id)) st.inv.push(id);
     const it = item(id);
     if (it) G.UI.toast(`가방에 넣었다: <b>${it.name}</b>`);
+    if (G.FX) G.FX.item();
   }
   function act(p, a) { apply(a); examine(p, a.say || '<p>…</p>'); }
   // 가방 속 물건을 직접 쓰는 행동
@@ -1015,6 +1022,7 @@ G.Play = (() => {
   function solve(obj) {
     const { themeId, n, stage, st } = cur;
     if (stage.demo) return;
+    if (G.FX) G.FX.solve();
     const save = G.Save.theme(themeId);
     const result = { stars: stars(st, stage), time: st.elapsed, wrong: st.wrong, hints: st.hints, at: Date.now() };
     const prev = save.cleared[n];
