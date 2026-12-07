@@ -376,6 +376,7 @@ G.Sound = (() => {
 
   return {
     play, setMute, ambience, measure, KINDS: AMB_KINDS.slice(),
+    context: () => (unlocked ? ctx : null),   // 배경음악(G.Music)이 같은 소리 장치를 쓴다
     get muted() { return muted(); },
     // 점검용: 소리 장치 상태, 도는 환경음 루프와 그 오래 사는 노드 수
     get amb() { return { state: ctx ? ctx.state : 'none', unlocked, wanted: wanted.slice(), loops: Object.keys(loops), nodes: Object.values(loops).reduce((a, L) => a + L.nodes.length + 1, 0) }; },

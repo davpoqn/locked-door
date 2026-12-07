@@ -160,6 +160,7 @@ G.Screens = (() => {
     if (name !== 'avatar' && G.Customize) G.Customize.close();
     if (name === 'intro') renderIntro();
     if (name === 'library') renderLibrary(prev);
+    if (G.Music) G.Music.scene(name === 'play' ? themeId : 'library');   // 서재 곡 ↔ 테마 곡
   }
 
   function renderIntro() {
@@ -211,6 +212,7 @@ G.Screens = (() => {
     if (!t) return show('library');
     if (G.Themes.locked(id)) { G.UI.toast('아직 고르지 않은 책입니다. 서재에서 책을 고르세요.', 3000); return show('library'); }
     themeId = id;
+    if (G.Music) G.Music.scene(id);   // 그림책을 펼칠 때부터 그 테마의 곡
     const go = () => {
       const r = resumeAt(t) || t.rooms.find((x) => ['current', 'demo'].includes(roomStatus(t, x))) || t.rooms.find((x) => roomStatus(t, x) === 'cleared');
       if (!r) { G.UI.toast('이 사건의 공간은 아직 만들고 있습니다.', 3200); return show('library'); }
@@ -325,7 +327,7 @@ G.Screens = (() => {
     G.UI.modal({
       title: '공간 지도', cls: 'map',
       html: map,
-      actions: [...(G.STORIES && G.STORIES[t.id] ? [{ label: '그림책', onClick: () => G.Storybook.open(t.id, null, { again: true }) }] : []), { label: '지나온 기록', onClick: showArchive }, { label: '닫기', primary: true }],
+      actions: [...(G.STORIES && G.STORIES[t.id] ? [{ label: '그림책', onClick: () => { if (G.Music) G.Music.scene(t.id); G.Storybook.open(t.id, () => G.Music && G.Music.scene('library'), { again: true }); } }] : []), { label: '지나온 기록', onClick: showArchive }, { label: '닫기', primary: true }],
       after: (body) => body.querySelectorAll('[data-room]').forEach((b) => {
         const go = () => {
           const n = +b.dataset.room, r = t.rooms.find((x) => x.n === n), st = r ? roomStatus(t, r) : '';
@@ -436,7 +438,8 @@ G.Screens = (() => {
         if (n) n.addEventListener('change', () => { const v = [...n.value.trim()].slice(0, 10).join(''); G.Save.data.name = v; G.Save.persist(); G.UI.toast(v ? `탐정 이름: ${G.UI.esc(v)}` : '탐정 이름을 비웠습니다(무명 탐정).'); });
       },
       actions: [
-        { label: G.Sound && G.Sound.muted ? '소리 켜기' : '소리 끄기', quiet: true, keep: true, onClick: () => { if (G.Sound) { G.Sound.setMute(!G.Sound.muted); G.UI.toast(G.Sound.muted ? '소리(효과음·환경음)를 껐습니다.' : '소리를 켰습니다.'); settings(); } } },
+        { label: `배경음악: ${G.Music ? G.Music.label : '켜짐'}`, quiet: true, keep: true, onClick: () => { if (G.Music) { G.Music.next(); G.UI.toast(`배경음악: ${G.Music.label}`); settings(); } } },
+        { label: G.Sound && G.Sound.muted ? '효과음 켜기' : '효과음 끄기', quiet: true, keep: true, onClick: () => { if (G.Sound) { G.Sound.setMute(!G.Sound.muted); G.UI.toast(G.Sound.muted ? '효과음·환경음을 껐습니다.' : '효과음·환경음을 켰습니다.'); settings(); } } },
         // 자유 탐색(시험): 모든 공간 열림 + 안내 끄기 + 돋보기(design/14). 저장에 남기고 다시 불러온다(주소의 ?free= 는 지워 설정이 따르게)
         { label: '조작 연습 다시 하기', quiet: true, onClick: () => G.Tutorial && G.Tutorial.start() },
         { label: `화면 방향: ${G.Orient ? G.Orient.label : '자동'}`, quiet: true, keep: true, onClick: () => { if (G.Orient) { G.Orient.next(); G.UI.toast(`화면 방향: ${G.Orient.label}`); settings(); } } },

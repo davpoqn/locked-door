@@ -1,0 +1,189 @@
+// 배경음악: 서재(첫 화면·조작 연습 포함)와 19개 테마마다 한 곡을 끊기지 않게 되풀이한다.
+//   G.Music.scene('library' | '<테마 id>')   지금 장면의 곡으로(같은 곡이면 그대로 이어 간다)
+//   G.Music.level / G.Music.next()           설정: 켜짐 → 작게 → 꺼짐 (저장 데이터 G.Save.data.music)
+// 이음새: 곡 끝나기 F초 전에 같은 곡을 처음부터 하나 더 틀고, F초 동안 앞 것은 줄이고 뒤 것은 키운다(합친 세기가 고른 곡선).
+//  곡 파일은 tools/make_music.mjs 가 앞뒤 무음·박수를 잘라 두었으므로, 끝의 여운이 다음 처음 속으로 녹아든다.
+//  장면이 바뀔 때도 같은 식으로 새 곡에 넘긴다. 음량은 Web Audio 의 GainNode 로 바꾼다(아이폰은 audio.volume 을 바꿀 수 없다).
+// 다른 앱·탭으로 가면 멈추고, 돌아오면 멈춘 곳에서 서서히 다시 튼다.
+window.G = window.G || {};
+
+G.Music = (() => {
+  // 곡마다 겹쳐 넘기는 길이 f(초). 박자가 뚜렷한 곡(래그·재즈·행진곡풍)은 박이 엉키지 않게 짧게, 느린 곡은 길게.
+  // 소리 크기는 파일을 만들 때 맞춰 두었다(make_music.mjs).
+  const TRACKS = {
+    library: { f: 7 }, '01': { f: 7 }, '02': { f: 6 }, '03': { f: 9 }, '04': { f: 7 }, '05': { f: 3 },
+    '06': { f: 6 }, '07': { f: 7 }, '08': { f: 6 }, '09': { f: 6 }, '10': { f: 8 }, '11': { f: 8 },
+    '12': { f: 4 }, '13': { f: 5 }, '14': { f: 4 }, '15': { f: 6 }, '16': { f: 2 }, '17': { f: 1.5 },
+    '18': { f: 7 }, '19': { f: 8 },
+  };
+  const LEVEL = { on: 0.42, low: 0.18, off: 0 };
+  const SWITCH_IN = 2.6, SWITCH_OUT = 2.0, RESUME_IN = 1.6, MAX_VOICES = 3;
+  const url = (k) => `music/${k}.m4a`;
+  const keyOf = (scene) => {
+    const m = /^(\d\d)-/.exec(scene || '');
+    return m && TRACKS[m[1]] ? m[1] : 'library';   // 서재·첫 화면·조작 연습(00-…)은 서재 곡
+  };
+
+  let ctx = null, bus = null, lead = null, want = null, timer = null, unlocked = false, paused = null;
+  const voices = [];
+  const level = () => { const v = G.Save && G.Save.data && G.Save.data.music; return LEVEL[v] !== undefined ? v : 'on'; };
+
+  // 소리 장치: 효과음(G.Sound)과 같은 것을 쓴다. 첫 입력 뒤에 생긴다.
+  function audio() {
+    if (ctx) return ctx;
+    const c = G.Sound && G.Sound.context && G.Sound.context();
+    if (!c) return null;
+    ctx = c;
+    bus = ctx.createGain(); bus.gain.value = LEVEL[level()]; bus.connect(ctx.destination);
+    voices.forEach(wire);
+    return ctx;
+  }
+  function wire(v) {
+    if (!ctx || v.g) return;
+    try { v.src = ctx.createMediaElementSource(v.el); v.g = ctx.createGain(); v.g.gain.value = 0; v.src.connect(v.g); v.g.connect(bus); v.el.volume = 1; }
+    catch (e) { v.g = null; }   // 이 브라우저는 audio 를 Web Audio 로 돌리지 못한다 → audio.volume 으로
+  }
+  function make() {
+    const el = new Audio(); el.preload = 'auto'; el.volume = 0;
+    const v = { el, g: null, src: null, busy: false, key: null, handed: false, vol: 0, fade: null, stopAt: 0 };
+    el.addEventListener('ended', () => ended(v));
+    voices.push(v); wire(v);
+    return v;
+  }
+  const gainOf = (v) => (v.g ? v.g.gain.value : v.vol);
+  function voice() {
+    let v = voices.find((x) => !x.busy) || (voices.length < MAX_VOICES ? make() : null);
+    if (!v) { v = voices.filter((x) => x !== lead).sort((a, b) => gainOf(a) - gainOf(b))[0]; release(v); }
+    return v;
+  }
+
+  // 음량 곡선: 지금 값에서 to 까지 d 초. 키울 때는 sin, 줄일 때는 cos 모양(겹칠 때 합친 세기가 고르다).
+  // 짧은 직선 여러 개로 그린다(곡선 한 번에 넣기는 겹치면 오류가 나는 브라우저가 있다).
+  function ramp(v, to, d) {
+    const from = gainOf(v);
+    if (v.fade) { clearInterval(v.fade); v.fade = null; }
+    const curve = (x) => (to > from ? from + (to - from) * Math.sin(x * Math.PI / 2) : to + (from - to) * Math.cos(x * Math.PI / 2));
+    d = Math.max(0.05, d);
+    if (v.g && ctx) {
+      const p = v.g.gain, t0 = ctx.currentTime, n = Math.max(6, Math.round(d * 8));
+      try {
+        p.cancelScheduledValues(t0); p.setValueAtTime(from, t0);
+        for (let i = 1; i <= n; i++) p.linearRampToValueAtTime(Math.max(0, curve(i / n)), t0 + d * i / n);
+      } catch (e) { try { p.value = to; } catch (e2) { /* 무시 */ } }
+      return;
+    }
+    const t0 = performance.now();   // Web Audio 가 없을 때: audio.volume 을 조금씩
+    v.fade = setInterval(() => {
+      const x = Math.min(1, (performance.now() - t0) / (d * 1000));
+      v.vol = curve(x); try { v.el.volume = Math.max(0, Math.min(1, v.vol * LEVEL[level()])); } catch (e) { /* 아이폰 */ }
+      if (x >= 1) { clearInterval(v.fade); v.fade = null; }
+    }, 50);
+  }
+  function release(v) {
+    if (!v) return;
+    if (v.fade) { clearInterval(v.fade); v.fade = null; }
+    try { v.el.pause(); } catch (e) { /* 무시 */ }
+    if (v.g && ctx) { try { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; } catch (e) { /* 무시 */ } }
+    else { try { v.el.volume = 0; } catch (e) { /* 무시 */ } }
+    v.vol = 0; v.busy = false; v.handed = false; v.stopAt = 0;
+    if (lead === v) lead = null;
+  }
+  function start(key, fadeIn, at) {
+    const v = voice();
+    v.busy = true; v.key = key; v.handed = false; v.stopAt = 0;
+    if (!v.el.src.endsWith(url(key))) v.el.src = url(key);
+    const seek = () => { try { v.el.currentTime = at || 0; } catch (e) { /* 무시 */ } };
+    if (at && v.el.readyState < 1) v.el.addEventListener('loadedmetadata', seek, { once: true }); else seek();
+    if (v.g && ctx) { try { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; } catch (e) { /* 무시 */ } }
+    else { v.vol = 0; try { v.el.volume = 0; } catch (e) { /* 무시 */ } }
+    const p = v.el.play();
+    if (p && p.catch) p.catch(() => {});
+    ramp(v, 1, fadeIn);
+    return v;
+  }
+  function fadeAway(v, d) {
+    if (!v || !v.busy) return;
+    ramp(v, 0, d);
+    v.stopAt = performance.now() + d * 1000 + 120;
+  }
+
+  // 0.2초마다: 끝이 다가온 곡은 처음부터 하나 더 틀어 겹쳐 넘기고, 다 줄어든 소리는 멈춘다
+  function tick() {
+    const now = performance.now();
+    voices.forEach((v) => { if (v.busy && v.stopAt && now >= v.stopAt) release(v); });
+    const v = lead;
+    if (!v || !v.busy || v.handed || v.el.paused) return;
+    const dur = v.el.duration, left = dur - v.el.currentTime, f = (TRACKS[v.key] || {}).f || 6;
+    if (!isFinite(dur) || dur < f * 3 || left > f + 0.25) return;
+    v.handed = true;
+    lead = start(v.key, Math.max(0.3, left - 0.05));
+    fadeAway(v, Math.max(0.3, left - 0.1));
+  }
+  function ended(v) {   // 겹쳐 넘기기를 놓쳤을 때(잠깐 멈췄다 돌아옴 등): 곧바로 처음부터
+    if (v === lead && v.busy && !v.handed) { v.handed = true; lead = start(v.key, 0.4); }
+    if (v.busy) release(v);
+  }
+
+  function apply() {
+    if (!unlocked || !audio()) return;
+    if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) { /* 무시 */ } }
+    const on = level() !== 'off' && want && !document.hidden;
+    bus.gain.setTargetAtTime(LEVEL[level()], ctx.currentTime, 0.15);
+    if (!on) {
+      voices.forEach((v) => { if (v.busy && !v.stopAt) fadeAway(v, 0.8); });
+      lead = null;
+    } else if (!lead || lead.key !== want) {
+      const old = lead;
+      const at = paused && paused.key === want ? paused.at : 0; paused = null;
+      lead = start(want, old ? SWITCH_IN : RESUME_IN, at);
+      voices.forEach((v) => { if (v !== lead && v.busy && !v.stopAt) fadeAway(v, SWITCH_OUT); });
+    }
+    if (!timer) timer = setInterval(tick, 200);
+  }
+  // 다른 앱·탭에 다녀오면 그 곡을 멈춘 곳부터(장면이 바뀌었으면 처음부터)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (lead && lead.busy) paused = { key: lead.key, at: lead.el.currentTime || 0 };
+      voices.forEach((v) => { if (v.busy) release(v); });
+      lead = null;
+      return;
+    }
+    apply();
+  });
+
+  // 첫 입력: 소리 장치를 잇고, 아이폰 사파리처럼 audio 마다 입력이 필요한 브라우저를 위해 한 번씩 소리 없이 틀었다 멈춘다
+  function unlock() {
+    if (unlocked) { if (ctx && ctx.state !== 'running') try { ctx.resume(); } catch (e) { /* 무시 */ } return; }
+    if (!G.Sound || !G.Sound.context || !G.Sound.context()) return;   // 소리 장치는 효과음 쪽이 먼저 잇는다
+    unlocked = true;
+    audio();
+    while (voices.length < MAX_VOICES) make();
+    voices.forEach((v) => {
+      if (v.busy) return;
+      if (!v.el.src) v.el.src = url(want || 'library');
+      const p = v.el.play(); if (p && p.then) p.then(() => { if (!v.busy) v.el.pause(); }, () => {});
+    });
+    apply();
+  }
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, unlock, { passive: true }));
+
+  function scene(name) { const k = keyOf(name); if (k === want) return; want = k; apply(); }
+  function setLevel(v) {
+    if (LEVEL[v] === undefined) return;
+    if (G.Save && G.Save.data) { G.Save.data.music = v; G.Save.persist(); }
+    if (!ctx) voices.forEach((x) => { try { x.el.volume = Math.max(0, Math.min(1, x.vol * LEVEL[v])); } catch (e) { /* 무시 */ } });
+    apply();
+  }
+  const NEXT = { on: 'low', low: 'off', off: 'on' };
+  const LABEL = { on: '켜짐', low: '작게', off: '꺼짐' };
+  return {
+    scene, setLevel, TRACKS,
+    get level() { return level(); },
+    get label() { return LABEL[level()]; },
+    next() { setLevel(NEXT[level()]); return level(); },
+    // 점검용: 지금 곡을 끝 left 초 앞으로 옮기기(이음새 시험)
+    seekEnd(left) { if (lead && isFinite(lead.el.duration)) lead.el.currentTime = Math.max(0, lead.el.duration - left); },
+    // 점검용: 지금 도는 소리들(곡·위치·음량)
+    get state() { return { want, lead: lead && lead.key, ctx: ctx && ctx.state, voices: voices.map((v) => ({ key: v.key, busy: v.busy, t: +(v.el.currentTime || 0).toFixed(2), dur: +(v.el.duration || 0).toFixed(1), gain: +gainOf(v).toFixed(3), handed: v.handed, stopAt: !!v.stopAt })) }; },
+  };
+})();

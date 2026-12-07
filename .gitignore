@@ -8,6 +8,9 @@
 !/tools/make_icons.mjs
 !/tools/icon_art.mjs
 !/tools/check_japanese.mjs
+!/tools/make_music.mjs
+!/tools/music_scan.mjs
+!/tools/serve.mjs
 !/.github/
 !/.gitignore
 
