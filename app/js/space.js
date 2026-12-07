@@ -167,11 +167,12 @@ G.Space = (() => {
       if (!downAt.moved && Math.hypot(dx, dy) < 8) return;
       downAt.moved = true;
       if (FP.ap) { if (FP.ap.temp) return; back(); }   // 잠깐 밑을 비추는 동안만 돌리지 않는다
-      // 1인칭: 화면을 잡아 끄는 방향으로 돈다(화면 폭의 60%를 끌면 90°). 놓은 자리에서 그대로 멈춘다.
-      const k = Q / Math.max(240, canvas.clientWidth * 0.6);
+      // 1인칭: 손가락을 미는 쪽을 본다(오른쪽으로 밀면 오른쪽, 위로 밀면 위). 2026-12-07 사용자 요청으로 방향을 뒤집고
+      // 감도를 낮췄다: 화면 폭만큼 끌어야 90°(예전은 60%). 놓은 자리에서 그대로 멈춘다.
+      const k = Q / Math.max(400, canvas.clientWidth);
       FP.drag = true; FP.target = null;
-      FP.yaw = FP.yawT = downAt.yaw + dx * k;
-      FP.pitchT = FP.pitch = clamp(downAt.pitch + dy * k * 0.6, PITCH[0], PITCH[1]);
+      FP.yaw = FP.yawT = downAt.yaw - dx * k;
+      FP.pitchT = FP.pitch = clamp(downAt.pitch - dy * k * 0.6, PITCH[0], PITCH[1]);
     });
     const up = (e) => {
       if (MAG.press && e.pointerId === MAG.press.id) {
