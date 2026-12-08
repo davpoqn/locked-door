@@ -40,6 +40,9 @@ G.Space = (() => {
   let zoom = 0.35, first = true, viewAng = 0, viewBase = 0, W = 4, D = 4, mode = 'top';
   let lastX = 0, lastZ = 0, walkT = 0, walkAmp = 0, hiE = null, floorMesh = null, lastT = 0;
   const camT = new V();   // 조감: 카메라가 내려다보는 땅의 점(월드)
+  // 조감에서 손으로 옮겨 둔 지도: on 이면 카메라가 탐정을 따라가지 않고 그 자리(x, z: 월드)에 머문다.
+  // 키보드로 걸으면 다시 따라가고, 누른 곳으로 걷는 중에는 탐정이 화면 가장자리에 닿을 때만 따라 밀린다.
+  const PAN = { on: false, drag: false, x: 0, z: 0, px: 0, pz: 0 };
   let camD = 10;
   // 1인칭 상태: yaw(0 = 북쪽 -z, -π/2 = 동쪽), 다가가기(ap)와 그 섞임(blend)
   const FP = { yaw: 0, yawT: 0, pitch: PITCH0, pitchT: PITCH0, hold: false, blend: 0, ap: null, apPos: new V(), apQuat: new THREE.Quaternion(),
@@ -153,8 +156,8 @@ G.Space = (() => {
         if (pts.size === 1) { downAt = null; magStart(e); return; }
         magEnd(false);
       }
-      if (pts.size === 1) downAt = { x: e.clientX, y: e.clientY, t: performance.now(), yaw: FP.yaw, pitch: FP.pitch, ang: viewAng, elev: TOP.elev, moved: false };
-      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; downAt = null; FP.drag = null; }
+      if (pts.size === 1) downAt = { x: e.clientX, y: e.clientY, t: performance.now(), yaw: FP.yaw, pitch: FP.pitch, cx: camT.x, cz: camT.z, moved: false };
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; downAt = null; FP.drag = null; PAN.drag = false; }
     });
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse') FP.mouse = { x: e.clientX, y: e.clientY };
@@ -166,13 +169,15 @@ G.Space = (() => {
       const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y;
       if (!downAt.moved && Math.hypot(dx, dy) < 8) return;
       downAt.moved = true;
-      // 조감: 좌우로 끌면 탐정을 가운데 두고 돌아보고(미는 쪽을 본다), 위아래로 끌면 기울기를 바꾼다(위로 밀면 낮게, 25~72°).
-      // 실내 조감은 카메라 쪽 벽을 낮춰 둔 방이라 그 벽에서 ±40°까지만 돈다. 바깥은 한 바퀴 다 돈다.
+      // 조감: 끌면 지도가 손가락을 따라 상하좌우로만 밀린다. 돌리거나 기울이지 않는다.
+      // 2026-12-08 사용자 요청: 끌 때 탐정 둘레로 빙글 돌고 기울기까지 바뀌어 화면 움직임이 너무 컸다.
+      // 손가락 밑의 땅이 손가락을 따라오게 화면 1 px 을 땅 위 거리로 바꾼다(화면 가운데 기준).
       if (!fpMode()) {
-        let a = downAt.ang + dx * (Math.PI / Math.max(500, canvas.clientWidth * 1.2));
-        if (!room.outdoor) a = clamp(a, viewBase - 0.7, viewBase + 0.7);
-        if (a !== viewAng) { viewAng = a; rewbox(); }
-        TOP.elev = clamp(downAt.elev + dy * 0.15, 25, 72);
+        const tanV = Math.tan((camera.fov * Math.PI) / 360);
+        const hw = camD * tanV * camera.aspect, hd = (camD * tanV) / Math.sin(ELEV);
+        PAN.on = PAN.drag = true;
+        PAN.x = downAt.cx - dx * (2 * hw / Math.max(1, canvas.clientWidth));
+        PAN.z = downAt.cz - dy * (2 * hd / Math.max(1, canvas.clientHeight));
         return;
       }
       if (FP.ap) { if (FP.ap.temp) return; back(); }   // 잠깐 밑을 비추는 동안만 돌리지 않는다
@@ -193,8 +198,7 @@ G.Space = (() => {
         const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y, dt = performance.now() - downAt.t;
         if (!downAt.moved && Math.hypot(dx, dy) < 10 && dt < 600) onTapAt(e.clientX, e.clientY);
       }
-      if (downAt && downAt.moved && !fpMode() && G.Save && G.Save.data && G.Save.data.camElev !== TOP.elev) { G.Save.data.camElev = TOP.elev; try { G.Save.persist(); } catch (err) { /* 저장소 막힘 */ } }
-      FP.drag = null;
+      FP.drag = null; PAN.drag = false;
       pts.delete(e.pointerId);
       if (pts.size < 2) pinch0 = 0;
       if (!pts.size) downAt = null;
@@ -202,19 +206,12 @@ G.Space = (() => {
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', (e) => {
       if (MAG.press && e.pointerId === MAG.press.id) magEnd(false);
-      pts.delete(e.pointerId); downAt = null;
+      pts.delete(e.pointerId); downAt = null; PAN.drag = false;
       if (FP.drag) { FP.yawT = FP.yaw; FP.drag = null; }
     });
     canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') FP.mouse = null; });
   }
   function zoomBy(d) { if (!fpMode()) zoom = clamp(zoom + d, 0, 1); }
-  // 조감을 돌렸으면 방을 그만큼 돌리고, 가림 판정용 월드 상자(소품·건물)를 다시 잰다
-  function rewbox() {
-    pivot.rotation.y = viewAng;
-    pivot.updateMatrixWorld(true);
-    entries.forEach((e) => { if (e.box) e.wbox = e.box.clone().applyMatrix4(roomG.matrixWorld); });
-    bldgs.forEach((b) => { if (b.lbox) b.wbox = b.lbox.clone().applyMatrix4(roomG.matrixWorld); });
-  }
 
   // ---------- 방 만들기 ----------
   function disposeTree(o) { o.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); }
@@ -224,6 +221,7 @@ G.Space = (() => {
     [...roomG.children].forEach((c) => { if (c !== token) { roomG.remove(c); disposeTree(c); } });
     lightObjs.forEach((l) => { if (l.parent) l.parent.remove(l); }); lightObjs = [];   // 방 조명은 pivot 에 붙어 있다(scene.remove 로는 안 빠져 방을 옮길수록 쌓였다)
     entries = []; solids = []; wallBoxes = []; voidBoxes = []; bldgs = []; pickList = []; hiE = null; focusE = null; room = null; near = null; target = null;
+    if (mark) { mark.material.dispose(); mark = null; }   // 누른 자리 고리(위에서 방과 함께 떼어 냈다)
     parts.forEach((q) => { if (q.own) q.s.material.dispose(); }); parts = []; lamps = [];
     if (sky) sky.visible = false;
     scene.background.setHex(0x05060a);
@@ -256,7 +254,7 @@ G.Space = (() => {
     mode = rm.view === 'top' || rm.view === 'fp' ? rm.view : (rm.outdoor ? 'top' : 'fp');
     const fp = fpMode();
     viewAng = viewBase = fp ? 0 : (CUT_ANG[rm.cut || 's'] || 0);
-    if (G.Save && G.Save.data && typeof G.Save.data.camElev === 'number') TOP.elev = clamp(G.Save.data.camElev, 25, 72);
+    PAN.on = PAN.drag = false;   // 조감 기울기는 TOP.elev(45°)로 고정한다(예전에 끌어서 바꿔 저장한 camElev 는 이제 쓰지 않는다)
     pivot.rotation.y = viewAng;
     roomG.position.set(-W / 2, 0, -D / 2);
     pivot.updateMatrixWorld(true);   // 소품의 월드 상자(가림 판정)를 이 방의 회전으로 잰다(앞 방 회전이 남아 있으면 가림이 엉뚱한 곳에서 일어난다)
@@ -832,11 +830,15 @@ G.Space = (() => {
     let mx = 0, mz = 0, mag = 1;
     if (inp.x || inp.y) {
       target = null; mag = Math.min(1, Math.hypot(inp.x, inp.y));   // 토글은 민 만큼 빠르게
+      PAN.on = false;   // 키보드로 걸으면 카메라가 다시 탐정을 따라간다
       const v = new V(inp.x, 0, inp.y).applyAxisAngle(UP, -viewAng);   // 화면 방향 → 방 좌표 방향
       mx = v.x; mz = v.z;
     } else if (target && !frozen) {
       if (target.e && dist(target.e) < REACH) { const e = target.e; target = null; onExamine(e.p); return; }
-      const dx = target.x - st.px, dz = target.z - st.py, d = Math.hypot(dx, dz);
+      // 길찾기로 얻은 꺾이는 점들을 차례로 지나 목표로 간다
+      while (target.path && target.path.length && Math.hypot(target.path[0].x - st.px, target.path[0].z - st.py) < 0.08) target.path.shift();
+      const w = target.path && target.path.length ? target.path[0] : target;
+      const dx = w.x - st.px, dz = w.z - st.py, d = Math.hypot(dx, dz);
       if (d < 0.06) target = null; else { mx = dx / d; mz = dz / d; }
     }
     if (mx || mz) {
@@ -1179,18 +1181,135 @@ G.Space = (() => {
       else if (hit.x !== undefined) { FP.target = { x: clamp(hit.x, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp(hit.z, RADIUS + 0.05, D - RADIUS - 0.05), e: null }; FP.stuck = 0; }
       return;
     }
+    const inRoom = (x, z, e) => ({ x: clamp(x, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp(z, RADIUS + 0.05, D - RADIUS - 0.05), e });
     if (hit.e) {
       if (dist(hit.e) < REACH) { onExamine(hit.e.p); return; }
       // 바닥에 깔린 낮은 장식(깔개, 자갈)은 땅처럼 그 자리로 걸어간다
       if (!hit.e.interactive && flat(hit.e) && hit.point) {
         const p = roomG.worldToLocal(hit.point.clone());
-        target = { x: clamp(p.x, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp(p.z, RADIUS + 0.05, D - RADIUS - 0.05), e: null };
+        walkTo(inRoom(p.x, p.z, null));
         return;
       }
       const b = hit.e.box;
       // 물건 앞쪽(방 안쪽)으로 걸어가게 목표를 방 안으로 당긴다
-      target = { x: clamp((b.min.x + b.max.x) / 2, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp((b.min.z + b.max.z) / 2, RADIUS + 0.05, D - RADIUS - 0.05), e: hit.e };
-    } else if (hit.x !== undefined) target = { x: hit.x, z: hit.z, e: null };
+      walkTo(inRoom((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, hit.e));
+    } else if (hit.x !== undefined) walkTo(inRoom(hit.x, hit.z, null));
+  }
+
+  // ---------- 길찾기(조감): 누른 곳까지 막힌 것(건물·담·가구)을 돌아서 걷는다 ----------
+  // 방을 0.2 m 칸으로 나눠 A*로 찾고, 곧게 갈 수 있는 구간은 이어 붙여 꺾는 점만 남긴다.
+  // 물건이면 손이 닿는 칸 아무 데나, 땅이면 누른 자리(막혀 있으면 1.5 m 안의 가장 가까운 빈 칸)가 목표다.
+  // 길이 없으면 null: 예전처럼 곧장 걷다가 막히면 멈춘다.
+  const CELL = 0.2;
+  const boxDist = (b, x, z) => Math.hypot(x - clamp(x, b.min.x, b.max.x), z - clamp(z, b.min.z, b.max.z));
+  function clearLine(ax, az, bx, bz) {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.08);
+    for (let i = 1; i <= n; i++) { const t = i / n; if (blocked(ax + (bx - ax) * t, az + (bz - az) * t)) return false; }
+    return true;
+  }
+  function findPath(t) {
+    const nx = Math.max(1, Math.ceil(W / CELL)), nz = Math.max(1, Math.ceil(D / CELL)), N = nx * nz;
+    const cx = (k) => ((k % nx) + 0.5) * CELL, cz = (k) => (((k / nx) | 0) + 0.5) * CELL;
+    const free = new Int8Array(N).fill(-1);
+    const ok = (k) => { if (free[k] < 0) free[k] = blocked(cx(k), cz(k)) ? 0 : 1; return free[k] === 1; };
+    const cellOf = (x, z) => clamp(Math.floor(z / CELL), 0, nz - 1) * nx + clamp(Math.floor(x / CELL), 0, nx - 1);
+    const reach = REACH * 0.85;
+    let goal = -1;
+    if (!t.e) {
+      const i0 = clamp(Math.floor(t.x / CELL), 0, nx - 1), j0 = clamp(Math.floor(t.z / CELL), 0, nz - 1), R = Math.ceil(1.5 / CELL);
+      let best = Infinity;
+      for (let j = Math.max(0, j0 - R); j <= Math.min(nz - 1, j0 + R); j++) {
+        for (let i = Math.max(0, i0 - R); i <= Math.min(nx - 1, i0 + R); i++) {
+          const k = j * nx + i, d = Math.hypot(cx(k) - t.x, cz(k) - t.z);
+          if (d < best && ok(k)) { best = d; goal = k; }
+        }
+      }
+      if (goal < 0) return null;
+      if (blocked(t.x, t.z)) { t.x = cx(goal); t.z = cz(goal); }   // 누른 자리가 막혀 있으면 가장 가까운 빈 칸으로
+    }
+    const isGoal = t.e ? (k) => boxDist(t.e.box, cx(k), cz(k)) < reach : (k) => k === goal;
+    const h = t.e ? (k) => Math.max(0, boxDist(t.e.box, cx(k), cz(k)) - reach) : (k) => Math.hypot(cx(k) - cx(goal), cz(k) - cz(goal));
+    const s = cellOf(st.px, st.py);
+    const g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+    const heap = [];
+    const push = (f, k) => {
+      heap.push([f, k]);
+      for (let i = heap.length - 1; i > 0;) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
+    };
+    const pop = () => {
+      const top = heap[0], last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        for (let i = 0; ;) {
+          const l = 2 * i + 1, r = l + 1; let m = i;
+          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+          if (m === i) break;
+          [heap[m], heap[i]] = [heap[i], heap[m]]; i = m;
+        }
+      }
+      return top[1];
+    };
+    g[s] = 0; push(h(s), s);
+    let end = -1;
+    while (heap.length) {
+      const k = pop();
+      if (closed[k]) continue;
+      closed[k] = 1;
+      if (isGoal(k)) { end = k; break; }
+      const i = k % nx, j = (k / nx) | 0;
+      for (let dj = -1; dj <= 1; dj++) {
+        for (let di = -1; di <= 1; di++) {
+          if (!di && !dj) continue;
+          const ii = i + di, jj = j + dj;
+          if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
+          const n = jj * nx + ii;
+          if (closed[n] || !ok(n)) continue;
+          if (di && dj && (!ok(j * nx + ii) || !ok(jj * nx + i))) continue;   // 모서리를 비스듬히 깎아 지나가지 않게
+          const ng = g[k] + (di && dj ? Math.SQRT2 : 1) * CELL;
+          if (ng < g[n]) { g[n] = ng; from[n] = k; push(ng + h(n), n); }
+        }
+      }
+    }
+    if (end < 0) return null;
+    const cells = [];
+    for (let k = end; k !== s && k >= 0; k = from[k]) cells.push({ x: cx(k), z: cz(k) });
+    cells.reverse();
+    if (!t.e && cells.length) cells.pop();   // 땅을 눌렀으면 마지막 칸 대신 누른 자리(target 자체)로 간다
+    // 곧게 이어 갈 수 있는 칸은 건너뛰고 꺾는 점만 남긴다
+    const out = [];
+    let ax = st.px, az = st.py;
+    for (let i = 0; i < cells.length;) {
+      let j = i;
+      while (j + 1 < cells.length && clearLine(ax, az, cells[j + 1].x, cells[j + 1].z)) j++;
+      if (j === cells.length - 1 && !t.e && clearLine(ax, az, t.x, t.z)) break;   // 남은 길을 곧장 갈 수 있으면 끝까지 바로 간다
+      out.push(cells[j]); ax = cells[j].x; az = cells[j].z; i = j + 1;
+    }
+    return out;
+  }
+  function walkTo(t) {
+    target = t; stuck = 0;
+    const p = findPath(t);
+    if (p) t.path = p;
+    if (!t.e) showMark(t.x, t.z);
+  }
+  // 누른 땅 자리에 작은 금빛 고리를 띄운다(걸어가는 동안 깜박이고, 닿으면 사라진다)
+  let mark = null;
+  function showMark(x, z) {
+    if (!mark) {
+      mark = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.19, 32), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.9, depthWrite: false }));
+      mark.rotation.x = -Math.PI / 2; mark.renderOrder = 4;
+    }
+    if (mark.parent !== roomG) roomG.add(mark);
+    mark.position.set(x, 0.04, z); mark.material.opacity = 0.9; mark.visible = true;
+  }
+  function tickMark(dt, time) {
+    if (!mark || !mark.visible) return;
+    const on = target && !target.e && Math.abs(target.x - mark.position.x) < 1e-6 && Math.abs(target.z - mark.position.z) < 1e-6;
+    if (on) { mark.material.opacity = 0.6 + 0.3 * Math.sin(time / 150); mark.scale.setScalar(1 + 0.08 * Math.sin(time / 150)); } else {
+      mark.material.opacity -= dt * 3;
+      if (mark.material.opacity <= 0) mark.visible = false;
+    }
   }
 
   function project(v) {
@@ -1266,14 +1385,30 @@ G.Space = (() => {
     const hw = camD * tanV * asp, hd = (camD * tanV) / se;
     const pw = roomG.localToWorld(new V(st.px, 0, st.py));
     let gx = first ? pw.x : camT.x, gz = first ? pw.z : camT.z;
-    const zx = hw * TOP.follow, zz = hd * TOP.follow;   // 탐정이 화면 가운데 이 비율 밖으로 나가면 카메라가 따라간다
-    if (pw.x - gx > zx) gx = pw.x - zx; if (gx - pw.x > zx) gx = pw.x + zx;
-    if (pw.z - gz > zz) gz = pw.z - zz; if (gz - pw.z > zz) gz = pw.z + zz;
+    if (PAN.on && !first) {
+      // 손으로 옮겨 둔 지도: 그 자리에 머문다. 걷는 탐정이 화면 가장자리에 닿아 바깥쪽으로 가면 그만큼만 밀어 준다
+      // (화면 밖에 있던 탐정은 들어올 때까지 기다린다. 아래쪽은 원근으로 땅이 덜 보이고 조사 단추가 있어 더 일찍 민다).
+      gx = PAN.x; gz = PAN.z;
+      const mvx = pw.x - PAN.px, mvz = pw.z - PAN.pz, ml = Math.hypot(mvx, mvz), ox = pw.x - gx, oz = pw.z - gz;
+      if (!PAN.drag && ml > 1e-4 && Math.abs(ox) <= hw && Math.abs(oz) <= hd) {
+        // 그 쪽으로 분명히 걸어갈 때만(걸음 방향의 30% 넘게) 민다. 옆으로 걷다 조금 비끼는 것으로는 밀지 않는다
+        const ux = mvx / ml, uz = mvz / ml, ex = hw * 0.8, up = hd * 0.75, down = hd * 0.5;
+        if (ox > ex && ux > 0.3) gx = pw.x - ex; else if (ox < -ex && ux < -0.3) gx = pw.x + ex;
+        if (oz > down && uz > 0.3) gz = pw.z - down; else if (oz < -up && uz < -0.3) gz = pw.z + up;
+      }
+    } else {
+      const zx = hw * TOP.follow, zz = hd * TOP.follow;   // 탐정이 화면 가운데 이 비율 밖으로 나가면 카메라가 따라간다
+      if (pw.x - gx > zx) gx = pw.x - zx; if (gx - pw.x > zx) gx = pw.x + zx;
+      if (pw.z - gz > zz) gz = pw.z - zz; if (gz - pw.z > zz) gz = pw.z + zz;
+    }
+    PAN.px = pw.x; PAN.pz = pw.z;
     // 방 밖을 너무 많이 비추지 않게 붙잡되, 화면 아래쪽(+z)은 조작 버튼에 말이 가리지 않게 조금 더 내려 준다
     const fitc = (v, half, size, more = 0) => { const lo = -size / 2 + half - 1, hi = size / 2 - half + 1 + more; return lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi); };
     gx = fitc(gx, hw, ew); gz = fitc(gz, hd, ed, hd * 0.35);
-    if (first) camT.set(gx, TOP.lookY, gz);
+    if (PAN.on) { PAN.x = gx; PAN.z = gz; }   // 방 끝 너머로 끈 만큼은 쌓이지 않게
+    if (first || PAN.drag) camT.set(gx, TOP.lookY, gz);   // 끄는 동안은 손가락에 바로 붙는다
     else { const k = 1 - Math.exp(-dt * 6); camT.x += (gx - camT.x) * k; camT.z += (gz - camT.z) * k; }
+    tickMark(dt, time);
     camT.y = TOP.lookY;
     first = false;
     camera.position.set(camT.x, camT.y + se * camD, camT.z + ce * camD);

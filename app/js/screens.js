@@ -497,6 +497,17 @@ G.Play = (() => {
   const flagBox = (f) => (f[0] === '$' ? [G.Save.theme(cur.themeId).flags, f.slice(1)] : [cur.st.flags, f]);
   // 자물쇠가 지금 보이는가: lock.if(조건식)가 없으면 늘 보이고, 있으면 그 조건이 참일 때만(조사 화면·결론 자물쇠 고르기)
   const lockOn = (p) => !!(p && p.lock) && (!p.lock.if || cond(p.lock.if));
+  // 자물쇠의 need: { seen: [소품 id…], n, say } — 이 단서들 가운데 n 개(없으면 전부)를 살펴본 뒤에야 조사 화면에 문제(자물쇠)가 뜬다.
+  // 그 전에는 물건을 보통처럼 살펴보고 say 를 덧붙인다(〈노란 방〉 방 1 현관문: 밖의 자국부터 보고 오라는 다르작, 2026-12-08 사용자 요청).
+  // 이미 푼 자물쇠, 한 번이라도 문제를 열어 본 자물쇠(st.locks 기록)는 막지 않는다. 정답 보기(conclusionLocks)는 need 와 상관없다.
+  function needMet(p) {
+    const nd = p.lock && p.lock.need;
+    if (!nd) return true;
+    const { st } = cur;
+    if (st.flags[`${p.lock.id}_open`] || (st.locks && st.locks[p.lock.id])) return true;
+    const ids = nd.seen || [];
+    return ids.filter((id) => st.seen[id]).length >= (nd.n || ids.length);
+  }
 
   const isRoom = (stage) => !!(stage && stage.size);
   const itemModel = (it) => (it.model.includes(':') ? it.model : `${cur.themeId}:${it.model}`);
@@ -567,6 +578,7 @@ G.Play = (() => {
     const zb = document.querySelector('[data-tool=zoom]'); if (zb) zb.hidden = fp;   // 1인칭은 확대할 것이 없다
     const mb = $('btn-mag'); if (mb) mb.hidden = !(G.FREE && metric);   // 자유 탐색(시험)의 돋보기
     document.body.classList.toggle('view-fp', fp);   // 1인칭: 토글로 걷고, 화면을 끌어 둘러본다
+    document.body.classList.toggle('view-top', metric && !fp);   // 조감: 토글 없이 누른 곳으로 걷고, 끌면 지도가 밀린다
     refresh();
     if (!fp && !start.tipped && window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches) {
       start.tipped = true;
@@ -631,12 +643,14 @@ G.Play = (() => {
       setTimeout(() => { if (live()) G.UI.toast('<small>문은 모두 열려 있습니다. 오른쪽 위 돋보기로 어디든 확대해 볼 수 있어요.</small>', 4500); }, at);
       at += 4800;
     }
-    if (!told[view]) {
-      told[view] = true; G.Save.persist();
+    // 조감 안내는 2026-12-08 조작이 바뀌어(끌면 지도 밀기, 토글 없음) 이름표를 top2 로 바꿔 한 번 더 알려 준다
+    const tk = view === 'fp' ? 'fp' : 'top2';
+    if (!told[tk]) {
+      told[tk] = true; G.Save.persist();
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       const how = view === 'fp'
         ? (coarse ? '왼쪽 토글로 걷고, 화면을 끌어 둘러봅니다. 물건을 누르면 조사합니다.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
-        : (coarse ? '왼쪽 토글이나 땅을 눌러 걷고, 화면을 끌면 돌려 봅니다. 물건을 누르면 가서 조사합니다.' : '땅을 클릭하거나 WASD로 걷고, 끌어서 돌려 봅니다. 물건을 클릭하거나 E로 조사합니다.');
+        : (coarse ? '가고 싶은 곳을 누르면 걸어갑니다. 화면을 끌면 지도가 움직입니다. 물건을 누르면 가서 조사합니다.' : '가고 싶은 곳을 클릭하면 걸어갑니다(WASD도 됩니다). 끌면 지도가 움직입니다. 물건을 클릭하거나 E로 조사합니다.');
       setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, 4500); }, at);
       at += 4800;
     }
@@ -729,7 +743,8 @@ G.Play = (() => {
     if (st.held && !say) { useItem(p); return; }
     if (p._clue === false && !say) return poke(p);   // 조사 문구가 없는 장식 소품: 들여다보기 + 반응 멘트
     const found = () => {};   // 처음 본 것만으로는 쿵이 없다(단서인지 알려 주지 않는다). 쿵은 행동으로 무엇을 해냈을 때(act·useItem)
-    if (lockOn(p) && !st.flags[`${p.lock.id}_open`]) {
+    const waiting = lockOn(p) && !st.flags[`${p.lock.id}_open`] && !needMet(p);   // 문제가 아직 뜨지 않는다(단서를 더 보고 와야)
+    if (lockOn(p) && !st.flags[`${p.lock.id}_open`] && !waiting) {
       const openLock = () => G.Locks.open({ id: p._id, _id: p._id, name: G.Space.nameOf(p), lock: p.lock });
       // 묘사가 있는 자물쇠 물건은 먼저 살펴보고, 버튼으로 자물쇠를 연다
       if (!p.look && !p.looks) return openLock();
@@ -750,10 +765,12 @@ G.Play = (() => {
     const actions = [];
     if (p.take && !st.flags['got_' + p.take]) actions.push({ label: '가져가기', primary: true, onClick: () => take(p) });
     (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => actions.push({ label: a.label, primary: !!a.primary, onClick: () => act(p, a) }));
-    if (isDoor(p)) actions.push({ label: DOOR_LABEL, primary: !actions.some((a) => a.primary), onClick: () => openDoor(p) });
+    // 자유 탐색(시험)은 모든 문이 열려 있다. 다만 단서를 더 보고 오라는 문 앞에서는 앞세우지 않는다
+    if (isDoor(p)) actions.push({ label: DOOR_LABEL, primary: !waiting && !actions.some((a) => a.primary), onClick: () => openDoor(p) });
     actions.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
     G.Save.persist(); refresh();
-    G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look, actions, focus: p });
+    const wait = waiting && p.lock.need.say ? `<div class="say">${asHtml(p.lock.need.say)}</div>` : '';
+    G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look + wait, actions, focus: p });
     found();
   }
 

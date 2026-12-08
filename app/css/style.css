@@ -126,6 +126,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .joy i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle at 35% 30%, #fff3d6, #cdb994); border: 2px solid rgba(0,0,0,.55); box-shadow: 0 3px 8px rgba(0,0,0,.45); }
 .joy.on { position: fixed; transform: translate(-50%, -50%); opacity: 1; transition: none; z-index: 6; }
+body.view-top .joy { visibility: hidden; }   /* 조감은 토글 없이 누른 곳으로 걷는다(자리는 남겨 조사 단추가 오른쪽에 그대로 있게) */
 .act { width: 82px; height: 82px; border-radius: 50%; border: 3px solid #0b0d12; background: radial-gradient(circle at 35% 30%, #ffd36b, #e29b22);
   color: #2a1700; font-weight: 900; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; box-shadow: 0 4px 0 #0b0d12; }
 .act svg { width: 26px; height: 26px; }
