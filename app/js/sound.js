@@ -44,7 +44,7 @@ G.Sound = (() => {
   }
   // 녹음 소리(app/sfx, 모두 CC0 — app/vendor/LICENSES.txt): 처음 화면·서재의 구두 소리와 나무 문. 파일에서 구간만 잘라 튼다.
   // 아직 못 불러왔으면 아래 합성 소리로 대신한다.
-  const SAMPLES = { step: 'sfx/step.mp3', door_open: 'sfx/door_open.mp3', door_close: 'sfx/door_close.mp3' };
+  const SAMPLES = { step: 'sfx/step.mp3', door_open: 'sfx/door_open.mp3', door_close: 'sfx/door_close.mp3', key_turn: 'sfx/key_turn.wav' };
   const STEP_AT = [0.67, 1.3, 1.94, 2.61, 3.32, 3.99, 4.64, 6.02, 6.69];   // step.mp3 안의 또렷한 발자국(뒤꿈치가 닿는 순간, 초)
   const buffers = {}, sampleLoad = {};
   function loadSample(name) {
@@ -131,6 +131,10 @@ G.Sound = (() => {
     },
     page: (t) => {   // 그림책 한 장 넘기기(녹음이 오면 바꾼다): 종이가 휙 + 끝에 살짝 탁
       hiss(t, 0.28, 'bandpass', 2400, 0.7, 0.03, 0.22, 0.22, 5200); hiss(t + 0.2, 0.06, 'lowpass', 900, 1, 0.002, 0.05, 0.18);
+    },
+    keyturn: (t) => {   // 꽂은 열쇠가 저절로 돈다: 녹음(key_turn.wav, 0.11초에 찰칵 → 0.58초에 철컥). 없으면 합성 딸깍딸깍 철컥
+      if (playSample('key_turn', 0, 0.85, 0.7, 0.002, 0.08)) return;
+      SOUNDS.unlock(t);
     },
     keyin: (t) => { hiss(t, 0.22, 'bandpass', 3400, 3, 0.02, 0.17, 0.22, 1600); tone(t + 0.2, 'square', 1300, 1000, 0.001, 0.02, 0.07); },   // 열쇠가 구멍에 스르륵
     door: (t) => {   // 옛날 나무 문이 길게 끼이이익: 녹음(door_open.mp3)의 가장 센 2.4초. 없으면 합성

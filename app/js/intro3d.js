@@ -911,7 +911,7 @@ G.Intro3D = (() => {
   // 소리: 착지 쿵, 열쇠가 생길 때 퐁, 꽂을 때 스르륵, 저절로 딸깍딸깍 철컥, 자물쇠 고리 톱니, 문 삐걱. 문이 열리면 서재 곡을 튼다.
   function cue(a, b) {
     const at = (x, fn) => { if (a < x && b >= x) fn(); }, play = (n) => () => { if (G.Sound) G.Sound.play(n); };
-    at(TL.land, play('land')); at(TL.key, play('pop')); at(TL.insert, play('keyin')); at(TL.twist - 0.02, play('unlock'));
+    at(TL.land, play('land')); at(TL.key, play('pop')); at(TL.insert, play('keyin')); at(TL.twist - 0.11, play('keyturn'));   // 녹음의 첫 찰칵이 열쇠가 돌기 시작할 때
     for (let i = 0; i < 8; i++) at(TL.ring + 0.05 + i * 0.085, play('tick'));
     at(TL.open, play('door'));
     at(TL.open + 0.35, () => { if (G.Music) G.Music.scene('library'); });

@@ -265,7 +265,10 @@ Source: https://opengameart.org/content/vroid-studio-cc0-models
 The trench coat, belt, buttons, lapels, fedora and hair recolor were added for this game.
 
 == 효과음 녹음 (app/sfx) ==
-All three are released under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/); attribution is not required but given here.
+step / door_open / door_close are released under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/); attribution is not required but given here.
 - sfx/step.mp3        "Shoes 01 | hard sole.wav" by Aerny — https://freesound.org/people/Aerny/sounds/578705/ (Freesound preview MP3)
 - sfx/door_open.mp3   "DOOR LONG CREAK 5.wav" by HowardV — https://freesound.org/people/HowardV/sounds/393801/ (Freesound preview MP3)
 - sfx/door_close.mp3  "DOOR CREAKS CLOSES 2.wav" by HowardV — https://freesound.org/people/HowardV/sounds/393798/ (Freesound preview MP3)
+- sfx/key_turn.wav    "[Track 04] Keys Sound Effect & Locked Sound Effect" from the YouTube channel "ALL SOUND EFFECT / 모두 사운드 이펙트"
+                      (video "열쇠 효과음, 자물쇠 효과음!! ... [저작권 없는 효과음] FREE SOUND EFFECTS - 무료 다운로드", https://youtu.be/164Pj4fROho),
+                      offered by the creator as free, copyright-free sound effects with a public download folder. Not CC0.
