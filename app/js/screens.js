@@ -123,7 +123,7 @@ G.Themes = (() => {
     return { at: (s.solved && s.solved.at) || last || Date.now(), by: (s.solved && s.solved.by) || '' };
   };
   // 골라서 여는 서재: 처음에 읽고 싶은 책 세 권을 고른다. 고른 세 권을 모두 해결하면 세 권을 더 고른다(고른 순서로 세 권씩 묶는다).
-  // 고른 책·이미 시작한 책·산 책·연습 사건은 열려 있다. 시험용: 주소에 ?all=1
+  // 고른 책·이미 시작한 책·산 책·연습 사건은 열려 있다. 시험용: 주소에 ?all=1, 또는 자유 탐색(G.FREE, 설정에서 켜고 끔)이 켜져 있으면 모든 책이 열린다.
   const TIER = 3;
   const order = () => G.CATALOG.filter((t) => !t.tutorial).map((t) => t.id);
   const begun = (id) => { const s = G.Save.theme(id); return s.at !== undefined || Object.keys(s.cleared || {}).length > 0; };
@@ -131,10 +131,10 @@ G.Themes = (() => {
   const chosen = () => { const d = G.Save.data; if (!Array.isArray(d.books)) d.books = order().filter(begun); return d.books; };
   // 지금까지 고를 수 있는 권수: 세 권 + (고른 순서로 세 권씩, 모두 해결한 묶음마다 세 권)
   const picksAllowed = () => { const c = chosen(); let n = TIER; for (let k = 0; k + TIER <= c.length && c.slice(k, k + TIER).every((id) => solved(id)); k += TIER) n += TIER; return Math.min(n, order().length); };
-  const picksLeft = () => Math.max(0, picksAllowed() - chosen().length);
+  const picksLeft = () => (G.FREE ? 0 : Math.max(0, picksAllowed() - chosen().length));
   const choose = (ids) => { const c = chosen(); ids.forEach((id) => { if (!c.includes(id) && c.length < picksAllowed()) c.push(id); }); G.Save.persist(); };
   const locked = (id) => {
-    if (/[?&]all=1/.test(location.search)) return false;
+    if (G.FREE || /[?&]all=1/.test(location.search)) return false;   // 시험 중에는 모든 책을 연다(2026-12-08)
     if (!order().includes(id) || chosen().includes(id) || begun(id)) return false;
     return !(G.Shop && G.Shop.owns && G.Shop.owns(id));
   };

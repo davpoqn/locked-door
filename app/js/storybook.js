@@ -227,8 +227,9 @@ G.Storybook = (() => {
         clearTimeout(timer);
         if (at < pages.length - 1) { if (auto) timer = setTimeout(next, hold || 3000); tip(); }
       };
-      const next = () => { if (at >= pages.length - 1) return; sound(scenes[at + 1]); at++; show(); };
-      const prev = () => { if (at > 0) { at--; show(6000); } };
+      const turn = () => { if (G.Sound) G.Sound.play('page'); };   // 종이 한 장 넘기는 소리
+      const next = () => { if (at >= pages.length - 1) return; turn(); sound(scenes[at + 1]); at++; show(); };
+      const prev = () => { if (at > 0) { turn(); at--; show(6000); } };
       const finish = (choice) => {
         if (closed) return; closed = true; clearTimeout(timer); clearTimeout(tipT);
         root.classList.add('dive');   // 책 속으로
