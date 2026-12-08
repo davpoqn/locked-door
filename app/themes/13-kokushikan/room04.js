@@ -57,6 +57,7 @@ G.registerRoom('13-kokushikan', 4, {
       ] },
     { id: 'doll2', model: 'therese-automaton', at: [9.4, 3.4], rot: -90, if: 'back&wound', opts: { open: true }, name: '테레즈 자동인형(실험)',
       look: '실을 매단 채 창 밑 출발 자국에 세웠다. 등판 안 걸음 다이얼을 돌려 걸음 수를 정한다. 첫걸음은 오른발, 왼발로 멈춰야 돌아선다.',
+      actions: [{ label: '구마시로에게 줄자를 빌린다', if: '!got_tape', give: 'tape', say: '"재 보시게."' }],
       lock: {
         id: 'dial', log: '먼지 발자국을 재어 인형의 걸음 다이얼을 맞췄다. 4.0 m를 50 cm씩 걸으면 여덟 걸음이다.', type: 'digits', labels: ['십', '일'], answer: '08', maxTries: 5, button: '걸음 수를 맞춘다',
         prompt: '인형이 <b>문지방에서 왼발로</b> 멈추도록 걸음 수를 정한다.',

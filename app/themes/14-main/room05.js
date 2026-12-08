@@ -8,7 +8,7 @@
   G.registerRoom('14-main', 5, {
     title: '부민관 강당',
     place: '부민관 2층 중강당',
-    intro: '퇴장하는 순간 웨딩마치가 멎고 쇼팽의 장송행진곡이 울렸다. 신부는 군중 한 모퉁이를 가리키며 "악마!"를 외쳤다.',
+    intro: '5월 10일 오후, 부민관 결혼식. 퇴장하는 순간 웨딩마치가 멎고 쇼팽의 장송행진곡이 울렸다. 신부는 군중 한 모퉁이를 가리키며 "악마!"를 외쳤다.',
     view: 'top',   // 18 m 넓은 강당
     size: [18.0, 12.6], height: 6.0, cut: 's',
     floor: '#6b4a3a', floorTile: 0.6, floorStyle: 'tile', wall: '#d9d4c8', skirting: 0x5e4128,

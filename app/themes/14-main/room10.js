@@ -39,7 +39,7 @@ G.registerRoom('14-main', 10, {
       } },
     { id: 'win', model: 'yang-deulchang', at: [1.5, 3.6], rot: 180, opts: { curtain: 'heavy', view: 'eve' }, name: '정원 쪽 들창과 커튼',
       look: '치렁치렁한 커튼 두 겹. 이 집은 기단이 높아, 정원에서 보면 창대가 내 가슴보다 높은 1.5 m다. 그날 밤 나는 바깥에서 커튼 틈으로 부인과 오상억을 엿보았다.',
-      actions: [{ label: '창밖으로 몸을 내밀어 본다', if: '!lean', set: 'lean', say: '정원 땅은 방바닥보다 한 자 넘게 낮다. 밖에 서면 창대가 가슴께에 걸려, 팔을 뻗어도 손끝이 창 안쪽 커튼 자락에 겨우 닿는다. 커튼을 헤치지 않고는 아무것도 들이밀 수 없다.' }] },
+      actions: [{ label: '창밖으로 몸을 내밀어 본다', if: '!lean', set: 'lean', say: '정원 땅은 방바닥보다 한 자 넘게 낮다. 밖에 서면 창대가 가슴보다 높아, 팔을 뻗어도 손끝이 창 안쪽 커튼 자락에 겨우 닿는다. 커튼을 헤치지 않고는 아무것도 들이밀 수 없다.' }] },
     { model: 'velvet-uija', at: [1.5, 1.0], rot: 0, deco: true },
     { model: 'side-table', at: [1.5, 1.7], rot: 0, deco: true },
     { model: 'takusang-jeonhwa', at: [1.5, 1.7], y: 0.66, rot: 0, deco: true },

@@ -45,7 +45,7 @@ G.registerRoom('17-nisen-douka', 8, {
       } },
     { id: 'kumihan', model: 'kumihan-dai', at: [0.95, 1.6], rot: 0, name: '조판대',
       look: '쇠틀 안에 지폐 판 하나를 죄어 두었다. 글자가 좌우로 뒤집혀 ‘20’과 큰 활자 하나가 얼른 읽히지 않는다.',
-      actions: [{ label: '뒤집어 읽어 본다', say: '‘20…단’? ‘엔’ 자가 아니다. ──그야 장난감 판이니 당연하지. 진짜는 꾸러미 속에 있다.' }] },
+      actions: [{ label: '뒤집어 읽어 본다', say: '‘20…團(단)’? 진짜 지폐의 ‘圓(엔)’ 자가 아니다. ──그야 장난감 판이니 당연하지. 진짜는 꾸러미 속에 있다.' }] },
     { id: 'futo', model: 'futo-insatsuki', at: [2.6, 1.9], rot: 0, name: '발판 인쇄기', look: '발판을 밟을 때마다 압반이 철컥 닫힌다. 물린 종이는 지폐 넷을 한 판에 찍은 것.' },
     { id: 'kansou', model: 'kansou-dana', at: [1.82, 3.15], rot: 0, solid: false, name: '말리는 줄',
       look: '갓 찍은 인쇄지가 나무 집게에 줄줄이. 20 판이 10 판보다 한 둘레 크다(진짜 지폐처럼).' },

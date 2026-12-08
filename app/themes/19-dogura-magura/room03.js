@@ -18,7 +18,7 @@ G.registerRoom('19-dogura-magura', 3, {
   items: {
     tsutsumi: {
       name: '편상화를 싼 신문지', model: 'saikai-gogai', opts: { folded: true },
-      look: '<div class="paper">사이카이 신문　<b>다이쇼 15년 11월 19일</b>　제2면<br>(물가·날씨·연예 소식)</div>오늘 아침 새 구두를 싸 온 신문이다. 날짜는 바로 어제.',
+      look: '<div class="paper">사이카이 신문　<b>다이쇼 15년 11월 19일</b>　제2면<br>(물가·날씨·연예 소식)</div>오늘 아침 편상화를 싸 온 신문이다. 날짜는 바로 어제.',
     },
   },
   props: [

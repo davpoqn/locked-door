@@ -15,7 +15,7 @@ G.registerRoom('12-crystal-stopper', 6, {
   items: {
     note6: {
       name: '구겨진 쪽지', model: 'english-note',
-      look: `<div class="paper">책상 밑 휴지통에서 주운 편지 첫머리. 도브레크의 굵은 글씨, 서툰 영어로 썼다가 구겨 버린 것. 클라리스가 곁에 뜻을 옮겨 적었다.
+      look: `<div class="paper">책상 밑 휴지통에서 주운 편지 첫머리. 도브레크의 굵은 글씨. 영국의 유리공에게 보낼 편지를 쓰다가 구겨 버린 초고. 클라리스가 곁에 뜻을 옮겨 적었다.
 
 « Évidez le <span style="background:#2a2620;color:#2a2620">███████</span> à l’intérieur, de manière à laisser un vide qu’il soit impossible de soupçonner. »
 (속을 파내라, 아무도 의심하지 못할 빈 곳이 남도록.)
@@ -26,7 +26,7 @@ G.registerRoom('12-crystal-stopper', 6, {
       name: '반쯤 탄 송장', model: 'howard-invoice',
       look: `<div class="paper">응접실 벽난로 재 속에서 건진 영국 송장 반쪽. 가장자리가 탔다.
 JOHN HOWARD — … — STOURBRIDGE
-« … flacon de cristal conforme au modèle … »
+« … bouchon de cristal conforme au modèle … »
 (견본 그대로의 크리스털 마개 하나.)
 날짜와 값은 타 버렸다.</div>`,
     },

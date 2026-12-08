@@ -36,7 +36,7 @@ G.registerRoom('12-crystal-stopper', 5, {
       } },
     { model: 'wine-carafe-glass', at: [0.3, 1.2], y: 0.75, rot: 90, deco: true },
     { id: 'glass', model: 'wine-carafe-glass', at: [0.32, 0.9], y: 0.75, rot: 90, name: '포도주병과 잔',
-      look: '반쯤 마신 붉은 포도주. 잔 바닥에 흰 앙금이 가라앉았다. 관리인이 탄 수면제다. 오늘 밤 도브레크는 깨지 않는다.' },
+      look: '반쯤 마신 붉은 포도주. 잔 바닥에 흰 앙금이 가라앉았다. 정원 쇠창살 문 곁 별채에 사는 관리인이 저녁에 탄 수면제다. 오늘 밤 도브레크는 깨지 않는다.' },
     { id: 'bed', model: 'daubrecq-bed', at: [0.75, 2.4], rot: 90, name: '배 모양 침대',
       look: '마호가니 배 모양 침대. 짙은 적색 이불 밑에서 거칠고 무거운 숨소리. 잠든 얼굴에도 두 겹 안경은 그대로다. 벗어 둔 적이 없다는 듯이.' },
     { id: 'clothes', model: 'clothes-chair', at: [1.75, 3.5], rot: -60, name: '옷을 벗어 둔 의자',

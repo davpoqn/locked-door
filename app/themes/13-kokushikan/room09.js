@@ -47,7 +47,7 @@ G.registerRoom('13-kokushikan', 9, {
       lock: {
         id: 'holbein', log: '홀바인 여백의 머리글자를 치환표로 풀었다. CRESTLESSSTONE이다.', type: 'text', labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'], answer: 'CRESTLESSSTONE', maxTries: 5, button: '해독을 적는다',
         prompt: '『죽음의 무도』 여백의 영문을 아래 여백의 표로 푼다. 다 푼 말을 띄어쓰기 없이 적는다.',
-        then: { give: 'crestnote', say: 'crestless stone — 문장 없는 돌. 열지 않는 방 벽난로의 그 돌이다. 지워 남은 글자 Cone은 그 방 침대 기둥의 솔방울을 가리킨다.' },
+        then: { give: 'crestnote', say: 'crestless stone — 문장 없는 돌. 열지 않는 방 벽난로의 그 돌이다.' },
       } },
     { model: 'acanthus-candlestick', at: [2.4, 5.0], y: 0.86, rot: 0, opts: { lit: true }, deco: true },
     { id: 'chizuko', model: 'common:person', at: [1.2, 6.0], rot: 60,
@@ -74,7 +74,7 @@ G.registerRoom('13-kokushikan', 9, {
       looks: [{ if: 'yel', text: '노란 유리 너머로 보니 노란 잔디 띠가 검은 흙 속에서 물웅덩이처럼 번들거린다. 노래진 눈에는 저것이 물로 보인다.' }],
       use: { yfilter: { set: 'yel', say: '필터를 눈에 대고 내려다보았다.' } } },
     { id: 'boots', model: 'garden-boots', at: [12.2, 5.6], rot: 0, opts: { reversed: true }, name: '에키스케의 원예 장화',
-      look: '허벅지까지 오는 20 cm 순고무 장화. 뒤꿈치 가죽이 안으로 접혀 받침처럼 눌렸다 — 거꾸로 신은 자국. 제 발에 맞는 장화를 거꾸로 신을 사람은 없다.' },
+      look: '발 길이 20 cm, 허벅지까지 오는 순고무 장화. 뒤꿈치 가죽이 안으로 접혀 받침처럼 눌렸다 — 거꾸로 신은 자국. 제 발에 맞는 장화를 거꾸로 신을 사람은 없다.' },
     { id: 'over', model: 'overshoes', at: [13.0, 5.6], rot: 0, name: '레베즈의 덧신',
       look: '26~27 cm 검은 고무 덧신. 안쪽 바닥에 붉은 가죽 부스러기 — 가죽신의 것이다.' },
     { id: 'shards', model: 'dry-plate-shards', at: [14.4, 5.8], rot: 0, name: '탄 땅의 건판 파편',
@@ -94,7 +94,7 @@ G.registerRoom('13-kokushikan', 9, {
   hints: [
     '서고 서가의 쪽문, 시즈코의 책상과 일과 기록, 『죽음의 무도』의 여백을 보세요. 열쇠를 찾으면 약품실로, 그다음 발코니 달린 방에서 노란 필터로 내려다보세요.',
     '암호는 네 문장 각 낱말의 첫 글자만 모읍니다. 표는 평문에서 암호로 가는 것이니 거꾸로 읽어야 합니다. 발자국: 띠는 식었고 양쪽에 자국이 남았으니 숨기거나 뜨거워서가 아닙니다. 노란 눈으로 띠를 보세요. 그 밤 노란 눈을 가진 사람은 방 3에서 알아낸 사람입니다.',
-    '모은 머리글자를 표로 되돌려 영어 낱말 둘을 얻어 잇습니다. 발자국은 작은 장화와 덧신 자국의 크기, 덧신 자국 속 부스러기의 주인, 노란 눈에 띠가 어떻게 보였는지를 따져 세 칸을 채우세요.',
+    '머리글자는 qlik jyik kk jubi, 표를 거꾸로 하면 c-r-e-s / t-l-e-s / s-s / t-o-n-e 입니다. 발자국: 노란 띠를 물로 본 사람은 산토닌 레모네이드를 마신 사람, 방 3에서 부인보다 먼저 맛을 본 노부코입니다. 덧신 속 붉은 가죽 부스러기는 갑옷에 딸린 가죽신이고, 그 가죽신을 신던 사람은 시즈코가 말해 줍니다.',
   ],
   fragment: {
     title: '연주회 초대장',

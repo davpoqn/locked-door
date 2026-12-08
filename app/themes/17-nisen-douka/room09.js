@@ -70,7 +70,7 @@ G.registerRoom('17-nisen-douka', 9, {
       ] },
     { id: 'satsu', model: 'juuen-satsu', at: [2.65, 1.4], y: 0.05, rot: 0, opts: { one: true }, name: '베갯머리의 10엔 지폐',
       look: '친구에게 남은 10엔 지폐 한 장. ‘10엔’ 글자가 또렷하다.',
-      use: { omocha: { set: 'compared', say: '나란히 놓았다. 진짜는 ‘엔’ 자. 꾸러미 것은 같은 자리에 그와 꼭 닮은 ‘단’ 자. 20엔, 10엔이 아니라 20단, 10단이었다.' } } },
+      use: { omocha: { set: 'compared', say: '나란히 놓았다. 진짜는 ‘圓(엔)’ 자. 꾸러미 것은 같은 자리에 그와 꼭 닮은 ‘團(단)’ 자. 20엔, 10엔이 아니라 20단, 10단이었다.' } } },
     { id: 'yohaku', model: 'shinbun-yohaku', at: [1.05, 1.85], y: 0.05, rot: 90, if: 'laughed', name: '신문 여백',
       look: '어젯밤의 연필 자국. 해독 결과표를 옆에 놓고 다시 적어 본다.',
       lock: {
