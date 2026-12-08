@@ -263,3 +263,9 @@ Based on "Base_Male" from the VRoid Studio sample models by VRoid Project (pixiv
 released under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
 Source: https://opengameart.org/content/vroid-studio-cc0-models
 The trench coat, belt, buttons, lapels, fedora and hair recolor were added for this game.
+
+== 효과음 녹음 (app/sfx) ==
+All three are released under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/); attribution is not required but given here.
+- sfx/step.mp3        "Shoes 01 | hard sole.wav" by Aerny — https://freesound.org/people/Aerny/sounds/578705/ (Freesound preview MP3)
+- sfx/door_open.mp3   "DOOR LONG CREAK 5.wav" by HowardV — https://freesound.org/people/HowardV/sounds/393801/ (Freesound preview MP3)
+- sfx/door_close.mp3  "DOOR CREAKS CLOSES 2.wav" by HowardV — https://freesound.org/people/HowardV/sounds/393798/ (Freesound preview MP3)

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="font-web" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/fonts.css?v=2">
-<link rel="stylesheet" href="css/style.css?v=41">
+<link rel="stylesheet" href="css/style.css?v=42">
 </head>
 <body>
 
@@ -49,12 +49,22 @@
   <div id="lib-info" class="lib-info off" aria-live="polite">
     <button id="lib-prev" class="lib-arrow" aria-label="이전 책">‹</button>
     <div class="lib-meta">
+      <p id="lib-pos" class="lib-pos" aria-label="책 위치"></p>
       <p id="lib-kick"></p>
       <h1 id="lib-name"></h1>
       <p id="lib-sub"></p>
       <p id="lib-hint" class="lib-hint">책을 누르면 사건 속으로 들어갑니다</p>
     </div>
     <button id="lib-next" class="lib-arrow" aria-label="다음 책">›</button>
+  </div>
+  <!-- 아래 도구: 책 목록(한눈에), 이어하기(하던 책이 있을 때) -->
+  <div id="lib-tools" class="lib-tools off">
+    <button id="lib-list" class="lib-tool">☰ 책 목록</button>
+    <button id="lib-resume" class="lib-tool primary" hidden>이어하기 · <b id="lib-resume-t"></b></button>
+  </div>
+  <div id="lib-listsheet" class="lib-listsheet" hidden role="dialog" aria-label="책 목록">
+    <div class="lib-list-head"><h3>책 목록 <small id="lib-list-sum"></small></h3><button id="lib-list-close" class="x" aria-label="닫기">✕</button></div>
+    <div id="lib-grid" class="lib-grid"></div>
   </div>
   <!-- 하던 책을 다시 펼쳤을 때: 책갈피 카드와 추리 노트 -->
   <div id="lib-bm" class="lib-sheet lib-paper bottom" hidden aria-live="polite">
@@ -200,7 +210,7 @@
 <div id="toast" hidden></div>
 <!-- 휴대폰을 세워 들면(웹): 가로로 눕혀 달라는 안내. 앱은 가로로 고정이라 뜨지 않는다 -->
 <div id="rotate-hint" aria-live="polite"><div class="rot-ic" aria-hidden="true"></div><p class="rh-land">휴대폰을 가로로 눕혀 주세요</p><p class="rh-port">휴대폰을 세로로 세워 주세요</p><small>설정의 화면 방향을 「자동」으로 두면 돌리는 대로 맞춥니다</small></div>
-<div id="door-veil" aria-hidden="true"></div>
+<div id="intro-veil" aria-hidden="true"></div>
 <div id="warp-veil" hidden><span>사건 속으로</span></div>
 <div id="place-name" hidden></div>
 <div id="chapter-card" hidden role="status"></div>
@@ -213,17 +223,17 @@
 <script src="js/toon.js?v=7"></script>
 <script src="js/avatar.js?v=10"></script>
 <script src="js/detective.js?v=2"></script>
-<script src="js/hero3d.js?v=4"></script>
+<script src="js/hero3d.js?v=5"></script>
 <script src="js/medal.js?v=2"></script>
 <script src="js/proplib.js?v=8"></script>
 <script src="js/props/common.js?v=8"></script>
 <script src="js/r3d.js?v=8"></script>
-<script src="js/sound.js?v=7"></script>
+<script src="js/sound.js?v=8"></script>
 <script src="js/music.js?v=3"></script>
 <script src="js/space.js?v=30"></script>
 <script src="js/inspect.js?v=14"></script>
 <script src="js/reactions.js?v=2"></script>
-<script src="js/intro3d.js?v=11"></script>
+<script src="js/intro3d.js?v=12"></script>
 <script src="js/room.js?v=7"></script>
 <script src="js/tools.js?v=11"></script>
 <script src="js/fx.js?v=3"></script>
@@ -233,7 +243,7 @@
 <script src="js/screens.js?v=43"></script>
 <script src="js/tutorial.js?v=4"></script>
 <script src="js/orient.js?v=1"></script>
-<script src="js/library3d.js?v=11"></script>
+<script src="js/library3d.js?v=12"></script>
 <script src="js/storybook.js?v=5"></script>
 <script src="themes/index.js?v=7"></script>
 <script src="themes/catalog.js?v=13"></script>

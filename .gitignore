@@ -7,6 +7,7 @@
 !/tools/build_web.mjs
 !/tools/make_icons.mjs
 !/tools/icon_art.mjs
+!/tools/icon_portrait.png
 !/tools/check_japanese.mjs
 !/tools/make_music.mjs
 !/tools/music_scan.mjs

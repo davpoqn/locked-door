@@ -1,9 +1,16 @@
 // 앱 아이콘·첫 화면(스플래시) 그림. 평면 만화풍(굵은 먹선, 단색 면): 낡은 가죽 장정의 고전 소설책 한 권(2026-12-07).
 // 바랜 종이 책장, 금박 두 줄 테두리와 모서리 꽃장식, 책등의 돋을띠, 닳은 모서리와 긁힌 자국, 아래로 늘어진 리본 갈피,
-// 표지 가운데 타원 메달 속 작은 열쇠 구멍. 바탕은 서재의 어두운 호두나무색.
+// 표지 가운데 타원 메달 속 탐정 초상(옛 사진처럼 살짝 갈색, tools/icon_portrait.png — 게임의 3D 탐정을 찍은 것). 바탕은 서재의 어두운 호두나무색.
+// 초상 그림이 없으면 예전처럼 열쇠 구멍.
 // tools/make_icons.mjs 가 이 그림을 Edge(헤드리스)로 찍어 안드로이드·아이폰 크기별 PNG 를 만든다.
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 export const INK = '#1f1b24';
+const PORTRAIT_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'icon_portrait.png');
+const PORTRAIT = fs.existsSync(PORTRAIT_FILE) ? 'data:image/png;base64,' + fs.readFileSync(PORTRAIT_FILE).toString('base64') : null;
 export const NAVY = '#2a1a12';   // 아이콘 바탕(예전 이름 그대로 둔다: 짙은 호두나무색)
 export const NIGHT = '#0d0a08';
 
@@ -38,15 +45,16 @@ function emblem() {
     <path d="M454 352 H570" stroke="${gold}" stroke-width="4" stroke-opacity=".85"/>
     <path d="M454 714 H570" stroke="${gold}" stroke-width="4" stroke-opacity=".85"/>
     <path d="M512 734 l10 10 -10 10 -10 -10z" fill="${gold}"/>
-    <!-- 가운데 타원 메달과 열쇠 구멍 -->
+    <!-- 가운데 타원 메달: 탐정 초상(없으면 열쇠 구멍) -->
     <ellipse cx="516" cy="528" rx="104" ry="132" fill="${leaD}" stroke="${INK}" stroke-width="12"/>
-    <ellipse cx="516" cy="528" rx="96" ry="124" fill="none" stroke="${gold}" stroke-width="10"/>
+    ${PORTRAIT ? `<image x="424" y="408" width="184" height="240" href="${PORTRAIT}"/>
+    <ellipse cx="516" cy="528" rx="96" ry="124" fill="none" stroke="${gold}" stroke-width="10"/>` : `<ellipse cx="516" cy="528" rx="96" ry="124" fill="none" stroke="${gold}" stroke-width="10"/>
     <ellipse cx="516" cy="528" rx="76" ry="102" fill="none" stroke="${gold}" stroke-width="3" stroke-opacity=".8"/>
     <path d="M516 404 l10 12 -10 12 -10 -12z M516 628 l10 12 -10 12 -10 -12z" fill="${goldL}"/>
     <circle cx="516" cy="500" r="30" fill="${goldL}" stroke="${INK}" stroke-width="8"/>
     <path d="M500 516 L486 594 H546 L532 516 Z" fill="${goldL}" stroke="${INK}" stroke-width="8"/>
     <circle cx="516" cy="500" r="13" fill="${INK}"/>
-    <path d="M509 508 L503 578 H529 L523 508 Z" fill="${INK}"/>
+    <path d="M509 508 L503 578 H529 L523 508 Z" fill="${INK}"/>`}
     <!-- 책등: 더 짙은 가죽에 돋을띠 다섯 -->
     <rect x="246" y="198" width="74" height="670" rx="18" fill="${leaD}" stroke="${INK}" stroke-width="16"/>
     ${[268, 392, 516, 640, 764].map(rib).join('')}

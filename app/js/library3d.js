@@ -1,4 +1,4 @@
-// 3D 서재: 어두운 서재의 큰 책장. 고른 탐정(평면 그림 종이 인형)이 책장으로 걸어가면 사건 책들이 짜라락 빠져나와
+// 3D 서재: 처음 화면의 문 안쪽과 같은 밝고 따뜻한 서재(양옆·뒤가 책장). 3D 탐정(처음 화면·방과 같은 VRM)이 책장으로 걸어가면 사건 책들이 짜라락 빠져나와
 // 공중에 둥글게 늘어선다. 좌우로 밀어 돌리고, 앞에 온 책을 누르면 책이 펼쳐지며 그 책 색의 블랙홀 회오리가 생기고
 // 탐정이 빨려 들어간다. 번쩍인 뒤 onPick(테마)로 넘긴다(바로 그 사건의 이어할 공간으로 들어간다).
 // 하던 책(진행 중)은 위로 책갈피가 삐죽 나와 있다. 고르면 쪽이 촤라락 넘어가다 책갈피 쪽에서 멈추고,
@@ -35,7 +35,7 @@ G.Library3D = (() => {
   let list = [];   // 테마(G.Themes.all())
   const books = [];
   let phase = 'idle', run = 0, tweens = [], focusIdx = 0;
-  let hero, heroMat, glow, dust, vortex, diskMat, coreMat, pMat, pGeo, pts, dotT;
+  let hero, heroMat, glow, vortex, diskMat, coreMat, pMat, pGeo, pts, dotT;
   const heroTex = {}, heroBack = {};   // 앞모습은 성별+약장 진행마다, 뒷모습은 성별마다
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 45, roll: 0, shake: 0 };
   const base = { pos: new THREE.Vector3(), look: new THREE.Vector3(0, 1.2, -1), fov: 45 };
@@ -53,46 +53,76 @@ G.Library3D = (() => {
   const outline = (m) => { m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), lineMat)); return m; };
   const SH = { x0: -3.0, x1: 3.0, rows: [0.12, 0.62, 1.12, 1.62, 2.12, 2.62, 3.12] };
 
+  // 처음 화면에서 문을 열면 보이던 밝은 서재: 따뜻한 등불, 밝은 나무 바닥, 뒤와 양옆이 책장
+  function spinesCanvas(w, h, rows, seedv) {
+    let sd = seedv; const r = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+    const cols = ['#8a2f24', '#2f5440', '#a07a38', '#46345a', '#7a4420', '#2c4660', '#b08a52', '#6a2420', '#3c5a5a'];
+    return canvas(w, h, (x) => {
+      x.fillStyle = '#3a2212'; x.fillRect(0, 0, w, h);
+      const rh = h / rows;
+      for (let k = 0; k < rows; k++) {
+        const y1 = (k + 1) * rh - 12;
+        for (let x0 = 6; x0 < w - 6;) {
+          const bw = 9 + r() * 16, bh = rh * (0.58 + r() * 0.3);
+          x.fillStyle = cols[(r() * cols.length) | 0]; x.fillRect(x0, y1 - bh, bw - 1.5, bh);
+          x.fillStyle = 'rgba(255,220,150,0.5)'; x.fillRect(x0 + 2, y1 - bh + 7, bw - 5, 2); x.fillRect(x0 + 2, y1 - 12, bw - 5, 2);
+          x0 += bw;
+        }
+        x.fillStyle = '#6a3e1e'; x.fillRect(0, y1, w, 12);
+      }
+    });
+  }
   function buildRoom() {
-    scene.add(new THREE.HemisphereLight(0xffe2b8, 0x1a120c, 0.5));
-    scene.add(new THREE.AmbientLight(0x3a2a1c, 0.35));
-    const lamp = new THREE.SpotLight(0xffd29a, 1.6, 14, 0.62, 0.7, 1.1);
-    lamp.position.set(0.4, 4.6, 2.4); lamp.target.position.set(0, 1.3, -2.7); scene.add(lamp, lamp.target);
-    const fillL = new THREE.PointLight(0xff9a50, 0.5, 6); fillL.position.set(-2.6, 2.2, 1.2); scene.add(fillL);
+    scene.add(new THREE.HemisphereLight(0xffe8c8, 0x4a3018, 0.62));
+    scene.add(new THREE.AmbientLight(0x5a4028, 0.3));
+    const lamp = new THREE.SpotLight(0xffe2b4, 1.25, 16, 0.75, 0.8, 1.0);
+    lamp.position.set(0.4, 4.8, 2.6); lamp.target.position.set(0, 1.2, -2.6); scene.add(lamp, lamp.target);
+    const chand = new THREE.PointLight(0xffc98a, 0.7, 12, 1.2); chand.position.set(0, 3.5, 0.2); scene.add(chand);
+    const fillL = new THREE.PointLight(0xffb070, 0.45, 8); fillL.position.set(-2.6, 2.2, 1.6); scene.add(fillL);
     lineMat = new THREE.LineBasicMaterial({ color: INKC });
 
-    const floorT = tex(canvas(512, 512, (x, w, h) => {
-      x.fillStyle = '#3a271a'; x.fillRect(0, 0, w, h);
+    const floorT = tex(canvas(512, 512, (x, w, h) => {   // 밝은 나무 마루
+      x.fillStyle = '#7a4c2a'; x.fillRect(0, 0, w, h);
       for (let r = 0; r < 8; r++) {
         const y = r * 64, off = (r % 2) * 180 + (r * 37) % 90;
-        for (let c = -1; c < 3; c++) { x.fillStyle = `hsl(25, 35%, ${15 + ((r * 7 + c * 13) % 6)}%)`; x.fillRect(off + c * 256 + 2, y + 2, 252, 60); }
-        x.fillStyle = '#1e140d'; x.fillRect(0, y, w, 2);
+        for (let c = -1; c < 3; c++) { x.fillStyle = `hsl(26, 42%, ${30 + ((r * 7 + c * 13) % 7)}%)`; x.fillRect(off + c * 256 + 2, y + 2, 252, 60); }
+        x.fillStyle = 'rgba(40,22,10,.55)'; x.fillRect(0, y, w, 2);
         for (let c = -1; c < 3; c++) x.fillRect(off + c * 256, y, 2, 64);
+        x.fillStyle = 'rgba(255,220,170,.06)'; for (let k = 0; k < 6; k++) x.fillRect(0, y + 8 + k * 9, w, 1);
       }
     }));
     floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(5, 5);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshLambertMaterial({ map: floorT }));
     floor.rotation.x = -Math.PI / 2; floor.position.z = 2; scene.add(floor);
     const rug = new THREE.Mesh(new THREE.CircleGeometry(1.9, 48), new THREE.MeshLambertMaterial({ map: tex(canvas(256, 256, (x) => {
-      x.fillStyle = '#5a1e1c'; x.fillRect(0, 0, 256, 256);
-      x.strokeStyle = '#c99a52'; x.lineWidth = 5; x.beginPath(); x.arc(128, 128, 116, 0, TAU); x.stroke();
+      x.fillStyle = '#3c1512'; x.fillRect(0, 0, 256, 256);
+      x.strokeStyle = '#9a7440'; x.lineWidth = 5; x.beginPath(); x.arc(128, 128, 116, 0, TAU); x.stroke();
       x.lineWidth = 2; x.beginPath(); x.arc(128, 128, 100, 0, TAU); x.stroke();
-      x.strokeStyle = 'rgba(201,154,82,.5)';
+      x.strokeStyle = 'rgba(154,116,64,.45)';
       for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; x.beginPath(); x.moveTo(128 + Math.cos(a) * 30, 128 + Math.sin(a) * 30); x.lineTo(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92); x.stroke(); }
     })) }));
     rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.005, 0.2); rug.scale.set(1.25, 1, 1); scene.add(rug);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(18, 7), new THREE.MeshLambertMaterial({ color: 0x2a1d16 }));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(18, 7), new THREE.MeshLambertMaterial({ color: 0x4a2e1a }));
     wall.position.set(0, 3.5, -3.05); scene.add(wall);
 
-    const woodM = new THREE.MeshLambertMaterial({ color: 0x5a3a22 }), woodD = new THREE.MeshLambertMaterial({ color: 0x3b2516 });
+    const woodM = new THREE.MeshLambertMaterial({ color: 0x8a5a32 }), woodD = new THREE.MeshLambertMaterial({ color: 0x4a2c18 });
     const shelf = new THREE.Group(); scene.add(shelf);
     shelf.add(new THREE.Mesh(new THREE.BoxGeometry(6.2, 3.3, 0.05), woodD).translateY(1.65).translateZ(-3.0));
     [-3.06, 3.06].forEach((x) => shelf.add(outline(new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.36, 0.5), woodM)).translateX(x).translateY(1.68).translateZ(-2.78)));
     SH.rows.forEach((y) => shelf.add(outline(new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.06, 0.5), woodM)).translateY(y).translateZ(-2.78)));
     shelf.add(outline(new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.16, 0.6), woodM)).translateY(3.3).translateZ(-2.76));
+    // 양옆 벽도 천장까지 책장(문 안쪽에서 보던 복도처럼)
+    const sideT = tex(spinesCanvas(1024, 512, 5, 11)); sideT.wrapS = THREE.RepeatWrapping; sideT.repeat.set(2.2, 1);
+    const sideM = new THREE.MeshLambertMaterial({ map: sideT, color: 0xd8c8b4 });
+    [-1, 1].forEach((sd) => {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.4), sideM);
+      p.rotation.y = -sd * Math.PI / 2; p.position.set(sd * 3.25, 1.7, 0.9); scene.add(p);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 8), woodM); top.position.set(sd * 3.2, 3.46, 0.9); scene.add(top);
+      for (let k = 0; k < 5; k++) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.4, 0.1), woodM); post.position.set(sd * 3.2, 1.7, -3.0 + k * 2); scene.add(post); }
+    });
 
     // 책장을 채운 다른 책들(한 덩어리)
-    const pal = ['#5b2a26', '#2f3b4a', '#4a3a24', '#2d4034', '#6b5536', '#3a2f45', '#7a3f2c', '#283238', '#5d5a4a', '#8a6a3a', '#40252c', '#244040'];
+    const pal = ['#6b2e28', '#2f3f52', '#5a4428', '#2d4636', '#7a6038', '#3e3250', '#84462e', '#2a3a40', '#6a6450', '#957040', '#4a2830', '#264646'];
     let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
     const items = [];
     SH.rows.slice(0, 6).forEach((y0, r) => {
@@ -113,15 +143,13 @@ G.Library3D = (() => {
       im.setMatrixAt(i, m4); col.set(it.c).multiplyScalar(it.k); im.setColorAt(i, col);
     });
     im.instanceColor.needsUpdate = true; shelf.add(im);
+    // 천장 샹들리에(빛 번짐 그림 대신 놋쇠 고리와 전구 알: 아이폰에서 번짐 그림이 깨져 보였다)
+    const ch = new THREE.Group(); ch.position.set(0, 3.55, 0.2); scene.add(ch);
+    ch.add(new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.025, 8, 40), new THREE.MeshLambertMaterial({ color: 0xc89a48 })).rotateX(Math.PI / 2));
+    const bulbM = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
+    for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), bulbM); b.position.set(Math.cos(a) * 0.55, 0.06, Math.sin(a) * 0.55); ch.add(b); }
 
     dotT = tex(canvas(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
-    {
-      const n = 220, pos = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { pos[i * 3] = (rnd() - 0.5) * 6; pos[i * 3 + 1] = rnd() * 3.2; pos[i * 3 + 2] = -2.4 + rnd() * 4.5; }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      dust = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.03, map: dotT, color: 0xffe2a8, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
-      scene.add(dust);
-    }
     glow = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.9), new THREE.MeshBasicMaterial({ map: dotT, color: 0xffc26a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     glow.position.set(0, 1.36, -2.47); scene.add(glow);
     buildVortex(dotT);
@@ -425,7 +453,7 @@ G.Library3D = (() => {
   }
 
   // 둥근 진열
-  const RING = { c: new THREE.Vector3(0, 1.4, -0.25), R: 1.65, angle: 0, target: 0 };
+  const RING = { c: new THREE.Vector3(0, 2.25, -0.25), R: 1.65, angle: 0, target: 0 };   // 탐정 머리 위로 둘러선다(탐정을 가리지 않게)
   let STEP = TAU / 20;
   const slot = { pos: new THREE.Vector3(), rotY: 0, s: 1 };
   function ringSlot(i) {
@@ -448,11 +476,37 @@ G.Library3D = (() => {
     if (!heroBack[s]) heroBack[s] = await heroTexture(G.Detective.backSvg(s));
     heroTex[k] = await heroTexture(G.Medal && G.Medal.dress ? G.Medal.dress(fig) : fig);
   }
+  // 탐정은 처음 화면·방과 같은 3D 모델(VRM). 장면 코드는 예전 평면 그림처럼 hero(position·scale·center·visible)와
+  // heroMat(rotation·opacity)을 만지고, heroSync() 가 매 프레임 그것을 3D 모델에 옮긴다(모델이 없으면 평면 그림에).
+  //   position: center 가 발(FEET)이면 발 자리, (0.5, 0.5)면 몸 가운데 / scale: 키 비율(찌그러뜨리기) / rotation: 화면에서 도는 각
+  const MID = 0.9;
+  let heroSprite = null, spriteMat = null, heroRoot, heroPivot, heroBody, use3D = false, heroYaw = Math.PI, heroYawT = Math.PI, heroAmp = 0;
   let heroSide = 'back';
   function heroView(view) {
     heroSide = view;
+    heroYawT = view === 'back' ? Math.PI : 0;
     const s = sex(), t = view === 'back' ? heroBack[s] : heroTex[heroKey(s)];
-    if (t && heroMat.map !== t) { heroMat.map = t; heroMat.needsUpdate = true; }
+    if (t && spriteMat && spriteMat.map !== t) { spriteMat.map = t; spriteMat.needsUpdate = true; }
+  }
+  function heroSync(dt, t) {
+    if (G.Hero3D && G.Hero3D.ready && G.Hero3D.owner() !== heroBody && running) G.Hero3D.attach(heroBody);
+    use3D = !!(G.Hero3D && G.Hero3D.ready && G.Hero3D.owner() === heroBody);
+    if (!use3D) {
+      heroRoot.visible = false;
+      heroSprite.visible = hero.visible; heroSprite.position.copy(hero.position); heroSprite.scale.copy(hero.scale); heroSprite.center.copy(hero.center);
+      spriteMat.rotation = heroMat.rotation; spriteMat.opacity = heroMat.opacity;
+      return;
+    }
+    heroSprite.visible = false;
+    heroRoot.visible = hero.visible && heroMat.opacity > 0.3;
+    const sx = hero.scale.x / (HERO_H / 2), sy = hero.scale.y / HERO_H;
+    heroRoot.position.copy(hero.position);
+    if (hero.center.y < 0.25) heroRoot.position.y += MID * sy;   // 발 기준이면 몸 가운데로 올려 둔다(돌고 찌그러지는 축)
+    heroPivot.rotation.z = heroMat.rotation;
+    heroPivot.scale.set(sx, sy, sx);
+    heroYaw += wrapA(heroYawT - heroYaw) * Math.min(1, dt * 8); heroBody.rotation.y = heroYaw;
+    heroAmp += ((walking ? 1 : 0) - heroAmp) * Math.min(1, dt * 6);
+    G.Hero3D.pose(dt, walkT, heroAmp, t);
   }
   function heroReset() { hero.center.set(FEET.x, FEET.y); hero.scale.set(HERO_H / 2, HERO_H, 1); heroMat.rotation = 0; heroMat.opacity = 1; hero.visible = true; hero.position.y = 0; }
   const HERO_A = new THREE.Vector3(-3.6, 0, 2.6);
@@ -551,9 +605,58 @@ G.Library3D = (() => {
 
   // ───────── 글자(아래 이름표) ─────────
   let shownIdx = -1;
-  function showInfo(on) { const el = $('lib-info'); if (el) el.classList.toggle('off', !on); }
+  // 아래 이름표와 도구(책 목록·이어하기)는 책이 둘러서 있을 때만
+  function showInfo(on) {
+    const el = $('lib-info'); if (el) el.classList.toggle('off', !on);
+    const tl = $('lib-tools'); if (tl) tl.classList.toggle('off', !on);
+    const sc = $('screen-library'); if (sc) sc.classList.toggle('ui-on', !!on);
+    if (on) refreshResume();
+  }
+  // 이어하기: 마지막으로 하던 책(해결 전)이 있으면 "이어하기 · 노란 방 · 제 1 장"
+  function resumeTarget() {
+    const last = G.Save.data && G.Save.data.last, i = last ? list.findIndex((t) => t.id === last.theme) : -1;
+    if (i < 0) return null;
+    const p = progressOf(list[i]);
+    return p ? { i, t: list[i], p } : null;
+  }
+  function refreshResume() {
+    const r = resumeTarget(), b = $('lib-resume'); if (!b) return;
+    b.hidden = !r;
+    if (r) $('lib-resume-t').textContent = `${r.t.title} · ${r.p.head}`;
+  }
+  // 고리를 그 책 쪽으로(가까운 방향으로) 돌린다
+  function turnTo(i) { RING.target = RING.angle + wrapA(-i * STEP - RING.angle); }
+  async function resume() {
+    const r = resumeTarget(); if (!r || phase !== 'ring') return;
+    turnTo(r.i); await wait(0.5);
+    if (phase === 'ring') choose(r.i);
+  }
+  // 책 목록: 19권을 표지 격자로 한눈에(해결·진행 중·잠김 표시). 누르면 그 책으로 고리가 돈다.
+  function openList() {
+    if (phase !== 'ring') return;
+    const grid = $('lib-grid'); grid.innerHTML = '';
+    const front = frontIndex();
+    let nDone = 0, nProg = 0;
+    books.forEach((bk, i) => {
+      const t = list[i], p = progressOf(t), done = solved(t), locked = !done && !t.legacy && G.Themes.locked && G.Themes.locked(t.id);
+      if (done) nDone++; else if (p) nProg++;
+      const src = bk.userData.coverMat && bk.userData.coverMat.map && bk.userData.coverMat.map.image;
+      let url = '';
+      if (src) { const c = document.createElement('canvas'); c.width = 138; c.height = 198; c.getContext('2d').drawImage(src, 0, 0, 138, 198); url = c.toDataURL('image/jpeg', 0.82); }
+      const cell = document.createElement('button');
+      cell.className = 'lib-cell' + (locked ? ' locked' : '') + (i === front ? ' front' : '');
+      const [cls, txt] = done ? ['done', '해결'] : p ? ['prog', `진행 중 · ${p.ch ? p.ch + '장' : '책갈피'}`] : locked ? ['lock', '🔒 잠김'] : ['', '새 책'];
+      cell.innerHTML = `${url ? `<img src="${url}" alt="">` : ''}<span class="nm">${G.UI.esc(t.title)}</span><span class="st ${cls}">${txt}</span>`;
+      cell.onclick = () => { closeList(); turnTo(i); };
+      grid.appendChild(cell);
+    });
+    $('lib-list-sum').textContent = `해결 ${nDone} · 진행 중 ${nProg} · 모두 ${list.length}권`;
+    $('lib-listsheet').hidden = false;
+  }
+  function closeList() { $('lib-listsheet').hidden = true; }
   function fillInfo(i) {
     if (i === shownIdx || !list[i]) return; shownIdx = i;
+    const pos = $('lib-pos'); if (pos) pos.innerHTML = `<b>${i + 1}</b> / ${list.length}`;
     const t = list[i], ch = G.Themes.stages(t.id), p = progressOf(t), done = solved(t);
     const state = p ? (p.ch ? `제${p.ch}장에 책갈피` : '책갈피') : (G.Screens.stateLine && G.Screens.stateLine(t)) || (t.legacy ? '연습 사건' : '새 사건');
     const hint = $('lib-hint');
@@ -579,11 +682,17 @@ G.Library3D = (() => {
   async function walkIn(id) {
     phase = 'walk'; $('lib-skip').hidden = false;
     heroView('back'); heroReset(); hero.position.copy(HERO_A);
-    const A = HERO_A.clone(), Bp = heroB();
+    const A = HERO_A.clone(), Bp = heroB(), dist = A.distanceTo(Bp);
+    heroYawT = heroYaw = Math.atan2(Bp.x - A.x, Bp.z - A.z);   // 걷는 쪽을 본다
     walking = true;
-    await tween(3.6, (k) => { hero.position.lerpVectors(A, Bp, k); walkT = k * 26; cam.look.x = lerp(-0.7, base.look.x, k); }, (k) => k * (2 - k) * 0.25 + k * 0.75);
+    let lastStep = 0;
+    await tween(3.6, (k) => {
+      hero.position.lerpVectors(A, Bp, k); cam.look.x = lerp(-0.7, base.look.x, k);
+      walkT = use3D ? k * dist * 7.5 : k * 26;
+      const n = Math.floor((walkT - Math.PI / 2) / Math.PI); if (use3D && n > lastStep) { lastStep = n; snd('step'); }   // 구두 소리
+    }, (k) => k * (2 - k) * 0.25 + k * 0.75);
     if (!alive(id)) return;
-    walking = false; $('lib-skip').hidden = true; heroMat.rotation = 0; hero.position.y = 0;
+    walking = false; $('lib-skip').hidden = true; heroMat.rotation = 0; hero.position.y = 0; heroView('back');
     phase = 'arrive';
     await tween(0.32, (k) => { hero.position.y = Math.sin(k * Math.PI) * 0.1; }, ease.lin);
     if (!alive(id)) return;
@@ -750,7 +859,7 @@ G.Library3D = (() => {
     try { $('lib-bm-note').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
   }
   function hideSheets() {
-    ['lib-bm', 'lib-note', 'lib-pages', 'lib-last', 'lib-rec', 'lib-bubble', 'lib-badge', 'lib-fly'].forEach((k) => { const el = $(k); if (el) el.hidden = true; });
+    ['lib-listsheet', 'lib-bm', 'lib-note', 'lib-pages', 'lib-last', 'lib-rec', 'lib-bubble', 'lib-badge', 'lib-fly'].forEach((k) => { const el = $(k); if (el) el.hidden = true; });
     const rv = $('lib-reveal'); if (rv) rv.classList.add('off');
   }
   // "여기서부터 이어 하기"
@@ -855,7 +964,7 @@ G.Library3D = (() => {
     Object.assign(fly.style, { left: `${r.left - host.left}px`, top: `${r.top - host.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     fly.hidden = false; bd.hidden = true;
     heroView('front');
-    const neck = hero.position.clone().add(new THREE.Vector3(0, 1.11, 0)).project(camera);
+    const neck = hero.position.clone().add(new THREE.Vector3(0, use3D ? 1.42 : 1.11, 0)).project(camera);
     const tx = ((neck.x + 1) / 2) * cv.clientWidth, ty = ((1 - neck.y) / 2) * cv.clientHeight;
     requestAnimationFrame(() => Object.assign(fly.style, { left: `${tx - 9}px`, top: `${ty - 22}px`, width: '18px', height: '29px' }));
     await wait(1.0);
@@ -1236,6 +1345,7 @@ G.Library3D = (() => {
     };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     $('lib-prev').onclick = () => { if (phase === 'ring') RING.target += STEP; };
+    $('lib-list').onclick = openList; $('lib-list-close').onclick = closeList; $('lib-resume').onclick = resume;
     $('lib-next').onclick = () => { if (phase === 'ring') RING.target -= STEP; };
     $('lib-bm-go').onclick = goOn;
     $('lib-bm-back').onclick = backToRing;
@@ -1286,7 +1396,7 @@ G.Library3D = (() => {
     portrait = camera.aspect < 0.9;
     base.fov = portrait ? 58 : 45;
     base.pos.set(0, portrait ? 1.85 : 1.92, portrait ? 4.3 : 4.45);
-    base.look.set(0, portrait ? 0.98 : 1.18, -1);
+    base.look.set(0, portrait ? 1.45 : 1.5, -1);
     if (!['vortex', 'warped', 'walk'].includes(phase)) { cam.pos.copy(base.pos); cam.look.copy(base.look); cam.fov = base.fov; }
     if (['arrive', 'out', 'ring', 'idle'].includes(phase) && hero) hero.position.x = heroB().x;
   }
@@ -1298,7 +1408,7 @@ G.Library3D = (() => {
   function update(dt) {
     T += dt; const t = T;
     stepTweens(dt);
-    if (walking) { hero.position.y = Math.abs(Math.sin(walkT)) * 0.05; heroMat.rotation = Math.sin(walkT) * 0.05; }
+    if (walking && !use3D) { hero.position.y = Math.abs(Math.sin(walkT)) * 0.05; heroMat.rotation = Math.sin(walkT) * 0.05; }
     if (panting) {
       hero.position.y = Math.abs(Math.sin(t * 11)) * 0.025;
       hero.scale.set(HERO_H / 2 * (1 + Math.sin(t * 11) * 0.015), HERO_H * (1 - Math.sin(t * 11) * 0.02), 1);
@@ -1319,10 +1429,8 @@ G.Library3D = (() => {
       bk.position.copy(s.pos); bk.position.y += Math.sin(t * 1.3 + bk.userData.i) * 0.015;
       bk.rotation.set(0, s.rotY, 0); bk.scale.setScalar(s.s);
     });
-    const dp = dust.geometry.attributes.position;
-    for (let i = 0; i < dp.count; i++) { let y = dp.getY(i) + dt * 0.03; if (y > 3.2) y = 0; dp.setY(i, y); dp.setX(i, dp.getX(i) + Math.sin(t * 0.5 + i) * 0.0006); }
-    dp.needsUpdate = true;
     if (vortex.visible) { vortexTick(dt, t); vortex.quaternion.copy(camera.quaternion); }
+    heroSync(dt, t);
     camera.position.copy(cam.pos);
     if (cam.shake) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * cam.shake, (Math.random() - 0.5) * cam.shake, 0));
     camera.up.set(Math.sin(cam.roll), Math.cos(cam.roll), 0);
@@ -1344,14 +1452,18 @@ G.Library3D = (() => {
     renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0d0a08);
-    scene.fog = new THREE.Fog(0x0d0a08, 7.5, 17);
+    scene.background = new THREE.Color(0x2a1a0e);
+    scene.fog = new THREE.Fog(0x2a1a0e, 10, 22);
     camera = new THREE.PerspectiveCamera(45, 1, 0.05, 60);
     edgeV = tex(canvas(64, 64, (x) => { x.fillStyle = '#efe4cb'; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(120,96,60,.35)'; for (let i = 0; i < 64; i += 3) x.fillRect(i, 0, 1, 64); }));
     edgeH = tex(canvas(64, 64, (x) => { x.fillStyle = '#efe4cb'; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(120,96,60,.35)'; for (let i = 0; i < 64; i += 3) x.fillRect(0, i, 64, 1); }));
     buildRoom();
-    heroMat = new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.04 });
-    hero = new THREE.Sprite(heroMat); hero.renderOrder = 11; scene.add(hero);
+    spriteMat = new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.04 });
+    heroSprite = new THREE.Sprite(spriteMat); heroSprite.renderOrder = 11; scene.add(heroSprite);
+    heroRoot = new THREE.Group(); heroPivot = new THREE.Group(); heroBody = new THREE.Group();
+    heroBody.position.y = -MID; heroPivot.add(heroBody); heroRoot.add(heroPivot); scene.add(heroRoot);
+    hero = { position: new THREE.Vector3(), scale: new THREE.Vector3(HERO_H / 2, HERO_H, 1), center: new THREE.Vector2(FEET.x, FEET.y), visible: true };
+    heroMat = { rotation: 0, opacity: 1 };
     // 땀방울(헥헥)
     const dropT = tex(canvas(64, 96, (x) => { x.fillStyle = '#9fd3ff'; x.strokeStyle = '#1f1b24'; x.lineWidth = 6; x.beginPath(); x.moveTo(32, 6); x.bezierCurveTo(52, 40, 58, 58, 58, 66); x.arc(32, 66, 26, 0, Math.PI); x.bezierCurveTo(6, 58, 12, 40, 32, 6); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(24, 62, 6, 0, TAU); x.fill(); }));
     for (let k = 0; k < 3; k++) {
@@ -1392,7 +1504,9 @@ G.Library3D = (() => {
   // ───────── 밖에서 부르는 것 ─────────
   function show(opts = {}) {
     init();
-    running = true; cancelAnimationFrame(raf); clock.getDelta(); frame();
+    running = true; cancelAnimationFrame(raf); clock.getDelta();
+    if (G.Hero3D) { if (G.Hero3D.ready) G.Hero3D.attach(heroBody); else G.Hero3D.load(); }
+    frame();
     const id = ++run;
     resetWorld(); layout(); updateCount(false); refreshHero();
     const focusId = opts.focus !== undefined ? opts.focus : null;

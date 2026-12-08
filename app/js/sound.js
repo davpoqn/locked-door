@@ -18,6 +18,7 @@ G.Sound = (() => {
       out = out || ctx.createGain(); out.gain.value = 0.55; out.connect(ctx.destination);
       ambOut = ambOut || ctx.createGain(); ambOut.gain.value = AMB_GAIN; ambOut.connect(ctx.destination);
       unlocked = true;
+      Object.keys(SAMPLES).forEach(loadSample);   // 녹음 소리를 미리 풀어 둔다
       applyAmb();   // 입력 전에 들어온 방의 환경음을 이제 켠다
     } catch (e) { ctx = null; }
   }
@@ -41,6 +42,38 @@ G.Sound = (() => {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return noise;
   }
+  // 녹음 소리(app/sfx, 모두 CC0 — app/vendor/LICENSES.txt): 처음 화면·서재의 구두 소리와 나무 문. 파일에서 구간만 잘라 튼다.
+  // 아직 못 불러왔으면 아래 합성 소리로 대신한다.
+  const SAMPLES = { step: 'sfx/step.mp3', door_open: 'sfx/door_open.mp3', door_close: 'sfx/door_close.mp3' };
+  const STEP_AT = [0.67, 1.3, 1.94, 2.61, 3.32, 3.99, 4.64, 6.02, 6.69];   // step.mp3 안의 또렷한 발자국(뒤꿈치가 닿는 순간, 초)
+  const buffers = {}, sampleLoad = {};
+  function loadSample(name) {
+    if (buffers[name] || sampleLoad[name] || !ctx) return;
+    sampleLoad[name] = fetch(SAMPLES[name]).then((r) => r.arrayBuffer())
+      .then((b) => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
+      .then((buf) => { buffers[name] = buf; })
+      .catch(() => { sampleLoad[name] = null; });
+  }
+  // 구간의 가장 큰 소리를 기준으로 크기를 맞춘다(발자국마다 세기가 달라도 고르게)
+  const peakCache = {};
+  function peakOf(name, off, dur) {
+    const k = `${name}:${off}:${dur}`; if (peakCache[k]) return peakCache[k];
+    const b = buffers[name], sr = b.sampleRate, d = b.getChannelData(0), a = Math.floor(off * sr), z = Math.min(d.length, Math.floor((off + dur) * sr));
+    let p = 0.0001; for (let i = a; i < z; i++) { const v = Math.abs(d[i]); if (v > p) p = v; }
+    return (peakCache[k] = p);
+  }
+  function playSample(name, off, dur, level, fadeIn = 0.004, fadeOut = 0.05) {
+    const b = buffers[name];
+    if (!b || !ctx) { loadSample(name); return false; }
+    const t = ctx.currentTime + 0.005, gain = Math.min(4, level / peakOf(name, off, dur));
+    const src = ctx.createBufferSource(); src.buffer = b;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + fadeIn);
+    g.gain.setValueAtTime(gain, t + Math.max(fadeIn, dur - fadeOut)); g.gain.linearRampToValueAtTime(0, t + dur);
+    src.connect(g); g.connect(out); src.start(t, off, dur + 0.02);
+    return true;
+  }
+
   // 소리 조각: 음원 → (필터) → 음량 봉투 → 출력(dest 를 주면 그리로: 환경음 루프의 버스)
   function env(g, t, a, d, peak) {
     g.gain.setValueAtTime(0.0001, t);
@@ -85,7 +118,8 @@ G.Sound = (() => {
     squeak: (t) => [0, 0.11, 0.2].forEach((dt) => tone(t + dt, 'sine', 2600, 3300, 0.004, 0.05, 0.08)),
     flap: (t) => { for (let i = 0; i < 6; i++) hiss(t + i * 0.09, 0.07, 'bandpass', 900, 1.2, 0.005, 0.05, 0.25); },
     // ---- 처음 화면(G.Intro3D) ----
-    step: (t) => {   // 구두 또각: 뒤꿈치 딱 + 앞창 각(걸음마다 높이를 조금씩 다르게)
+    step: (t) => {   // 구두 또각: 녹음(step.mp3)에서 발자국 하나를 골라 튼다. 없으면 합성(뒤꿈치 딱 + 앞창 각)
+      if (playSample('step', STEP_AT[(Math.random() * STEP_AT.length) | 0] - 0.015, 0.34, 0.55)) return;
       const r = 0.9 + Math.random() * 0.2;
       hiss(t, 0.04, 'bandpass', 3100 * r, 2.4, 0.0008, 0.03, 0.5);
       tone(t, 'sine', 230 * r, 120, 0.001, 0.05, 0.3);
@@ -96,11 +130,25 @@ G.Sound = (() => {
       hiss(t + 0.012, 0.04, 'bandpass', 2900, 2, 0.001, 0.03, 0.35);
     },
     keyin: (t) => { hiss(t, 0.22, 'bandpass', 3400, 3, 0.02, 0.17, 0.22, 1600); tone(t + 0.2, 'square', 1300, 1000, 0.001, 0.02, 0.07); },   // 열쇠가 구멍에 스르륵
-    door: (t) => {   // 무거운 문이 길게 삐걱 + 안쪽 공기가 훅
-      const o = tone(t, 'sawtooth', 96, 64, 0.15, 1.5, 0.12, [520, 6]);
-      const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 9; lg.gain.value = 5;
-      l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + 1.7);
-      hiss(t + 0.2, 1.4, 'lowpass', 380, 0.8, 0.5, 0.9, 0.25, 700);
+    door: (t) => {   // 옛날 나무 문이 길게 끼이이익: 녹음(door_open.mp3)의 가장 센 2.4초. 없으면 합성
+      if (playSample('door_open', 2.6, 2.4, 0.6, 0.12, 0.5)) return;
+      const dur = 1.9, o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(310, t); o.frequency.linearRampToValueAtTime(520, t + 0.55); o.frequency.linearRampToValueAtTime(430, t + 1.2); o.frequency.linearRampToValueAtTime(600, t + dur);
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = 3.5;
+      const am = ctx.createGain(); am.gain.value = 0;   // 끊김(스틱-슬립): 30~45Hz로 떨리는 크기
+      const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.setValueAtTime(32, t); lfo.frequency.linearRampToValueAtTime(44, t + dur);
+      const lg = ctx.createGain(); lg.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.12); g.gain.setValueAtTime(0.16, t + dur - 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(bp); bp.connect(am); am.connect(g); g.connect(out);
+      const dc = ctx.createConstantSource ? ctx.createConstantSource() : null; if (dc) { dc.offset.value = 0.5; dc.connect(am.gain); dc.start(t); dc.stop(t + dur + 0.05); }
+      o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+      hiss(t + 0.3, 1.5, 'lowpass', 380, 0.8, 0.6, 0.9, 0.2, 700);
+    },
+    doorclose: (t) => {   // 무거운 나무 문이 닫힌다: 녹음(door_close.mp3) 1.4초부터(짧게 삐걱 → 0.8초 뒤 쿵). 없으면 합성
+      if (playSample('door_close', 1.4, 2.2, 0.75, 0.08, 0.4)) return;
+      tone(t, 'sine', 78, 42, 0.004, 0.5, 0.9); hiss(t, 0.35, 'lowpass', 320, 1, 0.002, 0.3, 0.7);
+      hiss(t + 0.005, 0.06, 'bandpass', 1400, 1.2, 0.001, 0.05, 0.25);
+      tone(t + 0.13, 'square', 1500, 1100, 0.001, 0.03, 0.08); hiss(t + 0.13, 0.05, 'bandpass', 3200, 2, 0.001, 0.035, 0.3);
     },
     // ---- 손맛(G.FX) ----
     tick: (t) => { hiss(t, 0.03, 'bandpass', 3400, 2, 0.001, 0.016, 0.28); tone(t, 'square', 2300, 1900, 0.001, 0.008, 0.04); },   // 다이얼 한 칸

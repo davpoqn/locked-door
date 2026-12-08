@@ -106,13 +106,13 @@ G.Hero3D = (() => {
   }
   // 걷기: 팔은 몸 옆으로 내려 다리와 엇갈려 흔든다(팔꿈치는 늘 조금 굽힌다). 앞으로 넘어오는 다리는 무릎을 굽힌다.
   // 서 있으면 한쪽 무릎을 풀고 골반을 살짝 기울인다(꼿꼿한 차렷 자세가 되지 않게), 숨쉬기와 두리번. 손가락은 반쯤 굽힌다.
-  function pose(dt, walkT, amp, time) {
+  function pose(dt, walkT, amp, time, stride = 1) {   // stride: 보폭(1 보통, 1.6 성큼성큼)
     if (!B) return;
     const a = amp, s = Math.sin(walkT), c = Math.cos(walkT), still = 1 - a, br = Math.sin(time * 1.7);
     B.lUA.rotation.set(-s * 0.42 * a + 0.06 * still, 0, 1.3 + 0.012 * br * still); B.rUA.rotation.set(s * 0.42 * a + 0.06 * still, 0, -1.3 - 0.012 * br * still);
     B.lLA.rotation.set(0, -0.32 - Math.max(0, -s) * 0.35 * a, 0); B.rLA.rotation.set(0, 0.32 + Math.max(0, s) * 0.35 * a, 0);
     // 다리: 앞으로는 크게, 뒤로는 조금만 찬다. 뒤로 크게 차면 종아리·부츠가 트렌치코트 뒷자락을 뚫고 나온다(2026-12-07).
-    const swing = (v) => (v > 0 ? v * 0.42 : v * 0.12) * a;   // + 앞, - 뒤
+    const swing = (v) => (v > 0 ? v * 0.42 : v * 0.12) * a * stride;   // + 앞, - 뒤
     B.lUL.rotation.set(swing(s) + 0.04 * still, 0, 0); B.rUL.rotation.set(swing(-s), 0, 0);
     B.lLL.rotation.x = -Math.max(0, c) * 0.55 * a - 0.1 * still; B.rLL.rotation.x = -Math.max(0, -c) * 0.55 * a;
     B.lF.rotation.x = Math.max(0, c) * 0.3 * a + 0.05 * still; B.rF.rotation.x = Math.max(0, -c) * 0.3 * a;

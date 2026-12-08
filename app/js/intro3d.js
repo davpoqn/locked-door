@@ -33,7 +33,7 @@ G.Intro3D = (() => {
     // 바가 다 차면(fill) 바 끝에서 모자 챙을 잡아 내리며 화면을 흘깃 보고 씨익(tip) → 몸을 돌려(turn) 모자 정수리를 누른 채 뛰어내린다(hop·land)
     // → 바가 금가루로 흩어져 손에서 열쇠가 되고(dis·key) → 등불이 켜지면(lamp) 문으로 걸어가(walk) 꽂으면(insert) 열쇠가 저절로 딸칵(twist), 문이 열린다(open)
     fill: 4.6, tip: 4.95, turn: 6.6, hop: 7.15, land: 7.65, dis: 7.75, key: 8.8, lookEnd: 9.8,
-    lamp: 9.1, walk: 10.35, arrive: 12.9, reach: 12.9, insert: 13.45, twist: 13.95, ring: 14.25,
+    lamp: 9.1, walk: 10.35, arrive: 12.45, reach: 12.9, insert: 13.45, twist: 13.95, ring: 14.25,
     seam: 14.7, open: 15.0, enter: 15.7, veil: 17.05, end: 17.85,
   };
   const IDLE_T = 9.85;   // title: 이 시각에 멈춰 서서 기다린다(열쇠는 손에, 몸은 카메라 쪽)
@@ -48,7 +48,7 @@ G.Intro3D = (() => {
 
   let renderer, scene, camera, envTex = null, built = false, failed = false;
   let running = false, mode = 'boot', booted = false, going = false, finishing = false, after = null;
-  let T = 0, clock = 0, last = 0, heroWait = 0, heroReady = false, walkT = 0, amp = 0, shake = 0;
+  let T = 0, clock = 0, last = 0, heroWait = 0, heroReady = false, walkT = 0, amp = 0, shake = 0, doorW0 = null;
   const prevP = new THREE.Vector3(), HP = new THREE.Vector3();
   let bar, barU, sparks, parts, partSeed = [], motes, key, keyStage = -1, keyFlash, hero, body, sprite = null, blob;
   let lamps = [], leafL, leafR, medal, ring, engrave, seams = [], slitPool, shaft, inSpot, inLight, hemi, moon, stage, tipLight, tipGlow, fanMat, glowTex;
@@ -359,8 +359,11 @@ G.Intro3D = (() => {
     [-1, 1].forEach((s) => { const m = box(0.5, 3.8, 8, shelfM, s * 1.55, Y0 + 1.9, -5); m.castShadow = false; });
     const backM = shelfM.clone(); backM.map = st.clone(); backM.map.needsUpdate = true; backM.map.repeat.set(1.55, 1); backM.emissiveMap = backM.map;
     const back = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.8), backM); back.position.set(0, Y0 + 1.9, -8.6); scene.add(back);
-    const far = glowSprite(0xffcf86, 5.5, scene, 0.9, true); far.position.set(0, 1.9, -7.5);   // 안개를 먹어야 바가 찰 때 문틈으로 새지 않는다
-    const chand = glowSprite(0xffe0a8, 1.3, scene, 0.9, true); chand.position.set(0, 3.2, -3.4);
+    // 안쪽 샹들리에: 빛 번짐 그림(스프라이트)은 아이폰에서 색 점으로 깨져 보여 쓰지 않는다. 놋쇠 고리 + 전구 알.
+    const ch = new THREE.Group(); ch.position.set(0, Y0 + 3.1, -3.4); scene.add(ch);
+    const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.022, 8, 40), new THREE.MeshLambertMaterial({ color: 0xc89a48 })); ringM.rotation.x = Math.PI / 2; ch.add(ringM);
+    const bulbM = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), bulbM); b.position.set(Math.cos(a) * 0.5, 0.05, Math.sin(a) * 0.5); ch.add(b); }
     inLight = new THREE.PointLight(0xffc27a, 0, 9, 1.4); inLight.position.set(0, 2.6, -2.6); scene.add(inLight);
     inSpot = new THREE.SpotLight(0xffc98a, 0, 16, 0.62, 0.55, 1.2);
     inSpot.position.set(0, Y0 + 2.3, -2.4); inSpot.target.position.set(0, 0, 4); inSpot.castShadow = true;
@@ -442,7 +445,7 @@ G.Intro3D = (() => {
     const k = 170, mg = new THREE.BufferGeometry(), mp = new Float32Array(k * 3);
     for (let i = 0; i < k; i++) { mp[i * 3] = (rnd() - 0.5) * 5; mp[i * 3 + 1] = rnd() * 3.8; mp[i * 3 + 2] = -0.2 + rnd() * 4.5; }
     mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3));
-    motes = new THREE.Points(mg, new THREE.PointsMaterial({ size: 0.02, color: 0xffe6b8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    motes = new THREE.Points(mg, new THREE.PointsMaterial({ size: 0.025, map: glowTex, color: 0xffe6b8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     motes.userData.base = mp.slice(); motes.frustumCulled = false; scene.add(motes);
   }
   function sizeBar() {
@@ -629,7 +632,12 @@ G.Intro3D = (() => {
     amp += ((hop ? 0 : clamp(sp / 0.45, 0, 1)) - amp) * Math.min(1, dt * 7);
     heroPos(t, _a);
     const moved = Math.hypot(_a.x - prevP.x, _a.z - prevP.z);
-    if (moved < 0.5) walkT += moved * (t < TL.hop ? 10.5 : 7.5);   // 바 위에서는 종종걸음(또각또각)
+    const doorWalk = t >= TL.walk && t < TL.arrive;
+    if (doorWalk) {   // 착지한 곳에서 문까지는 성큼성큼 딱 세 걸음(구두 소리 세 번)
+      if (doorW0 === null) doorW0 = Math.ceil(walkT / Math.PI) * Math.PI;
+      walkT = doorW0 + trap(win(TL.walk, TL.arrive, t)) * 3 * Math.PI;
+    } else if (moved < 0.5) walkT += moved * (t < TL.hop ? 10.5 : 7.5);   // 바 위에서는 종종걸음(또각또각)
+    if (t < TL.walk) doorW0 = null;
     prevP.copy(_a);
     // 뛰기 전 웅크림, 착지: 무릎을 깊게 굽혀 받고(0.12초) 천천히 일어선다(0.6초)
     const crouch = bump(win(TL.hop - 0.3, TL.hop + 0.04, t)) * 0.65;
@@ -646,7 +654,7 @@ G.Intro3D = (() => {
     if (!vrm) { if (sprite) sprite.material.rotation = Math.sin(walkT) * 0.04 * amp; return; }
     G.Hero3D.face({ fun: smirk * 0.62, blink_l: smirk * 0.12 });
     G.Hero3D.look(glance > 0.35 ? camera : null);
-    G.Hero3D.pose(dt, walkT, amp, clock);
+    G.Hero3D.pose(dt, walkT, amp, clock, doorWalk ? 1.6 : 1);
     const tuck = bump(win(TL.hop, TL.land, t));
     if (bend > 0 || tuck > 0) {   // 무릎을 굽히면 엉덩이가 내려가고(위 body.y) 몸은 앞으로 숙여 균형을 잡는다
       const k = Math.max(bend, tuck * 0.6);
@@ -856,7 +864,7 @@ G.Intro3D = (() => {
     slitPool.material.opacity = seam * 0.55 * (1 - open);
     fanMat.color.setScalar(lerp(0.12, 0.85, lit) + open * 0.15);
     inSpot.intensity = 2.6 * open; inLight.intensity = 0.4 + 1.6 * open;
-    shaft.material.uniforms.uK.value = open;
+    shaft.material.uniforms.uK.value = open * (1 - ss(win(TL.enter + 0.2, TL.enter + 1.0, t)));
     // 먼지
     {
       const P = motes.geometry.attributes.position, B = motes.userData.base;
@@ -864,7 +872,7 @@ G.Intro3D = (() => {
         P.setXYZ(i, B[i * 3] + Math.sin(clock * 0.3 + i) * 0.15, (B[i * 3 + 1] + clock * 0.03 * (1 + (i % 5) * 0.2)) % 3.8, B[i * 3 + 2] + Math.cos(clock * 0.25 + i * 1.7) * 0.12);
       }
       P.needsUpdate = true;
-      motes.material.opacity = 0.35 * lit + 0.45 * open;
+      motes.material.opacity = (0.35 * lit + 0.45 * open) * (1 - ss(win(TL.enter, TL.enter + 0.8, t)));   // 문 안으로 들어가면 먼지는 걷는다
     }
     shots.A.p.x = shots.A.l.x = HP.x * 0.3;   // 바 위에서는 카메라가 탐정을 조금 따라간다
     const wF = clamp((camera.aspect - 0.5) / 1.0, 0, 1);
@@ -888,7 +896,7 @@ G.Intro3D = (() => {
         $('il-msg').textContent = msg; $('il-pct').textContent = heroReady ? `${pct}%` : '';
       }
     }
-    const veil = $('door-veil');
+    const veil = $('intro-veil');
     if (veil && !finishing) veil.style.opacity = String(ss(win(TL.veil, TL.end, t)));
   }
 
@@ -907,6 +915,7 @@ G.Intro3D = (() => {
     for (let i = 0; i < 8; i++) at(TL.ring + 0.05 + i * 0.085, play('tick'));
     at(TL.open, play('door'));
     at(TL.open + 0.35, () => { if (G.Music) G.Music.scene('library'); });
+    at(TL.veil - 0.2, play('doorclose'));   // 화면이 어두워지며 뒤에서 문이 닫힌다(녹음은 0.8초 뒤에 쿵: 거의 깜깜할 때)
   }
   function step(dt) {
     const before = T;
@@ -928,7 +937,7 @@ G.Intro3D = (() => {
     if (mode === 'boot' && G.Save && G.Save.data && !G.Save.data.introSeen) { G.Save.data.introSeen = true; G.Save.persist(); }
     const fn = after || (() => { G.Screens.walkNext = true; G.Screens.show('library'); });
     after = null;
-    const veil = $('door-veil');
+    const veil = $('intro-veil');
     if (veil) veil.style.opacity = '1';
     fn();
     if (veil) {   // 서재가 뜨면 0.9초에 걸쳐 걷힌다
