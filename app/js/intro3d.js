@@ -949,6 +949,7 @@ G.Intro3D = (() => {
   function skip() {
     if (!running || finishing) return;
     if (mode === 'boot' && G.Save && G.Save.data && G.Save.data.introSeen && T > 0.2 && T < TL.veil) T = Math.max(T, TL.end - 0.3);
+    if (mode === 'title' && going && T > IDLE_T + 0.25 && T < TL.veil) T = Math.max(T, TL.end - 0.3);   // 처음 화면 버튼 뒤의 문 장면도
   }
   function resize() {
     if (!renderer) return;
@@ -990,6 +991,7 @@ G.Intro3D = (() => {
     if (going) return;
     after = fn; going = true;
     const btns = $('intro-buttons'); if (btns) btns.hidden = true;
+    $('intro-skip').hidden = false;   // 화면을 누르면 건너뜁니다
   }
   // 영상 찍기: t 초로 바로 건너뛰지 않고 dt 만큼 진행해서 그린다(tools/record_intro.mjs)
   const capture = { step: (dt) => step(dt), get t() { return T; }, view: (p, l) => { camOverride = p ? [p, l] : null; }, render: () => { placeCamera(T); renderer.render(scene, camera); }, get hero() { return hero; } };

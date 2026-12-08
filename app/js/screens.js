@@ -10,6 +10,20 @@ G.UI = (() => {
   let onClose = null;
   const eng = () => (G.Play && G.Play.engine) || G.R3D;
 
+  // 줄이 낱말 중간·짧은 말에서 끊기지 않게: "깨울 / 것.", "달걀 / 둘)", "콘스턴트 / 씨", "7시 / 15분" 처럼 앞말과 붙어 다녀야 하는 것은
+  // 사이 띄어쓰기를 줄바꿈 없는 띄어쓰기(U+00A0)로 바꾼다. 모든 테마의 수첩 글에 그대로 적용된다.
+  const NB = ' ';
+  const GLUE = [
+    [/ (?=[가-힣](?:[.,!?:;)]」』…·~'"’”]|s|$))/g, NB],   // 한 글자 낱말(것·둘·씨·수…)은 앞말에 붙인다
+    [/ (?=(?:것|수|때|줄|데|뿐|듯|만큼|씨|님|군|양|경|부인|영감|번지|호|층)(?:[^가-힣]|$))/g, NB],   // 기대어 쓰는 말
+    [/(d[가-힣]{1,2}) (?=d)/g, '$1' + NB],   // 7시 15분, 3층 5호
+  ];
+  function glue(root) {
+    if (!root) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest('input, textarea, script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    for (let n = w.nextNode(); n; n = w.nextNode()) { let v = n.nodeValue; if (!/ /.test(v)) continue; GLUE.forEach(([re, to]) => { v = v.replace(re, to); }); if (v !== n.nodeValue) n.nodeValue = v; }
+  }
+
   function modal({ title, html, actions = [], after, close, focus, cls }) {
     if (onClose) { const f = onClose; onClose = null; f(); }
     eng().unfocus();
@@ -17,6 +31,7 @@ G.UI = (() => {
     $('modal-title').textContent = title || '';
     document.querySelectorAll('#modal .modal-head .stamp').forEach((s) => s.remove());   // 앞 창의 "단서" 도장을 지운다
     $('modal-body').innerHTML = html || '';
+    glue($('modal-body'));
     $('modal-body').scrollTop = 0;
     const box = $('modal-actions');
     box.innerHTML = '';
@@ -83,7 +98,7 @@ G.UI = (() => {
 
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
-  return { modal, hide, isOpen, blocking, toast, esc };
+  return { glue, modal, hide, isOpen, blocking, toast, esc };
 })();
 
 // ---------- 테마 공통 정보(원작 테마 + 연습 사건) ----------
@@ -226,6 +241,11 @@ G.Screens = (() => {
     const begun = save.at !== undefined || Object.keys(save.cleared || {}).length > 0;
     const mark = () => { G.Save.theme(id).story = 1; try { G.Save.persist(); } catch (e) { /* 저장소 막힘 */ } };
     const after = (choice) => {
+      if (choice === 'library') {   // 그림책에서 "서재로": 들어가지 않고 서재로(그 책이 앞에 오게)
+        const v = $('warp-veil'); if (v && !v.hidden) { v.classList.add('fade'); v.style.opacity = 0; setTimeout(() => { if (v.style.opacity === '0') v.hidden = true; }, 700); }
+        if (G.Music) G.Music.scene('library');
+        return show('library');
+      }
       if (choice === 'restart') G.Save.resetTheme(id);
       mark(); ready.then(go);
     };
@@ -270,42 +290,67 @@ G.Screens = (() => {
     if (!shown.includes(true)) return '';
     const head = `<p class="map-note">${G.FREE ? '모든 공간을 오갈 수 있습니다.' : '지나온 곳은 언제든 다시 갈 수 있습니다.'} 누르면 그 공간으로 갑니다.</p>`;
     const ch = G.Themes.stages(t.id);
-    if (!ch) return `<div class="space-map">${head}${mapSvg(t, t.rooms.map((r, i) => i), shown, t.rooms.length)}</div>`;
+    if (!ch) return `<div class="space-map">${head}${mapSvg(t, t.rooms.map((r, i) => i), shown)}</div>`;
     const groups = ch.map((c, k) => ({ k, c, idx: t.rooms.map((r, i) => ((c.rooms || []).includes(r.n) ? i : -1)).filter((i) => i >= 0) }))
       .filter((g) => g.idx.some((i) => shown[i]));
     const left = ch.length - groups.length;
-    return `<div class="space-map">${head}${groups.map((g) => `<section class="map-ch"><h5>제${g.k + 1}장 · ${esc(g.c.title || '')}</h5>${mapSvg(t, g.idx, shown, 0)}</section>`).join('')}${left > 0 ? `<p class="map-more">아직 열리지 않은 장 ${left}</p>` : ''}</div>`;
+    return `<div class="space-map">${head}${groups.map((g) => `<section class="map-ch"><h5>제${g.k + 1}장 · ${esc(g.c.title || '')}</h5>${mapSvg(t, g.idx, shown)}</section>`).join('')}${left > 0 ? `<p class="map-more">아직 열리지 않은 장 ${left}</p>` : ''}</div>`;
   }
-  // idx: 그릴 공간(테마 순서 번호들), shown[i]: 연 곳인가. fit 이 0이면 칸 수를 고정해 장마다 칸 크기가 같게 그린다.
-  function mapSvg(t, idx, shown, fit) {
+  // 공간 지도 = 건물 도면(2026-12-08): 방마다 실제 크기(방 데이터 size, 미터)로 벽을 긋고, 문이 있는 벽에는 틈과 열리는 호를 그린다.
+  // 방끼리 어떻게 붙어 있는지는 데이터에 없어서, 장마다 이야기 순서대로 왼쪽에서 오른쪽으로 놓고 줄을 바꾼다(줄 폭 ROW m).
+  // 지금 있는 방은 금빛 + "지금 여기", 해결한 방은 ✓, 바깥(야외)은 점선. 누르면 그 공간으로 간다(data-room).
+  const ROW = 18, GAP = 1.4, WALL = 0.2, DOOR = 0.9;
+  function doorsOf(d, W, D) {
+    if (!d || !d.props) return [];
+    return d.props.filter((p) => p.at && (/door|gate|fusuma|shoji/i.test(p.model || '') || /문$/.test(p.name || ''))).map((p) => {
+      const [x, z] = p.at, dist = [z, D - z, x, W - x], k = dist.indexOf(Math.min(...dist));
+      return { side: ['n', 's', 'w', 'e'][k], x: Math.max(0.6, Math.min(W - 0.6, x)), z: Math.max(0.6, Math.min(D - 0.6, z)) };
+    });
+  }
+  function doorSvg(it, dr) {
+    const h = DOOR / 2;
+    if (dr.side === 'n' || dr.side === 's') {
+      const px = it.x + dr.x * it.sx, wy = dr.side === 'n' ? it.y : it.y + it.h, dir = dr.side === 'n' ? 1 : -1;
+      return `<line class="gap" x1="${px - h}" y1="${wy}" x2="${px + h}" y2="${wy}"/><path class="swing" d="M${px - h} ${wy} L${px - h} ${wy + dir * DOOR} A${DOOR} ${DOOR} 0 0 ${dir > 0 ? 0 : 1} ${px + h} ${wy}"/>`;
+    }
+    const pz = it.y + dr.z * it.sz, wx = dr.side === 'w' ? it.x : it.x + it.w, dir = dr.side === 'w' ? 1 : -1;
+    return `<line class="gap" x1="${wx}" y1="${pz - h}" x2="${wx}" y2="${pz + h}"/><path class="swing" d="M${wx} ${pz - h} L${wx + dir * DOOR} ${pz - h} A${DOOR} ${DOOR} 0 0 ${dir > 0 ? 1 : 0} ${wx} ${pz + h}"/>`;
+  }
+  function mapSvg(t, idx, shown) {
     const save = G.Save.theme(t.id), esc = G.UI.esc;
-    const last = idx.map((i) => shown[i]).lastIndexOf(true);
-    if (window.innerWidth < 560) {   // 휴대폰: SVG 대신 세로 타일 목록(누르는 칸 44px 이상, 글자 13px 이상)
-      return '<ol class="map-list">' + idx.filter((i) => shown[i]).map((i) => {
-        const r = t.rooms[i], s = roomStatus(t, r);
-        return `<li><button class="map-tile ${s}${save.at === r.n ? ' here' : ''}" data-room="${r.n}" aria-label="${esc(r.title)}"><span class="mn">${i + 1}</span><span class="mt">${esc(r.title)}</span>${save.at === r.n ? '<em>지금 여기</em>' : ''}</button></li>`;
-      }).join('') + '</ol>';
-    }
-    const MAX = window.innerWidth < 560 ? 3 : 4, CW = 150, CH = 112;   // 휴대폰은 3칸
-    const COLS = Math.max(1, fit ? Math.min(MAX, fit) : MAX);
-    const used = Math.min(COLS, last + 1), off = !fit && last < COLS ? (COLS - used) * CW / 2 : 0;   // 장 묶음의 한 줄짜리는 가운데로
-    const lim = (v, a, b) => Math.max(a, Math.min(b, v));
-    const at = (j) => { const row = Math.floor(j / COLS), c = j % COLS; return { x: off + (row % 2 ? COLS - 1 - c : c) * CW + CW / 2, y: row * CH + CH / 2 }; };
-    let lines = '', tiles = '';
-    for (let j = 0; j <= last; j++) {
-      const i = idx[j];
-      if (!shown[i]) continue;
-      const r = t.rooms[i], p = at(j), d = G.Themes.roomData(t.id, r.n);
-      const [sw, sd] = d && d.size ? d.size : [5, 4];
-      const w = lim(44 + sw * 5, 56, 128), h = lim(32 + sd * 4, 40, 84);
-      if (j < last && shown[idx[j + 1]]) { const q = at(j + 1); lines += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`; }
-      const s = roomStatus(t, r), title = r.title.length > 9 ? r.title.slice(0, 8) + '…' : r.title;
-      tiles += `<g class="map-room ${s}${save.at === r.n ? ' here' : ''}${d && d.outdoor ? ' out' : ''}" data-room="${r.n}" role="button" tabindex="0" aria-label="${esc(r.title)}">
-        <rect x="${p.x - w / 2}" y="${p.y - h / 2}" width="${w}" height="${h}" rx="7"/>
-        <text x="${p.x}" y="${p.y - 3}" class="mn">${i + 1}</text><text x="${p.x}" y="${p.y + 15}" class="mt">${esc(title)}</text></g>`;
-    }
-    const rows = Math.floor(last / COLS) + 1;
-    return `<svg viewBox="0 0 ${COLS * CW} ${rows * CH}" preserveAspectRatio="xMidYMid meet"><g class="map-lines">${lines}</g>${tiles}</svg>`;
+    const items = idx.filter((i) => shown[i]).map((i) => {
+      const r = t.rooms[i], d = G.Themes.roomData(t.id, r.n);
+      const [W, D] = d && d.size ? d.size : [6, 5];
+      const k = Math.min(1, ROW / W);   // 아주 넓은 바깥(거리 등)은 줄 폭에 맞춰 줄인다
+      const sx = Math.max(5.2, W * k) / W, sz = Math.max(4.2, D * k) / D;   // 너무 작은 방은 글씨가 들어가게 조금 키운다
+      return { i, r, w: W * sx, h: D * sz, sx, sz, doors: doorsOf(d, W, D), out: !!(d && d.outdoor), st: roomStatus(t, r) };
+    });
+    if (!items.length) return '';
+    let x = 0, y = 0, rowH = 0;   // 줄 채우기
+    items.forEach((it) => {
+      if (x > 0 && x + it.w > ROW) { x = 0; y += rowH + GAP; rowH = 0; }
+      it.x = x; it.y = y; x += it.w + GAP; rowH = Math.max(rowH, it.h);
+    });
+    const H = y + rowH;
+    const g = items.map((it) => {
+      const here = save.at === it.r.n, cls = `plan-room ${it.st}${here ? ' here' : ''}${it.out ? ' out' : ''}`;
+      const fs = Math.max(0.62, Math.min(0.95, Math.min(it.w, it.h) / 5));
+      const lines = []; let line = '';   // 이름: 방 폭에 맞게 줄을 나눈다(최대 3줄)
+      it.r.title.split(' ').forEach((wd) => { const nx = line ? line + ' ' + wd : wd; if (nx.length * fs * 0.95 > it.w - 0.8 && line) { lines.push(line); line = wd; } else line = nx; });
+      if (line) lines.push(line);
+      const shownLines = lines.slice(0, 3), lh = fs * 1.2;
+      const cx = it.x + it.w / 2, cy = it.y + it.h / 2, top = cy - ((shownLines.length - 1) * lh) / 2 + fs * 0.45;
+      const txt = shownLines.map((ln, k) => `<text class="pt" x="${cx}" y="${top + k * lh + fs * 0.55}" font-size="${fs}">${esc(ln)}</text>`).join('');
+      const mark = it.st === 'cleared' ? `<text class="ok" x="${it.x + it.w - 0.55}" y="${it.y + 1.05}" font-size="0.9">✓</text>` : '';
+      const pin = here ? `<circle class="pin" cx="${it.x + 0.75}" cy="${it.y + 0.75}" r="0.36"/><text class="pinl" x="${it.x + 1.3}" y="${it.y + 0.98}" font-size="0.62">지금 여기</text>` : '';
+      return `<g class="${cls}" data-room="${it.r.n}" role="button" tabindex="0" aria-label="${esc(it.r.title)}">`
+        + `<rect class="fl" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}"/>`
+        + `<rect class="wall" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" stroke-width="${WALL}"/>`
+        + it.doors.map((dr) => doorSvg(it, dr)).join('')
+        + `<text class="pn" x="${cx}" y="${top - fs * 0.95}" font-size="${fs * 1.25}">${it.i + 1}</text>${txt}${mark}${pin}</g>`;
+    }).join('');
+    const pad = 0.6, vw = ROW + pad * 2, vh = H + pad * 2;
+    return `<svg class="plan" viewBox="${-pad} ${-pad} ${vw} ${vh}" preserveAspectRatio="xMinYMin meet"><defs><pattern id="pg" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="rgba(190,215,255,.13)" stroke-width=".04"/></pattern></defs><rect x="${-pad}" y="${-pad}" width="${vw}" height="${vh}" fill="url(#pg)"/>${g}</svg>`;
   }
 
   function fragmentsHtml(t) {
@@ -362,6 +407,11 @@ G.Screens = (() => {
     if (veil) { veil.classList.remove('fade'); veil.style.opacity = 1; veil.hidden = false; const sp = veil.querySelector('span'); if (sp) sp.textContent = '서재로'; }
     api.closeNext = themeId;
     show('library');
+    setTimeout(() => {
+      if (!veil || veil.hidden || current !== 'library') return;
+      veil.classList.add('fade'); veil.style.opacity = 0;
+      setTimeout(() => { if (veil.style.opacity === '0') veil.hidden = true; }, 700);
+    }, 3000);
   }
   const spentOf = (id) => { const t = G.Themes.get(id); return t ? spent(t) : 0; };
 

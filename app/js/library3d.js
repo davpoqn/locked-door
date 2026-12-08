@@ -612,25 +612,18 @@ G.Library3D = (() => {
     const sc = $('screen-library'); if (sc) sc.classList.toggle('ui-on', !!on);
     if (on) refreshResume();
   }
-  // 이어하기: 마지막으로 하던 책(해결 전)이 있으면 "이어하기 · 노란 방 · 제 1 장"
-  function resumeTarget() {
-    const last = G.Save.data && G.Save.data.last, i = last ? list.findIndex((t) => t.id === last.theme) : -1;
-    if (i < 0) return null;
-    const p = progressOf(list[i]);
-    return p ? { i, t: list[i], p } : null;
-  }
+  // 노란 단추: 지금 앞에 온 책으로 들어간다(하던 책이면 "이어하기 · 노란 방 · 제 1 장", 새 책이면 "이 책 열기 · …")
   function refreshResume() {
-    const r = resumeTarget(), b = $('lib-resume'); if (!b) return;
-    b.hidden = !r;
-    if (r) $('lib-resume-t').textContent = `${r.t.title} · ${r.p.head}`;
+    const b = $('lib-resume'); if (!b || !list.length) return;
+    const i = frontIndex(), t = list[i]; if (!t) { b.hidden = true; return; }
+    const p = progressOf(t), done = solved(t), lock = !done && !t.legacy && G.Themes.locked && G.Themes.locked(t.id);
+    const e = G.UI.esc;
+    b.hidden = false;
+    b.innerHTML = p ? `이어하기 · <b>${e(t.title)} · ${e(p.head)}</b>` : done ? `사건 기록 · <b>${e(t.title)}</b>` : lock ? `이 책 고르기 · <b>${e(t.title)}</b>` : `이 책 열기 · <b>${e(t.title)}</b>`;
   }
   // 고리를 그 책 쪽으로(가까운 방향으로) 돌린다
   function turnTo(i) { RING.target = RING.angle + wrapA(-i * STEP - RING.angle); }
-  async function resume() {
-    const r = resumeTarget(); if (!r || phase !== 'ring') return;
-    turnTo(r.i); await wait(0.5);
-    if (phase === 'ring') choose(r.i);
-  }
+  function resume() { if (phase === 'ring') choose(frontIndex()); }
   // 책 목록: 19권을 표지 격자로 한눈에(해결·진행 중·잠김 표시). 누르면 그 책으로 고리가 돈다.
   function openList() {
     if (phase !== 'ring') return;
@@ -657,6 +650,7 @@ G.Library3D = (() => {
   function fillInfo(i) {
     if (i === shownIdx || !list[i]) return; shownIdx = i;
     const pos = $('lib-pos'); if (pos) pos.innerHTML = `<b>${i + 1}</b> / ${list.length}`;
+    refreshResume();
     const t = list[i], ch = G.Themes.stages(t.id), p = progressOf(t), done = solved(t);
     const state = p ? (p.ch ? `제${p.ch}장에 책갈피` : '책갈피') : (G.Screens.stateLine && G.Screens.stateLine(t)) || (t.legacy ? '연습 사건' : '새 사건');
     const hint = $('lib-hint');
@@ -1503,6 +1497,12 @@ G.Library3D = (() => {
 
   // ───────── 밖에서 부르는 것 ─────────
   function show(opts = {}) {
+    try { showIn(opts); } catch (e) {   // 무엇이 잘못돼도 "서재로" 덮개에 갇히지 않게
+      console.warn('서재 열기 실패', e);
+      const v = $('warp-veil'); if (v) { v.classList.add('fade'); v.style.opacity = 0; setTimeout(() => { v.hidden = true; }, 700); }
+    }
+  }
+  function showIn(opts) {
     init();
     running = true; cancelAnimationFrame(raf); clock.getDelta();
     if (G.Hero3D) { if (G.Hero3D.ready) G.Hero3D.attach(heroBody); else G.Hero3D.load(); }

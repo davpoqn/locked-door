@@ -185,6 +185,14 @@ body.view-top .joy { visibility: hidden; }   /* 조감은 토글 없이 누른 �
 .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 12px 16px; border-top: 1px dashed #cdbf9e; }
 .modal-actions:empty { display: none; }
 
+/* 조사 기록 창: 버튼은 작게, 글은 적어도 세 줄 보이게. 버튼이 창 밖으로 나가지 않게 버튼 줄은 창 안에서만(넘치면 그 줄이 스크롤) */
+.modal.observe .modal-body { flex: 1 1 auto; min-height: 84px; }
+.modal.observe .modal-actions { flex: 0 1 auto; max-height: 46%; overflow-y: auto; gap: 6px; padding: 8px 12px; }
+.modal.observe .modal-actions .btn { padding: 6px 12px; font-size: 14px; min-height: 34px; line-height: 1.3; border-radius: 10px; }
+.modal.observe .modal-actions .btn.primary { box-shadow: 0 2px 0 #2b221b; }
+.modal-box { overflow: hidden; }
+.modal-actions .btn { max-width: 100%; white-space: normal; }
+
 /* 돋보기가 함께 뜰 때: 원은 왼쪽(세로 화면은 위쪽), 관찰 창은 오른쪽(아래쪽) */
 .modal.observe { background: rgba(0,0,0,.35); justify-content: flex-end; padding-right: max(16px, env(safe-area-inset-right)); }
 .modal.observe .modal-box { width: min(460px, 48vw); }
@@ -1011,3 +1019,21 @@ body.mag-mode #space { cursor: zoom-in; }
   .lib-tools { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
   .lib-tool { height: 38px; font-size: 13px; padding: 0 14px; }
 }
+/* 공간 지도: 건물 도면(파란 설계 도면 종이, 흰 벽선, 문은 틈과 열리는 호) */
+.space-map .plan { width: 100%; height: auto; display: block; background: #1d3a5c; border-radius: 6px; margin: 4px 0 10px; box-shadow: inset 0 0 0 1px rgba(190,215,255,.25); }
+.plan-room { cursor: pointer; }
+.plan-room .fl { fill: rgba(200,225,255,.05); transition: fill .15s; }
+.plan-room:hover .fl, .plan-room:focus .fl { fill: rgba(200,225,255,.16); }
+.plan-room .wall { fill: none; stroke: #e6f0ff; }
+.plan-room.out .wall { stroke: #b8e0c0; stroke-dasharray: .55 .35; }
+.plan-room.out .fl { fill: rgba(120,200,140,.08); }
+.plan-room .gap { stroke: #1f3d60; stroke-width: .34; }
+.plan-room .swing { fill: none; stroke: rgba(230,240,255,.75); stroke-width: .06; }
+.plan-room .pn { fill: #ffd98a; font-weight: 900; text-anchor: middle; }
+.plan-room .pt { fill: #e6f0ff; text-anchor: middle; }
+.plan-room .ok { fill: #8fe0a0; text-anchor: end; font-weight: 900; }
+.plan-room.here .fl { fill: rgba(255,217,138,.2); }
+.plan-room.here .wall { stroke: #ffd98a; }
+.plan-room .pin { fill: #ff6a5a; }
+.plan-room .pinl { fill: #ffd98a; font-weight: 800; }
+.plan-room:focus { outline: none; }
