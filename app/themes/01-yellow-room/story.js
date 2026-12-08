@@ -108,3 +108,198 @@ G.registerStory('01-yellow-room', (K) => {
 
   return SCENES;
 });
+
+// ───────── 진상 페이지: 장을 끝낼 때마다 위 그림책 끝의 빈 페이지를 한 장씩 채운다(G.registerTruth, js/storybook.js) ─────────
+// 장 0 「그날 저녁」(방 1~3) · 장 1 「자정의 비명」(방 4~5) · 장 2 「사라진 범인」(방 6~7) · 장 3 「마틸드의 비밀」「기자의 선택」(방 8~10과 엔딩).
+// 그 장까지 풀어낸 것만 그린다. 범인의 얼굴·이름·차림은 장 3 전에는 넣지 않는다(장 2의 사내도 맨머리 실루엣).
+G.registerTruth('01-yellow-room', (K) => {
+  const { INK, PAPER, CREAM, NAVY, GOLD, YEL, RED, WARM, rnd, page, oaks, chateau, pavilion, person, cameo, tie, PROFILE } = K;
+  const f = (n) => +n.toFixed(1);
+  const PEN = 'Nanum Pen Script, Gowun Dodum, cursive', LIGHT = '#fff4d6', MUD = '#241b13';
+  // 손글씨 메모(줄은 | 로 나눔). halo: 어두운 그림 위에서 글자 둘레에 먹 테두리
+  const pen = (x, y, t, o = {}) => {
+    const { c = RED, size = 46, r = -3, anchor = 'middle', halo = false } = o;
+    const h = halo ? ` stroke="${INK}" stroke-width="9" stroke-linejoin="round" paint-order="stroke"` : '';
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${PEN}" font-size="${size}" fill="${c}"${h} transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? f(size * 1.08) : 0}">${l}</tspan>`).join('')}</text>`;
+  };
+  // 휘어진 화살표. 끝(x2, y2)이 가리키는 곳. ctrl 을 주면 그 점으로 휜다
+  const arrow = (x1, y1, x2, y2, o = {}) => {
+    const { c = RED, bend = 0.2, w = 5, halo = false, ctrl } = o;
+    const [cx, cy] = ctrl || [(x1 + x2) / 2 - (y2 - y1) * bend, (y1 + y2) / 2 + (x2 - x1) * bend];
+    const a = Math.atan2(y2 - cy, x2 - cx), L = 24;
+    const d = `M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}`;
+    const hd = `M${f(x2 - L * Math.cos(a - 0.5))} ${f(y2 - L * Math.sin(a - 0.5))}L${f(x2)} ${f(y2)}L${f(x2 - L * Math.cos(a + 0.5))} ${f(y2 - L * Math.sin(a + 0.5))}`;
+    const one = (col, sw) => `<g stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/><path d="${hd}"/></g>`;
+    return (halo ? one(INK, w + 6) : '') + one(c, w);
+  };
+  const flat = (s) => s.replace(' filter="url(#sb-cut)"', '');   // 그림자·꿈 속 인물: 오려 붙인 그늘 없이
+  const burst = (x, y, r) => { let p = ''; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, rr = i % 2 ? r * 0.42 : r; p += `${i ? 'L' : 'M'}${f(x + Math.cos(a) * rr)} ${f(y + Math.sin(a) * rr)}`; } return `<path d="${p}Z" fill="#fff4d6"/><path d="${p}Z" fill="#f08a3a" transform="translate(${x} ${y}) scale(.55) translate(${-x} ${-y})"/>`; };
+  // 옆에서 본 장화 한 짝(발끝이 오른쪽), 위에서 본 장화 자국·뾰족 구두 자국(앞이 위, rot 으로 돌림)
+  const boot = (x, y, s, c = '#2a2119') => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 0V-92Q0 -98 6 -98H32Q38 -98 38 -92V-34L72 -26Q88 -22 88 -8V0Z" fill="${c}"/>`;
+  const bootPrint = (x, y, rot, c = MUD) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${rot})" fill="${c}"><ellipse cy="-8" rx="12" ry="22"/><ellipse cy="24" rx="10" ry="10"/></g>`;
+  const shoePrint = (x, y, rot, c = MUD) => `<path transform="translate(${x} ${y}) rotate(${rot})" d="M0 -32Q10 -12 9 6Q8 22 0 26Q-8 22 -9 6Q-10 -12 0 -32Z" fill="${c}"/>`;
+  // 부인 모자(person 과 같은 좌표: 발끝 y, 키 h)
+  const bonnet = (x, y, h) => { const b = y - 0.975 * h; return `<g fill="${INK}"><ellipse cx="${x}" cy="${f(b)}" rx="${f(0.12 * h)}" ry="${f(0.02 * h)}"/><path d="M${f(x - 0.06 * h)} ${f(b)}Q${x} ${f(b - 0.09 * h)} ${f(x + 0.06 * h)} ${f(b)}Z"/><path d="M${f(x + 0.04 * h)} ${f(b - 0.04 * h)}q${f(0.05 * h)} ${f(-0.06 * h)} ${f(0.1 * h)} ${f(-0.03 * h)}" stroke="${INK}" stroke-width="${f(0.012 * h)}" fill="none"/></g>`; };
+  // 벽시계(시·분)
+  const clock = (cx, cy, r, hh, mm) => {
+    const at = (v, len) => { const a = v * Math.PI * 2 - Math.PI / 2; return `${f(cx + Math.cos(a) * len)} ${f(cy + Math.sin(a) * len)}`; };
+    const ticks = Array.from({ length: 12 }, (_, i) => `<path d="M${at(i / 12, r * 0.76)}L${at(i / 12, r * 0.92)}" stroke="${INK}" stroke-width="${i % 3 ? 3 : 6}"/>`).join('');
+    return `<g filter="url(#sb-cut)"><circle cx="${cx}" cy="${cy}" r="${r + 12}" fill="${GOLD}"/></g><circle cx="${cx}" cy="${cy}" r="${r}" fill="#f3ead3"/>${ticks}
+      <path d="M${cx} ${cy}L${at(((hh % 12) + mm / 60) / 12, r * 0.5)}" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M${cx} ${cy}L${at(mm / 60, r * 0.78)}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="7" fill="${INK}"/>`;
+  };
+
+  // 장 0 「그날 저녁」: 6시, 산지기가 교수를 별채 앞에 붙잡아 둔 사이 마틸드가 혼자 먼저 들어간다.
+  //   돋보기 속(현관 창 너머 세면실): 범인은 이미 안에 — 나란히 벗어 둔 장화, 끈 두 줄 꾸러미, 양말 차림의 두 다리
+  const evening = () => page(`
+    <rect width="1600" height="900" fill="url(#sb-dusk)"/>${[[120, 70], [430, 130], [760, 50], [1190, 90], [1480, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff7dd"/>`).join('')}
+    <path d="M0 610C300 560 600 580 900 600S1350 570 1600 560V900H0Z" fill="#2b3656"/>${oaks(660, '#26331f', 14, 130, 23)}
+    <rect y="830" width="1600" height="70" fill="#1d2716"/><path d="M885 838C760 858 600 880 470 900H800C880 880 980 858 1115 838Z" fill="#9c8f75"/>
+    <g filter="url(#sb-cut)"><path d="M520 444L640 330H1240L1360 444Z" fill="#6f7480"/><rect x="560" y="440" width="760" height="362" fill="#ece3cf"/><rect x="550" y="800" width="780" height="36" fill="#b0a794"/></g>
+    <g fill="#4a4b4d" filter="url(#sb-cut)"><rect x="610" y="546" width="38" height="174"/><rect x="762" y="546" width="38" height="174"/></g>
+    <rect x="648" y="546" width="114" height="174" fill="#d9d2c2"/><rect x="658" y="556" width="94" height="154" fill="#2c3247"/><path d="M705 556V710M658 633H752" stroke="#d9d2c2" stroke-width="6"/>
+    <rect x="940" y="578" width="120" height="224" fill="#5a4330"/><rect x="948" y="586" width="104" height="216" fill="${WARM}"/><circle cx="1000" cy="690" r="150" fill="url(#sb-lamp)"/>
+    <path d="M1052 586L1094 572V816L1052 802Z" fill="#5a4330" filter="url(#sb-cut)"/>
+    <g fill="#b0a794" filter="url(#sb-cut)"><rect x="915" y="802" width="170" height="12"/><rect x="900" y="814" width="200" height="12"/><rect x="885" y="826" width="230" height="12"/></g>
+    ${person({ kind: 'woman', x: 1000, y: 802, h: 200 })}${bonnet(1000, 802, 200)}
+    ${person({ kind: 'man', x: 1215, y: 872, h: 320, acc: 'prof', pose: 'cane', cane: true })}
+    ${person({ kind: 'man', x: 1420, y: 878, h: 345, acc: 'brim', pose: 'point', flip: true, rifle: true })}
+    <path d="M548 600L658 580M548 664L658 690" stroke="${LIGHT}" stroke-width="3" stroke-dasharray="10 10" opacity=".7"/>
+    <g filter="url(#sb-cut)"><path d="M205 708L128 800" stroke="#5a3a1c" stroke-width="36" stroke-linecap="round"/><circle cx="345" cy="560" r="206" fill="${GOLD}"/></g>
+    <clipPath id="tr-lens"><circle cx="345" cy="560" r="188"/></clipPath>
+    <g clip-path="url(#tr-lens)">
+      <rect x="150" y="360" width="400" height="250" fill="#b9ad96"/><rect x="150" y="360" width="400" height="250" fill="#2a2433" opacity=".35"/><rect x="452" y="370" width="16" height="240" fill="#3b2a1c"/><rect x="468" y="380" width="80" height="230" fill="#9fb0c8" opacity=".45"/>
+      <rect x="150" y="604" width="400" height="200" fill="#9a4b33"/><path d="M150 642H550M150 690H550M150 745H550M210 604L190 804M300 604L290 804M390 604L392 804M480 604L494 804" stroke="#5e3a2a" stroke-width="3"/>
+      <ellipse cx="370" cy="688" rx="120" ry="30" fill="#cdbf9f" opacity=".45"/>
+      <g fill="${INK}" filter="url(#sb-cut)"><path d="M206 360H298L304 484H200Z"/><path d="M223 480H249V650H223ZM256 480H282V650H256Z"/></g>
+      <g fill="#a39a8e"><path d="M223 640H249V682Q249 694 237 694H223Z"/><path d="M256 640H282V682Q282 694 270 694H256Z"/><path d="M230 680Q262 678 270 690Q262 698 230 696Z"/><path d="M263 680Q295 678 303 690Q295 698 263 696Z"/></g>
+      ${[[318, 726], [352, 740], [392, 722]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="18" ry="7" fill="${INK}" opacity=".55"/>`).join('')}
+      <g filter="url(#sb-cut)">${boot(316, 694, 0.86)}${boot(346, 700, 0.86, '#1f1812')}<rect x="422" y="642" width="52" height="52" fill="#7a5a36"/><path d="M438 642V694M458 642V694" stroke="#e9dfc8" stroke-width="4"/></g>
+    </g>
+    ${pen(380, 830, '그는 이미 안에 있었다|장화를 벗고 양말로', { c: LIGHT, halo: true, size: 44, r: -2 })}
+    ${pen(1400, 452, '산지기가 교수를|붙잡아 둔 15분', { c: LIGHT, halo: true, size: 44, r: 3 })}`);
+
+  // 장 1 「자정의 비명」: 0시 30분, 안에서 잠긴 노란 방(빗장·열쇠 그대로)엔 마틸드 혼자. 꿈(6시 5분)에 협탁을 엎고,
+  //   떨어진 권총이 곧게 위로 천장을 쏜다. 벽의 손자국(엄지 자리 없음)·벽 총알·바닥의 양 뼈는 이미 저녁의 것
+  const midnight = () => page(`
+    <radialGradient id="tr-dim" cx=".56" cy=".6" r=".72"><stop offset="0" stop-color="#0b0d16" stop-opacity=".1"/><stop offset=".5" stop-color="#0b0d16" stop-opacity=".45"/><stop offset="1" stop-color="#0b0d16" stop-opacity=".85"/></radialGradient>
+    <path d="M0 0H1600L1460 330H140Z" fill="#d6ccb4"/>
+    <rect x="140" y="330" width="1320" height="440" fill="url(#sb-wall)"/>
+    <path d="M0 0L140 330V770L0 900ZM1600 0L1460 330V770L1600 900Z" fill="url(#sb-wall)"/><path d="M0 0L140 330V770L0 900ZM1600 0L1460 330V770L1600 900Z" fill="#000" opacity=".25"/>
+    <path d="M140 770H1460L1600 900H0Z" fill="url(#sb-boards)"/><path d="M330 800H1150L1190 870H290Z" fill="#c4a35e"/><path d="M140 330H1460" stroke="#5c4229" stroke-width="10"/>
+    <g filter="url(#sb-cut)"><rect x="196" y="376" width="168" height="218" fill="#5c4229"/></g><rect x="206" y="386" width="148" height="198" fill="#2f3031"/><path d="M280 386V584" stroke="${INK}" stroke-width="4"/>${[1, 2, 3, 4].map((k) => `<rect x="${f(206 + k * 29.6 - 3)}" y="386" width="6" height="198" fill="${INK}"/>`).join('')}
+    <g filter="url(#sb-cut)"><rect x="1272" y="412" width="156" height="358" fill="#3f2c1b"/><rect x="1282" y="422" width="136" height="348" fill="#5c4229"/></g>
+    ${[500, 600, 700].map((y) => `<path d="M1350 ${y - 34}L1394 ${y}L1350 ${y + 34}L1306 ${y}Z" fill="#4a3220"/>`).join('')}
+    <rect x="1290" y="580" width="48" height="12" fill="${GOLD}"/><rect x="1284" y="570" width="10" height="32" fill="${GOLD}"/><circle cx="1300" cy="640" r="9" fill="${GOLD}"/><rect x="1296" y="640" width="8" height="22" fill="${GOLD}"/>
+    <g transform="translate(1168 540) rotate(-8) scale(.5)" fill="${RED}" opacity=".85"><rect x="-10" y="0" width="110" height="120" rx="30"/>${[[-4, -70, 22, 80], [30, -95, 22, 100], [62, -88, 22, 95], [92, -60, 20, 70]].map(([a, b, w, h]) => `<rect x="${a}" y="${b}" width="${w}" height="${h}" rx="11"/>`).join('')}<path d="M10 110V190M40 115V210M70 110V170" stroke="${RED}" stroke-width="10" stroke-linecap="round"/></g>
+    <circle cx="1252" cy="478" r="8" fill="${INK}"/><path d="M1252 478l-14-10M1252 478l16-6M1252 478l4 16" stroke="${INK}" stroke-width="2"/>
+    <g transform="translate(1150 835) rotate(-14) scale(.5)" fill="#efe4cc" filter="url(#sb-cut)"><rect x="-90" y="-14" width="180" height="28" rx="12"/><circle cx="-96" cy="-16" r="20"/><circle cx="-96" cy="16" r="20"/><circle cx="96" cy="-16" r="20"/><circle cx="96" cy="16" r="20"/></g>
+    <g filter="url(#sb-cut)"><rect x="410" y="560" width="14" height="210" fill="#2f3031"/><rect x="410" y="560" width="66" height="10" fill="#2f3031"/>${[436, 452].map((x) => `<rect x="${x}" y="570" width="6" height="92" fill="#2f3031"/>`).join('')}
+      <rect x="420" y="660" width="360" height="48" fill="#efe4cc"/><ellipse cx="478" cy="652" rx="44" ry="16" fill="#f6efe0"/><path d="M600 656H790Q812 700 792 766L764 766Q774 704 742 682Z" fill="#c9b892"/>
+      <rect x="420" y="706" width="362" height="12" fill="#2f3031"/><rect x="420" y="706" width="12" height="64" fill="#2f3031"/><rect x="770" y="640" width="12" height="130" fill="#2f3031"/></g>
+    <g transform="translate(905 772) rotate(34)" filter="url(#sb-cut)"><rect x="-96" y="-118" width="92" height="118" fill="#6a3523"/><rect x="-104" y="-134" width="108" height="18" fill="#e2ddd2"/><rect x="-80" y="-96" width="60" height="8" fill="#4a2418"/></g>
+    ${person({ kind: 'woman', x: 790, y: 712, h: 250, pose: 'shock', rot: 26 })}
+    <g transform="translate(990 792)" fill="${INK}"><rect x="-6" y="-52" width="12" height="44"/><path d="M-6 -10L22 -4L22 8L-6 2Z"/><circle cy="-14" r="9"/></g>
+    <rect width="1600" height="900" fill="url(#tr-dim)"/>
+    <circle cx="955" cy="760" r="140" fill="url(#sb-lamp)" opacity=".7"/>
+    <path d="M990 700V316" stroke="${LIGHT}" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round" opacity=".85"/>${burst(990, 728, 46)}
+    <circle cx="990" cy="298" r="20" fill="${LIGHT}" opacity=".35"/><circle cx="990" cy="298" r="9" fill="${INK}"/><path d="M990 298l-22-8M990 298l20-12M990 298l6 20" stroke="${INK}" stroke-width="2.5"/>
+    <g fill="${LIGHT}" opacity=".92"><circle cx="884" cy="440" r="8"/><circle cx="834" cy="418" r="12"/><circle cx="762" cy="414" r="17"/></g>
+    <g filter="url(#sb-cut)"><circle cx="575" cy="440" r="118" fill="${LIGHT}"/></g>
+    <clipPath id="tr-dream"><circle cx="575" cy="440" r="108"/></clipPath>
+    <g clip-path="url(#tr-dream)"><rect x="460" y="330" width="240" height="240" fill="url(#sb-wall)" opacity=".5"/>
+      ${flat(person({ kind: 'man', x: 650, y: 560, h: 190, pose: 'reach', flip: true, color: '#3b2a1c' }))}${flat(person({ kind: 'woman', x: 526, y: 560, h: 160, pose: 'shock', color: '#3b2a1c' }))}${burst(560, 470, 20)}</g>
+    ${pen(575, 378, '6시 5분', { c: RED, size: 38, r: -4 })}
+    ${arrow(1072, 370, 1008, 304, { c: LIGHT, halo: true, bend: 0.2 })}
+    ${pen(1185, 398, '떨어진 권총이|천장을 쏜 한 발', { c: LIGHT, halo: true, size: 42, r: -2 })}
+    ${arrow(1176, 684, 1190, 646, { c: LIGHT, halo: true, bend: 0 })}
+    ${pen(1170, 726, '이 손자국은|6시 5분의 흔적', { c: LIGHT, halo: true, size: 42, r: 2 })}`, '#0b0d16');
+
+  // 장 2 「사라진 범인」: 연못가. 산울타리에서 온 장화 자국은 돌 앞에서 끝나고, 거기서 뾰족 구두 자국이 시작된다.
+  //   다르작의 발과 똑같은 구두로 갈아 신은 사내(맨머리 실루엣)가 돌에 묶은 장화를 가라앉힌다. 늘어뜨린 손에서 피, 옆엔 자전거
+  const pond = () => page(`
+    <linearGradient id="tr-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9b2c4" stop-opacity="0"/><stop offset=".6" stop-color="#a9b2c4" stop-opacity=".42"/><stop offset="1" stop-color="#a9b2c4" stop-opacity=".08"/></linearGradient>
+    <rect width="1600" height="900" fill="url(#sb-dusk)"/>${[[150, 80], [480, 150], [820, 60], [1120, 140], [1450, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff7dd"/>`).join('')}
+    <path d="M1380 170a40 40 0 1 0 26 70a33 33 0 1 1 -26 -70z" fill="#f3e6c4"/>${oaks(610, '#2c3b2a', 13, 150, 41)}<rect y="360" width="1600" height="300" fill="url(#tr-mist)"/>
+    <path d="M0 612C400 592 900 618 1600 598V900H0Z" fill="#3d3227"/>
+    <g filter="url(#sb-cut)" fill="#1f2b1c"><rect x="0" y="560" width="190" height="230"/>${[[20, 560, 46], [80, 540, 50], [140, 556, 44], [182, 590, 34]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>
+    <g filter="url(#sb-cut)"><ellipse cx="590" cy="700" rx="420" ry="104" fill="#2f3d36"/></g>
+    <path d="M300 664Q520 640 760 662" stroke="#7f9893" stroke-width="3" fill="none" opacity=".35"/><path d="M380 700Q560 684 700 698" stroke="#7f9893" stroke-width="3" fill="none" opacity=".25"/>
+    <path d="M0 806C400 816 900 832 1600 806V900H0Z" fill="#4a3a2a"/>
+    ${Array.from({ length: 8 }, (_, i) => bootPrint(250 + i * 74, 878 - i * 4 + (i % 2 ? -11 : 11), 88 + (i % 2 ? -5 : 5))).join('')}
+    <g filter="url(#sb-cut)"><ellipse cx="880" cy="826" rx="56" ry="30" fill="#7a7367"/></g>${bootPrint(858, 866, 180, '#17110c')}${bootPrint(896, 868, 180, '#17110c')}
+    ${shoePrint(950, 858, 72)}${shoePrint(992, 850, 104)}
+    <g fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" filter="url(#sb-cut)"><circle cx="1290" cy="790" r="50"/><circle cx="1430" cy="790" r="50"/>
+      <path d="M1290 790L1345 790L1318 728H1405L1430 790M1345 790L1405 728M1318 728L1310 708M1296 706H1328M1405 728L1398 696L1424 690"/></g>
+    <path d="M${f(1040 - 36)} 536L${f(1040 + 36)} 536L${f(1040 + 52)} 762L${f(1040 - 52)} 762Z" fill="${INK}" filter="url(#sb-cut)"/>
+    ${person({ kind: 'man', x: 1040, y: 838, h: 360, pose: 'reach', flip: true })}
+    <g fill="${INK}">${[1026, 1054].map((x) => `<path d="M${x - 8} 833Q${x - 34} 835 ${x - 44} 841Q${x - 26} 845 ${x} 844Z"/>`).join('')}</g>
+    <path d="M910 568Q916 620 910 662" stroke="#c9b892" stroke-width="4" fill="none"/>
+    <g filter="url(#sb-cut)">${boot(876, 700, 0.46)}${boot(900, 704, 0.46, '#1f1812')}<ellipse cx="910" cy="708" rx="30" ry="18" fill="#7a7367"/></g><path d="M880 676L944 680" stroke="#c9b892" stroke-width="4"/>
+    <ellipse cx="910" cy="718" rx="40" ry="8" fill="#2f3d36" opacity=".9"/>
+    <g fill="none" stroke="#c8d4d0" stroke-width="3"><ellipse cx="910" cy="720" rx="62" ry="12" opacity=".55"/><ellipse cx="910" cy="722" rx="98" ry="19" opacity=".3"/></g>
+    ${[[1090, 706], [1093, 748], [1088, 790]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="7" fill="${RED}"/>`).join('')}
+    ${arrow(700, 566, 878, 664, { c: LIGHT, halo: true, bend: -0.15 })}
+    ${pen(560, 500, '장화는 돌에 묶어|연못 속으로', { c: LIGHT, halo: true, size: 46, r: -3 })}
+    ${arrow(1256, 498, 1004, 860, { c: LIGHT, halo: true, ctrl: [1232, 884] })}
+    ${pen(1300, 420, '다르작의 발과|똑같은 구두', { c: LIGHT, halo: true, size: 46, r: 3 })}`);
+
+  // 장 3 「마틸드의 비밀」: 열다섯 해 전 미국 루이빌, 작은 집("사제관") 앞의 스무 살 마틸드와 장 루셀.
+  //   낮은 해가 벽에 던진 그의 그림자는 중산모와 지팡이 — 신사 강도 발메예르, 지금의 라르상
+  const secret = () => page(`
+    <linearGradient id="tr-sepia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3bd8a"/><stop offset=".62" stop-color="#f1d6a8"/><stop offset="1" stop-color="#e2b07a"/></linearGradient>
+    <rect width="1600" height="900" fill="url(#tr-sepia)"/><circle cx="200" cy="440" r="170" fill="url(#sb-lamp)"/><circle cx="200" cy="440" r="60" fill="#fff3d0"/>
+    ${[[520, 300, 1], [1330, 220, 0.8], [880, 150, 0.7]].map(([x, y, s]) => `<g fill="#f6e4c2" opacity=".8" transform="translate(${x} ${y}) scale(${s})"><ellipse rx="120" ry="26"/><circle cx="-40" cy="-18" r="34"/><circle cx="18" cy="-26" r="42"/><circle cx="66" cy="-10" r="28"/></g>`).join('')}
+    <g stroke="#6b4a30" stroke-width="4" fill="none" stroke-linecap="round">${[[640, 400], [690, 380], [1180, 330]].map(([x, y]) => `<path d="M${x - 16} ${y}q8 -9 16 0q8 -9 16 0"/>`).join('')}</g>
+    <path d="M0 650C300 610 700 630 1000 612S1400 600 1600 620V900H0Z" fill="#d3a978"/><rect y="784" width="1600" height="116" fill="#b88d5e"/>
+    <clipPath id="tr-house"><path d="M760 790V480L1040 318L1320 480V790Z"/></clipPath>
+    <g filter="url(#sb-cut)"><path d="M722 488L1040 302L1358 488Z" fill="#8c4a35"/><rect x="760" y="480" width="560" height="310" fill="#f3ead3"/></g>
+    ${[826, 1150].map((x) => `<rect x="${x}" y="556" width="104" height="116" fill="#5c4229"/><rect x="${x + 8}" y="564" width="88" height="100" fill="#7d8aa6"/><path d="M${x + 52} 564V664M${x + 8} 612H${x + 96}" stroke="#5c4229" stroke-width="6"/><rect x="${x - 6}" y="672" width="116" height="16" fill="#8a6440"/>${[14, 38, 62, 86].map((d, i) => `<circle cx="${x + d}" cy="668" r="9" fill="${i % 2 ? GOLD : RED}"/>`).join('')}`).join('')}
+    <rect x="996" y="604" width="88" height="186" fill="#5c4229"/><circle cx="1070" cy="700" r="6" fill="${GOLD}"/>
+    <path d="M606 818L676 810L1056 790L966 792Z" fill="#3a2414" opacity=".38"/>
+    <g clip-path="url(#tr-house)" opacity=".42">${flat(person({ kind: 'man', x: 1012, y: 792, h: 380, acc: 'tophat', pose: 'cane', cane: true, flip: true, color: '#3a2414' }))}</g>
+    <g filter="url(#sb-cut)" fill="#f3ead3"><rect x="20" y="726" width="720" height="10"/><rect x="20" y="764" width="720" height="10"/>${Array.from({ length: 18 }, (_, i) => { const x = 30 + i * 40; return `<path d="M${x} 800V716L${x + 9} 700L${x + 18} 716V800Z"/>`; }).join('')}</g>
+    <g filter="url(#sb-cut)"><rect x="236" y="560" width="16" height="240" fill="#5a4330"/><rect x="150" y="566" width="188" height="60" rx="4" fill="#8a6440"/></g>
+    <text x="244" y="608" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="34" fill="${PAPER}">루이빌</text>
+    ${(() => { const r = rnd(5); return Array.from({ length: 26 }, () => `<circle cx="${f(30 + r() * 720)}" cy="${f(800 + r() * 30)}" r="${f(6 + r() * 6)}" fill="${[RED, GOLD, '#f3ead3', '#c46a2b'][Math.floor(r() * 4)]}"/>`).join(''); })()}
+    ${person({ kind: 'woman', x: 520, y: 812, h: 290, pose: 'book' })}
+    <path d="M512 526Q470 548 448 730L474 734Q486 616 528 534Z" fill="#fbf6ea" opacity=".9"/><g fill="#f3ead3"><circle cx="508" cy="522" r="5"/><circle cx="520" cy="518" r="5"/><circle cx="532" cy="522" r="5"/></g>
+    <path d="M520 646L514 690M524 646L528 690" stroke="#4c5a3c" stroke-width="4"/>${[[-10, -6, RED], [4, -12, '#f3ead3'], [14, -2, GOLD], [0, 4, '#f3ead3'], [-8, -18, GOLD], [10, -20, RED]].map(([dx, dy, c]) => `<circle cx="${522 + dx}" cy="${640 + dy}" r="9" fill="${c}"/>`).join('')}
+    ${person({ kind: 'man', x: 640, y: 812, h: 330, flip: true, acc: 'hair' })}
+    ${arrow(1384, 618, 1062, 540, { c: RED, bend: -0.12 })}
+    ${pen(1462, 545, '그림자의 이름은|프레데릭 라르상', { c: RED, size: 44, r: 3 })}
+    ${pen(1040, 868, '« 사제관은 그 매력을, 정원은 그 빛을 조금도 잃지 않았다 »', { c: INK, size: 40, r: -1 })}`, '#f1d6a8');
+
+  // 장 3 「기자의 선택」: 1893년 1월 15일 저녁 6시 30분, 베르사유 중죄재판소. 루르타비유가 이름을 말할 때
+  //   라르상의 자리는 이미 비었다(4시에 나가 4시 17분 기차). 창밖 멀리 기차 한 대
+  const verdict = () => page(`
+    <rect width="1600" height="900" fill="#6e4f35"/><rect width="1600" height="340" fill="#9c7b58"/>
+    <circle cx="470" cy="290" r="210" fill="url(#sb-lamp)" opacity=".55"/><circle cx="1140" cy="290" r="210" fill="url(#sb-lamp)" opacity=".55"/>
+    <rect y="334" width="1600" height="14" fill="#4a3220"/>${Array.from({ length: 8 }, (_, i) => `<rect x="${30 + i * 200}" y="362" width="170" height="246" fill="#7d5c3f" stroke="#4a3220" stroke-width="6"/>`).join('')}
+    <circle cx="420" cy="560" r="240" fill="url(#sb-lamp)" opacity=".4"/>
+    <g filter="url(#sb-cut)"><path d="M140 572V300Q220 216 300 300V572Z" fill="#5c4229"/></g><path d="M152 562V304Q220 232 288 304V562Z" fill="#16203a"/>
+    ${[[180, 300], [250, 330], [200, 380], [262, 430]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#fff7dd"/>`).join('')}
+    <g fill="#8f9dbd" opacity=".45"><circle cx="198" cy="506" r="8"/><circle cx="186" cy="490" r="11"/><circle cx="170" cy="470" r="14"/></g>
+    <g fill="#0b0d16"><rect x="168" y="528" width="44" height="18" rx="3"/><rect x="214" y="532" width="30" height="14"/><rect x="246" y="532" width="30" height="14"/><rect x="198" y="514" width="8" height="14"/><rect x="152" y="546" width="136" height="16"/></g>
+    <g fill="${WARM}">${[220, 232, 252, 264].map((x) => `<rect x="${x}" y="535" width="6" height="5"/>`).join('')}</g><path d="M220 236V562M152 400H288" stroke="#5c4229" stroke-width="6"/>
+    ${[720, 850, 980].map((x) => `<g fill="${INK}" filter="url(#sb-cut)"><path d="M${x - 64} 450Q${x - 60} 400 ${x} 398Q${x + 60} 400 ${x + 64} 450Z"/><circle cx="${x}" cy="372" r="27"/><rect x="${x - 25}" y="334" width="50" height="22" rx="4"/></g>`).join('')}
+    <rect y="630" width="1600" height="270" fill="#4a3424"/><path d="M0 630H1600" stroke="#2a1d12" stroke-width="6"/>
+    <g filter="url(#sb-cut)"><rect x="600" y="440" width="500" height="190" fill="#3b2a1c"/><rect x="584" y="428" width="532" height="20" fill="#6b4a30"/></g><circle cx="850" cy="535" r="34" fill="none" stroke="${GOLD}" stroke-width="5"/><path d="M850 512V556M826 524H874M826 524l-8 16h16zM874 524l-8 16h16z" stroke="${GOLD}" stroke-width="3" fill="none"/>
+    ${clock(1250, 420, 60, 6, 30)}
+    <ellipse cx="1190" cy="802" rx="150" ry="30" fill="${WARM}" opacity=".18"/><circle cx="1190" cy="700" r="170" fill="url(#sb-lamp)" opacity=".35"/>
+    <g filter="url(#sb-cut)"><rect x="1222" y="560" width="18" height="240" fill="#4e3424"/><rect x="1228" y="580" width="8" height="100" fill="#6a2a2a"/><rect x="1130" y="694" width="110" height="20" fill="#6a2a2a"/><rect x="1136" y="712" width="12" height="88" fill="#4e3424"/><rect x="1226" y="712" width="12" height="88" fill="#4e3424"/></g>
+    ${person({ kind: 'man', x: 470, y: 800, h: 400, acc: 'boy', pose: 'point' })}
+    <g filter="url(#sb-cut)" fill="#5c4229"><rect x="330" y="640" width="300" height="16"/><rect x="330" y="756" width="300" height="12"/>${[340, 400, 460, 520, 580, 616].map((x) => `<rect x="${x}" y="656" width="10" height="100"/>`).join('')}</g>
+    <path d="M444 560Q432 600 418 618" stroke="${GOLD}" stroke-width="3" fill="none"/><circle cx="416" cy="628" r="15" fill="${GOLD}"/><circle cx="416" cy="628" r="9" fill="#f3ead3"/>
+    ${person({ kind: 'man', x: 84, y: 1010, h: 430, pose: 'shock' })}${person({ kind: 'woman', x: 214, y: 1000, h: 380, pose: 'shock' })}
+    ${pen(1395, 440, '6시 30분', { c: LIGHT, halo: true, size: 52, r: -3 })}
+    ${arrow(1330, 676, 1246, 706, { c: LIGHT, halo: true, bend: 0.25 })}
+    ${pen(1432, 612, '4시에 나간 빈자리|4시 17분 기차로', { c: LIGHT, halo: true, size: 44, r: 3 })}`, '#3a281b');
+
+  return [
+    { ch: 0, title: '그날 저녁', cap: '해 질 녘, 범인은 열린 현관 창으로 숨어들어 장화를 벗었다. 6시, 마틸드가 혼자 먼저 들어섰다.', svg: evening },
+    { ch: 1, title: '자정의 비명', cap: '자정 뒤 잠긴 방엔 마틸드 혼자였다. 비명은 악몽이었고, 쓰러진 협탁에서 떨어진 권총이 천장을 쏘았다.', dark: true, svg: midnight },
+    { ch: 2, title: '사라진 범인', cap: '범인은 연못가에서 다르작의 발과 똑같은 구두로 갈아 신고, 장화는 돌에 묶어 가라앉힌 뒤 자전거를 끌고 갔다.', svg: pond },
+    { ch: 3, title: '마틸드의 비밀', cap: '스무 살의 마틸드는 미국에서 장 루셀과 몰래 결혼했다. 그는 신사 강도 발메예르, 지금의 라르상이었다.', svg: secret },
+    { ch: 3, title: '기자의 선택', cap: '6시 30분, 루르타비유는 법정에서 범인의 이름을 말했다. 그가 미리 시간을 주어, 라르상은 이미 떠난 뒤였다.', dark: true, svg: verdict },
+  ];
+});

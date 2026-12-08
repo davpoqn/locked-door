@@ -17,20 +17,26 @@ G.Bag = (() => {
           <div class="ic">${icon(items[i])}</div><div class="nm">${items[i].name}</div></button>`).join('')}</div>`
       + (st.inv.length ? '' : '<div class="bag-empty">추리 노트 말고는 아직 아무것도 없다.</div>');
     const head = combineFrom ? `<p><b>${G.Play.item(combineFrom).name}</b>과(와) 합칠 물건을 고르세요.</p>` : '';
+    const cur = G.Play.cur;
+    const cards = !combineFrom && G.Cards && cur.metric && hasCards(cur.themeId) ? G.Cards.bagHtml(cur.themeId, cur.n) : '';
     G.UI.modal({
       title: combineFrom ? '조합하기' : '가방',
       cls: 'bag',
-      html: head + grid,
+      html: head + cards + grid,
       actions: combineFrom ? [{ label: '취소', onClick: () => open() }] : [],
       after: (body) => {
         body.querySelectorAll('[data-item]').forEach((b) => {
           b.onclick = () => (combineFrom ? combine(combineFrom, b.dataset.item) : detail(b.dataset.item));
         });
+        body.querySelectorAll('.card-mini[data-card]').forEach((b) => { b.onclick = () => G.Cards.detail(G.Play.cur.themeId, b.dataset.card, () => open()); });
         const nb = body.querySelector('[data-note]');
         if (nb) nb.onclick = () => { G.UI.hide(); G.Memo.show(); };
       },
     });
   }
+
+  // 단서 카드를 쓰는 테마(방 데이터에 cards 가 있는 테마)만 가방에 카드 칸을 둔다
+  const hasCards = (themeId) => Object.values((G.ROOMS && G.ROOMS[themeId]) || {}).some((r) => r && r.cards && r.cards.length);
 
   function detail(id) {
     const { stage, st } = G.Play.cur;

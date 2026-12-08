@@ -802,17 +802,21 @@ G.Play = (() => {
       st.seen[p._id] = true;
       const look = lookOf(p);
       journal(p, look);
+      if (G.Cards) G.Cards.seen(cur, p, cond);
+      const got = G.Cards ? G.Cards.takeHtml() : '';
       const acts = [{ label: p.lock.button || '자물쇠 풀기', primary: true, onClick: openLock }];
       (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => acts.push({ label: a.label, onClick: () => act(p, a) }));
       if (isDoor(p)) acts.push({ label: DOOR_LABEL, onClick: () => openDoor(p) });
       acts.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
       G.Save.persist(); refresh();
-      G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look, actions: acts, focus: p });
+      G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look + got, actions: acts, focus: p });
       return found();
     }
     st.seen[p._id] = true;
     const look = lookOf(p);
     journal(p, look);
+    if (G.Cards) G.Cards.seen(cur, p, cond);
+    const got = G.Cards ? G.Cards.takeHtml() : '';
     const actions = [];
     if (p.take && !st.flags['got_' + p.take]) actions.push({ label: '가져가기', primary: true, onClick: () => take(p) });
     (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => actions.push({ label: a.label, primary: !!a.primary, onClick: () => act(p, a) }));
@@ -821,7 +825,7 @@ G.Play = (() => {
     actions.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
     G.Save.persist(); refresh();
     const wait = waiting && p.lock.need.say ? `<div class="say">${asHtml(p.lock.need.say)}</div>` : '';
-    G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look + wait, actions, focus: p });
+    G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look + wait + got, actions, focus: p });
     found();
   }
 
@@ -1052,12 +1056,13 @@ G.Play = (() => {
     const { st, stage } = cur;
     st.flags['got_' + id] = true;
     if (!st.inv.includes(id)) st.inv.push(id);
+    if (G.Cards && cur.metric) G.Cards.got(cur, id);
     const it = item(id);
     if (it) G.UI.toast(`가방에 넣었다: <b>${it.name}</b>`);
     if (G.FX) G.FX.item();
   }
   const achieved = (a) => !!(a && (a.set || a.give || a.toggle)) && !a.solve;
-  function act(p, a) { apply(a); examine(p, a.say || '<p>…</p>'); if (achieved(a) && !a.give && G.FX) G.FX.found(); }   // 물건을 얻으면 give 가 퐁을 낸다
+  function act(p, a) { apply(a); if (G.Cards) G.Cards.acted(cur, p, a); examine(p, a.say || '<p>…</p>'); if (achieved(a) && !a.give && G.FX) G.FX.found(); }   // 물건을 얻으면 give 가 퐁을 낸다
   // 가방 속 물건을 직접 쓰는 행동
   function itemAct(id, a) {
     const it = item(id);
@@ -1081,6 +1086,7 @@ G.Play = (() => {
     if (u.consume) st.inv = st.inv.filter((x) => x !== id);
     st.held = null;
     apply(u);
+    if (G.Cards) G.Cards.used(cur, p, id);
     examine(p, u.say);
     if (achieved(u) && !u.give && G.FX) G.FX.found();
   }
@@ -1208,6 +1214,8 @@ G.Play = (() => {
       if (ch && !inside && to >= 0) return G.Shop.betweenStages(themeId, from, to, () => start(themeId, next.n));
       start(themeId, next.n);
     };
+    // 장 끝(처음 풀었을 때): 이야기 조각 뒤에 그 장의 진상 페이지(그림책 빈 페이지 한 장)를 펼친다
+    const after = !inside && first && from >= 0 && G.Storybook && G.Storybook.truth ? () => G.Storybook.truth(themeId, from, go, next ? '이어서 조사' : '사건의 끝으로') : go;
     const f = stage.fragment;
     if (first && f && (f.title || f.text) && inside) {
       G.UI.modal({
@@ -1222,9 +1230,10 @@ G.Play = (() => {
         title: f.title || '', cls: 'story',
         html: `<div class="fragment"><p>${f.text || ''}</p></div>`,
         actions: [{ label: !next ? '사건의 끝으로' : !made ? '서재로' : ch ? '다음 장으로' : '다음 공간으로', primary: true }],
-        close: go,   // 버튼·닫기·바깥 누르기 모두 다음으로
+        close: after,   // 버튼·닫기·바깥 누르기 모두 다음으로(장 끝이면 진상 페이지를 거쳐)
       });
-    } else go();
+    } else if (inside) go();
+    else after();
   }
 
   function leave() {

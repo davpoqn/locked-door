@@ -7,6 +7,11 @@
 window.G = window.G || {};
 G.STORIES = G.STORIES || {};
 G.registerStory = (id, build) => { G.STORIES[id] = build; };
+// 진상 페이지(2026-12-09 시범: 노란 방): 시작 그림책의 빈 페이지를 장이 끝날 때마다 한 장씩 채운다.
+//   G.registerTruth('<테마>', (K) => [{ ch: 장 번호(0부터), title, cap, svg: () => K.page(...), dark? }, …])   ← 같은 story.js 안에
+//   G.Storybook.truth('<테마>', 장 번호, done)   그 장의 진상 페이지를 펼친다(없으면 바로 done())
+G.TRUTHS = G.TRUTHS || {};
+G.registerTruth = (id, build) => { G.TRUTHS[id] = build; };
 
 G.StoryKit = (() => {
   const INK = '#1b1512', PAPER = '#efe4cc', CREAM = '#e6dac0', NAVY = '#16203a', GOLD = '#c9a24f', YEL = '#d9b13b', RED = '#8e1f1f', WARM = '#f4c86a';
@@ -121,7 +126,7 @@ G.Storybook = (() => {
   function load(id, done) {
     if (G.STORIES[id] || loaded[id] === 'none') return done();
     const s = document.createElement('script');
-    s.src = `themes/${id}/story.js?v=1`;
+    s.src = `themes/${id}/story.js?v=2`;
     s.onload = () => done(); s.onerror = () => { loaded[id] = 'none'; done(); };
     document.head.appendChild(s);
   }
@@ -131,6 +136,7 @@ G.Storybook = (() => {
     if (css) return; css = true;
     const st = document.createElement('style');
     st.textContent = `
+#sb.truth .tolib, #sb.truth .ui { display: none; }
 #sb { position: fixed; inset: 0; z-index: 80; background: radial-gradient(ellipse at 50% 40%, #2a1e14, #17110c 70%); color: #efe4cc; font-family: "Gowun Batang", serif;
   word-break: keep-all; overflow-wrap: anywhere; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; opacity: 0; transition: opacity .6s; }
 #sb.in { opacity: 1; }
@@ -198,17 +204,18 @@ G.Storybook = (() => {
   // 그림책을 펼친다. 마지막 장의 "조사 시작"(또는 건너뛰기 뒤 그 단추)을 누르면 책 속으로 들어가며 done().
   function open(id, done, opts = {}) {
     load(id, () => {
-      const build = G.STORIES[id];
-      if (!build) return done && done();
+      const build = opts.scenes ? null : G.STORIES[id];
+      if (!opts.scenes && !build) return done && done();
       addCss();
-      const scenes = build(G.StoryKit);
+      const scenes = opts.scenes || build(G.StoryKit);
       const root = document.createElement('div'); root.id = 'sb';
+      if (opts.truth) root.classList.add('truth');
       root.innerHTML = '<div class="book"><div class="turnhint"></div></div><div class="pcap"></div><button class="tolib">‹ 서재로</button><div class="ui"><button class="skip">건너뛰기 ›</button></div><div class="back">‹</div><div class="tip"></div><div class="dots"></div>';
       document.body.appendChild(root);
       const book = root.querySelector('.book'), dots = root.querySelector('.dots');
       const pages = scenes.map((s, i) => {
         const el = document.createElement('div'); el.className = 'pg'; el.style.zIndex = scenes.length - i;
-        el.innerHTML = s.svg() + (s.cap ? `<div class="cap${s.dark ? ' dark' : ''}">${s.cap}</div>` : '') + (s.last ? `<div class="gos">${opts.again ? '<button class="go" data-choice="close">덮기</button>' : opts.resume ? '<button class="go" data-choice="resume">여기서부터 이어하기</button><button class="go alt" data-choice="restart">처음부터 다시하기</button>' : '<button class="go" data-choice="start">조사 시작</button>'}</div>` : '') + '<div class="shade"></div>';
+        el.innerHTML = s.svg() + (s.cap ? `<div class="cap${s.dark ? ' dark' : ''}">${s.cap}</div>` : '') + (s.last ? `<div class="gos">${opts.truth ? `<button class="go" data-choice="close">${opts.truthLabel || '이어서 조사'}</button>` : opts.again ? '<button class="go" data-choice="close">덮기</button>' : opts.resume ? '<button class="go" data-choice="resume">여기서부터 이어하기</button><button class="go alt" data-choice="restart">처음부터 다시하기</button>' : '<button class="go" data-choice="start">조사 시작</button>'}</div>` : '') + '<div class="shade"></div>';
         book.appendChild(el); dots.appendChild(document.createElement('i'));
         return el;
       });
@@ -272,5 +279,17 @@ G.Storybook = (() => {
       show();
     });
   }
-  return { open, has, load };
+  // 장이 끝났다: 그 장의 진상 페이지를 펼치고, 테마 저장에 채운 장을 남긴다
+  function truth(id, k, done, label) {
+    load(id, () => {
+      const tb = G.TRUTHS[id];
+      const list = tb ? tb(G.StoryKit).filter((p) => p.ch === k) : [];
+      if (!list.length) return done && done();
+      try { const sv = G.Save.theme(id); sv.truth = Object.assign({}, sv.truth, { [k]: Date.now() }); G.Save.persist(); } catch (e) { /* 저장소 막힘 */ }
+      const scenes = list.map((p, i) => ({ cap: `<b>진상 · ${p.title}</b><br>${p.cap || ''}`, dark: p.dark, sfx: p.sfx, svg: p.svg, last: i === list.length - 1 }));
+      open(id, () => done && done(), { scenes, truth: true, truthLabel: label });
+    });
+  }
+  const hasTruth = (id) => !!G.TRUTHS[id];
+  return { open, has, load, truth, hasTruth };
 })();

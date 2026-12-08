@@ -21,6 +21,14 @@ G.Locks = (() => {
   }
   const esc = (s) => (G.UI && G.UI.esc ? G.UI.esc(s) : String(s));
 
+  // 답 넣는 화면의 단서 카드 띠(카드를 쓰는 테마만)
+  function cardStrip() {
+    const cur = G.Play.cur;
+    if (!G.Cards || !cur || !cur.metric) return '';
+    const uses = Object.values((G.ROOMS && G.ROOMS[cur.themeId]) || {}).some((r) => r && r.cards && r.cards.length);
+    return uses ? G.Cards.stripHtml(cur.themeId, cur.n) : '';
+  }
+
   function open(obj) {
     const L = obj.lock;
     const s = state(L);
@@ -54,12 +62,13 @@ G.Locks = (() => {
 
     G.UI.modal({
       title: obj.name,
-      html: `<p>${L.prompt}</p><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
+      html: `<p>${L.prompt}</p>${cardStrip()}<div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
       actions: [{ label: phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => submit() }],
-      close: () => clearInterval(ticker),
+      close: () => { clearInterval(ticker); if (G.Cards) G.Cards.closeStrip(); },
       focus: obj,
       after: (body) => {
         const lockEl = body.querySelector('.padlock'), slotsEl = body.querySelector('.lock-slots');
+        if (G.Cards) G.Cards.bindStrip(body);
         const inputs = [...body.querySelectorAll(dial ? '.dial' : 'input')];
         let hot = false;
         // ---------- 다이얼 ----------
@@ -159,7 +168,10 @@ G.Locks = (() => {
             msg.className = 'lock-msg ok'; msg.textContent = phys ? '철컥.' : '수첩에 적었다.';
             if (G.FX) { if (phys) G.FX.unlock(lockEl); else G.FX.noted(slotsEl); }
             // 방을 끝내는 자물쇠가 아니라 서랍·상자를 여는 자물쇠면(then) 효과만 적용한다
-            setTimeout(() => (L.then ? G.Play.unlocked(obj) : G.Play.solve(obj)), phys ? 750 : 550);
+            if (G.Cards) G.Cards.closeStrip();
+            const go = () => (L.then ? G.Play.unlocked(obj) : G.Play.solve(obj));
+            // 단서 카드를 쓰는 자물쇠: 쓰인 카드가 모여 맞붙고 "여긴 이런 거였다"(누르면 계속)
+            setTimeout(() => (G.Cards && (L.aha || (L.cards && L.cards.length)) ? G.Cards.reveal(G.Play.cur.themeId, L, go) : go()), phys ? 750 : 550);
             return;
           }
           const st = G.Play.cur.st;
