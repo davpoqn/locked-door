@@ -28,11 +28,12 @@ G.Space = (() => {
   const MOOD = {
     day:   { hemi: [0xdfe8f5, 0x4a4438, 0.85], amb: [0x8a8f99, 0.35], key: [0xfff1d8, 0.9] },
     dusk:  { hemi: [0xb7a8c9, 0x2a2026, 0.6], amb: [0x4c4058, 0.3], key: [0xffc995, 0.75] },
-    night: { hemi: [0x5d6f99, 0x0c0e14, 0.38], amb: [0x232a3c, 0.22], key: [0xb8c8ff, 0.28] },
-    lamp:  { hemi: [0x6f6a80, 0x100c09, 0.2], amb: [0x2e241b, 0.14], key: [0xffd7a0, 0.12] },
+    // 밤·등불(갱도 등): 폰에서 아무것도 안 보인다는 말(2026-12-09)에 바탕 빛을 올리고, 탐정 둘레에 손등불(hero)을 둔다
+    night: { hemi: [0x6d7fa8, 0x1a1d26, 0.62], amb: [0x3a4258, 0.42], key: [0xc4d2ff, 0.45], hero: 0.9 },
+    lamp:  { hemi: [0x8a8296, 0x261c13, 0.6], amb: [0x4d3c2b, 0.45], key: [0xffd7a0, 0.42], hero: 1.3 },
   };
 
-  let renderer, scene, camera, canvas, pivot, roomG, token, keyLight, hemi, amb;
+  let renderer, scene, camera, canvas, pivot, roomG, token, keyLight, hemi, amb, heroLight;
   let lensRenderer = null, lensCam, focusE = null;
   let room = null, st = null, onExamine = null, cond = () => false;
   let entries = [], solids = [], lightObjs = [], wallBoxes = [], voidBoxes = [], bldgs = [], pickList = [];
@@ -74,7 +75,8 @@ G.Space = (() => {
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.bias = -0.0005;
-    scene.add(hemi, amb, keyLight, keyLight.target);
+    heroLight = new THREE.PointLight(0xffdcaa, 0, 7.5, 1.4);   // 손등불: 늘 장면에 두고 밝기만 바꾼다(빛 개수가 바뀌면 셰이더를 다시 만든다)
+    scene.add(hemi, amb, keyLight, keyLight.target, heroLight);
     pivot = new THREE.Group();
     roomG = new THREE.Group();
     pivot.add(roomG);
@@ -702,6 +704,7 @@ G.Space = (() => {
     hemi.color.setHex(m.hemi[0]); hemi.groundColor.setHex(m.hemi[1]); hemi.intensity = m.hemi[2];
     amb.color.setHex(m.amb[0]); amb.intensity = m.amb[1];
     keyLight.color.setHex(m.key[0]); keyLight.intensity = m.key[1];
+    if (heroLight) heroLight.intensity = m.hero || 0;
     if (sky && sky.visible) {   // 하늘과 방 밖 땅을 시각에 맞춘다
       const k = MOOD[name] ? name : 'night';
       sky.material.map = skyTex(k); sky.material.needsUpdate = true; scene.background.set(SKY[k][0]);
@@ -1336,6 +1339,10 @@ G.Space = (() => {
       e.sparkle.visible = !G.FREE && e.visible && !st.seen[e.id] && !(fp && FP.ap && FP.ap.e === e);
       e.sparkle.position.set(e.center.x, e.top + (fp ? 0.1 : 0.22) + Math.sin(time / 300 + e.center.x) * 0.03, e.center.z);
       const sz = (fp ? 0.11 : 0.2) + Math.sin(time / 180 + e.center.z) * (fp ? 0.02 : 0.035); e.sparkle.scale.set(sz, sz, 1);
+    }
+    if (heroLight && heroLight.intensity > 0) {   // 손등불: 조감에선 탐정 머리 위, 1인칭에선 눈높이
+      if (fp) heroLight.position.copy(camera.position);
+      else { heroLight.position.set(token.position.x, token.position.y + 2.4, token.position.z); roomG.localToWorld(heroLight.position); }
     }
     renderer.render(scene, camera);
 
