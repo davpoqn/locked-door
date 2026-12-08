@@ -260,7 +260,8 @@ G.Space = (() => {
     pivot.updateMatrixWorld(true);   // 소품의 월드 상자(가림 판정)를 이 방의 회전으로 잰다(앞 방 회전이 남아 있으면 가림이 엉뚱한 곳에서 일어난다)
     first = true; lastT = 0;
     zoom = rm.zoom !== undefined ? rm.zoom : (Math.max(W, D) > 8 ? 0.15 : 0.55);
-    if (token.userData.key !== tokenKey()) refreshPlayer();
+    // 처음 화면이 3D 탐정을 빌려 갔으면(G.Intro3D) 말에 도로 붙인다
+    if (token.userData.key !== tokenKey() || (token.userData.vrm && G.Hero3D.owner() !== token.userData.body)) refreshPlayer();
     token.visible = !fp;
     const T = G.Toon;
 

@@ -15,14 +15,15 @@
 
   // 화면 이동. 휴대폰은 세로·가로 모두 지원한다(세로는 캐릭터를 따라가는 확대 화면, 가로는 방 전체).
   // 처음 입장하면 캐릭터부터 꾸민다
-  $('btn-enter').onclick = () => { G.Screens.walkNext = true; G.Screens.show('library'); };   // 탐정은 남자 한 명(고르기 없음, 2026-12-02)
+  // 처음 화면 버튼: 탐정이 문으로 걸어가 열쇠로 열고 들어간 뒤 서재로(js/intro3d.js). 탐정은 남자 한 명(고르기 없음, 2026-12-02)
+  $('btn-enter').onclick = () => G.Intro3D.go(() => { G.Screens.walkNext = true; G.Screens.show('library'); });
   $('btn-settings').onclick = () => G.Screens.settings();
   $('lib-pick').onclick = () => G.Screens.pickBooks();   // 서재: 읽을 책 고르기(남은 권수가 있을 때만 보인다)
   const refit = () => { G.Room.fit(); G.Space.resize(); };
   window.addEventListener('orientationchange', () => setTimeout(refit, 200));
   window.addEventListener('resize', () => G.Space.resize());
   // 이어하기: 서재에서 그 책을 바로 펼친다(촤라락 → 책갈피 → "여기서부터 이어 하기")
-  $('btn-continue').onclick = () => { const l = G.Save.data.last; G.Screens.openNext = l.theme; G.Screens.show('library'); };
+  $('btn-continue').onclick = () => G.Intro3D.go(() => { const l = G.Save.data.last; G.Screens.openNext = l.theme; G.Screens.show('library'); });
   document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => G.Screens.show(b.dataset.go); });
   $('btn-leave').onclick = () => G.Play.leave();
   $('play-phase').onclick = () => G.Play.cur && G.Play.cyclePhase();

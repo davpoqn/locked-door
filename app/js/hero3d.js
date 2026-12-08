@@ -3,6 +3,8 @@
 //   G.Hero3D.ready           → 불러왔는가
 //   G.Hero3D.attach(group)   → 모델을 이 그룹으로 옮긴다(앞 그룹에서 빠진다)
 //   G.Hero3D.pose(dt, walkT, amp, time) → 걷기·숨쉬기·눈 깜빡임
+//   G.Hero3D.bone('rightHand') → 그 뼈(처음 화면에서 팔을 따로 움직일 때), G.Hero3D.owner() → 지금 모델이 붙은 그룹
+//   G.Hero3D.hand('r', 1) 주먹, face({ fun: 0.6 }) 표정, look(camera) 눈동자
 // 모델: models/detective_m.vrm (VRoid CC0 남자 기본형 + 트렌치코트·중절모, design/prototypes/vrm/blender 로 만듦).
 // 아티팩트 판은 .vrm 을 실을 수 없어 같은 이름의 .b64.txt(base64 글자)를 읽는다.
 window.G = window.G || {};
@@ -48,24 +50,62 @@ G.Hero3D = (() => {
     group.add(vrm.scene);
     return true;
   }
-  // 걷기: 팔은 T자에서 내리고 다리와 엇갈려 흔든다. 앞으로 넘어오는 다리는 무릎을 굽힌다. 서 있으면 숨쉬기와 두리번.
+  // 손가락: k 0(편 손)~1(주먹), th 엄지(0~1). 오른손은 손가락이 +x, 손바닥이 -y 라 z 를 음(-)으로 돌리면 손바닥 쪽으로 접힌다(왼손은 반대).
+  const FING = ['Index', 'Middle', 'Ring', 'Little'], SEG = ['Proximal', 'Intermediate', 'Distal'];
+  const THUMB = [[0.45, -0.7, -0.55], [0.35, -0.35, 0.87], [0, -0.15, 1]];   // 오른손 주먹일 때 엄지 세 마디 방향(손가락 +x, 손바닥 -y, 앞 -z)
+  const _acc = new THREE.Quaternion(), _tq = new THREE.Quaternion(), _tv = new THREE.Vector3(), _tr = new THREE.Vector3();
+  //   o.per = [검지, 중지, 약지, 새끼] 손가락마다 굽힘(주면 k 대신), o.thumb = 엄지 세 마디 방향(기본은 주먹)
+  function hand(side, k, th = k, o) {
+    if (!vrm) return;
+    const S = side === 'r' ? 'right' : 'left', sg = side === 'r' ? -1 : 1, g = (n) => vrm.humanoid.getBoneNode(n);
+    // 쉴 때는 검지가 가장 덜, 새끼손가락이 가장 많이 굽는다(사람 손이 힘을 빼면 그렇다). 손가락은 벌리지 않는다.
+    const per = o && o.per;
+    FING.forEach((f, i) => SEG.forEach((sgm, j) => {
+      const b = g(S + f + sgm); if (!b) return;
+      b.rotation.set(0, 0, sg * [1.35, 1.6, 1.05][j] * (per ? per[i] : k * (1 + (1 - k) * (i * 0.25 - 0.15))));
+    }));
+    const TD = (o && o.thumb) || THUMB;
+    // 엄지: 마디마다 손 좌표에서 가리킬 방향을 정해(주먹이면 손바닥 밑으로 내려와 접힌 손가락 앞을 가로지른다) 그쪽으로 돌린다
+    const ts = ['ThumbProximal', 'ThumbIntermediate', 'ThumbDistal'].map((n) => g(S + n));
+    _acc.identity();
+    ts.forEach((b, i) => {
+      if (!b) return;
+      _tr.copy((ts[i + 1] || b).position).normalize();
+      const D = TD[i];
+      _tv.set(side === 'r' ? D[0] : -D[0], D[1], D[2]).normalize().applyQuaternion(_tq.copy(_acc).invert());
+      _tq.setFromUnitVectors(_tr, _tv);
+      b.quaternion.identity().slerp(_tq, th);
+      _acc.multiply(b.quaternion);
+    });
+  }
+  // 걷기: 팔은 몸 옆으로 내려 다리와 엇갈려 흔든다(팔꿈치는 늘 조금 굽힌다). 앞으로 넘어오는 다리는 무릎을 굽힌다.
+  // 서 있으면 한쪽 무릎을 풀고 골반을 살짝 기울인다(꼿꼿한 차렷 자세가 되지 않게), 숨쉬기와 두리번. 손가락은 반쯤 굽힌다.
   function pose(dt, walkT, amp, time) {
     if (!B) return;
-    const a = amp, s = Math.sin(walkT), c = Math.cos(walkT), still = 1 - a;
-    B.lUA.rotation.set(-s * 0.45 * a, 0, 1.2); B.rUA.rotation.set(s * 0.45 * a, 0, -1.2);
-    B.lLA.rotation.set(0, -0.25 - Math.max(0, -s) * 0.3 * a, 0); B.rLA.rotation.set(0, 0.25 + Math.max(0, s) * 0.3 * a, 0);
+    const a = amp, s = Math.sin(walkT), c = Math.cos(walkT), still = 1 - a, br = Math.sin(time * 1.7);
+    B.lUA.rotation.set(-s * 0.42 * a + 0.06 * still, 0, 1.3 + 0.012 * br * still); B.rUA.rotation.set(s * 0.42 * a + 0.06 * still, 0, -1.3 - 0.012 * br * still);
+    B.lLA.rotation.set(0, -0.32 - Math.max(0, -s) * 0.35 * a, 0); B.rLA.rotation.set(0, 0.32 + Math.max(0, s) * 0.35 * a, 0);
     // 다리: 앞으로는 크게, 뒤로는 조금만 찬다. 뒤로 크게 차면 종아리·부츠가 트렌치코트 뒷자락을 뚫고 나온다(2026-12-07).
     const swing = (v) => (v > 0 ? v * 0.42 : v * 0.12) * a;   // + 앞, - 뒤
-    B.lUL.rotation.x = swing(s); B.rUL.rotation.x = swing(-s);
-    B.lLL.rotation.x = -Math.max(0, c) * 0.55 * a; B.rLL.rotation.x = -Math.max(0, -c) * 0.55 * a;
-    B.lF.rotation.x = Math.max(0, c) * 0.3 * a; B.rF.rotation.x = Math.max(0, -c) * 0.3 * a;
-    B.hips.rotation.y = s * 0.08 * a; B.spine.rotation.set(-0.04 * a, -s * 0.06 * a, 0);
-    B.chest.rotation.x = -Math.sin(time * 1.7) * 0.015 * still;
-    B.head.rotation.set(0.04 * a, Math.sin(time * 0.45) * 0.18 * still, 0);
+    B.lUL.rotation.set(swing(s) + 0.04 * still, 0, 0); B.rUL.rotation.set(swing(-s), 0, 0);
+    B.lLL.rotation.x = -Math.max(0, c) * 0.55 * a - 0.1 * still; B.rLL.rotation.x = -Math.max(0, -c) * 0.55 * a;
+    B.lF.rotation.x = Math.max(0, c) * 0.3 * a + 0.05 * still; B.rF.rotation.x = Math.max(0, -c) * 0.3 * a;
+    B.hips.rotation.set(0, s * 0.08 * a, 0.025 * still + s * 0.025 * a);
+    B.spine.rotation.set(-0.05 * a, -s * 0.06 * a, -0.03 * still);
+    B.chest.rotation.set(-br * 0.015 * still, s * 0.04 * a, 0);
+    B.head.rotation.set(0.04 * a, Math.sin(time * 0.45) * 0.18 * still, 0.035 * still);
+    hand('l', 0.35, 0.5); hand('r', 0.35, 0.5);
     blinkT -= dt; if (blinkT < 0) { blink = 0.16; blinkT = 2.2 + Math.random() * 3; }
     let bv = 0; if (blink > 0) { blink -= dt; bv = Math.sin(Math.max(0, blink) / 0.16 * Math.PI); }
     try { vrm.blendShapeProxy.setValue(THREE.VRMSchema.BlendShapePresetName.Blink, bv); } catch (e) { /* 표정 없음 */ }
     vrm.update(dt);
   }
-  return { load, attach, pose, get ready() { return !!vrm; } };
+  // 표정(VRM 표정 이름: fun, joy, blink_l, blink_r, angry, sorrow, surprised, a·i·u·e·o): pose() 보다 먼저 부른다
+  function face(w) { if (!vrm || !vrm.blendShapeProxy) return; for (const k in w) try { vrm.blendShapeProxy.setValue(k, w[k]); } catch (e) { /* 없는 표정 */ } }
+  // 눈동자가 볼 곳(Object3D, 없으면 null): vrm.update 에서 따라간다
+  function look(target) { if (vrm && vrm.lookAt) vrm.lookAt.target = target || null; }
+  const bone = (n) => (vrm ? vrm.humanoid.getBoneNode(n) : null);
+  const owner = () => (vrm ? vrm.scene.parent : null);
+  const model = () => vrm;
+  return { load, attach, pose, hand, face, look, bone, owner, model, get ready() { return !!vrm; } };
 })();

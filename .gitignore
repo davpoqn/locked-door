@@ -11,6 +11,7 @@
 !/tools/make_music.mjs
 !/tools/music_scan.mjs
 !/tools/serve.mjs
+!/tools/record_intro.mjs
 !/.github/
 !/.gitignore
 
@@ -20,6 +21,7 @@ mobile/node_modules/
 mobile/www/
 mobile/*.apk
 mobile/*.aab
+mobile/*.mp4
 mobile/android/app/src/main/assets/public/
 mobile/android/app/src/main/assets/capacitor.config.json
 mobile/android/app/src/main/assets/capacitor.plugins.json
