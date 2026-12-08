@@ -18,8 +18,34 @@ G.Hero3D = (() => {
     for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
     return bin.buffer;
   }
+  // 코트 아랫자락이 허벅지를 따라가게: 원래는 거의 엉덩이에만 붙어 있어(엉덩이 71%·다리 15%씩) 무릎을 굽히면 다리가 코트를 뚫고 나온다.
+  // 허리 아래로 내려갈수록 그쪽 허벅지에 더 붙인다(가운데는 두 다리 반반, 맨 아래는 다리 85%).
+  function coatFollowsLegs(root) {
+    const m = new THREE.Matrix4();
+    root.traverse((o) => {
+      if (!o.isSkinnedMesh || !o.parent || o.parent.name !== 'DetectiveCoat') return;
+      const bones = o.skeleton.bones, ix = (n) => bones.findIndex((b) => b.name === n);
+      const H = ix('J_Bip_C_Hips'), L = ix('J_Bip_L_UpperLeg'), R = ix('J_Bip_R_UpperLeg');
+      if (H < 0 || L < 0 || R < 0) return;
+      const at = (j) => new THREE.Vector3().setFromMatrixPosition(m.copy(o.skeleton.boneInverses[j]).invert());
+      const pL = at(L), pR = at(R), top = (pL.y + pR.y) / 2, mid = (pL.x + pR.x) / 2, half = Math.abs(pL.x - pR.x) / 2 || 0.08, sL = Math.sign(pL.x - mid) || 1;
+      const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i); if (y > top + 0.08) continue;
+        let other = 0;
+        for (let k = 0; k < 4; k++) { const b = si.array[i * 4 + k]; if (sw.array[i * 4 + k] > 0 && b !== H && b !== L && b !== R) other += sw.array[i * 4 + k]; }
+        if (other > 0.05) continue;   // 소매 끝 같은 다른 부분은 건드리지 않는다
+        const dd = Math.min(1, Math.max(0, (top + 0.08 - y) / 0.3)), d = 0.88 * (1 - (1 - dd) ** 3);
+        const sx = Math.min(1, Math.max(0, ((pos.getX(i) - mid) * sL) / half * 0.5 + 0.5)), k = sx * sx * (3 - 2 * sx);   // 1 = 왼다리 쪽
+        si.array[i * 4] = H; si.array[i * 4 + 1] = L; si.array[i * 4 + 2] = R; si.array[i * 4 + 3] = H;
+        sw.array[i * 4] = 1 - d; sw.array[i * 4 + 1] = d * k; sw.array[i * 4 + 2] = d * (1 - k); sw.array[i * 4 + 3] = 0;
+      }
+      si.needsUpdate = true; sw.needsUpdate = true;
+    });
+  }
   function setup(v) {
     vrm = v;
+    try { coatFollowsLegs(v.scene); } catch (e) { /* 코트가 없는 모델 */ }
     v.scene.rotation.y = Math.PI;   // VRM 0.x 는 -z 를 본다 → 말의 앞(+z)으로
     v.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = false; o.userData.hero = true; } });
     const N = THREE.VRMSchema.HumanoidBoneName, g = (n) => v.humanoid.getBoneNode(n);

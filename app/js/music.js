@@ -167,7 +167,8 @@ G.Music = (() => {
   }
   ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, unlock, { passive: true }));
 
-  function scene(name) { const k = keyOf(name); if (k === want) return; want = k; apply(); }
+  // name 이 null 이면 음악을 서서히 끈다(처음 화면은 발소리만, 문이 열리면 서재 곡)
+  function scene(name) { const k = name === null ? null : keyOf(name); if (k === want) return; want = k; apply(); }
   function setLevel(v) {
     if (LEVEL[v] === undefined) return;
     if (G.Save && G.Save.data) { G.Save.data.music = v; G.Save.persist(); }
@@ -177,7 +178,7 @@ G.Music = (() => {
   const NEXT = { on: 'low', low: 'off', off: 'on' };
   const LABEL = { on: '켜짐', low: '작게', off: '꺼짐' };
   return {
-    scene, setLevel, TRACKS,
+    scene, setLevel, TRACKS, unlock,
     get level() { return level(); },
     get label() { return LABEL[level()]; },
     next() { setLevel(NEXT[level()]); return level(); },

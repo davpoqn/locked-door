@@ -629,13 +629,13 @@ G.Intro3D = (() => {
     amp += ((hop ? 0 : clamp(sp / 0.45, 0, 1)) - amp) * Math.min(1, dt * 7);
     heroPos(t, _a);
     const moved = Math.hypot(_a.x - prevP.x, _a.z - prevP.z);
-    if (moved < 0.5) walkT += moved * 7.5;
+    if (moved < 0.5) walkT += moved * (t < TL.hop ? 10.5 : 7.5);   // 바 위에서는 종종걸음(또각또각)
     prevP.copy(_a);
     // 뛰기 전 웅크림, 착지: 무릎을 깊게 굽혀 받고(0.12초) 천천히 일어선다(0.6초)
     const crouch = bump(win(TL.hop - 0.3, TL.hop + 0.04, t)) * 0.65;
     const squat = t < TL.land ? 0 : t < TL.land + 0.12 ? ss((t - TL.land) / 0.12) : 1 - ss(win(TL.land + 0.12, TL.land + 0.72, t));
     const bend = Math.max(crouch, squat);
-    body.position.y = (1 - Math.abs(Math.sin(walkT))) * 0.025 * amp - bend * 0.27;
+    body.position.y = (1 - Math.abs(Math.sin(walkT))) * 0.025 * amp - bend * 0.24;
     // 바 끝에서: 모자 챙을 잡아 살짝 내리고, 화면 쪽을 흘깃 보며 입꼬리를 올린다 → 그 손으로 모자 정수리를 누르고 뛴다
     const g0 = TL.tip;
     const grab = boot ? ss(win(g0, g0 + 0.32, t)) * (1 - ss(win(g0 + 1.45, g0 + 1.75, t))) : 0;
@@ -650,8 +650,8 @@ G.Intro3D = (() => {
     const tuck = bump(win(TL.hop, TL.land, t));
     if (bend > 0 || tuck > 0) {   // 무릎을 굽히면 엉덩이가 내려가고(위 body.y) 몸은 앞으로 숙여 균형을 잡는다
       const k = Math.max(bend, tuck * 0.6);
-      ['leftUpperLeg', 'rightUpperLeg'].forEach((n) => { hb(n).rotation.x += 0.9 * k; });
-      ['leftLowerLeg', 'rightLowerLeg'].forEach((n) => { hb(n).rotation.x -= 1.6 * k; });
+      ['leftUpperLeg', 'rightUpperLeg'].forEach((n) => { hb(n).rotation.x += 0.78 * k; });
+      ['leftLowerLeg', 'rightLowerLeg'].forEach((n) => { hb(n).rotation.x -= 1.5 * k; });
       ['leftFoot', 'rightFoot'].forEach((n) => { hb(n).rotation.x += 0.7 * k; });
       hb('spine').rotation.x -= 0.28 * bend; hb('chest').rotation.x -= 0.1 * bend;
       hb('leftUpperArm').rotation.x += 0.35 * bend; hb('leftUpperArm').rotation.z -= 0.25 * tuck;
@@ -900,10 +900,13 @@ G.Intro3D = (() => {
     last = now;
     step(dt);
   }
-  // 소리: 열쇠가 딸칵, 문이 삐걱(첫 입력 전이면 소리가 나지 않는다)
+  // 소리: 착지 쿵, 열쇠가 생길 때 퐁, 꽂을 때 스르륵, 저절로 딸깍딸깍 철컥, 자물쇠 고리 톱니, 문 삐걱. 문이 열리면 서재 곡을 튼다.
   function cue(a, b) {
-    const at = (x, name) => { if (a < x && b >= x && G.Sound) G.Sound.play(name); };
-    at(TL.twist + 0.18, 'click'); at(TL.open + 0.05, 'creak');
+    const at = (x, fn) => { if (a < x && b >= x) fn(); }, play = (n) => () => { if (G.Sound) G.Sound.play(n); };
+    at(TL.land, play('land')); at(TL.key, play('pop')); at(TL.insert, play('keyin')); at(TL.twist - 0.02, play('unlock'));
+    for (let i = 0; i < 8; i++) at(TL.ring + 0.05 + i * 0.085, play('tick'));
+    at(TL.open, play('door'));
+    at(TL.open + 0.35, () => { if (G.Music) G.Music.scene('library'); });
   }
   function step(dt) {
     const before = T;
@@ -912,7 +915,11 @@ G.Intro3D = (() => {
       if (heroWait > 8 || !(G.Hero3D && G.Hero3D.load)) attachHero();
     } else if (mode === 'boot' || going) T += dt;
     cue(before, T);
+    const w0 = walkT;
     update(T, dt);
+    // 구두 소리: 앞발이 땅에 닿을 때마다(걷는 세기가 있을 때만)
+    const ph = (w) => Math.floor((w - Math.PI / 2) / Math.PI);
+    if (ph(walkT) > ph(w0) && amp > 0.1 && heroReady && G.Sound) G.Sound.play('step');
     renderer.render(scene, camera);
     if (T >= TL.end && !finishing) finish();
   }
@@ -958,6 +965,7 @@ G.Intro3D = (() => {
     } else attachHero();
     resize();
     heroPos(T, prevP);
+    if (G.Sound && G.Sound.tryStart) G.Sound.tryStart().then((ok) => { if (ok && G.Music && G.Music.unlock) G.Music.unlock(); });
     if (running) return;
     running = true; last = 0; requestAnimationFrame(frame);
   }

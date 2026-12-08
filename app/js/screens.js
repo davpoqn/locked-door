@@ -160,7 +160,7 @@ G.Screens = (() => {
     if (name !== 'avatar' && G.Customize) G.Customize.close();
     if (name === 'intro') renderIntro();
     if (name === 'library') renderLibrary(prev);
-    if (G.Music) G.Music.scene(name === 'play' ? themeId : 'library');   // 서재 곡 ↔ 테마 곡
+    if (G.Music) G.Music.scene(name === 'play' ? themeId : name === 'intro' ? null : 'library');   // 서재 곡 ↔ 테마 곡(처음 화면은 문이 열릴 때 서재 곡을 튼다)
   }
 
   function renderIntro() {

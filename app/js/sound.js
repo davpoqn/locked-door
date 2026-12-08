@@ -22,6 +22,17 @@ G.Sound = (() => {
     } catch (e) { ctx = null; }
   }
   ['pointerdown', 'keydown', 'touchstart'].forEach((t) => window.addEventListener(t, unlock, { capture: true, passive: true }));
+  // 입력 없이 소리 장치를 켜 본다: 앱(캡시터)은 입력 전에도 소리를 낼 수 있게 되어 있다. 일반 브라우저는 막혀서 첫 입력을 기다린다.
+  function tryStart() {
+    if (unlocked) return Promise.resolve(true);
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return Promise.resolve(false);
+    try { ctx = ctx || new AC(); } catch (e) { return Promise.resolve(false); }
+    const ok = () => { if (ctx.state === 'running') unlock(); return unlocked; };
+    if (ctx.state === 'running') return Promise.resolve(ok());
+    let p; try { p = ctx.resume(); } catch (e) { p = null; }
+    return Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, 400))]).then(ok);
+  }
 
   function noiseBuf() {
     if (noise) return noise;
@@ -73,6 +84,24 @@ G.Sound = (() => {
     surprise: (t) => { tone(t, 'triangle', 320, 980, 0.01, 0.16, 0.22); tone(t + 0.17, 'triangle', 1250, 620, 0.005, 0.18, 0.18); },
     squeak: (t) => [0, 0.11, 0.2].forEach((dt) => tone(t + dt, 'sine', 2600, 3300, 0.004, 0.05, 0.08)),
     flap: (t) => { for (let i = 0; i < 6; i++) hiss(t + i * 0.09, 0.07, 'bandpass', 900, 1.2, 0.005, 0.05, 0.25); },
+    // ---- 처음 화면(G.Intro3D) ----
+    step: (t) => {   // 구두 또각: 뒤꿈치 딱 + 앞창 각(걸음마다 높이를 조금씩 다르게)
+      const r = 0.9 + Math.random() * 0.2;
+      hiss(t, 0.04, 'bandpass', 3100 * r, 2.4, 0.0008, 0.03, 0.5);
+      tone(t, 'sine', 230 * r, 120, 0.001, 0.05, 0.3);
+      hiss(t + 0.07, 0.03, 'bandpass', 2300 * r, 2.2, 0.001, 0.022, 0.2);
+    },
+    land: (t) => {   // 착지: 두 발이 한꺼번에 쿵
+      hiss(t, 0.12, 'lowpass', 700, 1, 0.001, 0.1, 0.6); tone(t, 'sine', 150, 60, 0.002, 0.16, 0.6);
+      hiss(t + 0.012, 0.04, 'bandpass', 2900, 2, 0.001, 0.03, 0.35);
+    },
+    keyin: (t) => { hiss(t, 0.22, 'bandpass', 3400, 3, 0.02, 0.17, 0.22, 1600); tone(t + 0.2, 'square', 1300, 1000, 0.001, 0.02, 0.07); },   // 열쇠가 구멍에 스르륵
+    door: (t) => {   // 무거운 문이 길게 삐걱 + 안쪽 공기가 훅
+      const o = tone(t, 'sawtooth', 96, 64, 0.15, 1.5, 0.12, [520, 6]);
+      const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 9; lg.gain.value = 5;
+      l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + 1.7);
+      hiss(t + 0.2, 1.4, 'lowpass', 380, 0.8, 0.5, 0.9, 0.25, 700);
+    },
     // ---- 손맛(G.FX) ----
     tick: (t) => { hiss(t, 0.03, 'bandpass', 3400, 2, 0.001, 0.016, 0.28); tone(t, 'square', 2300, 1900, 0.001, 0.008, 0.04); },   // 다이얼 한 칸
     thud: (t) => {   // 쿵: 낮게 떨어지는 울림 + 먼지 소리, 뒤에 서늘한 두 음
@@ -376,7 +405,7 @@ G.Sound = (() => {
 
   return {
     play, setMute, ambience, measure, KINDS: AMB_KINDS.slice(),
-    context: () => (unlocked ? ctx : null),   // 배경음악(G.Music)이 같은 소리 장치를 쓴다
+    context: () => (unlocked ? ctx : null), tryStart,   // 배경음악(G.Music)이 같은 소리 장치를 쓴다
     get muted() { return muted(); },
     // 점검용: 소리 장치 상태, 도는 환경음 루프와 그 오래 사는 노드 수
     get amb() { return { state: ctx ? ctx.state : 'none', unlocked, wanted: wanted.slice(), loops: Object.keys(loops), nodes: Object.values(loops).reduce((a, L) => a + L.nodes.length + 1, 0) }; },
