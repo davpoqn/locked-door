@@ -47,6 +47,7 @@ G.Input = (() => {
       if (!cv || (e.target !== cv && !onJoy) || !cv.offsetParent) return;
       if ((G.UI && G.UI.blocking()) || (G.Space.magOn)) return;
       if (G.Space.mode !== 'fp') return;   // 조감(야외 등)은 토글이 없다: 끌면 지도가 밀리고, 누른 곳으로 걷는다(2026-12-08)
+      if (G.Space.outdoor) return;   // 야외 1인칭도 토글 없이 누른 곳으로 걷는다(2026-12-09)
       const r = cv.getBoundingClientRect();
       if (!onJoy && (e.clientX - r.left > r.width * 0.42 || e.clientY - r.top < r.height * 0.3)) return;
       e.stopPropagation(); e.preventDefault();

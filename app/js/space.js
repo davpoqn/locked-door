@@ -773,7 +773,7 @@ G.Space = (() => {
     pickList = [];
     roomG.traverse((m) => {
       if (!m.isMesh || m.userData.hull || m === token) return;
-      if (m.userData.floor || m.userData.wall || entryOf(m)) pickList.push(m);
+      if (m.userData.floor || m.userData.wall || m.userData.outer || entryOf(m)) pickList.push(m);   // outer: 야외 둘레 땅(누른 곳으로 걷기)
     });
   }
 
@@ -883,7 +883,9 @@ G.Space = (() => {
       const t = FP.target;
       if (t.e && fpDist(t.e) < Math.min(FP_REACH, 0.9)) { FP.target = null; examineFp(t.e); }
       else {
-        const dx = t.x - FP.stand.x, dz = t.z - FP.stand.z, d = Math.hypot(dx, dz);
+        while (t.path && t.path.length && Math.hypot(t.path[0].x - FP.stand.x, t.path[0].z - FP.stand.z) < 0.08) t.path.shift();
+        const w = t.path && t.path.length ? t.path[0] : t;   // 길찾기로 꺾는 점이 있으면 그 점부터
+        const dx = w.x - FP.stand.x, dz = w.z - FP.stand.z, d = Math.hypot(dx, dz);
         if (d < 0.06) { FP.target = null; if (t.e && fpDist(t.e) < FP_REACH) examineFp(t.e); }
         else {
           mx = dx / d; mz = dz / d; mag = 1;
@@ -1172,7 +1174,7 @@ G.Space = (() => {
         found = { e, d: h.distance, point: h.point };
         continue;
       }
-      if (m === floorMesh) { const p = roomG.worldToLocal(h.point.clone()); return { x: p.x, z: p.z }; }
+      if (m === floorMesh || (m.userData.outer && room && room.outdoor)) { const p = roomG.worldToLocal(h.point.clone()); return { x: p.x, z: p.z }; }
       if (m.userData.wall) return {};
     }
     return found ? { e: found.e, point: found.point } : {};
@@ -1181,8 +1183,29 @@ G.Space = (() => {
     if (!room || G.UI.blocking()) return;
     const hit = pickAt(x, y);
     if (fpMode()) {
-      if (hit.e) fpUse(hit.e);
-      else if (hit.x !== undefined) { FP.target = { x: clamp(hit.x, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp(hit.z, RADIUS + 0.05, D - RADIUS - 0.05), e: null }; FP.stuck = 0; }
+      // 2026-12-09 사용자 요청: 토글로 걷는 중에 화면 누르기로도 걸어져 겹쳤다.
+      // 실내 1인칭은 토글로만 걷고 화면 누르기는 조사만(손 닿는 거리 안). 야외 1인칭은 토글 없이 누른 곳으로 걷는다.
+      if (!room.outdoor) {
+        if (hit.e) {
+          if (fpDist(hit.e) <= FP_REACH) fpUse(hit.e);
+          else if (!(hit.e.p.finish && !hit.e.interactive) && G.UI && G.UI.toast) G.UI.toast('조금 더 다가가서 누르세요. 걷기는 왼쪽 아래 토글로.');
+        }
+        return;
+      }
+      const walk = (x, z) => {   // 막힌 것(등명기·구덩이)을 돌아가게 조감과 같은 길찾기를 1인칭 서 있는 자리에서 쓴다
+        const t = { x, z, e: null }, sx = st.px, sy = st.py;
+        st.px = FP.stand.x; st.py = FP.stand.z;
+        try { const p = findPath(t); if (p) t.path = p; } finally { st.px = sx; st.py = sy; }
+        FP.target = t; FP.stuck = 0;
+      };
+      if (!hit.e) { if (hit.x !== undefined) walk(hit.x, hit.z); return; }
+      // 발밑 높이를 누른 것: 조사할 것이 아니면 땅처럼 걷고, 넓은 것(전차대·마당)은 손 닿는 거리 밖이면 그 자리로 걷는다
+      const lp = hit.point ? roomG.worldToLocal(hit.point.clone()) : null, b = hit.e.box;
+      const base = (room.eye || 1.6) - 1.6;   // 걷는 면 높이(눈높이를 올린 방은 그만큼 높은 면을 걷는다)
+      const low = !!lp && Math.abs(lp.y - base) < 0.2, wide = (b.max.x - b.min.x) * (b.max.z - b.min.z) > 6;
+      const far = !!lp && Math.hypot(lp.x - FP.stand.x, lp.z - FP.stand.z) > 1.2;
+      if (low && (!hit.e.interactive || (wide && far))) walk(lp.x, lp.z);
+      else fpUse(hit.e);
       return;
     }
     const inRoom = (x, z, e) => ({ x: clamp(x, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp(z, RADIUS + 0.05, D - RADIUS - 0.05), e });
@@ -1791,7 +1814,7 @@ G.Space = (() => {
     act, back, reach, toggles, setLocal, pick: pickAt, nudge, under: lookUnder, shake, fx, jolt, paintHand,
     canMove: (p) => canMove(entryOfProp(p)),
     get near() { return near ? near.p : null; }, get zoom() { return zoom; }, get canvas() { return canvas; },
-    get mode() { return mode; }, get approached() { return !!FP.ap; }, get stand() { return [FP.stand.x, FP.stand.z, FP.yaw]; },
+    get mode() { return mode; }, get outdoor() { return !!(room && room.outdoor); }, get approached() { return !!FP.ap; }, get stand() { return [FP.stand.x, FP.stand.z, FP.yaw]; },
     get verb() { return '조사'; },
     tapAt: onTapAt,   // 토글 자리를 짧게 누른 것(G.Input 'tap')
     mag: magSet, get magOn() { return MAG.on; },   // 자유 탐색(시험)의 돋보기 모드

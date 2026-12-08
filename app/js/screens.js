@@ -628,7 +628,8 @@ G.Play = (() => {
     const zb = document.querySelector('[data-tool=zoom]'); if (zb) zb.hidden = fp;   // 1인칭은 확대할 것이 없다
     const mb = $('btn-mag'); if (mb) mb.hidden = !(G.FREE && metric);   // 자유 탐색(시험)의 돋보기
     document.body.classList.toggle('view-fp', fp);   // 1인칭: 토글로 걷고, 화면을 끌어 둘러본다
-    document.body.classList.toggle('view-top', metric && !fp);   // 조감: 토글 없이 누른 곳으로 걷고, 끌면 지도가 밀린다
+    document.body.classList.toggle('view-top', metric && !fp);
+    document.body.classList.toggle('view-out', fp && G.Space.outdoor);   // 야외 1인칭: 토글 없이 누른 곳으로 걷는다   // 조감: 토글 없이 누른 곳으로 걷고, 끌면 지도가 밀린다
     refresh();
     if (!fp && !start.tipped && window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches) {
       start.tipped = true;
