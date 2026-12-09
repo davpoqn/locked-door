@@ -1552,7 +1552,8 @@ G.Space = (() => {
         e.faded = true;
         // 나무는 잎 뭉치(canopy)만 비치고 줄기·가지는 그대로 둔다
         e.canopy = false; e.group.traverse((m) => { if (m.userData.canopy) e.canopy = true; });
-        e.group.traverse((m) => { if (m.isMesh && !m.userData.hull && (!e.canopy || m.userData.canopy)) { m.material = m.material.clone(); m.material.transparent = true; } });
+        // 재질이 여러 개인 메시(material 배열)도 있다(2026-12-09 "m.material.clone is not a function")
+        e.group.traverse((m) => { if (m.isMesh && !m.userData.hull && (!e.canopy || m.userData.canopy)) { m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : m.material.clone(); [].concat(m.material).forEach((x) => { x.transparent = true; }); } });
       }
       if (!e.faded) continue;
       e.fade += (want - e.fade) * 0.18;
@@ -1561,7 +1562,7 @@ G.Space = (() => {
         const owner = m.userData.hull || m.isLineSegments ? m.parent : m;
         if (e.canopy && !(owner && owner.userData.canopy)) return;
         if (m.userData.hull || m.isLineSegments) { m.visible = e.fade > 0.9; return; }
-        m.material.opacity = e.fade; m.material.depthWrite = e.fade > 0.9;
+        [].concat(m.material).forEach((x) => { x.opacity = e.fade; x.depthWrite = e.fade > 0.9; });
       });
     }
   }

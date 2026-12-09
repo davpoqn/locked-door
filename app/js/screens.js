@@ -24,22 +24,109 @@ G.UI = (() => {
     for (let n = w.nextNode(); n; n = w.nextNode()) { let v = n.nodeValue; if (!/ /.test(v)) continue; GLUE.forEach(([re, to]) => { v = v.replace(re, to); }); if (v !== n.nodeValue) n.nodeValue = v; }
   }
 
-  function modal({ title, html, actions = [], after, close, focus, cls }) {
+  // ---------- 조사 기록 넘기기 ----------
+  // 같은 물건의 조사 기록 창(focus)은 한 권의 수첩처럼 장을 넘긴다. 첫 장은 그 물건의 조사 글,
+  // 그다음 장부터는 행동 버튼을 누를 때마다 나온 결과(say). 버튼을 누르면 창과 버튼 줄은 그대로 두고
+  // 위쪽 기록만 책장 소리와 함께 스르륵 넘어간다. 좌우로 밀거나 아래 ‹ › 로 앞뒤 장을 본다.
+  // 다른 물건 창이 열리면 새 수첩이 된다.
+  let book = null;      // { focus, pages: [html], at }
+  let turning = null;   // 버튼을 누른 그 순간의 수첩 주인. 그 버튼이 같은 물건 창을 다시 열면 장을 넘긴다
+  let turningH = 0;     // 그때의 수첩 높이. 넘기는 동안 수첩이 줄어들지 않게(글이 짧은 장이어도 크기 그대로)
+  const hold = (h) => { const b = $('modal').querySelector('.modal-box'); b.style.minHeight = h ? Math.max(parseFloat(b.style.minHeight) || 0, h) + 'px' : ''; };
+  const MAX_PAGES = 12;
+  function pager() {
+    let pg = $('modal-pager');
+    if (!pg) {
+      pg = document.createElement('div');
+      pg.id = 'modal-pager'; pg.className = 'modal-pager';
+      pg.innerHTML = '<button type="button" class="pg-prev" aria-label="앞 장">‹</button><span class="pg-at"></span><button type="button" class="pg-next" aria-label="다음 장">›</button>';
+      $('modal-actions').before(pg);
+      pg.querySelector('.pg-prev').onclick = () => flip(-1);
+      pg.querySelector('.pg-next').onclick = () => flip(1);
+      // 기록 칸을 좌우로 밀어 넘기기(세로로 미는 것은 글 스크롤)
+      let sx = 0, sy = 0, on = false;
+      const body = $('modal-body');
+      body.addEventListener('pointerdown', (e) => { on = !!book && book.pages.length > 1; sx = e.clientX; sy = e.clientY; });
+      body.addEventListener('pointerup', (e) => {
+        if (!on) return; on = false;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) flip(dx < 0 ? 1 : -1);
+      });
+      body.addEventListener('pointercancel', () => { on = false; });
+    }
+    const n = book ? book.pages.length : 0;
+    pg.hidden = n < 2;
+    if (n >= 2) {
+      pg.querySelector('.pg-at').textContent = `${book.at + 1} / ${n}`;
+      pg.querySelector('.pg-prev').disabled = book.at === 0;
+      pg.querySelector('.pg-next').disabled = book.at === n - 1;
+    }
+  }
+  function paint() {
+    const body = $('modal-body');
+    body.innerHTML = book.pages[book.at] || '';
+    glue(body);
+    body.scrollTop = 0;
+    pager();
+  }
+  // 장 넘기기. dir 1: 다음 장(지금 장이 왼쪽으로 넘어가며 다음 장이 드러난다), -1: 앞 장(앞 장이 왼쪽에서 덮어 온다)
+  function flip(dir, to) {
+    if (!book) return;
+    const next = to != null ? to : book.at + dir;
+    if (next < 0 || next >= book.pages.length || next === book.at) return;
+    const body = $('modal-body'), boxEl = body.parentElement;
+    hold(boxEl.offsetHeight);
+    const leaf = document.createElement('div');
+    leaf.className = 'modal-body page-leaf ' + (dir > 0 ? 'fwd' : 'back');
+    Object.assign(leaf.style, { top: body.offsetTop + 'px', left: body.offsetLeft + 'px', width: body.offsetWidth + 'px', height: body.offsetHeight + 'px' });
+    if (dir > 0) { leaf.innerHTML = body.innerHTML; boxEl.appendChild(leaf); leaf.scrollTop = body.scrollTop; book.at = next; paint(); }
+    else { book.at = next; leaf.innerHTML = book.pages[next] || ''; glue(leaf); boxEl.appendChild(leaf); pager(); }
+    const done = () => { if (!leaf.isConnected) return; leaf.remove(); if (dir < 0 && book) paint(); };
+    leaf.addEventListener('animationend', done);
+    setTimeout(done, 700);
+    if (G.Sound) G.Sound.play('page');
+  }
+
+  function modal({ title, html, say, actions = [], after, close, focus, cls }) {
     if (onClose) { const f = onClose; onClose = null; f(); }
     eng().unfocus();
     $('modal').className = 'modal' + (focus ? ' observe' : '') + (cls ? ' ' + cls : '');
     $('modal-title').textContent = title || '';
     document.querySelectorAll('#modal .modal-head .stamp').forEach((s) => s.remove());   // 앞 창의 "단서" 도장을 지운다
-    $('modal-body').innerHTML = html || '';
-    glue($('modal-body'));
-    $('modal-body').scrollTop = 0;
+    document.querySelectorAll('#modal .page-leaf').forEach((s) => s.remove());
+    // 조사 기록 수첩: 같은 물건이면 이어 쓰고(첫 장은 새 조사 글로), 행동 결과(say)는 새 장으로
+    let turnNow = false;
+    if (focus) {
+      const same = book && book.focus === focus;
+      if (!same) book = { focus, pages: [html || ''], at: 0 };
+      else book.pages[0] = html || '';
+      if (say) {
+        if (same && turning === focus) turnNow = true;   // 버튼으로 이어진 결과: 넘기는 모습으로
+        book.pages.push(say);
+        if (book.pages.length > MAX_PAGES) book.pages.splice(1, book.pages.length - MAX_PAGES);
+        if (!turnNow) book.at = book.pages.length - 1;
+      } else book.at = 0;
+      hold(turnNow ? turningH : 0);
+      if (!turnNow) paint(); else pager();   // 넘길 때는 쪽수 줄만 먼저(창 크기를 재기 전에 자리를 잡게)
+    } else {
+      book = null;
+      hold(0);
+      $('modal-body').innerHTML = (say || '') + (html || '');
+      glue($('modal-body'));
+      $('modal-body').scrollTop = 0;
+      pager();
+    }
     const box = $('modal-actions');
     box.innerHTML = '';
     actions.forEach((a) => {
       const b = document.createElement('button');
       b.className = 'btn' + (a.primary ? ' primary' : '') + (a.quiet ? ' quiet' : '');
       b.innerHTML = a.label;
-      b.onclick = () => { if (!a.keep) hide(); if (a.onClick) a.onClick(); };
+      b.onclick = () => {
+        turning = book && book.focus;
+        turningH = turning ? $('modal').querySelector('.modal-box').offsetHeight : 0;
+        try { if (!a.keep) hide(); if (a.onClick) a.onClick(); } finally { turning = null; }
+      };
       box.appendChild(b);
     });
     onClose = close || null;
@@ -48,6 +135,7 @@ G.UI = (() => {
     // 버튼 줄 높이 제한을 풀고 창을 키운다(세로 화면은 위쪽 돋보기 원을 접는다). style.css 참고
     const roomy = $('modal').querySelector('.modal-box');
     document.body.classList.toggle('obs-tall', !!focus && (box.scrollHeight > box.clientHeight + 1 || roomy.scrollHeight > roomy.clientHeight + 1));
+    if (turnNow) flip(1, book.pages.length - 1);
     G.Input.clear();
     if (focus) eng().focus(focus);
     if (after) after($('modal-body'));
@@ -57,6 +145,8 @@ G.UI = (() => {
     $('modal').hidden = true;
     $('modal').className = 'modal';
     document.body.classList.remove('obs-tall');
+    // 사용자가 창을 닫으면 그 수첩도 덮는다(다음에 열면 첫 장부터). 버튼으로 이어지는 중(turning)이면 그대로
+    if (!turning) book = null;
     eng().unfocus();
     if (onClose) { const f = onClose; onClose = null; f(); }
   }
@@ -890,9 +980,11 @@ G.Play = (() => {
     save.journal.push({ k, n, name: G.Space.nameOf(p) + (cur.st.phase && cur.stage.phases ? ` (${(cur.stage.phases.find((x) => x.id === cur.st.phase) || {}).label})` : ''), text: text.length > 220 ? text.slice(0, 218) + '…' : text, at: Date.now() });
   }
 
-  function examine(o, say) {
+  // say: 행동의 결과 글(있으면 조사 기록의 새 장으로), label: 그 행동 이름(새 장 맨 위에 적는다)
+  function examine(o, say, label) {
     if (!cur.metric) return examineLegacy(o);
     const p = o, { st } = cur;
+    const sayPage = (got) => (say ? `${label ? `<h4 class="page-act">${G.UI.esc(plain(label))}</h4>` : ''}<div class="say">${asHtml(say)}</div>${got}` : null);
     if (st.held && !say) { useItem(p); return; }
     if (p._clue === false && !say) return poke(p);   // 조사 문구가 없는 장식 소품: 들여다보기 + 반응 멘트
     const found = () => {};   // 처음 본 것만으로는 쿵이 없다(단서인지 알려 주지 않는다). 쿵은 행동으로 무엇을 해냈을 때(act·useItem)
@@ -911,7 +1003,7 @@ G.Play = (() => {
       if (isDoor(p)) acts.push({ label: DOOR_LABEL, onClick: () => openDoor(p) });
       acts.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
       G.Save.persist(); refresh();
-      G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look + got, actions: acts, focus: p });
+      G.UI.modal({ title: G.Space.nameOf(p), html: look + (say ? '' : got), say: sayPage(got), actions: acts, focus: p });
       return found();
     }
     st.seen[p._id] = true;
@@ -927,7 +1019,7 @@ G.Play = (() => {
     actions.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
     G.Save.persist(); refresh();
     const wait = waiting && p.lock.need.say ? `<div class="say">${asHtml(p.lock.need.say)}</div>` : '';
-    G.UI.modal({ title: G.Space.nameOf(p), html: (say ? `<div class="say">${asHtml(say)}</div>` : '') + look + wait + got, actions, focus: p });
+    G.UI.modal({ title: G.Space.nameOf(p), html: look + wait + (say ? '' : got), say: sayPage(got), actions, focus: p });
     found();
   }
 
@@ -1164,7 +1256,7 @@ G.Play = (() => {
     if (G.FX) G.FX.item();
   }
   const achieved = (a) => !!(a && (a.set || a.give || a.toggle)) && !a.solve;
-  function act(p, a) { apply(a); if (G.Cards) G.Cards.acted(cur, p, a); examine(p, a.say || '<p>…</p>'); if (achieved(a) && !a.give && G.FX) G.FX.found(); }   // 물건을 얻으면 give 가 퐁을 낸다
+  function act(p, a) { apply(a); if (G.Cards) G.Cards.acted(cur, p, a); examine(p, a.say || '<p>…</p>', a.label); if (achieved(a) && !a.give && G.FX) G.FX.found(); }   // 물건을 얻으면 give 가 퐁을 낸다
   // 가방 속 물건을 직접 쓰는 행동
   function itemAct(id, a) {
     const it = item(id);
@@ -1189,14 +1281,14 @@ G.Play = (() => {
     st.held = null;
     apply(u);
     if (G.Cards) G.Cards.used(cur, p, id);
-    examine(p, u.say);
+    examine(p, u.say, `${item(id).name}을(를) 썼다`);
     if (achieved(u) && !u.give && G.FX) G.FX.found();
   }
   function unlocked(obj) {
     const p = cur.stage.props.find((x) => x._id === obj._id);
     cur.st.flags[`${p.lock.id}_open`] = true;
     apply(p.lock.then || {});
-    examine(p, p.lock.then && p.lock.then.say);
+    examine(p, p.lock.then && p.lock.then.say, '자물쇠를 풀었다');
   }
 
   const thumbHtml = (it) => (it && it.model ? `<img class="thumb-lg" src="${G.Thumb.url(itemModel(it))}" alt="">` : '');
