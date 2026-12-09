@@ -44,6 +44,10 @@ G.UI = (() => {
     });
     onClose = close || null;
     $('modal').hidden = false;
+    // 조사 기록 창에 버튼이 많아 다 안 들어가면(버튼 줄이 넘치거나 창이 넘침) body.obs-tall:
+    // 버튼 줄 높이 제한을 풀고 창을 키운다(세로 화면은 위쪽 돋보기 원을 접는다). style.css 참고
+    const roomy = $('modal').querySelector('.modal-box');
+    document.body.classList.toggle('obs-tall', !!focus && (box.scrollHeight > box.clientHeight + 1 || roomy.scrollHeight > roomy.clientHeight + 1));
     G.Input.clear();
     if (focus) eng().focus(focus);
     if (after) after($('modal-body'));
@@ -52,6 +56,7 @@ G.UI = (() => {
   function hide() {
     $('modal').hidden = true;
     $('modal').className = 'modal';
+    document.body.classList.remove('obs-tall');
     eng().unfocus();
     if (onClose) { const f = onClose; onClose = null; f(); }
   }
