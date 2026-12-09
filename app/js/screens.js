@@ -31,6 +31,7 @@ G.UI = (() => {
   // 다른 물건 창이 열리면 새 수첩이 된다.
   let book = null;      // { focus, pages: [html], at }
   let turning = null;   // 버튼을 누른 그 순간의 수첩 주인. 그 버튼이 같은 물건 창을 다시 열면 장을 넘긴다
+  let stash = null;     // 자물쇠 창처럼 같은 물건(_id)에 딸린 창이 열린 동안 맡겨 둔 그 물건의 수첩. 풀고 돌아오면 이어서 넘긴다
   let turningH = 0;     // 그때의 수첩 높이. 넘기는 동안 수첩이 줄어들지 않게(글이 짧은 장이어도 크기 그대로)
   const hold = (h) => { const b = $('modal').querySelector('.modal-box'); b.style.minHeight = h ? Math.max(parseFloat(b.style.minHeight) || 0, h) + 'px' : ''; };
   const MAX_PAGES = 12;
@@ -97,11 +98,15 @@ G.UI = (() => {
     // 조사 기록 수첩: 같은 물건이면 이어 쓰고(첫 장은 새 조사 글로), 행동 결과(say)는 새 장으로
     let turnNow = false;
     if (focus) {
-      const same = book && book.focus === focus;
+      let same = book && book.focus === focus, back = false;
+      const nowH = $('modal').hidden ? 0 : $('modal').querySelector('.modal-box').offsetHeight;
+      if (!same && stash && stash.focus === focus) { book = stash; stash = null; same = back = true; }   // 자물쇠를 풀고 그 물건으로 돌아옴
+      else if (!same && book && book.focus && focus._id && book.focus._id === focus._id) { stash = book; book = null; }   // 그 물건의 자물쇠 창이 열림
       if (!same) book = { focus, pages: [html || ''], at: 0 };
       else book.pages[0] = html || '';
       if (say) {
         if (same && turning === focus) turnNow = true;   // 버튼으로 이어진 결과: 넘기는 모습으로
+        if (back) { turnNow = true; turningH = nowH; }   // 자물쇠 창이 넘어가며 푼 결과가 나온다
         book.pages.push(say);
         if (book.pages.length > MAX_PAGES) book.pages.splice(1, book.pages.length - MAX_PAGES);
         if (!turnNow) book.at = book.pages.length - 1;
@@ -146,7 +151,7 @@ G.UI = (() => {
     $('modal').className = 'modal';
     document.body.classList.remove('obs-tall');
     // 사용자가 창을 닫으면 그 수첩도 덮는다(다음에 열면 첫 장부터). 버튼으로 이어지는 중(turning)이면 그대로
-    if (!turning) book = null;
+    if (!turning) { book = null; stash = null; }
     eng().unfocus();
     if (onClose) { const f = onClose; onClose = null; f(); }
   }
@@ -960,6 +965,8 @@ G.Play = (() => {
   }
 
   // ---------- 실제 치수 방: 조사 ----------
+  // 을/를: 이름 끝 글자(끝의 괄호 풀이는 빼고)에 받침이 있으면 앞(을), 없으면 뒤(를). 한글이 아니면 둘 다
+  const josa = (w, a = '을', b = '를') => { const s = String(w).replace(/\s*\([^)]*\)\s*$/, '').trim(); const c = s.charCodeAt(s.length - 1); return c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? a : b) : `${a}(${b})`; };
   const asHtml = (t) => (!t ? '' : /^\s*</.test(t) ? t : `<p>${t}</p>`);
   const plain = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
 
@@ -981,10 +988,10 @@ G.Play = (() => {
   }
 
   // say: 행동의 결과 글(있으면 조사 기록의 새 장으로), label: 그 행동 이름(새 장 맨 위에 적는다)
-  function examine(o, say, label) {
+  function examine(o, say, label, extra) {
     if (!cur.metric) return examineLegacy(o);
     const p = o, { st } = cur;
-    const sayPage = (got) => (say ? `${label ? `<h4 class="page-act">${G.UI.esc(plain(label))}</h4>` : ''}<div class="say">${asHtml(say)}</div>${got}` : null);
+    const sayPage = (got) => (say ? `${label ? `<h4 class="page-act">${G.UI.esc(plain(label))}</h4>` : ''}<div class="say">${asHtml(say)}</div>${extra || ''}${got}` : null);
     if (st.held && !say) { useItem(p); return; }
     if (p._clue === false && !say) return poke(p);   // 조사 문구가 없는 장식 소품: 들여다보기 + 반응 멘트
     const found = () => {};   // 처음 본 것만으로는 쿵이 없다(단서인지 알려 주지 않는다). 쿵은 행동으로 무엇을 해냈을 때(act·useItem)
@@ -1271,7 +1278,8 @@ G.Play = (() => {
   function take(p) {
     const it = item(p.take);
     apply({ give: p.take });
-    if (it) G.UI.modal({ title: it.name, html: `<div class="say"><p>가방에 넣었다.</p></div>${thumbHtml(it)}${asHtml(it.look)}`, actions: [{ label: '들여다보기', onClick: () => inspectItem(p.take) }, { label: '확인', primary: true }] });
+    // 가져가기도 조사 기록의 한 장: 물건 창과 버튼 줄은 그대로, 위쪽만 넘어가며 가방에 넣은 물건(그림·설명)을 보여 준다
+    if (it) examine(p, `<p>🎒 <b>${it.name}</b>${josa(it.name)} 가방에 넣었다.</p>`, '가져가기', `${thumbHtml(it)}${asHtml(it.look)}`);
   }
   function useItem(p) {
     const { st, stage } = cur;
@@ -1281,7 +1289,7 @@ G.Play = (() => {
     st.held = null;
     apply(u);
     if (G.Cards) G.Cards.used(cur, p, id);
-    examine(p, u.say, `${item(id).name}을(를) 썼다`);
+    examine(p, u.say, `${item(id).name}${josa(item(id).name)} 썼다`);
     if (achieved(u) && !u.give && G.FX) G.FX.found();
   }
   function unlocked(obj) {
