@@ -1,12 +1,16 @@
 // 효과음·환경음: 브라우저에서 바로 합성한다(외부 파일 없음). 첫 사용자 입력 뒤에만 소리가 난다.
 // G.Sound.play('knock' | 'tap' | 'rustle' | 'creak' | 'click' | 'scrape' | 'flip' | 'surprise' | 'squeak' | 'flap')
 // G.Sound.ambience(['rain', 'clock']) — 방에 깔리는 환경음(방 데이터 ambience, 최대 3개). 빈 배열이나 null 이면 서서히 끈다.
-// 소리 끄기는 저장 데이터(G.Save.data.mute)에 둔다. 끄면 효과음과 환경음이 함께 멈춘다.
+// 크기(0~100)는 저장 데이터 sfxVol, 음소거는 mute 에 둔다. 효과음과 환경음이 함께 따른다(설정의 소리 줄·음소거 단추).
 window.G = window.G || {};
 
 G.Sound = (() => {
   let ctx = null, out = null, noise = null, unlocked = false;
-  const muted = () => !!(G.Save && G.Save.data && G.Save.data.mute);
+  // 크기 80 이 예전 크기(효과음 0.55·환경음 0.5). 제곱 곡선, 100 이면 약 1.56배.
+  const DEF_VOL = 80, OUT_GAIN = 0.55;
+  const vol = () => { const v = G.Save && G.Save.data && G.Save.data.sfxVol; return typeof v === 'number' ? Math.max(0, Math.min(100, Math.round(v))) : DEF_VOL; };
+  const scale = () => Math.pow(vol() / DEF_VOL, 2);
+  const muted = () => !!(G.Save && G.Save.data && G.Save.data.mute) || vol() === 0;
 
   function unlock() {
     if (unlocked) return;
@@ -15,8 +19,8 @@ G.Sound = (() => {
     try {
       ctx = ctx || new AC();
       if (ctx.state === 'suspended') ctx.resume();
-      out = out || ctx.createGain(); out.gain.value = 0.55; out.connect(ctx.destination);
-      ambOut = ambOut || ctx.createGain(); ambOut.gain.value = AMB_GAIN; ambOut.connect(ctx.destination);
+      out = out || ctx.createGain(); out.gain.value = OUT_GAIN * scale(); out.connect(ctx.destination);
+      ambOut = ambOut || ctx.createGain(); ambOut.gain.value = AMB_GAIN * scale(); ambOut.connect(ctx.destination);
       unlocked = true;
       Object.keys(SAMPLES).forEach(loadSample);   // 녹음 소리를 미리 풀어 둔다
       applyAmb();   // 입력 전에 들어온 방의 환경음을 이제 켠다
@@ -183,7 +187,21 @@ G.Sound = (() => {
     if (!unlocked || !ctx || muted() || !SOUNDS[name]) return;
     try { if (ctx.state === 'suspended') ctx.resume(); SOUNDS[name](ctx.currentTime + 0.01); } catch (e) { /* 소리 장치 없음 */ }
   }
-  function setMute(m) { if (G.Save && G.Save.data) { G.Save.data.mute = !!m; G.Save.persist(); } applyAmb(); }
+  function setMute(m) {
+    if (G.Save && G.Save.data) { G.Save.data.mute = !!m; if (!m && vol() === 0) G.Save.data.sfxVol = DEF_VOL; G.Save.persist(); }
+    levels(); applyAmb();
+  }
+  // 줄을 끄는 동안에는 save=false 로 소리만 바꾸고, 손을 떼면 save=true 로 저장한다. 0 보다 크게 올리면 음소거가 풀린다.
+  function setVolume(v, save = true) {
+    if (!G.Save || !G.Save.data) return;
+    const d = G.Save.data; d.sfxVol = Math.max(0, Math.min(100, Math.round(+v || 0))); if (d.sfxVol > 0) d.mute = false;
+    if (save) G.Save.persist();
+    levels(); applyAmb();
+  }
+  function levels() {
+    if (!ctx || !out || !ambOut) return;
+    try { out.gain.setTargetAtTime(OUT_GAIN * scale(), ctx.currentTime, 0.04); ambOut.gain.setTargetAtTime(AMB_GAIN * scale(), ctx.currentTime, 0.08); } catch (e) { /* 무시 */ }
+  }
 
   // ---------- 환경음 ----------
   // 노이즈와 오실레이터로만 만든 루프. 효과음보다 훨씬 작게: 11-28 측정(measure)으로 두드림 봉우리 -10 dBFS, 환경음 봉우리 -24~-48 dBFS, RMS -39~-66 dBFS.
@@ -461,7 +479,8 @@ G.Sound = (() => {
   }
 
   return {
-    play, setMute, ambience, measure, KINDS: AMB_KINDS.slice(),
+    play, setMute, setVolume, ambience, measure, KINDS: AMB_KINDS.slice(),
+    get volume() { return vol(); },
     context: () => (unlocked ? ctx : null), tryStart,   // 배경음악(G.Music)이 같은 소리 장치를 쓴다
     get muted() { return muted(); },
     // 점검용: 소리 장치 상태, 도는 환경음 루프와 그 오래 사는 노드 수

@@ -1,6 +1,6 @@
 // 배경음악: 서재(첫 화면·조작 연습 포함)와 19개 테마마다 한 곡을 끊기지 않게 되풀이한다.
 //   G.Music.scene('library' | '<테마 id>')   지금 장면의 곡으로(같은 곡이면 그대로 이어 간다)
-//   G.Music.level / G.Music.next()           설정: 켜짐 → 작게 → 꺼짐 (저장 데이터 G.Save.data.music)
+//   G.Music.volume / setVolume(0~100) / muted / setMuted(bool)   설정의 소리 줄과 음소거 단추(저장 데이터 musicVol·musicMute)
 // 이음새: 곡 끝나기 F초 전에 같은 곡을 처음부터 하나 더 틀고, F초 동안 앞 것은 줄이고 뒤 것은 키운다(합친 세기가 고른 곡선).
 //  곡 파일은 tools/make_music.mjs 가 앞뒤 무음·박수를 잘라 두었으므로, 끝의 여운이 다음 처음 속으로 녹아든다.
 //  장면이 바뀔 때도 같은 식으로 새 곡에 넘긴다. 음량은 Web Audio 의 GainNode 로 바꾼다(아이폰은 audio.volume 을 바꿀 수 없다).
@@ -16,7 +16,8 @@ G.Music = (() => {
     '12': { f: 4 }, '13': { f: 5 }, '14': { f: 4 }, '15': { f: 6 }, '16': { f: 2 }, '17': { f: 1.5 },
     '18': { f: 7 }, '19': { f: 8 },
   };
-  const LEVEL = { on: 0.42, low: 0.18, off: 0 };
+  // 크기: 0~100. 70 이 예전 '켜짐'(0.42)이고, 제곱 곡선이라 작은 쪽을 잘게 고른다(100 이면 약 0.86).
+  const BASE = 0.42, DEF = 70;
   const SWITCH_IN = 2.6, SWITCH_OUT = 2.0, RESUME_IN = 1.6, MAX_VOICES = 3;
   const url = (k) => `music/${k}.${G.MUSIC_EXT || 'm4a'}`;   // 웹 시험판(아티팩트)은 .mp4 로 싣는다(같은 MPEG-4 파일, build_web.mjs)
   const keyOf = (scene) => {
@@ -26,7 +27,15 @@ G.Music = (() => {
 
   let ctx = null, bus = null, lead = null, want = null, timer = null, unlocked = false, paused = null;
   const voices = [];
-  const level = () => { const v = G.Save && G.Save.data && G.Save.data.music; return LEVEL[v] !== undefined ? v : 'on'; };
+  // 예전 저장(music: 'on'·'low'·'off')은 처음 읽을 때 크기·음소거로 옮긴다('작게' 0.18 → 45)
+  function prefs() {
+    const d = (G.Save && G.Save.data) || {};
+    if (typeof d.musicVol !== 'number') { d.musicVol = d.music === 'low' ? 45 : DEF; d.musicMute = d.music === 'off'; }
+    return d;
+  }
+  const vol = () => Math.max(0, Math.min(100, Math.round(prefs().musicVol)));
+  const isMuted = () => !!prefs().musicMute || vol() === 0;
+  const gainNow = () => (isMuted() ? 0 : BASE * Math.pow(vol() / DEF, 2));
 
   // 소리 장치: 효과음(G.Sound)과 같은 것을 쓴다. 첫 입력 뒤에 생긴다.
   function audio() {
@@ -34,7 +43,7 @@ G.Music = (() => {
     const c = G.Sound && G.Sound.context && G.Sound.context();
     if (!c) return null;
     ctx = c;
-    bus = ctx.createGain(); bus.gain.value = LEVEL[level()]; bus.connect(ctx.destination);
+    bus = ctx.createGain(); bus.gain.value = gainNow(); bus.connect(ctx.destination);
     voices.forEach(wire);
     return ctx;
   }
@@ -75,7 +84,7 @@ G.Music = (() => {
     const t0 = performance.now();   // Web Audio 가 없을 때: audio.volume 을 조금씩
     v.fade = setInterval(() => {
       const x = Math.min(1, (performance.now() - t0) / (d * 1000));
-      v.vol = curve(x); try { v.el.volume = Math.max(0, Math.min(1, v.vol * LEVEL[level()])); } catch (e) { /* 아이폰 */ }
+      v.vol = curve(x); try { v.el.volume = Math.max(0, Math.min(1, v.vol * gainNow())); } catch (e) { /* 아이폰 */ }
       if (x >= 1) { clearInterval(v.fade); v.fade = null; }
     }, 50);
   }
@@ -127,8 +136,8 @@ G.Music = (() => {
   function apply() {
     if (!unlocked || !audio()) return;
     if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) { /* 무시 */ } }
-    const on = level() !== 'off' && want && !document.hidden;
-    bus.gain.setTargetAtTime(LEVEL[level()], ctx.currentTime, 0.15);
+    const on = !isMuted() && want && !document.hidden;
+    bus.gain.setTargetAtTime(gainNow(), ctx.currentTime, 0.08);
     if (!on) {
       voices.forEach((v) => { if (v.busy && !v.stopAt) fadeAway(v, 0.8); });
       lead = null;
@@ -169,19 +178,19 @@ G.Music = (() => {
 
   // name 이 null 이면 음악을 서서히 끈다(처음 화면은 발소리만, 문이 열리면 서재 곡)
   function scene(name) { const k = name === null ? null : keyOf(name); if (k === want) return; want = k; apply(); }
-  function setLevel(v) {
-    if (LEVEL[v] === undefined) return;
-    if (G.Save && G.Save.data) { G.Save.data.music = v; G.Save.persist(); }
-    if (!ctx) voices.forEach((x) => { try { x.el.volume = Math.max(0, Math.min(1, x.vol * LEVEL[v])); } catch (e) { /* 무시 */ } });
+  function sync(save) {
+    if (save && G.Save && G.Save.persist) G.Save.persist();
+    if (!ctx) voices.forEach((x) => { try { x.el.volume = Math.max(0, Math.min(1, x.vol * gainNow())); } catch (e) { /* 무시 */ } });
     apply();
   }
-  const NEXT = { on: 'low', low: 'off', off: 'on' };
-  const LABEL = { on: '켜짐', low: '작게', off: '꺼짐' };
+  // 줄을 끄는 동안에는 save=false 로 소리만 바꾸고, 손을 떼면 save=true 로 저장한다. 0 보다 크게 올리면 음소거가 풀린다.
+  function setVolume(v, save = true) { const d = prefs(); d.musicVol = Math.max(0, Math.min(100, Math.round(+v || 0))); if (d.musicVol > 0) d.musicMute = false; sync(save); }
+  // 음소거를 풀 때 크기가 0 이었으면 기본 크기로
+  function setMuted(m) { const d = prefs(); d.musicMute = !!m; if (!m && !d.musicVol) d.musicVol = DEF; sync(true); }
   return {
-    scene, setLevel, TRACKS, unlock,
-    get level() { return level(); },
-    get label() { return LABEL[level()]; },
-    next() { setLevel(NEXT[level()]); return level(); },
+    scene, setVolume, setMuted, TRACKS, unlock,
+    get volume() { return vol(); },
+    get muted() { return isMuted(); },
     // 점검용: 지금 곡을 끝 left 초 앞으로 옮기기(이음새 시험)
     seekEnd(left) { if (lead && isFinite(lead.el.duration)) lead.el.currentTime = Math.max(0, lead.el.duration - left); },
     // 점검용: 지금 도는 소리들(곡·위치·음량)

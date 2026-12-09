@@ -30,6 +30,14 @@ const files = [];
   }
 })(src);
 
+// 설정 화면 맨 아래 버전 줄(G.BUILD): 앱 버전(iOS 프로젝트의 MARKETING_VERSION), 빌드 번호(GitHub Actions 의 실행 번호), 만든 날(한국 시각)
+const pbx = path.join(root, 'mobile', 'ios', 'App', 'App.xcodeproj', 'project.pbxproj');
+const buildInfo = JSON.stringify({
+  ver: appBuild && fs.existsSync(pbx) ? ((fs.readFileSync(pbx, 'utf8').match(/MARKETING_VERSION = ([^;]+);/) || [])[1] || '').trim() : '',
+  run: process.env.GITHUB_RUN_NUMBER || '',
+  date: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10),
+});
+
 const noQuery = (s) => s.replace(/(\.(?:js|css))\?(?:v=\d+|t=\$\{Date\.now\(\)\})/g, '$1');
 
 for (const rel of files) {
@@ -38,7 +46,7 @@ for (const rel of files) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   if (rel === 'index.html') {
     let html = fs.readFileSync(from, 'utf8');
-    const flag = `<script>window.G = window.G || {}; G.WEBTEST = true;${artifact ? " G.MUSIC_EXT = 'mp4';" : ''}</script>\n`;
+    const flag = `<script>window.G = window.G || {}; G.WEBTEST = true; G.BUILD = ${buildInfo};${artifact ? " G.MUSIC_EXT = 'mp4';" : ''}</script>\n`;
     html = html.replace('<script src="vendor/three.min.js', flag + '<script src="vendor/three.min.js');
     // 앱: 고운 글꼴은 앱 안 파일, 일본어 표지 글꼴만 인터넷이 있을 때 Google Fonts
     if (appBuild) html = html.replace(/<link id="font-web" href="[^"]*" rel="stylesheet">/, '<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="vendor/fonts-gowun.css">');

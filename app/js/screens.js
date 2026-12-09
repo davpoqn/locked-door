@@ -79,6 +79,8 @@ G.UI = (() => {
     const snap = () => {
       queued = false;
       if (!body.offsetParent) return;
+      // 설정 화면은 종이 줄이 없는 묶음 칸이라 맞추지 않는다(앞 창이 남긴 여백만 지운다)
+      if (body.closest('.modal.settings')) { for (const c of body.children) c.style.marginTop = ''; return; }
       const cs = getComputedStyle(body), rule = parseFloat(cs.lineHeight), pad = parseFloat(cs.paddingTop) || 0;
       if (!(rule > 4)) return;
       for (const c of body.children) {
@@ -475,37 +477,128 @@ G.Screens = (() => {
     });
   }
 
+  // ----- 설정(12-09 개편): 소리 줄·음소거 단추, 진동, 화면 방향, 조작 연습, 탐정 이름, 기기 옮기기, 진행 지우기, 문의, 출처, 버전 -----
+  const CONTACT = 'contact@whatsurthoughtindepth.fyi';
+  const ICON = {
+    spk: '<svg class="i-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+    off: '<svg class="i-off" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>',
+    chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    mail: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+  };
+  // 버전: 앱·시험판은 tools/build_web.mjs 가 G.BUILD 를 넣는다(앱 버전·빌드 번호·만든 날)
+  function versionLine() {
+    const b = G.BUILD;
+    if (!b) return '탐정의 서재 · 개발판';
+    return `탐정의 서재 · ${b.ver ? `버전 ${b.ver}` : '시험판'}${b.run ? ` (빌드 ${b.run})` : ''}${b.date ? ` · ${b.date}` : ''}`;
+  }
   function settings() {
+    const esc = G.UI.esc, d = G.Save.data || {};
+    const M = G.Music, S = G.Sound;
+    const volRow = (k, name, v, muted, note) => `<div class="set-row set-vol" data-k="${k}">
+        <div class="set-line"><label for="set-${k}">${name}</label><span class="set-val">${muted ? '음소거' : v}</span></div>
+        <div class="set-ctl"><button type="button" class="set-mute${muted ? ' on' : ''}" aria-label="${name} 음소거" aria-pressed="${muted}">${ICON.spk}${ICON.off}</button>
+        <input id="set-${k}" class="set-range${muted ? ' dim' : ''}" type="range" min="0" max="100" step="5" value="${v}" style="--p:${v}%"></div>
+        ${note ? `<p class="set-note">${note}</p>` : ''}</div>`;
+    const sw = (k, name, on, note, tag) => `<div class="set-row set-sw"><div class="set-txt"><b>${name}${tag ? ` <small class="set-tag">${tag}</small>` : ''}</b>${note ? `<span class="set-note">${note}</span>` : ''}</div>
+        <button type="button" class="set-switch${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="${name}" data-k="${k}"><i></i></button></div>`;
+    const link = (k, name, note, cls) => `<button type="button" class="set-row set-link${cls ? ' ' + cls : ''}" data-k="${k}"><span class="set-txt"><b>${name}</b>${note ? `<span class="set-note">${note}</span>` : ''}</span>${cls ? '' : ICON.chev}</button>`;
+    const orient = G.Orient ? G.Orient.mode : 'auto';
+    const seg = [['auto', '자동'], ['portrait', '세로'], ['landscape', '가로']].map(([m, n]) => `<button type="button" data-o="${m}" aria-pressed="${orient === m}"${orient === m ? ' class="on"' : ''}>${n}</button>`).join('');
     G.UI.modal({
       title: '설정',
-      html: `<p><b>탐정 이름</b> <small style="color:var(--dim)">사건을 해결하면 도장에 찍힙니다. 이미 찍힌 도장은 그대로입니다.</small></p>
-        <input id="set-name" class="code name-input" maxlength="10" autocomplete="off" placeholder="무명 탐정" value="${G.UI.esc((G.Save.data && G.Save.data.name) || '')}">
-        <p>진행 기록은 이 브라우저에 저장됩니다. 다른 기기로 옮기려면 아래 글자를 복사해 그 기기의 불러오기 칸에 붙여 넣으세요.</p>
+      cls: 'settings',
+      html: `<section class="set-sec"><h4>소리</h4><div class="set-card">
+          ${volRow('music', '배경음악', M ? M.volume : 70, M ? M.muted : false)}
+          ${volRow('sfx', '효과음', S ? S.volume : 80, S ? S.muted : false, '발소리, 문소리, 빗소리 같은 주변 소리도 함께 조절합니다.')}
+          ${sw('vib', '진동', !d.noHaptic, '누르거나 맞힐 때 짧게 떨립니다.')}
+        </div></section>
+        <section class="set-sec"><h4>화면과 조작</h4><div class="set-card">
+          <div class="set-row"><div class="set-line"><b>화면 방향</b></div><div class="set-seg" role="group" aria-label="화면 방향">${seg}</div></div>
+          ${link('tutorial', '조작 연습 다시 하기')}
+          ${G.RELEASE ? '' : sw('free', '자유 탐색', G.FREE, '모든 공간이 열리고 안내가 꺼집니다. 출시판에서는 숨깁니다.', '시험용')}
+        </div></section>
+        <section class="set-sec"><h4>탐정</h4><div class="set-card"><div class="set-row">
+          <label for="set-name" class="set-line"><b>탐정 이름</b></label>
+          <input id="set-name" class="set-input" maxlength="10" autocomplete="off" placeholder="무명 탐정" value="${esc(d.name || '')}">
+          <p class="set-note">사건을 해결하면 도장에 찍힙니다. 이미 찍힌 도장은 그대로입니다.</p>
+        </div></div></section>
+        <section class="set-sec"><h4>진행</h4><div class="set-card">
+          ${link('transfer', '다른 기기로 옮기기', '저장 코드를 복사하거나 붙여 넣습니다.')}
+          ${link('reset', '모든 진행 지우기', '', 'danger')}
+        </div></section>
+        <section class="set-sec"><h4>도움말</h4><div class="set-card">
+          <a class="set-row set-link set-mail" href="mailto:${CONTACT}?subject=${encodeURIComponent('[탐정의 서재] 문의')}">${ICON.mail}<span class="set-txt"><b>문의하기</b><span class="set-note">${CONTACT}</span></span></a>
+          ${link('credits', '출처와 저작권')}
+        </div></section>
+        <p class="set-ver">${esc(versionLine())}</p>`,
+      after: (body) => {
+        // 소리 줄: 끄는 동안 바로 들리게(저장은 손을 뗄 때), 음소거 단추는 한 번 누르면 끄고 다시 누르면 켠다
+        const api = { music: M, sfx: S };
+        const paint = (k) => {
+          const A = api[k]; if (!A) return;
+          const row = body.querySelector(`.set-vol[data-k="${k}"]`), r = row.querySelector('input'), b = row.querySelector('.set-mute');
+          const v = A.volume, muted = A.muted;
+          r.value = v; r.style.setProperty('--p', v + '%'); r.classList.toggle('dim', muted);
+          b.classList.toggle('on', muted); b.setAttribute('aria-pressed', String(muted));
+          row.querySelector('.set-val').textContent = muted ? '음소거' : String(v);
+        };
+        const setVol = (k, v, save) => { const A = api[k]; if (!A) return; A.setVolume(v, save); paint(k); };
+        body.querySelectorAll('.set-vol').forEach((row) => {
+          const k = row.dataset.k, r = row.querySelector('input');
+          r.addEventListener('input', () => setVol(k, r.value, false));
+          r.addEventListener('change', () => { setVol(k, r.value, true); if (k === 'sfx' && S) S.play('click'); });
+          row.querySelector('.set-mute').onclick = () => {
+            const A = api[k]; if (!A) return;
+            if (k === 'music') A.setMuted(!A.muted); else A.setMute(!A.muted);
+            paint(k);
+            if (k === 'sfx' && !A.muted) A.play('click');
+          };
+        });
+        body.querySelectorAll('.set-switch').forEach((b) => { b.onclick = () => {
+          const k = b.dataset.k;
+          if (k === 'vib') {
+            d.noHaptic = !d.noHaptic; G.Save.persist();
+            b.classList.toggle('on', !d.noHaptic); b.setAttribute('aria-checked', String(!d.noHaptic));
+            if (!d.noHaptic && G.FX) G.FX.tick();
+          } else if (k === 'free') {   // 자유 탐색(시험, design/14): 저장에 남기고 다시 불러온다(주소의 ?free= 는 지워 설정이 따르게)
+            G.Save.data.free = !G.FREE; G.Save.persist();
+            const q = location.search.replace(/([?&])free=[^&]*&?/, '$1').replace(/[?&]$/, '');
+            location.replace(location.pathname + q + location.hash);
+          }
+        }; });
+        body.querySelectorAll('.set-seg button').forEach((b) => { b.onclick = () => {
+          if (!G.Orient) return;
+          for (let i = 0; i < 3 && G.Orient.mode !== b.dataset.o; i++) G.Orient.next();
+          body.querySelectorAll('.set-seg button').forEach((x) => { const on = x.dataset.o === G.Orient.mode; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+          if (G.FX) G.FX.tick();
+        }; });
+        const go = {
+          tutorial: () => { G.UI.hide(); if (G.Tutorial) G.Tutorial.start(); },
+          transfer: () => transfer(),
+          credits: () => { G.UI.hide(); if (G.Credits) G.Credits.show(); },
+          reset: () => G.UI.modal({ title: '모든 진행 지우기', html: '<p>모든 테마의 진행과 메모가 지워집니다. 되돌릴 수 없습니다. 지울까요?</p>', actions: [
+            { label: '취소', quiet: true, keep: true, onClick: () => settings() },
+            { label: '지우기', primary: true, keep: true, onClick: () => { G.Save.reset(); G.UI.hide(); show('library'); G.UI.toast('진행 기록을 지웠습니다.'); } },
+          ] }),
+        };
+        body.querySelectorAll('.set-link[data-k]').forEach((b) => { b.onclick = () => go[b.dataset.k] && go[b.dataset.k](); });
+        const n = body.querySelector('#set-name');
+        if (n) n.addEventListener('change', () => { const v = [...n.value.trim()].slice(0, 10).join(''); G.Save.data.name = v; G.Save.persist(); G.UI.toast(v ? `탐정 이름: ${esc(v)}` : '탐정 이름을 비웠습니다(무명 탐정).'); });
+      },
+    });
+  }
+  // 다른 기기로 옮기기: 저장 코드 복사·붙여 넣기(예전 설정 화면에 있던 것)
+  function transfer() {
+    G.UI.modal({
+      title: '다른 기기로 옮기기',
+      html: `<p>진행 기록은 이 기기에 저장됩니다. 다른 기기로 옮기려면 아래 글자를 복사해 그 기기의 불러오기 칸에 붙여 넣으세요.</p>
         <textarea id="save-code" class="code" rows="5" readonly>${G.UI.esc(btoa(unescape(encodeURIComponent(JSON.stringify(G.Save.data)))))}</textarea>
         <p><b>불러오기</b></p><textarea id="load-code" class="code" rows="3" placeholder="저장 코드를 붙여 넣으세요"></textarea>`,
-      after: (body) => {
-        const n = body.querySelector('#set-name');
-        if (n) n.addEventListener('change', () => { const v = [...n.value.trim()].slice(0, 10).join(''); G.Save.data.name = v; G.Save.persist(); G.UI.toast(v ? `탐정 이름: ${G.UI.esc(v)}` : '탐정 이름을 비웠습니다(무명 탐정).'); });
-      },
       actions: [
-        { label: `배경음악: ${G.Music ? G.Music.label : '켜짐'}`, quiet: true, keep: true, onClick: () => { if (G.Music) { G.Music.next(); G.UI.toast(`배경음악: ${G.Music.label}`); settings(); } } },
-        { label: G.Sound && G.Sound.muted ? '효과음 켜기' : '효과음 끄기', quiet: true, keep: true, onClick: () => { if (G.Sound) { G.Sound.setMute(!G.Sound.muted); G.UI.toast(G.Sound.muted ? '효과음·환경음을 껐습니다.' : '효과음·환경음을 켰습니다.'); settings(); } } },
-        // 자유 탐색(시험): 모든 공간 열림 + 안내 끄기 + 돋보기(design/14). 저장에 남기고 다시 불러온다(주소의 ?free= 는 지워 설정이 따르게)
-        { label: '조작 연습 다시 하기', quiet: true, onClick: () => G.Tutorial && G.Tutorial.start() },
-        { label: `화면 방향: ${G.Orient ? G.Orient.label : '자동'}`, quiet: true, keep: true, onClick: () => { if (G.Orient) { G.Orient.next(); G.UI.toast(`화면 방향: ${G.Orient.label}`); settings(); } } },
-        { label: `자유 탐색(시험): ${G.FREE ? '켜짐' : '꺼짐'}`, quiet: true, keep: true, onClick: () => {
-          G.Save.data.free = !G.FREE; G.Save.persist();
-          const q = location.search.replace(/([?&])free=[^&]*&?/, '$1').replace(/[?&]$/, '');
-          location.replace(location.pathname + q + location.hash);
-        } },
-        { label: '출처와 저작권', quiet: true, onClick: () => { if (G.Credits) G.Credits.show(); } },
-        { label: '모든 진행 지우기', quiet: true, keep: true, onClick: () => G.UI.modal({ title: '모든 진행 지우기', html: '<p>모든 테마의 진행과 메모가 지워집니다. 되돌릴 수 없습니다. 지울까요?</p>', actions: [
-          { label: '취소', quiet: true, keep: true, onClick: () => settings() },
-          { label: '지우기', primary: true, keep: true, onClick: () => { G.Save.reset(); G.UI.hide(); show('library'); G.UI.toast('진행 기록을 지웠습니다.'); } },
-        ] }) },
+        { label: '‹ 설정', quiet: true, keep: true, onClick: () => settings() },
         { label: '복사', keep: true, onClick: () => { const t = $('save-code'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand('copy'); } G.UI.toast('저장 코드를 복사했습니다.'); } },
         { label: '불러오기', primary: true, keep: true, onClick: () => {
-          try { const d = JSON.parse(decodeURIComponent(escape(atob($('load-code').value.trim())))); G.Save.replace(d); G.UI.hide(); show('library'); G.UI.toast('불러왔습니다.'); }
+          try { const dd = JSON.parse(decodeURIComponent(escape(atob($('load-code').value.trim())))); G.Save.replace(dd); G.UI.hide(); show('library'); G.UI.toast('불러왔습니다.'); }
           catch (e) { G.UI.toast('저장 코드가 올바르지 않습니다.'); }
         } },
       ],
