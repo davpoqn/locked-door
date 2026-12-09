@@ -2,7 +2,9 @@
 //   node tools/build_web.mjs            → dist/web       (일반 정적 호스팅용. GitHub Pages·Netlify 등)
 //   node tools/build_web.mjs --artifact → dist/artifact  (claude.ai 아티팩트용. 문서 뼈대 태그와 ?v= 쿼리를 뺀다)
 //   node tools/build_web.mjs --app      → mobile/www     (안드로이드 시험 앱. Capacitor 가 이 폴더를 앱에 넣는다)
-// 모두 index.html 에 G.WEBTEST = true 를 넣어, 광고·결제를 흉내 창으로 연다(shop.js).
+//   node tools/build_web.mjs --app --release → mobile/www (출시판. G.RELEASE = true, 흉내 창 없음)
+// 출시판이 아니면 index.html 에 G.WEBTEST = true 를 넣어, 결제를 흉내 창으로 연다(shop.js).
+// 앱(--app)에서는 광고 플러그인이 있으면 흉내 창 대신 진짜(시험) 광고가 나온다(store.js).
 // 개발용 파일(props.html, js/gallery.js)은 넣지 않는다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,6 +40,27 @@ const buildInfo = JSON.stringify({
   date: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10),
 });
 
+// 출시판(--release): G.RELEASE = true 만 넣고 G.WEBTEST(흉내 창)는 넣지 않는다. 앱 빌드에만 쓴다.
+const release = appBuild && process.argv.includes('--release');
+// 앱 빌드: 광고 단위 id 와 결제 키를 환경 변수에서 읽어 G.KEYS 로 넣는다(app/js/store.js).
+//   저장소에는 적지 않는다. GitHub Actions 는 저장소 Secrets 에서, 이 컴퓨터는 그때그때 환경 변수로.
+//   REVENUECAT_IOS_KEY · REVENUECAT_ANDROID_KEY        RevenueCat 공개 SDK 키(appl_… · goog_…)
+//   ADMOB_IOS_STAGE · ADMOB_IOS_HINT                    AdMob 광고 단위 id(장 사이 전면 · 힌트 보상형)
+//   ADMOB_ANDROID_STAGE · ADMOB_ANDROID_HINT
+//   광고 id 가 비면 store.js 가 구글 시험 광고를 쓰고, 결제 키가 비면 결제가 꺼진다.
+const env = (k) => (process.env[k] || '').trim();
+const keys = !appBuild ? null : {
+  rc: { ios: env('REVENUECAT_IOS_KEY'), android: env('REVENUECAT_ANDROID_KEY') },
+  ad: {
+    ios: { stage: env('ADMOB_IOS_STAGE'), hint: env('ADMOB_IOS_HINT') },
+    android: { stage: env('ADMOB_ANDROID_STAGE'), hint: env('ADMOB_ANDROID_HINT') },
+  },
+};
+if (release) {
+  const missing = ['REVENUECAT_IOS_KEY', 'ADMOB_IOS_STAGE', 'ADMOB_IOS_HINT'].filter((k) => !env(k));
+  if (missing.length) console.warn(`[출시판 경고] 비어 있음: ${missing.join(', ')} (아이폰 기준. 광고는 시험 광고, 결제는 꺼진 채로 나간다)`);
+}
+
 const noQuery = (s) => s.replace(/(\.(?:js|css))\?(?:v=\d+|t=\$\{Date\.now\(\)\})/g, '$1');
 
 for (const rel of files) {
@@ -46,7 +69,8 @@ for (const rel of files) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   if (rel === 'index.html') {
     let html = fs.readFileSync(from, 'utf8');
-    const flag = `<script>window.G = window.G || {}; G.WEBTEST = true; G.BUILD = ${buildInfo};${artifact ? " G.MUSIC_EXT = 'mp4';" : ''}</script>\n`;
+    const mode = release ? 'G.RELEASE = true;' : 'G.WEBTEST = true;';
+    const flag = `<script>window.G = window.G || {}; ${mode} G.BUILD = ${buildInfo};${keys ? ` G.KEYS = ${JSON.stringify(keys)};` : ''}${artifact ? " G.MUSIC_EXT = 'mp4';" : ''}</script>\n`;
     html = html.replace('<script src="vendor/three.min.js', flag + '<script src="vendor/three.min.js');
     // 앱: 고운 글꼴은 앱 안 파일, 일본어 표지 글꼴만 인터넷이 있을 때 Google Fonts
     if (appBuild) html = html.replace(/<link id="font-web" href="[^"]*" rel="stylesheet">/, '<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="vendor/fonts-gowun.css">');

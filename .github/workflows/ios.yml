@@ -6,6 +6,11 @@
 #     ASC_KEY_ID           App Store Connect API 키 ID
 #     ASC_ISSUER_ID        App Store Connect API 발급자(Issuer) ID
 #     ASC_KEY_P8_BASE64    API 키 파일(AuthKey_XXXX.p8)을 base64로 바꾼 글자
+#   광고·결제용(없어도 빌드는 된다. 광고는 구글 시험 광고, 결제는 꺼짐):
+#     REVENUECAT_IOS_KEY   RevenueCat 의 Apple 공개 SDK 키(appl_로 시작)
+#     ADMOB_IOS_APP_ID     AdMob 앱 id(ca-app-pub-…~…)
+#     ADMOB_IOS_STAGE      장 사이 전면 광고 단위 id(ca-app-pub-…/…)
+#     ADMOB_IOS_HINT       힌트 보상형 광고 단위 id
 #   자세한 준비는 mobile/IOS.md
 name: iOS
 
@@ -19,6 +24,10 @@ on:
         description: 'TestFlight로 올리기(Secrets 필요)'
         type: boolean
         default: false
+      release:
+        description: '출시판(개발용 흉내 창·자유 탐색 끔)'
+        type: boolean
+        default: false
 
 jobs:
   ios:
@@ -29,6 +38,11 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      # 광고·결제(없으면 시험 광고, 결제 꺼짐. tools/build_web.mjs · app/js/store.js)
+      REVENUECAT_IOS_KEY: ${{ secrets.REVENUECAT_IOS_KEY }}
+      ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+      ADMOB_IOS_STAGE: ${{ secrets.ADMOB_IOS_STAGE }}
+      ADMOB_IOS_HINT: ${{ secrets.ADMOB_IOS_HINT }}
     steps:
       - uses: actions/checkout@v4
 
@@ -39,13 +53,18 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
 
       - name: 웹 파일 만들기
-        run: node tools/build_web.mjs --app
+        run: node tools/build_web.mjs --app ${{ inputs.release && '--release' || '' }}
 
       - name: Capacitor 동기화
         working-directory: mobile
         run: |
           npm ci
           npx cap sync ios
+
+      - name: AdMob 앱 id 넣기(Secrets 에 있을 때만. 없으면 Info.plist 의 구글 시험용 그대로)
+        if: ${{ env.ADMOB_IOS_APP_ID != '' }}
+        working-directory: mobile/ios/App
+        run: /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_IOS_APP_ID" App/Info.plist
 
       - name: Xcode(서버에 있는 가장 새 정식판)
         run: |

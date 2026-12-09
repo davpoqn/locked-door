@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   G.Save.load();
   // 자유 탐색(시험, design/14): 주소 ?free=1(켜기)·?free=0(끄기), 없으면 설정에 저장한 값. 켜면 모든 공간 열림 + 안내 끄기 + 돋보기.
-  { const q = new URLSearchParams(location.search).get('free'); G.FREE = q === '1' ? true : q === '0' ? false : G.Save.data.free !== false; }   // 자유 탐색이 기본(설정에서 끌 수 있다)
+  { const q = new URLSearchParams(location.search).get('free'); G.FREE = G.RELEASE ? false : q === '1' ? true : q === '0' ? false : G.Save.data.free !== false; }   // 자유 탐색이 기본(설정에서 끌 수 있다). 출시판은 늘 끈다
   document.body.classList.toggle('free', G.FREE);
   G.Room.setup($('room'));
   G.Space.init($('space'));

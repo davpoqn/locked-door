@@ -196,7 +196,7 @@ G.Record = (() => {
     G.UI.modal({
       title: '탐정의 기록', cls: 'shop',
       html: `<p>사건을 따라가며 탐정이 적어 둔 일지입니다. 어디까지 했는지 까먹었을 때 펼쳐 보세요.</p>
-        <p class="shop-note">풀지 않은 관문의 답은 적혀 있지 않습니다. 한 번 열면 이 사건 내내 계속 볼 수 있습니다. ${G.Shop.won(G.Shop.price(sku(themeId)))}</p>`,
+        <p class="shop-note">풀지 않은 관문의 답은 적혀 있지 않습니다. 한 번 열면 이 사건 내내 계속 볼 수 있습니다. ${G.Shop.priceText(sku(themeId))}</p>`,
       actions: [{ label: '닫기', quiet: true }, { label: '기록 펼치기', primary: true, onClick: () => G.Shop.buy(sku(themeId), (ok) => { if (ok) show(themeId); }) }],
     });
   }

@@ -1,4 +1,4 @@
-// 상점: 테마 소장, 광고, 결제의 자리와 흐름. 실제 광고·결제 SDK 는 아직 없다.
+// 상점: 테마 소장, 광고, 결제의 흐름. 앱에서는 store.js(AdMob·RevenueCat)로 진짜 광고·결제를 부른다.
 // 수익 구조는 design/09-play-redesign.md 6·7절, design/10-app-release.md 3-0절.
 //   - 모든 테마는 무료로 끝까지 한다. 소장하지 않은 테마는 장과 장 사이에 광고(showAd('stage')).
 //   - 테마를 사면 영구 소장, 그 테마는 광고 없음(adFree).
@@ -66,13 +66,31 @@ G.Shop = (() => {
     G.UI.modal({ title: '준비 중', cls: 'shop', html: `<p>${what}은(는) 앱 출시 때 열립니다.</p>`, actions: [{ label: '확인', primary: true }], close: () => done(false) });
   }
 
+  function note(title, text, done) {
+    G.UI.modal({ title, cls: 'shop', html: `<p>${text}</p>`, actions: [{ label: '확인', primary: true }], close: () => done && done() });
+  }
+  // 기다리는 동안 띄우는 작은 창. 돌려준 함수를 부르면 닫힌다(그 사이 사용자가 닫았어도 괜찮다).
+  function wait(text) {
+    let open = true;
+    G.UI.modal({ title: '잠시만요', cls: 'shop', html: `<p>${text}</p>`, actions: [], close: () => { open = false; } });
+    return () => { if (open) { open = false; G.UI.hide(); } };
+  }
+
   // 광고. kind: 'stage'(장 사이) | 'hint'(힌트를 여는 보상형). 끝나면 done(본 것으로 칠지).
+  //   'stage' → 전면 광고. 닫히면(보았든 건너뛰었든) done(true). 못 불러오면 그냥 지나간다.
+  //   'hint'  → 보상형 광고. 보상을 받았을 때만 done(true), 중간에 닫거나 못 불러오면 안내 뒤 done(false).
   function showAd(kind, done) {
     done = done || (() => {});
-    // ── SDK 자리 ── Capacitor 광고 플러그인(예: AdMob)을 붙이면 여기서 부른다.
-    //   'stage' → 전면 광고. 닫히면(보았든 건너뛰었든) done(true).
-    //   'hint'  → 보상형 광고. 보상 이벤트를 받았을 때만 done(true), 중간에 닫으면 done(false).
-    //   광고를 못 불러오면(오프라인 등) 'stage' 는 그냥 지나가고, 'hint' 는 안내 뒤 done(false).
+    if (G.Store && G.Store.ads) {
+      if (kind === 'stage') return G.Store.showAd('stage', 0).then(() => done(true));
+      const close = wait('광고를 불러오는 중입니다.');
+      return G.Store.showAd('hint', 8000).then((r) => {
+        close();
+        if (r === true) return done(true);
+        if (r === false) return note('힌트가 열리지 않았습니다', '광고를 끝까지 보면 힌트가 열립니다.', () => done(false));
+        note('광고를 불러오지 못했습니다', '인터넷 연결을 확인하고 잠시 뒤 다시 해 보세요.', () => done(false));
+      });
+    }
     if (!dev) return kind === 'stage' ? done(true) : notReady('광고 보고 힌트 열기', done);
     if (kind === 'stage') {
       return ask({ title: '개발용 · 광고 자리', html: '<p>장과 장 사이 광고가 나올 자리입니다. 테마를 소장하면 나오지 않습니다.</p>', yes: '광고 시청 완료로 처리', no: false }, () => done(true));
@@ -84,9 +102,17 @@ G.Shop = (() => {
   function buy(sku, done) {
     done = done || (() => {});
     if (has(sku)) return done(true);
-    // ── SDK 자리 ── Capacitor 결제 플러그인(예: RevenueCat, cordova-plugin-purchase)을 붙이면 여기서 부른다.
-    //   스토어 상품 id 는 sku 를 그대로 쓰거나 표로 잇는다(answer·hint 처럼 방마다 다른 것은 소모성 상품 하나 + 이 sku 를 기록).
-    //   결제가 끝나면 G.Save.addPurchase(sku, { receipt }) 후 done(true). 앱을 다시 깔면 '구매 복원'에서 theme·record 를 되살린다.
+    // 앱: 스토어 결제(store.js). 스토어 상품 id 는 G.Store.pidOf(sku). answer·hint 처럼 방마다 다른 것은 소모성 상품 하나를 사고 이 sku 를 기록한다.
+    if (G.Store && G.Store.iap) {
+      return G.Store.purchase(sku).then((r) => {
+        if (r.ok) { G.Save.addPurchase(sku, { tx: r.tx, store: G.Store.platform }); return done(true); }
+        if (r.cancelled) return done(false);
+        const why = r.error === 'noproduct' ? '이 상품을 스토어에서 찾지 못했습니다. 잠시 뒤 다시 해 보세요.'
+          : r.error === 'off' ? '스토어에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.'
+          : G.UI.esc(r.error);
+        note('결제하지 못했습니다', why, () => done(false));
+      });
+    }
     if (!dev) return notReady('결제', done);
     ask({ title: '개발용 · 결제', html: `<p><b>${label(sku)}</b><br>${won(price(sku))}</p><p class="shop-note">개발 모드라 실제로 결제하지 않습니다.</p>`, yes: '결제 없이 열기' }, (ok) => {
       if (ok) G.Save.addPurchase(sku, { dev: true });
@@ -101,5 +127,29 @@ G.Shop = (() => {
     showAd('stage', () => done());
   }
 
-  return { owns, adFree, showAd, buy, has, betweenStages, price, won, label, get dev() { return dev; } };
+  // 가격 글자: 앱에서 스토어 가격을 받아 왔으면 그것(나라마다 통화가 다르다), 아니면 정해 둔 원화 가격
+  const priceText = (sku) => (G.Store && G.Store.priceText(sku)) || won(price(sku));
+
+  // 스토어가 "이 사람이 산 것"이라고 알려 준 비소모성(theme·all·record)을 저장에 되살린다. 새로 되살린 개수를 돌려준다.
+  function revive(skus) {
+    let n = 0;
+    skus.forEach((s) => { if (!has(s)) { G.Save.addPurchase(s, { restored: true }); n++; } });
+    return n;
+  }
+  if (G.Store) G.Store.onOwned = revive;
+
+  // 설정 → 구매 복원. 앱을 다시 깔았거나 기기를 바꿨을 때 산 테마·탐정의 기록을 되살린다.
+  function restore(done) {
+    done = done || (() => {});
+    if (!(G.Store && G.Store.iap)) return note('구매 복원', dev ? '개발 모드라 스토어가 없습니다.' : '앱에서만 할 수 있습니다.', done);
+    const close = wait('스토어에서 구매 내역을 확인하는 중입니다.');
+    G.Store.restore().then((skus) => {
+      close();
+      if (skus === null) return note('구매 복원', '스토어에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 보세요.', done);
+      const n = revive(skus);
+      note('구매 복원', n ? `구매 ${n}건을 되살렸습니다.` : (skus.length ? '산 것은 이미 모두 되살아 있습니다.' : '되살릴 구매가 없습니다.'), done);
+    });
+  }
+
+  return { owns, adFree, showAd, buy, restore, has, betweenStages, price, priceText, won, label, get dev() { return dev; } };
 })();

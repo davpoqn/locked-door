@@ -524,10 +524,12 @@ G.Screens = (() => {
         </div></div></section>
         <section class="set-sec"><h4>진행</h4><div class="set-card">
           ${link('transfer', '다른 기기로 옮기기', '저장 코드를 복사하거나 붙여 넣습니다.')}
+          ${G.Shop && G.Shop.restore ? link('restore', '구매 복원', '앱을 다시 깔았거나 기기를 바꿨을 때 산 것을 되살립니다.') : ''}
           ${link('reset', '모든 진행 지우기', '', 'danger')}
         </div></section>
         <section class="set-sec"><h4>도움말</h4><div class="set-card">
           <a class="set-row set-link set-mail" href="mailto:${CONTACT}?subject=${encodeURIComponent('[탐정의 서재] 문의')}">${ICON.mail}<span class="set-txt"><b>문의하기</b><span class="set-note">${CONTACT}</span></span></a>
+          ${G.Store && G.Store.privacyRequired ? link('adprivacy', '광고 개인정보 설정', '맞춤 광고 동의를 바꿉니다.') : ''}
           ${link('credits', '출처와 저작권')}
         </div></section>
         <p class="set-ver">${esc(versionLine())}</p>`,
@@ -575,6 +577,8 @@ G.Screens = (() => {
         const go = {
           tutorial: () => { G.UI.hide(); if (G.Tutorial) G.Tutorial.start(); },
           transfer: () => transfer(),
+          restore: () => G.Shop.restore(() => settings()),
+          adprivacy: () => { G.UI.hide(); G.Store.privacyForm(); },
           credits: () => { G.UI.hide(); if (G.Credits) G.Credits.show(); },
           reset: () => G.UI.modal({ title: '모든 진행 지우기', html: '<p>모든 테마의 진행과 메모가 지워집니다. 되돌릴 수 없습니다. 지울까요?</p>', actions: [
             { label: '취소', quiet: true, keep: true, onClick: () => settings() },
@@ -1366,7 +1370,7 @@ G.Play = (() => {
   function askAnswer(p, sku) {
     G.UI.modal({
       title: '정답 보기', cls: 'shop',
-      html: `<p class="warn-line">정답을 보면 추리의 재미가 사라집니다.</p><p class="shop-note">${G.UI.esc(G.Space.nameOf(p))}의 답을 엽니다. ${G.Shop.won(G.Shop.price(sku))}</p>`,
+      html: `<p class="warn-line">정답을 보면 추리의 재미가 사라집니다.</p><p class="shop-note">${G.UI.esc(G.Space.nameOf(p))}의 답을 엽니다. ${G.Shop.priceText(sku)}</p>`,
       actions: [
         { label: '그래도 보기', quiet: true, onClick: () => G.Shop.buy(sku, (ok) => (ok ? showAnswer(p) : hint())) },
         { label: '조금 더 생각하기', primary: true, onClick: hint },

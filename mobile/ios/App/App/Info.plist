@@ -53,5 +53,17 @@
 	<true/>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<!-- AdMob 앱 id. 이 값은 구글 시험용이고, GitHub Actions 가 Secrets 의 ADMOB_IOS_APP_ID 로 바꿔 넣는다(.github/workflows/ios.yml) -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>관심사에 맞는 광고를 보여 주는 데에만 씁니다. 허용하지 않아도 게임은 똑같이 즐길 수 있습니다.</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -10,6 +10,8 @@ android {
         // 플레이 스토어에 올릴 때마다 versionCode 를 1씩 올린다(같은 번호는 다시 못 올림)
         versionCode 1
         versionName "1.0"
+        // AdMob 앱 id: 환경 변수 ADMOB_ANDROID_APP_ID 가 있으면 그것, 없으면 구글 시험용(진짜 광고 수익 없음)
+        manifestPlaceholders = [admobAppId: (System.getenv('ADMOB_ANDROID_APP_ID') ?: 'ca-app-pub-3940256099942544~3347511713')]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
