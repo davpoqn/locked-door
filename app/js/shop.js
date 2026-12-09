@@ -107,6 +107,8 @@ G.Shop = (() => {
       return G.Store.purchase(sku).then((r) => {
         if (r.ok) { G.Save.addPurchase(sku, { tx: r.tx, store: G.Store.platform }); return done(true); }
         if (r.cancelled) return done(false);
+        // 시험판(G.WEBTEST): 스토어에 아직 상품이 없으면(유료 앱 계약·상품 등록 전) 예전 흉내 창으로 연다
+        if (dev && r.error === 'noproduct') return mock(sku, done);
         const why = r.error === 'noproduct' ? '이 상품을 스토어에서 찾지 못했습니다. 잠시 뒤 다시 해 보세요.'
           : r.error === 'off' ? '스토어에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.'
           : G.UI.esc(r.error);
@@ -114,6 +116,9 @@ G.Shop = (() => {
       });
     }
     if (!dev) return notReady('결제', done);
+    mock(sku, done);
+  }
+  function mock(sku, done) {
     ask({ title: '개발용 · 결제', html: `<p><b>${label(sku)}</b><br>${won(price(sku))}</p><p class="shop-note">개발 모드라 실제로 결제하지 않습니다.</p>`, yes: '결제 없이 열기' }, (ok) => {
       if (ok) G.Save.addPurchase(sku, { dev: true });
       done(ok);
