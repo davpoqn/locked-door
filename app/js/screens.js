@@ -873,12 +873,8 @@ G.Play = (() => {
     // 새 방식 공간은 위 가운데의 방 번호·제목·시간 칩을 두지 않는다(장소 이름은 들어올 때만 떴다 사라진다. 들인 시간은 사건 기록 카드에).
     const hc = document.querySelector('.hud-center'); if (hc) hc.classList.toggle('metric', metric);
     if (metric) { G.Space.resize(); G.Space.start(stage, st, examine, cond); } else G.Room.start(stage, st, examine);
-    const fp = metric && G.Space.mode === 'fp';
-    const zb = document.querySelector('[data-tool=zoom]'); if (zb) zb.hidden = fp;   // 1인칭은 확대할 것이 없다
+    const fp = viewUi(metric);
     const mb = $('btn-mag'); if (mb) mb.hidden = !(G.FREE && metric);   // 자유 탐색(시험)의 돋보기
-    document.body.classList.toggle('view-fp', fp);   // 1인칭: 토글로 걷고, 화면을 끌어 둘러본다
-    document.body.classList.toggle('view-top', metric && !fp);
-    document.body.classList.toggle('view-out', fp && G.Space.outdoor);   // 야외 1인칭: 토글 없이 누른 곳으로 걷는다   // 조감: 토글 없이 누른 곳으로 걷고, 끌면 지도가 밀린다
     refresh();
     if (!fp && !start.tipped && window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches) {
       start.tipped = true;
@@ -909,6 +905,34 @@ G.Play = (() => {
       });
     } else if (metric) setTimeout(entered, 300);
     }
+  }
+
+  // 시점에 따라 바뀌는 화면 단추·몸 표시. 1인칭이면 true
+  function viewUi(metric) {
+    const fp = metric && G.Space.mode === 'fp';
+    const zb = document.querySelector('[data-tool=zoom]'); if (zb) zb.hidden = fp;   // 1인칭은 확대할 것이 없다
+    const vb = $('btn-view');   // 시점 바꾸기: 조감이 기본인 실내에서만
+    if (vb) { vb.hidden = !(metric && G.Space.canSwitch); vb.setAttribute('aria-pressed', fp ? 'true' : 'false'); }
+    document.body.classList.toggle('view-fp', fp);   // 1인칭: 토글로 걷고, 화면을 끌어 둘러본다
+    document.body.classList.toggle('view-top', metric && !fp);
+    document.body.classList.toggle('view-out', fp && G.Space.outdoor);   // 야외 1인칭: 토글 없이 누른 곳으로 걷는다   // 조감: 토글 없이 누른 곳으로 걷고, 끌면 지도가 밀린다
+    return fp;
+  }
+  // 시점 바꾸기(단추, V): 조감이 기본인 실내에서 조감 ↔ 1인칭. 고른 시점은 그 방 상태에 남는다(G.Space.switchView)
+  function switchView() {
+    if (!cur || !cur.metric || !G.Space.canSwitch || G.UI.blocking() || (G.Pen && G.Pen.open)) return;
+    if (G.Space.magOn) G.Space.mag(false);
+    const m = G.Space.switchView();
+    if (!m) return;
+    const fp = viewUi(true);
+    refresh();
+    const told = (G.Save.data.how2 = G.Save.data.how2 || {});
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    if (fp && !told.fp) {   // 1인칭을 처음 만나면 조작 안내(들어올 때 띄우는 것과 같은 글)
+      told.fp = true; G.Save.persist();
+      G.UI.toast(`<small>${coarse ? '<b>왼쪽 아래 동그라미를 누른 채 밀면</b> 걷고, 손을 떼면 멈춥니다. 오른쪽 화면을 끌면 둘러보고, 가까운 물건을 누르면 조사합니다.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.'}</small>`, 6000);
+      if (coarse) document.body.classList.add('joy-hint');
+    } else G.UI.toast(`<small>${fp ? '1인칭으로 봅니다' : '위에서 내려다봅니다'}${coarse ? '' : ' · V'}</small>`, 1400);
   }
 
   // 장 시작 카드: 화면을 덮고 "제n장 / 제목"을 2~3초 보였다가 걷힌다. 누르면 바로 걷힌다. 걷히면 done().
@@ -954,6 +978,19 @@ G.Play = (() => {
       setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, view === 'fp' ? 7000 : 4500); }, at);
       at += view === 'fp' ? 7300 : 4800;
       if (view === 'fp' && coarse && !G.Space.outdoor) document.body.classList.add('joy-hint');   // 토글을 한 번 쓸 때까지 숨쉬는 말풍선
+    }
+    // 조감이 기본인 실내: 방마다 처음 들어왔을 때 한 번, 1인칭으로도 볼 수 있다고 알려 주고 시점 단추를 반짝인다
+    const cs = cur.st;
+    if (G.Space.canSwitch && !cs.viewTold) {
+      cs.viewTold = true; G.Save.persist();
+      const coarse = window.matchMedia('(pointer: coarse)').matches;
+      setTimeout(() => {
+        if (!live() || cur.st !== cs || !G.Space.canSwitch) return;
+        G.UI.toast(`<small>이 방은 ${G.Space.mode === 'fp' ? '위에서 내려다볼 수도' : '1인칭으로도 볼 수'} 있어요 · 오른쪽 위 <b>눈</b> 단추${coarse ? '' : '(V)'}</small>`, 3200);
+        const b = $('btn-view');
+        if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); setTimeout(() => b.classList.remove('blink'), 2600); }
+      }, at);
+      at += 3500;
     }
     if (t.told) return;
     t.told = true; G.Save.persist();
@@ -1646,8 +1683,12 @@ G.Play = (() => {
   // 지금 엔진(실제 치수 방은 G.Space, 연습 사건은 G.Room이 이동을 맡고 G.R3D가 그린다)
   const moveEngine = () => (cur && cur.metric ? G.Space : G.Room);
 
+  // 시점 바꾸기 단추와 V 키
+  { const vb = $('btn-view'); if (vb) vb.onclick = () => switchView(); }
+  if (G.Input) G.Input.on('view', () => { if ($('screen-play').classList.contains('active')) switchView(); });
+
   return {
-    start, examine, solve, leave, hint, tick, refresh, unlocked, cyclePhase, setPhase, cond, inspectItem, thumbHtml, itemModel, itemAct, item, combos, lockReady,
+    start, examine, solve, leave, hint, tick, refresh, unlocked, cyclePhase, setPhase, cond, inspectItem, thumbHtml, itemModel, itemAct, item, combos, lockReady, switchView,
     get cur() { return cur; }, get engine() { return engine; }, get move() { return moveEngine(); },
   };
 })();

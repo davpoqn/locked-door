@@ -52,6 +52,9 @@ G.Space = (() => {
   let hands = null, hctx = null, look = null, backBtn = null, moodName = 'day';
   let lamps = [], parts = [], sky = null, outer = null;   // 장식 등불의 점광원, 흔들기 파티클, 바깥 1인칭의 하늘과 방 밖 땅
   let fires = [];   // 소품 속 타는 불(G.PropLib.fire): { e, on, light, base, shared } — 깜박이는 불빛과 장작 소리
+  // 시점 바꾸기(조감이 기본인 실내만): 말이 마지막으로 걸은 방향(방 좌표 [dx, dz])과, 1인칭에서 돌아왔을 때 말이 볼 방향
+  let tokDir = null, pendFace = null;
+  const switchable = (rm) => !!rm && !rm.outdoor && rm.view === 'top';
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const UP = new V(0, 1, 0);
@@ -257,6 +260,10 @@ G.Space = (() => {
       }
     }
     mode = rm.view === 'top' || rm.view === 'fp' ? rm.view : (rm.outdoor ? 'top' : 'fp');
+    // 조감이 기본인 실내는 플레이어가 고른 시점(st.viewPick: 'top' | 'fp')을 따른다(시점 바꾸기 단추, V)
+    const sw = switchable(rm);
+    if (sw && (st.viewPick === 'fp' || st.viewPick === 'top')) mode = st.viewPick;
+    tokDir = null; pendFace = null;
     const fp = fpMode();
     viewAng = viewBase = fp ? 0 : (CUT_ANG[rm.cut || 's'] || 0);
     PAN.on = PAN.drag = false;   // 조감 기울기는 TOP.elev(45°)로 고정한다(예전에 끌어서 바꿔 저장한 camElev 는 이제 쓰지 않는다)
@@ -310,15 +317,86 @@ G.Space = (() => {
     refresh(true);
     if (fp) {
       // 걸어 다닌 자리가 남아 있으면 거기서(이어하기), 없으면 방 데이터의 서는 자리에서
-      const saved = typeof st.fpx === 'number' && typeof st.fpz === 'number' && !blocked(st.fpx, st.fpz);
-      const sp = saved ? [st.fpx, st.fpz] : standPoint(rm);
-      FP.stand.set(sp[0], rm.eye || 1.6, sp[1]);
+      const okAt = (x, z) => typeof x === 'number' && typeof z === 'number' && isFinite(x) && isFinite(z) && !blocked(x, z);
+      let sp;
+      if (okAt(st.fpx, st.fpz)) sp = [st.fpx, st.fpz];
+      else if (sw) {
+        // 조감 기본 방을 1인칭으로: 말이 서 있던 자리 → 들어온 자리(start) → 방의 서는 자리. 벽·가구 속이면 가장 가까운 빈 바닥으로
+        const s0 = Array.isArray(rm.start) ? { x: rm.start[0], y: rm.start[1] } : rm.start || {};
+        sp = okAt(st.px, st.py) ? [st.px, st.py] : okAt(s0.x, s0.y) ? [s0.x, s0.y] : standPoint(rm);
+        if (blocked(sp[0], sp[1])) sp = freeNear(sp[0], sp[1]) || sp;
+      } else sp = standPoint(rm);
+      // 조감 기본 방은 1인칭 눈높이를 따로 정하지 않았다: 천장이 낮은 다락·천장 위(1.6~1.9 m)는 몸을 숙인 눈높이로
+      FP.stand.set(sp[0], rm.eye || (sw ? Math.min(1.6, H * 0.65) : 1.6), sp[1]);
       FP.yaw = FP.yawT = typeof st.yaw === 'number' ? st.yaw : rm.face && FACE[rm.face] !== undefined ? FACE[rm.face] : -(CUT_ANG[rm.cut || 's'] || 0);
       FP.pitch = FP.pitchT = PITCH0; FP.blend = 0; FP.ap = null; FP.reachT = 1; FP.target = null; FP.walkAmp = 0;
       try { look = G.Avatar ? G.Avatar.load() : null; } catch (e) { look = null; }
+    } else if (sw && blocked(st.px, st.py)) {
+      const q = freeNear(st.px, st.py); if (q) { st.px = q[0]; st.py = q[1]; }   // 1인칭에서 돌아온 자리가 가구에 걸리면 비켜 선다
     }
     lastX = st.px; lastZ = st.py;
     resize();
+  }
+
+  // (x, z)에서 가장 가까운 빈 바닥(blocked 아님). 5 cm 간격 고리로 3 m 까지 찾는다
+  function freeNear(x, z) {
+    x = clamp(x, RADIUS + 0.01, W - RADIUS - 0.01); z = clamp(z, RADIUS + 0.01, D - RADIUS - 0.01);
+    if (!blocked(x, z)) return [x, z];
+    for (let r = 0.05; r <= 3; r += 0.05) {
+      const n = Math.max(8, Math.round((2 * Math.PI * r) / 0.05));
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+        if (!blocked(px, pz)) return [px, pz];
+      }
+    }
+    return null;
+  }
+  // 1인칭 눈높이에서 yaw 쪽으로 트인 거리(벽·칸막이·키 큰 가구까지, 최대 6 m)
+  function aheadDist(x, z, yaw, wallsOnly) {
+    const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+    let d = Math.min(dx > 1e-6 ? (W - x) / dx : dx < -1e-6 ? -x / dx : 99, dz > 1e-6 ? (D - z) / dz : dz < -1e-6 ? -z / dz : 99);
+    const r = new THREE.Ray(new V(x, 1.5, z), new V(dx, 0, dz)), hit = new V();
+    for (const b of wallBoxes) if (b.max.y > 1.5 && r.intersectBox(b, hit)) d = Math.min(d, hit.distanceTo(r.origin));
+    if (!wallsOnly) for (const e of entries) if (e.visible && !e.p.finish && e.box.max.y > 1.5 && e.box.min.y < 1.6 && r.intersectBox(e.box, hit)) d = Math.min(d, hit.distanceTo(r.origin));
+    return Math.min(d, 6);
+  }
+  // 보던 쪽 바로 앞이 막혀 있으면(복도에서 벽을 보고 선 말 등) 45°씩 돌려 가장 트인 쪽을 본다(가까이 돌수록 조금 낫게).
+  // free: 말이 아직 걷지 않아 보던 쪽에 뜻이 없으면, 막히지 않았어도 가장 트인 쪽(긴 복도·갱도의 길이 방향)을 본다
+  function openYaw(x, z, yaw, free) {
+    if (!free && aheadDist(x, z, yaw) >= 1.2) return yaw;
+    let best = yaw, bs = -Infinity;
+    for (let k = 0; k <= 4; k++) for (const s of k === 0 || k === 4 ? [1] : [1, -1]) {
+      // free 는 방의 생김(벽·칸막이)으로 길이 방향을 고르되, 코앞(0.8 m)을 가구·사람이 막은 쪽은 뺀다
+      const a = yaw + s * k * (Math.PI / 4), nd = aheadDist(x, z, a);
+      const sc = free ? (nd < 0.8 ? nd - 9 : aheadDist(x, z, a, true)) - 0.15 * k : nd - 0.25 * k;
+      if (sc > bs) { bs = sc; best = a; }
+    }
+    return Math.atan2(Math.sin(best), Math.cos(best));
+  }
+
+  // 시점 바꾸기: 조감이 기본인 실내에서 조감 ↔ 1인칭. 고른 시점은 방 상태(st.viewPick)에 남아 다시 들어와도 그대로다.
+  // 조감 → 1인칭: 말이 선 자리에서 말이 보던 쪽을 본다. 1인칭 → 조감: 서 있던 자리에 말을 세우고 보던 쪽으로 돌려 둔다.
+  function switchView(want) {
+    if (!room || !switchable(room) || !st) return null;
+    const next = want === 'fp' || want === 'top' ? want : fpMode() ? 'top' : 'fp';
+    if (next === mode) return mode;
+    if (next === 'fp') {
+      st.fpx = st.px; st.fpz = st.py;
+      if (tokDir) st.yaw = Math.atan2(-tokDir[0], -tokDir[1]);
+      else if (token.userData.vrm && typeof token.userData.yawT === 'number') st.yaw = Math.atan2(-Math.sin(token.userData.yawT), -Math.cos(token.userData.yawT));
+      else delete st.yaw;
+    } else {
+      st.px = FP.stand.x; st.py = FP.stand.z;
+      st.fpx = FP.stand.x; st.fpz = FP.stand.z; st.yaw = FP.yawT;
+    }
+    const face = next === 'top' ? [-Math.sin(FP.yawT), -Math.cos(FP.yawT)] : null, walked = !!tokDir;
+    st.viewPick = next;
+    try { G.Save.persist(); } catch (e) { /* 저장소 막힘 */ }
+    const r = room;
+    start(r, st, onExamine, cond);
+    pendFace = face;
+    if (fpMode()) { FP.yaw = FP.yawT = st.yaw = openYaw(FP.stand.x, FP.stand.z, FP.yaw, !walked); }
+    return mode;
   }
 
   // 1인칭으로 서 있을 자리: 데이터 stand, 없으면 방 가운데. 가운데가 가구(탁자 위 램프 등)로 막혀 있거나
@@ -1542,7 +1620,7 @@ G.Space = (() => {
     const dx = st.px - lastX, dz = st.py - lastZ, step = Math.hypot(dx, dz);
     token.position.set(st.px, 0, st.py);
     if (step > 1e-4) {
-      faceToken(dx, dz);
+      faceToken(dx, dz); tokDir = [dx, dz];
       walkT += step * 7.5; walkAmp = Math.min(1, walkAmp + 0.2);
     } else walkAmp *= 0.8;
     const k = clamp(camD / 14, 1, 1.3), u = token.userData;
@@ -1595,6 +1673,11 @@ G.Space = (() => {
     first = false;
     camera.position.set(camT.x, camT.y + se * camD, camT.z + ce * camD);
     camera.lookAt(camT);
+    if (pendFace) {   // 1인칭에서 막 돌아왔으면 말을 보던 쪽으로 돌려 세운다(카메라를 놓은 뒤라야 그림 말의 앞뒤가 맞다)
+      const [fx, fz] = pendFace, u = token.userData; pendFace = null; tokDir = [fx, fz];
+      faceToken(fx, fz);
+      if (u.vrm) { u.yaw = u.yawT; token.rotation.y = u.yaw; }
+    }
     fadeOccluders();
   }
 
@@ -2024,7 +2107,9 @@ G.Space = (() => {
     goTo: (p) => goToEntity(entryOfProp(p)),   // "지금 할 일" 줄을 누르면 그 물건으로
     canMove: (p) => canMove(entryOfProp(p)),
     get near() { return near ? near.p : null; }, get zoom() { return zoom; }, get canvas() { return canvas; },
-    get mode() { return mode; }, get outdoor() { return !!(room && room.outdoor); }, get approached() { return !!FP.ap; }, get stand() { return [FP.stand.x, FP.stand.z, FP.yaw]; },
+    get mode() { return mode; }, get outdoor() { return !!(room && room.outdoor); },
+    get approached() { return !!FP.ap; }, get stand() { return [FP.stand.x, FP.stand.z, FP.yaw]; },
+    switchView, get canSwitch() { return switchable(room); },   // 시점 바꾸기(조감이 기본인 실내만)
     get verb() { return '조사'; },
     tapAt: onTapAt,   // 토글 자리를 짧게 누른 것(G.Input 'tap')
     mag: magSet, get magOn() { return MAG.on; },   // 자유 탐색(시험)의 돋보기 모드
