@@ -5,12 +5,16 @@
 //   G.Hero3D.pose(dt, walkT, amp, time) → 걷기·숨쉬기·눈 깜빡임
 //   G.Hero3D.bone('rightHand') → 그 뼈(처음 화면에서 팔을 따로 움직일 때), G.Hero3D.owner() → 지금 모델이 붙은 그룹
 //   G.Hero3D.hand('r', 1) 주먹, face({ fun: 0.6 }) 표정, look(camera) 눈동자
-// 모델: models/detective_m.vrm (VRoid CC0 남자 기본형 + 트렌치코트·중절모, design/prototypes/vrm/blender 로 만듦).
+// 모델: 고른 탐정(G.Avatar.sex())에 따라 models/detective_m.vrm · detective_f.vrm (VRoid CC0 남·여 기본형 + 트렌치코트·모자,
+//   design/prototypes/vrm/blender 의 build.py · build_f.py 로 만듦). 둘 다 한 번 불러 두고, 탐정을 바꾸면 붙어 있던 자리에서 바로 바꿔 낀다.
+//   고른 탐정의 모델을 아직 못 불러왔으면 ready 가 false 라 각 화면이 예전 그림(2D)으로 그린다.
 // 아티팩트 판은 .vrm 을 실을 수 없어 같은 이름의 .b64.txt(base64 글자)를 읽는다.
 window.G = window.G || {};
 G.Hero3D = (() => {
-  const URL_VRM = 'models/detective_m.vrm';
-  let vrm = null, B = null, loading = null, blinkT = 2, blink = 0;
+  const URLS = { m: 'models/detective_m.vrm', f: 'models/detective_f.vrm' };
+  const kindNow = () => (G.Avatar && G.Avatar.sex ? G.Avatar.sex() : 'm');
+  const cache = {}, loadingK = {};   // 탐정 종류 → { vrm, B } · 불러오는 중인 Promise
+  let vrm = null, B = null, kind = null, blinkT = 2, blink = 0;
 
   const canLoad = () => !!(window.THREE && THREE.GLTFLoader && THREE.VRM && THREE.VRMSchema);
   function fromB64(txt) {
@@ -56,22 +60,46 @@ G.Hero3D = (() => {
     pose(0, 0, 0, 0);
     return true;
   }
-  function load() {
-    if (loading) return loading;
-    loading = new Promise((res) => {
+  // 그 종류 모델을 지금 모델로: 앞 모델이 어딘가 붙어 있었으면 그 자리에 새 모델을 끼운다(화면들은 owner() 로 같은 그룹을 본다)
+  function activate(k) {
+    const c = cache[k];
+    if (!c) return false;
+    if (vrm && vrm !== c.vrm && vrm.scene.parent) { const par = vrm.scene.parent; par.remove(vrm.scene); par.add(c.vrm.scene); }
+    vrm = c.vrm; B = c.B; kind = k;
+    return true;
+  }
+  // load(k): 그 종류(기본은 지금 고른 탐정)를 불러 둔다. 지금 고른 탐정이면 바로 끼운다(다른 종류는 미리 불러 두기만)
+  function load(k0) {
+    const k = k0 || kindNow();
+    if (cache[k]) { if (kindNow() === k) activate(k); return Promise.resolve(true); }
+    if (loadingK[k]) return loadingK[k];
+    loadingK[k] = new Promise((res) => {
       if (!canLoad()) return res(false);
+      const done = (v) => {
+        const prev = { vrm, B };
+        const ok = setup(v);   // setup 은 vrm·B 를 채운다 → 이 종류 몫으로 떼어 두고 앞 모델로 되돌린다
+        const entry = { vrm, B };
+        vrm = prev.vrm; B = prev.B;
+        if (!ok) return res(false);
+        cache[k] = entry;
+        if (kindNow() === k) activate(k);
+        res(true);
+      };
       const parse = (buf) => new THREE.GLTFLoader().parse(buf, '', (gltf) => {
         try { THREE.VRMUtils.removeUnnecessaryJoints(gltf.scene); } catch (e) { /* 그대로 */ }
-        THREE.VRM.from(gltf).then((v) => res(setup(v))).catch(() => res(false));
+        THREE.VRM.from(gltf).then(done).catch(() => res(false));
       }, () => res(false));
-      const asText = () => fetch(URL_VRM.replace(/\.vrm$/, '.b64.txt'))
+      const url = URLS[k];
+      const asText = () => fetch(url.replace(/\.vrm$/, '.b64.txt'))
         .then((r) => (r.ok ? r.text() : Promise.reject(r.status))).then((t) => parse(fromB64(t))).catch(() => res(false));
-      fetch(URL_VRM).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then(parse).catch(asText);
+      fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then(parse).catch(asText);
     });
-    return loading;
+    return loadingK[k];
   }
   function attach(group) {
-    if (!vrm) return false;
+    if (cache[kindNow()] && kind !== kindNow()) activate(kindNow());
+    if (!vrm || kind !== kindNow()) return false;
+    Object.values(cache).forEach((c) => { if (c.vrm !== vrm && c.vrm.scene.parent === group) group.remove(c.vrm.scene); });   // 다른 탐정이 붙어 있던 자리
     if (vrm.scene.parent) vrm.scene.parent.remove(vrm.scene);
     group.add(vrm.scene);
     return true;
@@ -133,5 +161,15 @@ G.Hero3D = (() => {
   const bone = (n) => (vrm ? vrm.humanoid.getBoneNode(n) : null);
   const owner = () => (vrm ? vrm.scene.parent : null);
   const model = () => vrm;
-  return { load, attach, pose, hand, face, look, bone, owner, model, get ready() { return !!vrm; } };
+  // 다른 종류 모델(불러 둔 것만): 인트로 첫 장면처럼 두 탐정을 함께 세울 때
+  const modelOf = (k) => (cache[k] ? cache[k].vrm : null);
+  // 잠깐 그 종류 모델을 지금 모델로 삼아 fn 을 부른다(pose·face·look·hand·bone 이 그 모델에 적용). 끝나면 되돌린다
+  function withModel(k, fn) {
+    const c = cache[k];
+    if (!c) return;
+    const pv = vrm, pB = B, pk = kind;
+    vrm = c.vrm; B = c.B; kind = k;
+    try { fn(); } finally { vrm = pv; B = pB; kind = pk; }
+  }
+  return { load, attach, pose, hand, face, look, bone, owner, model, modelOf, withModel, get ready() { if (cache[kindNow()] && kind !== kindNow()) activate(kindNow()); return !!vrm && kind === kindNow(); }, get kind() { return kind; } };
 })();

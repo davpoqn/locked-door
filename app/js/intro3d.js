@@ -1,6 +1,7 @@
 // 처음 화면(앱을 켤 때): 로딩바가 차는 빠르기 그대로 탐정이 그 위를 걷는다 → 다 차면 바가 금가루로 흩어져 탐정 손에서 열쇠가 되고,
 // 어둠 속에 등불이 켜지며 아치형 서재 문이 드러난다 → 탐정이 문 앞으로 걸어가 열쇠로 자물쇠를 따고, 빛 속으로 들어간다 → 서재.
 // 서재에서 "처음"으로 돌아오면(title) 불 켜진 문 앞에 탐정이 서 있고, 버튼을 누르면 그때부터 걸어가 문을 연다.
+// 앱을 켤 때(boot)는 바가 차는 동안 두 탐정(남·여)이 바 왼쪽 끝에 나란히 서 있고, 누르는 탐정이 함께 간다(아래 "탐정 고르기").
 // 실을 것이 따로 없어 바는 연출이다. 다만 탐정 모델(VRM)은 바가 움직이기 전에 실제로 불러 둔다.
 // 장면은 시각 t 하나로 정해진다(같은 t 면 같은 그림): 건너뛰기·영상 찍기(tools/record_intro.mjs)가 쉽다.
 //   G.Intro3D.start('boot' | 'title')   stop()   go(after)   — go: 처음 화면 버튼(문을 열고 들어간 뒤 after())
@@ -498,14 +499,23 @@ G.Intro3D = (() => {
     hero = new THREE.Group(); body = new THREE.Group(); hero.add(body); scene.add(hero);
     blob = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,0.7)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false }));
     blob.rotation.x = -Math.PI / 2; scene.add(blob);
+    hero2 = new THREE.Group(); body2 = new THREE.Group(); hero2.add(body2); scene.add(hero2);   // 고르기 동안 옆에 서는 다른 탐정
     window.addEventListener('resize', resize);
+    $('screen-intro').addEventListener('pointerdown', pickTap, true);   // 탐정을 누르면 고르기(건너뛰기보다 먼저 받아 막는다)
     $('screen-intro').addEventListener('pointerdown', skip);
     built = true;
   }
 
+  // 다른 화면(서재·방)의 렌더러가 같은 VRM 재질을 그리면 three r128 이 재질(ShaderMaterial)의 빛 uniform 배열을 그 렌더러 것으로
+  // 바꿔 놓아 이 화면 그리기가 깨진다(shadowBias of undefined, 서재 → 처음). 탐정을 붙일 때마다 이 렌더러가 빛 배열을 다시 걸게 한다.
+  // (material.needsUpdate 로는 안 된다: 같은 프로그램·같은 빛 상태면 r128 은 빛 배열을 다시 걸지 않고 돌아간다)
+  function freshMats(v) {
+    if (v && renderer) v.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { renderer.properties.get(m).lightsStateVersion = -1; }); });
+  }
+
   // 탐정: VRM 을 빌려 오거나(없으면 평면 그림)
   function attachHero() {
-    if (G.Hero3D && G.Hero3D.ready && G.Hero3D.attach(body)) { heroReady = true; if (sprite) sprite.visible = false; return; }
+    if (G.Hero3D && G.Hero3D.ready && G.Hero3D.attach(body)) { freshMats(G.Hero3D.model()); heroReady = true; if (sprite) sprite.visible = false; return; }
     if (!sprite) {
       const sex = G.Avatar && G.Avatar.sex ? G.Avatar.sex() : 'm';
       const cv = document.createElement('canvas'); cv.width = 330; cv.height = 660;
@@ -625,12 +635,12 @@ G.Intro3D = (() => {
 
   function poseHero(t, dt) {
     const vrm = G.Hero3D && G.Hero3D.ready && G.Hero3D.owner() === body, boot = mode === 'boot';
-    // 걷기 세기: 앞뒤 순간의 속도
+    // 걷기 세기: 앞뒤 순간의 속도(고르기 동안은 실제로 움직인 빠르기)
     heroPos(t - 0.06, _a); heroPos(t + 0.06, _b);
-    const sp = Math.hypot(_b.x - _a.x, _b.z - _a.z) / 0.12;
+    const sp = pick && !pick.caught ? (pick.st === 'wait' ? 0 : pick.sp) : Math.hypot(_b.x - _a.x, _b.z - _a.z) / 0.12;
     const hop = t > TL.hop - 0.2 && t < TL.land + 0.25;
     amp += ((hop ? 0 : clamp(sp / 0.45, 0, 1)) - amp) * Math.min(1, dt * 7);
-    heroPos(t, _a);
+    _a.copy(hero.position);   // = heroPos(t) (고르기 동안은 그 자리)
     const moved = Math.hypot(_a.x - prevP.x, _a.z - prevP.z);
     const doorWalk = t >= TL.walk && t < TL.arrive;
     if (doorWalk) {   // 착지한 곳에서 문까지는 성큼성큼 딱 세 걸음(구두 소리 세 번)
@@ -652,8 +662,9 @@ G.Intro3D = (() => {
     const smirk = boot ? ss(win(g0 + 0.55, g0 + 0.85, t)) * (1 - ss(win(g0 + 1.55, g0 + 1.85, t))) : 0;
     const press = boot ? ss(win(g0 + 1.45, g0 + 1.8, t)) * (1 - ss(win(TL.land + 0.35, TL.land + 0.75, t))) : 0;
     if (!vrm) { if (sprite) sprite.material.rotation = Math.sin(walkT) * 0.04 * amp; return; }
-    G.Hero3D.face({ fun: smirk * 0.62, blink_l: smirk * 0.12 });
-    G.Hero3D.look(glance > 0.35 ? camera : null);
+    const pl = pickLook(), fem = G.Hero3D.kind === 'f';
+    G.Hero3D.face(smirkFace(G.Hero3D.kind, Math.max(smirk, pl ? pl.s : 0)));
+    G.Hero3D.look(glance > 0.35 || (pl && pl.head > 0.15) ? camera : null);
     G.Hero3D.pose(dt, walkT, amp, clock, doorWalk ? 1.6 : 1);
     const tuck = bump(win(TL.hop, TL.land, t));
     if (bend > 0 || tuck > 0) {   // 무릎을 굽히면 엉덩이가 내려가고(위 body.y) 몸은 앞으로 숙여 균형을 잡는다
@@ -680,7 +691,9 @@ G.Intro3D = (() => {
     hero.updateMatrixWorld(true);
     // 고개: 흘깃(카메라 쪽), 챙을 내리며 살짝 숙인다
     if (glance > 0) aim(head, null, _v.copy(camera.position).sub(head.getWorldPosition(_b)), glance * 0.72);
+    if (pl && pl.head > 0) aim(head, null, _v.copy(camera.position).sub(head.getWorldPosition(_b)), pl.head);   // 고르기: 플레이어(카메라) 쪽을 본다
     if (pull > 0) { head.rotateX(-0.14 * pull); head.updateMatrixWorld(true); }
+    if (fem && smirk > 0) { head.rotateX(0.1 * smirk); head.rotateZ(0.06 * smirk); head.updateMatrixWorld(true); }   // 여자 탐정: 턱을 살짝 들고 고개를 갸웃(도도하게)
     if (grab > 0) {   // 손목은 챙 앞 오른쪽, 손가락은 챙 위로 왼쪽을 향해, 엄지는 챙 밑
       head.getWorldQuaternion(_hw); head.getWorldPosition(_b);
       _F.set(0, 0, -1).applyQuaternion(_hw); _U.set(0, 1, 0).applyQuaternion(_hw); _L.set(-1, 0, 0).applyQuaternion(_hw);
@@ -746,6 +759,149 @@ G.Intro3D = (() => {
     }
   }
 
+  // ───────── 탐정 고르기(앱을 켤 때만) ─────────
+  // 바가 차는 동안 두 탐정이 바 왼쪽 끝에 나란히 서서(저장된 탐정이 늘 서던 자리, 다른 탐정은 그 오른쪽 조금 뒤) 숨 쉬며 카메라를 본다.
+  // 누른 탐정은 카메라를 흘깃 보고 살짝 웃은 뒤 바 위를 걸어 차오르는 끝을 따라잡고, 다른 탐정은 뒷걸음쳐 어둠(안개) 속으로 사라진다.
+  // 아무도 안 누르면 PICK_AUTO 에 저장된 탐정이 저절로 간다. 둘 중 하나라도 못 불러오면 예전처럼 한 사람만(글귀 없이).
+  // 고른 탐정이 바 끝에 닿기 전에 바가 다 차면 시각 T 는 TL.fill 에서 기다린다(100% · 준비 완료) → 그 뒤는 예전 시간표 그대로.
+  const PICK_AUTO = TL.fill - 0.4, PICK_GAP = 0.6, PICK_BACK = 0.08;   // 바는 납작한 판이라 많이 뒤에 서면 떠 보인다
+  let pick = null, pickHold = 0, pickToken = 0, pickSeq = 0, pickWait = 0, hero2 = null, body2 = null, blink2 = 0, blinkT2 = 1.3, camFX = 0, camLag = false;
+  // 탐정별 씨익(바 끝에서 모자 챙을 잡을 때·고른 순간): 남자는 예전 그대로, 여자는 입을 다문 반쪽 미소에 눈을 가늘게, 눈썹을 살짝 내린 도도한 얼굴
+  const SMIRK = {
+    m: (s) => ({ fun: s * 0.62, blink_l: s * 0.12 }),
+    f: (s) => ({ fun: s * 0.5, angry: s * 0.45, blink_l: s * 0.5, blink_r: s * 0.26 }),   // angry 는 눈썹을 내리지만 입꼬리를 눌러 0.6 넘으면 웃음이 사라진다(12-10 맞춤)
+  };
+  const FACE0 = { fun: 0, joy: 0, angry: 0, blink_l: 0, blink_r: 0 };
+  const smirkFace = (k, s) => Object.assign({}, FACE0, (SMIRK[k] || SMIRK.m)(s));
+  const slotX = (s) => -BAR_L / 2 + 0.12 + (s ? PICK_GAP : 0);
+  const slotZ = (s) => BAR_Z - (s ? PICK_BACK : 0);
+  const slotYaw = (s) => (s ? -0.22 : 0.32);   // 서로 조금 마주 보게
+  function setupPick(other) {
+    const v = G.Hero3D.modelOf(other);
+    if (!v) return;
+    freshMats(v);
+    if (v.scene.parent) v.scene.parent.remove(v.scene);
+    body2.add(v.scene);
+    pick = { st: 'wait', other, cSlot: 0, oSlot: 1, tc: 0, auto: false, cx: slotX(0), cz: slotZ(0), v: 0, sp: 0, caught: false, gone: false, wT2: 0, o2: new THREE.Vector3(slotX(1), BAR_Y, slotZ(1)) };
+    hero2.position.copy(pick.o2); hero2.rotation.y = slotYaw(1); body2.position.set(0, 0, 0);
+  }
+  function choose(k, auto) {
+    if (!pick || pick.st !== 'wait') return;
+    const cur = G.Avatar.sex();
+    pick.st = 'go'; pick.tc = clock; pick.auto = !!auto; pick.v = 0; pick.sp = 0;
+    if (k !== cur && G.Hero3D.modelOf(k)) {   // 옆에 선 탐정을 골랐다: 두 모델이 서로 그룹을 바꾼다(고른 쪽이 body)
+      G.Avatar.save(k);
+      G.Hero3D.attach(body);
+      body2.add(G.Hero3D.modelOf(cur).scene);
+      pick.other = cur; pick.cSlot = 1; pick.oSlot = 0;
+    } else { pick.cSlot = 0; pick.oSlot = 1; }
+    pick.cx = slotX(pick.cSlot); pick.cz = slotZ(pick.cSlot);
+    pick.o2.set(slotX(pick.oSlot), BAR_Y, slotZ(pick.oSlot));
+    prevP.set(pick.cx, BAR_Y, pick.cz);
+    if (!auto && G.FX) G.FX.tick();
+  }
+  function dropOther() {   // 다른 탐정을 장면에서 뺀다(표정·눈길은 되돌려 둔다)
+    if (!pick || pick.gone) return;
+    pick.gone = true;
+    const v = G.Hero3D.modelOf(pick.other);
+    if (v) {
+      G.Hero3D.withModel(pick.other, () => { G.Hero3D.face(FACE0); G.Hero3D.look(null); });
+      if (v.scene.parent === body2) body2.remove(v.scene);
+    }
+  }
+  function clearPick() { if (pick) dropOther(); pick = null; }
+  // 고르기 동안 탐정 자리: update 가 heroPos 로 정한 HP·hero 를 덮어쓴다
+  function pickPlace(t, dt) {
+    if (pick.st === 'wait' && t >= PICK_AUTO) choose(G.Avatar.sex(), true);
+    if (pick.st !== 'wait' && !pick.caught && t > TL.fill + 0.05) { pick.caught = true; dropOther(); }   // 건너뛰기
+    if (pick.st === 'wait') {
+      pick.cx = slotX(0); pick.cz = slotZ(0); pick.o2.set(slotX(1), BAR_Y, slotZ(1));
+      HP.set(pick.cx, BAR_Y, pick.cz); hero.position.copy(HP); hero.rotation.y = slotYaw(0);
+      hero2.position.copy(pick.o2); hero2.rotation.y = slotYaw(1);
+      return;
+    }
+    const e = clock - pick.tc;
+    if (!pick.caught) {
+      const x0 = pick.cx, z0 = pick.cz, go = pick.auto ? 0.15 : 0.6;
+      pick.cz = lerp(slotZ(pick.cSlot), BAR_Z, ss(win(0.1, 0.55, e)));   // 옆자리였으면 바 가운데 줄로 한 걸음
+      const target = barX(t), d = target - pick.cx;
+      if (e > go && d > 0.005 && pick.ahead) pick.cx = target;   // 기다리던 자리를 끝이 막 지나갔다: 예전처럼 끝을 따라 걷기 시작
+      else if (e > go && d > 0.005) {   // 차오르는 끝을 따라잡는다(빠른 걸음, 닿을 때 늦춘다)
+        const vb = Math.max(0, (target - barX(t - dt)) / Math.max(dt, 1e-3)), A = 3.2;
+        pick.v = Math.min(pick.v + A * dt, Math.max(vb, Math.min(1.45, vb + Math.sqrt(2 * A * d))));
+        pick.cx = Math.min(target, pick.cx + pick.v * dt);
+      } else if (e > go) pick.v = 0;   // 끝이 아직 뒤에 있으면 그 자리에서 기다린다
+      pick.ahead = e > go && target - pick.cx <= 0.005;
+      if (e > go + 0.15 && e > 0.55 && Math.abs(target - pick.cx) <= 0.005) pick.caught = true;   // 이제부터는 예전처럼 바 끝을 따라 걷는다
+      pick.sp = dt > 0 ? Math.hypot(pick.cx - x0, pick.cz - z0) / dt : 0;
+      if (!pick.caught) {
+        HP.set(pick.cx, BAR_Y, pick.cz); hero.position.copy(HP);
+        hero.rotation.y = lerp(slotYaw(pick.cSlot), Math.PI / 2, ss(win(go - 0.25, go + 0.15, e)));
+      }
+    }
+    // 다른 탐정: 뒷걸음쳐 어둠 속으로(0.7초) → 빠진다
+    if (!pick.gone) {
+      const k = out3(win(0, 0.7, e)), side = pick.oSlot ? 1 : -1;
+      const px = hero2.position.x, pz = hero2.position.z;
+      // 물러나는 만큼 조금 낮춘다: 카메라가 내려다보므로 그래야 발이 바 윗줄에 붙어 보인다(뒤쪽 허공에 떠 보이지 않게)
+      hero2.position.set(pick.o2.x + side * 0.3 * k, BAR_Y - 0.155 * 1.7 * k, pick.o2.z - 1.7 * k);
+      hero2.rotation.y = slotYaw(pick.oSlot) + side * 0.25 * k;
+      pick.wT2 -= Math.hypot(hero2.position.x - px, hero2.position.z - pz) * 6;   // 뒷걸음(걸음 위상을 거꾸로)
+      if (e > 0.75) dropOther();
+    }
+    if (pick.caught && pick.gone) pick = null;   // 고르기 끝
+  }
+  // 고르기 동안 본 탐정의 눈길·미소: head = 고개를 카메라로 돌리는 무게, s = 씨익 세기
+  function pickLook() {
+    if (!pick || pick.caught) return null;
+    if (pick.st === 'wait') return { head: 0.3, s: 0.15 };
+    const e = clock - pick.tc;
+    if (pick.auto) { const k = 1 - ss(win(0, 0.3, e)); return { head: 0.3 * k, s: 0.15 * k }; }
+    const k = ss(win(0, 0.18, e)) * (1 - ss(win(0.75, 1.05, e)));
+    return { head: lerp(0.3, 0.75, k) * (1 - ss(win(0.75, 1.05, e))), s: Math.max(0.15 * (1 - k), 0.7 * k) * (1 - ss(win(0.8, 1.05, e))) };
+  }
+  // 다른 탐정의 숨쉬기·깜빡임·눈길(본 탐정과 같은 깜빡임 시계를 쓰지 않게 pose 는 dt 0 으로 부르고, 깜빡임·update 는 따로)
+  function poseOther(dt) {
+    const k = pick.other, v = G.Hero3D.modelOf(k);
+    if (!v || v.scene.parent !== body2) return;
+    const e = pick.st === 'wait' ? -1 : clock - pick.tc;
+    const watch = e < 0 ? 1 : 1 - ss(win(0, 0.25, e));
+    const amp2 = e < 0 ? 0 : 0.85 * bump(win(0, 0.8, e));
+    hero2.updateMatrixWorld(true);
+    G.Hero3D.withModel(k, () => {
+      G.Hero3D.face(smirkFace(k, 0.15 * watch));
+      G.Hero3D.look(watch > 0.5 ? camera : null);
+      G.Hero3D.pose(0, pick.wT2, amp2, clock + 2.1);
+      if (watch > 0) {
+        hero2.updateMatrixWorld(true);
+        const h = G.Hero3D.bone('head');
+        aim(h, null, _v.copy(camera.position).sub(h.getWorldPosition(_b)), 0.3 * watch);
+      }
+    });
+    blinkT2 -= dt; if (blinkT2 < 0) { blink2 = 0.16; blinkT2 = 2.4 + Math.random() * 3; }
+    let bv = 0; if (blink2 > 0) { blink2 -= dt; bv = Math.sin((Math.max(0, blink2) / 0.16) * Math.PI); }
+    try { v.blendShapeProxy.setValue(THREE.VRMSchema.BlendShapePresetName.Blink, bv); } catch (er) { /* 표정 없음 */ }
+    v.update(dt);
+  }
+  // 누른 곳에서 가장 가까운 탐정(발~머리 위 선분까지 화면 거리, 넉넉한 반경 안에서)을 고른다. 고르면 건너뛰기로 넘기지 않는다.
+  const _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3();
+  function pickTap(ev) {
+    if (!pick || pick.st !== 'wait' || !running || !heroReady || finishing) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    const scr = (p) => [r.left + ((p.x + 1) / 2) * r.width, r.top + ((1 - p.y) / 2) * r.height];
+    let best = null, bd = Math.max(56, Math.min(r.width, r.height) * 0.17);
+    [[G.Avatar.sex(), hero], [pick.other, hero2]].forEach(([k, grp]) => {
+      grp.updateMatrixWorld(true);
+      const [ax, ay] = scr(grp.localToWorld(_s1.set(0, 0.1, 0)).project(camera)), [bx, by] = scr(grp.localToWorld(_s2.set(0, 1.75, 0)).project(camera));
+      const dx = bx - ax, dy = by - ay, u = clamp(((ev.clientX - ax) * dx + (ev.clientY - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      const dist = Math.hypot(ev.clientX - (ax + dx * u), ev.clientY - (ay + dy * u));
+      if (dist < bd) { bd = dist; best = k; }
+    });
+    if (!best) return;
+    ev.stopImmediatePropagation(); ev.stopPropagation();
+    choose(best, false);
+  }
+
   // ───────── 카메라 ─────────
   function makeShots() {
     const a = camera.aspect, w = clamp((a - 0.5) / (1.5 - 0.5), 0, 1);
@@ -797,9 +953,9 @@ G.Intro3D = (() => {
     tipGlow.scale.setScalar(0.42 + 0.06 * Math.sin(clock * 7));
     // 불티
     {
-      const P = sparks.geometry.attributes.position, C = sparks.geometry.attributes.color, n = P.count, per = 0.9;
+      const P = sparks.geometry.attributes.position, C = sparks.geometry.attributes.color, n = P.count, per = 0.9, ts = t + pickHold;   // 바가 다 찬 채 기다리는 동안에도 불티는 떨어져 사라진다
       for (let i = 0; i < n; i++) {
-        const age = ((t - (i / n) * per) % per + per) % per, born = t - age, ok = boot && born > 0.05 && born < TL.fill;
+        const age = ((ts - (i / n) * per) % per + per) % per, born = ts - age, ok = boot && born > 0.05 && born < TL.fill;
         if (!ok) { P.setXYZ(i, 0, -50, 0); C.setXYZ(i, 0, 0, 0); continue; }
         const bx = -BAR_L / 2 + BAR_L * fillAt(born), s = (i * 7.31) % 1;
         P.setXYZ(i, bx + (s - 0.5) * 0.08 - age * 0.12, BAR_Y - 0.02 + age * (0.35 + s * 0.4) - age * age * 0.3, BAR_Z + 0.14 + (s - 0.5) * 0.1);
@@ -811,8 +967,10 @@ G.Intro3D = (() => {
     heroPos(t, HP);
     hero.position.copy(HP);
     hero.rotation.y = heroYaw(t);
+    if (pick) pickPlace(t, dt);   // 고르기 동안은 고르기 자리로
     placeKey(t);
     poseHero(t, dt);
+    if (pick && !pick.gone) poseOther(dt);
     blob.position.set(HP.x, stepY(HP.z) + 0.006, HP.z);
     blob.visible = t > TL.hop + 0.05; blob.material.opacity = 0.75 * ss(win(TL.hop, TL.land, t));
     // 금가루: 바에서 일어나 소용돌이치며 손으로
@@ -874,7 +1032,11 @@ G.Intro3D = (() => {
       P.needsUpdate = true;
       motes.material.opacity = (0.35 * lit + 0.45 * open) * (1 - ss(win(TL.enter, TL.enter + 0.8, t)));   // 문 안으로 들어가면 먼지는 걷는다
     }
-    shots.A.p.x = shots.A.l.x = HP.x * 0.3;   // 바 위에서는 카메라가 탐정을 조금 따라간다
+    // 바 위에서는 카메라가 탐정을 조금 따라간다(고르기에서 자리가 바뀌면 부드럽게 옮겨 가고, 따라잡으면 예전처럼 딱 붙는다)
+    if (pick) camLag = true;
+    if (camLag && !pick && Math.abs(camFX - HP.x) < 0.002) camLag = false;
+    camFX = camLag ? camFX + (HP.x - camFX) * Math.min(1, dt * 5) : HP.x;
+    shots.A.p.x = shots.A.l.x = camFX * 0.3;
     const wF = clamp((camera.aspect - 0.5) / 1.0, 0, 1);
     shots.F.l.set(HP.x + 0.05, HP.y + lerp(1.4, 1.5, wF), HP.z); shots.F.p.set(HP.x + 0.55, HP.y + 1.5, HP.z + lerp(1.6, 1.9, wF));
     const close = boot ? ss(win(4.75, 5.25, t)) * (1 - ss(win(6.7, 7.1, t))) : 0;   // 가까이 볼 때는 글자를 걷는다
@@ -885,13 +1047,17 @@ G.Intro3D = (() => {
     // 글자: 제목, 로딩 문구·숫자, 버튼, 베일
     const head = $('intro-head');
     if (head) head.style.opacity = boot ? String(ss(win(0, 0.6, t)) * (1 - ss(win(TL.walk + 0.4, TL.walk + 1.2, t))) * (1 - close)) : String(1 - ss(win(IDLE_T + 0.1, IDLE_T + 0.7, t)));
-    const ld = $('intro-load');
+    const ld = $('intro-load'), ph = $('intro-pick');
     if (ld) {
       const a = boot ? ss(win(0.1, 0.5, t)) * (1 - ss(win(TL.fill + 0.4, TL.fill + 0.9, t))) * (1 - close) : 0;
       ld.style.opacity = String(a);
+      // 고르기 글귀: 로딩 문구 바로 밑에 작게(고르면 곧 걷힌다)
+      const pa = pick && pick.st === 'wait' ? a * ss(win(0.35, 0.9, t)) : pick && !pick.caught ? a * (1 - ss(win(0, 0.3, clock - pick.tc))) : 0;
+      if (ph) { const on = pa > 0; ph.style.opacity = String(pa); if (ph.hidden === on) ph.hidden = !on; }
       if (a > 0) {
         _v.set(0, BAR_Y - BAR_H - 0.06, BAR_Z + 0.1).project(camera);
         ld.style.top = `${((1 - _v.y) / 2) * window.innerHeight + 10}px`;
+        if (ph && pa > 0) ph.style.top = `${((1 - _v.y) / 2) * window.innerHeight + 36}px`;
         const pct = Math.floor(f * 100), msg = heroReady ? (MSGS.find((m) => f < m[0]) || MSGS[MSGS.length - 1])[1] : '탐정을 부르는 중';
         $('il-msg').textContent = msg; $('il-pct').textContent = heroReady ? `${pct}%` : '';
       }
@@ -921,8 +1087,16 @@ G.Intro3D = (() => {
     const before = T;
     if (!heroReady) {
       heroWait += dt;
-      if (heroWait > 8 || !(G.Hero3D && G.Hero3D.load)) attachHero();
-    } else if (mode === 'boot' || going) T += dt;
+      // 고르기를 하려고 다른 탐정까지 기다리는 중이면: 고른 탐정이 준비된 뒤 3초까지만(늦으면 예전처럼 한 사람만)
+      if (pickToken && G.Hero3D && G.Hero3D.ready && (pickWait += dt) > 3) { pickToken = 0; attachHero(); }
+      if (heroWait > 8 || !(G.Hero3D && G.Hero3D.load)) { pickToken = 0; attachHero(); }
+    } else if (mode === 'boot' || going) {
+      let nt = T + dt;
+      if (pick && !pick.caught && mode === 'boot' && T <= TL.fill && nt > TL.fill) {   // 고른 탐정이 바 끝에 닿을 때까지 바가 다 찬 채로 기다린다
+        pickHold += nt - TL.fill; nt = TL.fill;
+      }
+      T = nt;
+    }
     cue(before, T);
     const w0 = walkT;
     update(T, dt);
@@ -969,19 +1143,29 @@ G.Intro3D = (() => {
     if (failed) { const h = $('intro-head'); if (h) h.style.opacity = '1'; $('intro-load').style.opacity = '0'; return; }
     T = mode === 'title' ? IDLE_T : 0; keyStage = -1; walkT = 0; amp = 0; heroWait = 0;
     heroReady = false;
+    clearPick(); pickHold = 0; pickWait = 0;
     if (G.Hero3D && G.Hero3D.load) {
-      if (G.Hero3D.ready) attachHero();
+      if (mode === 'boot' && G.Hero3D.modelOf && G.Hero3D.withModel) {   // 앱을 켤 때: 두 탐정을 함께 불러 둔 뒤 나란히 세운다(고르기)
+        const cur = G.Avatar ? G.Avatar.sex() : 'm', oth = cur === 'f' ? 'm' : 'f', tok = pickToken = ++pickSeq;
+        Promise.all([G.Hero3D.load(cur), G.Hero3D.load(oth)]).then(([a, b]) => {
+          if (!running || pickToken !== tok || heroReady) return;
+          pickToken = 0;
+          attachHero();
+          if (a && b && G.Avatar.sex() === cur && G.Hero3D.owner() === body) setupPick(oth);   // 하나라도 못 불러오면 예전처럼 한 사람만
+        });
+      } else if (G.Hero3D.ready) attachHero();
       else G.Hero3D.load().then(() => { if (running && !heroReady) attachHero(); });
     } else attachHero();
     resize();
-    heroPos(T, prevP);
+    heroPos(T, prevP); camFX = prevP.x; camLag = false;
     if (G.Sound && G.Sound.tryStart) G.Sound.tryStart().then((ok) => { if (ok && G.Music && G.Music.unlock) G.Music.unlock(); });
     if (running) return;
     running = true; last = 0; requestAnimationFrame(frame);
   }
   function stop() {
     running = false;
-    if (G.Hero3D && G.Hero3D.ready) { G.Hero3D.face({ fun: 0, blink_l: 0 }); G.Hero3D.look(null); }
+    clearPick(); pickToken = 0;
+    if (G.Hero3D && G.Hero3D.ready) { G.Hero3D.face(FACE0); G.Hero3D.look(null); }
     if (key && key.parent && key.parent !== scene && keyStage === 1) { scene.add(key); key.visible = false; }
     keyStage = -1;
   }
@@ -994,6 +1178,7 @@ G.Intro3D = (() => {
     $('intro-skip').hidden = false;   // 화면을 누르면 건너뜁니다
   }
   // 영상 찍기: t 초로 바로 건너뛰지 않고 dt 만큼 진행해서 그린다(tools/record_intro.mjs)
-  const capture = { step: (dt) => step(dt), get t() { return T; }, view: (p, l) => { camOverride = p ? [p, l] : null; }, render: () => { placeCamera(T); renderer.render(scene, camera); }, get hero() { return hero; } };
+  const capture = { step: (dt) => step(dt), get t() { return T; }, view: (p, l) => { camOverride = p ? [p, l] : null; }, render: () => { placeCamera(T); renderer.render(scene, camera); }, get hero() { return hero; },
+    get pick() { return pick && { st: pick.st, other: pick.other, caught: pick.caught, gone: pick.gone, hold: pickHold }; } };
   return { start, stop, go, refreshHero() {}, capture };
 })();

@@ -617,7 +617,9 @@ G.Screens = (() => {
           ${link('tutorial', '조작 연습 다시 하기')}
           ${G.RELEASE ? '' : sw('free', '자유 탐색', G.FREE, '모든 공간이 열리고 안내가 꺼집니다. 출시판에서는 숨깁니다.', '시험용')}
         </div></section>
-        <section class="set-sec"><h4>탐정</h4><div class="set-card"><div class="set-row">
+        <section class="set-sec"><h4>탐정</h4><div class="set-card">
+          <div class="set-row"><div class="set-line"><b>탐정</b></div><div class="set-seg set-hero" role="group" aria-label="탐정">${[['m', '남자 탐정'], ['f', '여자 탐정']].map(([s, n]) => { const on = (G.Avatar ? G.Avatar.sex() : 'm') === s; return `<button type="button" data-hero="${s}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${n}</button>`; }).join('')}</div></div>
+          <div class="set-row">
           <label for="set-name" class="set-line"><b>탐정 이름</b></label>
           <input id="set-name" class="set-input" maxlength="10" autocomplete="off" placeholder="무명 탐정" value="${esc(d.name || '')}">
           <p class="set-note">사건을 해결하면 도장에 찍힙니다. 이미 찍힌 도장은 그대로입니다.</p>
@@ -668,10 +670,21 @@ G.Screens = (() => {
             location.replace(location.pathname + q + location.hash);
           }
         }; });
-        body.querySelectorAll('.set-seg button').forEach((b) => { b.onclick = () => {
+        body.querySelectorAll('.set-seg button[data-o]').forEach((b) => { b.onclick = () => {
           if (!G.Orient) return;
           for (let i = 0; i < 3 && G.Orient.mode !== b.dataset.o; i++) G.Orient.next();
-          body.querySelectorAll('.set-seg button').forEach((x) => { const on = x.dataset.o === G.Orient.mode; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+          body.querySelectorAll('.set-seg button[data-o]').forEach((x) => { const on = x.dataset.o === G.Orient.mode; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+          if (G.FX) G.FX.tick();
+        }; });
+        // 탐정 고르기: 남·여 3D 모델을 바꿔 낀다(아직 못 불러온 쪽은 불러오는 동안 그림으로 보인다)
+        body.querySelectorAll('.set-seg button[data-hero]').forEach((b) => { b.onclick = () => {
+          const s = b.dataset.hero;
+          if (!G.Avatar || G.Avatar.sex() === s) return;
+          G.Avatar.save(s);
+          body.querySelectorAll('.set-seg button[data-hero]').forEach((x) => { const on = x.dataset.hero === s; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+          const redraw = () => { if (G.R3D && G.R3D.refreshPlayer) G.R3D.refreshPlayer(); if (G.Space && G.Space.refreshPlayer) G.Space.refreshPlayer(); if (G.Intro3D && G.Intro3D.refreshHero) G.Intro3D.refreshHero(); if (G.Library3D && G.Library3D.refreshHero) G.Library3D.refreshHero(); };
+          redraw();
+          if (G.Hero3D) G.Hero3D.load().then(redraw);
           if (G.FX) G.FX.tick();
         }; });
         const go = {

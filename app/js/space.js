@@ -102,7 +102,7 @@ G.Space = (() => {
   // 조감 시점의 말: 밝은 원판 + 앞을 가리키는 쐐기 + 작은 모자. 앞 = +z.
   // 조감의 플레이어: 서재와 같은 탐정 그림(평면 만화풍 종이 인형, 늘 카메라를 본다). 해결한 책만큼 약장도 달린다.
   const sexOf = () => (G.Avatar && G.Avatar.sex ? G.Avatar.sex() : 'm');
-  const use3D = () => sexOf() === 'm' && !!(G.Hero3D && G.Hero3D.ready);   // 남자 탐정은 3D 모델(여자는 아직 그림)
+  const use3D = () => !!(G.Hero3D && G.Hero3D.ready);   // 고른 탐정의 3D 모델(VRM)을 불러왔으면 3D, 아직이면 그림
   const tokenKey = () => `${sexOf()}:${G.Medal && G.Medal.progress ? G.Medal.progress().key : ''}:${use3D() ? '3d' : '2d'}`;
   function svgTexture(svgStr) {
     const cv = document.createElement('canvas'); cv.width = 330; cv.height = 660;

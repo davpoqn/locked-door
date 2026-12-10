@@ -5,7 +5,7 @@
 window.G = window.G || {};
 
 G.Avatar = (() => {
-  const KEY = 'lockeddoor.detective.v1';   // 값: 'm' | 'f'
+  const KEY = 'lockeddoor.detective.v2';   // 값: 'm' | 'f'. v1 은 고르기를 없애기 전(12-02)의 값이라 버린다
   // 범용 기본값(등장인물 소품·갤러리용)
   const DEFAULT = {
     skin: '#f0cfae', hair: 'short', hairColor: '#2b2019', eyes: '#2a1c12',
@@ -18,8 +18,9 @@ G.Avatar = (() => {
     f: { sex: 'f', skin: '#f6cfae', hair: 'bob', hairColor: '#6a3a24', eyes: '#2a1c12', top: 'coat', topColor: '#d4a256', bottom: 'skirt', bottomColor: '#4a3a4e', shoes: '#1d1b22' },
   };
 
+  // 고른 탐정. 2026-12-02 에 고르기를 없앴다가, 여자 탐정 3D 모델(models/detective_f.vrm)을 만들며 설정의 "탐정" 칸으로 되살렸다(12-09).
   function sex() {
-    return 'm';   // 탐정 고르기를 없앴다(2026-12-02). 여자 탐정 그림(detective.js)은 남겨 둔다.
+    try { return localStorage.getItem(KEY) === 'f' ? 'f' : 'm'; } catch (e) { return 'm'; }
   }
   const look = (s) => Object.assign({}, PRESET[s === 'f' ? 'f' : 'm']);
   function load() { return look(sex()); }
