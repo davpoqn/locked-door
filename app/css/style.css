@@ -311,7 +311,8 @@ body.obs-tall .modal.observe .modal-actions { max-height: calc(100vh - 160px); }
 .fragment p { margin: 0; white-space: pre-wrap; }
 
 #toast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); background: rgba(8,10,15,.78); border: 1px solid var(--line); padding: 7px 14px; border-radius: 12px; z-index: 40;
-  max-width: min(520px, calc(100% - 32px)); text-align: center; font-size: 14px; line-height: 1.5; cursor: pointer; }
+  max-width: min(520px, calc(100% - 32px)); text-align: center; font-size: 14px; line-height: 1.5; pointer-events: none; }
+/* 2026-12-10 시험: 창을 닫을 때 뜬 안내가 땅을 덮어 첫 터치를 먹었다. 안내는 누름을 통과시키고, 어디를 누르든 저절로 걷힌다(screens.js) */
 #toast small { font-size: 13px; color: #d9d2c4; }
 
 /* 방 가장자리를 어둡게(정전 분위기) */
@@ -1183,3 +1184,35 @@ body.mag-mode #space { cursor: zoom-in; }
 .set-input { height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #cdbf9e; border-radius: 10px; background: #fffdf6; font: inherit; font-size: 16px; color: #2b2620; user-select: text; -webkit-user-select: text; }
 .set-ver { text-align: center; font-size: 12px; color: #6b6354; }
 .modal.settings button:focus-visible, .modal.settings a:focus-visible, .set-range:focus-visible { outline: 3px solid rgba(181,118,28,.6); outline-offset: 2px; }
+
+/* ===== 2026-12-10 매니아 시험 고침 ===== */
+/* 이름표·장소 이름: left 50% + translate 로 놓인 글상자는 폭이 화면의 절반(남은 칸)으로 줄어 "현관/계단/과/자갈/길", "떡갈나무/숲"처럼 접혔다.
+   글 길이만큼 폭을 잡고(max-content), 화면보다 넓을 때만 낱말 단위로 줄을 바꾼다. 이름표의 좌우 자리는 space.js 가 화면 안으로 당긴다. */
+#obj-label { width: max-content; max-width: min(280px, calc(100vw - 24px)); white-space: normal; overflow-wrap: normal; text-align: center; }
+#place-name { width: max-content; }
+#place-name b { text-wrap: balance; overflow-wrap: normal; }
+/* 안 푼 자물쇠 이름표: 자물쇠 위에 늘 뜬다. 풀 준비가 되면(단서를 충분히 봄) 금빛으로 숨쉰다. 누르면 그리로 걸어간다 */
+.lock-tag { position: absolute; z-index: 3; transform: translate(-50%, -100%); width: max-content; max-width: min(220px, 60vw);
+  padding: 3px 10px; border-radius: 10px; border: 1.5px dashed rgba(255,217,138,.75); background: rgba(8,10,15,.72); color: #f3dfb2;
+  font: 700 12px/1.35 inherit; letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.lock-tag.ready { border-style: solid; border-color: #ffd98a; color: #ffd98a; animation: lock-breathe 1.6s ease-in-out infinite; }
+@keyframes lock-breathe { 0%, 100% { box-shadow: 0 0 0 rgba(255,210,120,0); } 50% { box-shadow: 0 0 14px rgba(255,210,120,.75); } }
+body.view-fp .lock-tag { font-size: 11px; }
+/* 지금 할 일: 화면 위 가운데 한 줄(누르면 그 자물쇠로) */
+.todo { position: absolute; z-index: 4; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 62px); transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px;
+  border-radius: 14px; border: 1.5px solid rgba(255,214,140,.8); background: rgba(10,13,20,.84); color: #f6e6c2;
+  font: 700 13px/1.4 inherit; text-align: left; box-shadow: 0 4px 14px rgba(0,0,0,.45); cursor: pointer; }
+.todo small { flex: none; font-size: 10.5px; letter-spacing: 1px; color: #1b1408; background: #ffd98a; border-radius: 6px; padding: 1px 6px; }
+.todo span { text-wrap: balance; }
+.todo i { flex: none; font-style: normal; color: #ffd98a; font-size: 16px; }
+.todo.new { animation: todo-in .5s ease; }
+@keyframes todo-in { 0% { opacity: 0; transform: translate(-50%, -8px); } 100% { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-width: 520px) { .todo { top: calc(max(10px, env(safe-area-inset-top)) + 116px); } }
+body:has(.modal:not([hidden])) .todo, body:has(#memo:not([hidden])) .todo { visibility: hidden; }
+.hint-where { margin: 8px 0 0; padding: 6px 8px; border-radius: 8px; background: rgba(255,217,138,.16); font-size: 14px; }
+.held-note { margin-top: 6px; font-size: 14px; color: #6b4a12; }
+/* 〈천장 위의 산책자〉 이로하 번호표: 375 px 화면에서 "17"이 "1/7"로 쪼개졌다 → 번호를 위, 소리를 아래에 두고 칸을 좁게 */
+.modal-body table.iroha { table-layout: fixed; }
+.modal-body table.iroha td { padding: 3px 1px; text-align: center; white-space: nowrap; font-size: 14px; line-height: 1.25; }
+.modal-body table.iroha td b { display: block; font-size: 11px; font-variant-numeric: tabular-nums; color: #8a6a3a; letter-spacing: -.3px; }

@@ -200,7 +200,20 @@ G.UI = (() => {
 
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
-  return { glue, modal, hide, isOpen, blocking, toast, esc };
+  // 받침에 맞는 조사: josa('본') → '을', josa('힌트 3', '은', '는') → '은'. 태그·끝의 괄호 풀이·닫는 괄호·따옴표는 떼고 본다.
+  // 숫자는 읽는 소리로(영·일·삼·육·칠·팔은 받침 있음). '으로/로'는 ㄹ 받침도 '로'. 한글·숫자가 아니면 "을(를)"처럼 둘 다.
+  const NUM_BAT = [1, 1, 0, 1, 0, 0, 1, 1, 1, 0], NUM_RIEUL = [0, 1, 0, 0, 0, 0, 0, 1, 1, 0];
+  function josa(w, a = '을', b = '를') {
+    let s = String(w == null ? '' : w).replace(/<[^>]*>/g, '').trim();
+    while (/\s*\([^()]*\)$/.test(s)) s = s.replace(/\s*\([^()]*\)$/, '');
+    s = s.replace(/[\s〉》』」’”'")\]]+$/, '');
+    const c = s.charCodeAt(s.length - 1), ro = a === '으로';
+    if (c >= 0xac00 && c <= 0xd7a3) { const j = (c - 0xac00) % 28; return j && !(ro && j === 8) ? a : b; }
+    if (c >= 48 && c <= 57) return NUM_BAT[c - 48] && !(ro && NUM_RIEUL[c - 48]) ? a : b;
+    return `${a}(${b})`;
+  }
+
+  return { glue, modal, hide, isOpen, blocking, toast, esc, josa };
 })();
 
 // ---------- 테마 공통 정보(원작 테마 + 연습 사건) ----------
@@ -561,7 +574,7 @@ G.Screens = (() => {
         G.UI.hide();
         if (G.FX) G.FX.noted(null);
         show('library');
-        G.UI.toast(`${[...sel].map((id) => `〈${esc(G.Themes.get(id).title)}〉`).join(' ')} 이(가) 열렸습니다.`, 3600);
+        { const last = G.Themes.get([...sel].pop()).title; G.UI.toast(`${[...sel].map((id) => `〈${esc(G.Themes.get(id).title)}〉`).join(' ')}${G.UI.josa(last, '이', '가')} 열렸습니다.`, 3600); }
       } }],
       after: (body) => {
         const count = () => { body.querySelector('.pb-count').textContent = `${sel.size} / ${need}권`; };
@@ -979,7 +992,7 @@ G.Play = (() => {
 
   // ---------- 실제 치수 방: 조사 ----------
   // 을/를: 이름 끝 글자(끝의 괄호 풀이는 빼고)에 받침이 있으면 앞(을), 없으면 뒤(를). 한글이 아니면 둘 다
-  const josa = (w, a = '을', b = '를') => { const s = String(w).replace(/\s*\([^)]*\)\s*$/, '').trim(); const c = s.charCodeAt(s.length - 1); return c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? a : b) : `${a}(${b})`; };
+  const josa = (w, a, b) => G.UI.josa(w, a, b);
   const asHtml = (t) => (!t ? '' : /^\s*</.test(t) ? t : `<p>${t}</p>`);
   const plain = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
 
@@ -1005,7 +1018,7 @@ G.Play = (() => {
     if (!cur.metric) return examineLegacy(o);
     const p = o, { st } = cur;
     const sayPage = (got) => (say ? `${label ? `<h4 class="page-act">${G.UI.esc(plain(label))}</h4>` : ''}<div class="say">${asHtml(say)}</div>${extra || ''}${got}` : null);
-    if (st.held && !say) { useItem(p); return; }
+    if (st.held && !say && st.inv.includes(st.held) && useItem(p)) return;   // 맞지 않으면 든 채로 보통 조사
     if (p._clue === false && !say) return poke(p);   // 조사 문구가 없는 장식 소품: 들여다보기 + 반응 멘트
     const found = () => {};   // 처음 본 것만으로는 쿵이 없다(단서인지 알려 주지 않는다). 쿵은 행동으로 무엇을 해냈을 때(act·useItem)
     const waiting = lockOn(p) && !st.flags[`${p.lock.id}_open`] && !needMet(p);   // 문제가 아직 뜨지 않는다(단서를 더 보고 와야)
@@ -1294,16 +1307,25 @@ G.Play = (() => {
     // 가져가기도 조사 기록의 한 장: 물건 창과 버튼 줄은 그대로, 위쪽만 넘어가며 가방에 넣은 물건(그림·설명)을 보여 준다
     if (it) examine(p, `<p>🎒 <b>${it.name}</b>${josa(it.name)} 가방에 넣었다.</p>`, '가져가기', `${thumbHtml(it)}${asHtml(it.look)}`);
   }
+  // 손에 든 물건을 소품에 쓴다. 2026-12-10 시험: 한 번 쓰면 손에서 내려가 발자국 본을 세 곳에 대려면 매번 가방 → 본 → 들기를 반복했다.
+  // → 다 써 없어지는(consume) 것이 아니면 계속 손에 든다. 맞지 않는 곳에서는 알림만 띄우고 보통 조사로 이어간다(든 채로 다른 것도 살핀다).
+  // 쓴 결과로 새 물건 하나가 생겼고 그것이 이 공간 어딘가에 대 보는 물건이면(종이 → 발자국 본) 새 물건을 손에 쥐여 준다.
+  const usableHere = (id) => (cur.stage.props || []).some((q) => q.use && q.use[id]);
   function useItem(p) {
-    const { st, stage } = cur;
+    const { st } = cur;
     const id = st.held, u = p.use && p.use[id];
-    if (!u) { G.UI.toast(`${item(id).name}은(는) 여기에 맞지 않는 것 같다.`); return; }
+    if (!u) { const nm = item(id).name; G.UI.toast(`${nm}${josa(nm, '은', '는')} 여기에 쓸 데가 없는 것 같다.`); return false; }
     if (u.consume) st.inv = st.inv.filter((x) => x !== id);
-    st.held = null;
-    apply(u);
+    const fresh = list(u.give).filter((g) => !st.flags['got_' + g]);   // 같은 곳에 두 번 대도 같은 물건을 또 넣지 않는다
+    apply(Object.assign({}, u, { give: fresh }));
+    if (!st.inv.includes(id)) st.held = null;
+    if (fresh.length === 1 && usableHere(fresh[0])) st.held = fresh[0];
+    G.Save.persist(); refresh();
     if (G.Cards) G.Cards.used(cur, p, id);
-    examine(p, u.say, `${item(id).name}${josa(item(id).name)} 썼다`);
+    const extra = st.held && st.held !== id ? `<p class="held-note">✋ <b>${item(st.held).name}</b>${josa(item(st.held).name)} 손에 들었다. 쓸 곳을 누르면 대 본다.</p>` : '';
+    examine(p, u.say, `${item(id).name}${josa(item(id).name)} 썼다`, extra);
     if (achieved(u) && !u.give && G.FX) G.FX.found();
+    return true;
   }
   function unlocked(obj) {
     const p = cur.stage.props.find((x) => x._id === obj._id);
@@ -1336,7 +1358,7 @@ G.Play = (() => {
     st.flags[key] = true;
     st.inv.push(o.gives.item);
     if (o.gives.text) parts.push(o.gives.text);
-    parts.push(`<p>🎒 <b>${itemName(o.gives.item)}</b>을(를) 가방에 넣었다.</p>`);
+    parts.push(`<p>🎒 <b>${itemName(o.gives.item)}</b>${josa(itemName(o.gives.item))} 가방에 넣었다.</p>`);
   }
   function examineLegacy(o) {
     const { st } = cur;
@@ -1367,7 +1389,7 @@ G.Play = (() => {
       G.UI.modal({ title: o.name, html: parts.join(''), focus: o });
       return true;
     }
-    G.UI.toast(`${itemName(id)}은(는) 여기에 맞지 않는 것 같다.`);
+    G.UI.toast(`${itemName(id)}${josa(itemName(id), '은', '는')} 여기에 맞지 않는 것 같다.`);
     return false;
   }
 
@@ -1495,6 +1517,10 @@ G.Play = (() => {
       ],
     });
   }
+  // 힌트 차례(2026-12-10 매니아 시험): 1 = 어디로 가서 무엇을 볼지(답을 넣는 곳 포함), 2 = 어떻게 엮을지, 3 = 거의 답.
+  // 예전에는 힌트 1이 할 일 전체 목록, 2가 거의 답이었고, 정작 "어디서 답을 넣나"는 어디에도 없었다.
+  // 엔진은 힌트 1 밑에 아직 안 푼 결론 자물쇠의 자리(🔒 이름)를 늘 붙이고, 그리로 가는 단추를 둔다.
+  const HINT_KIND = ['어디로 · 무엇을', '어떻게', '거의 답'];
   function hint() {
     if (!cur) return;
     if (!cur.metric) return hintLegacy();
@@ -1503,16 +1529,21 @@ G.Play = (() => {
     const gates = stage.demo ? [] : conclusionLocks(stage);
     if (!hs.length && !gates.length) return G.UI.modal({ title: '힌트', html: `<p>${stage.demo ? '시범 방에는 풀어야 할 퍼즐이 없습니다. 마음껏 조사해 보세요.' : '이 방에는 힌트가 없습니다.'}</p>` });
     st.hints = Math.min(st.hints || 0, hs.length);
-    let html = hs.slice(0, st.hints).map((h, i) => `<div class="fragment"><h4>힌트 ${i + 1}</h4><p>${h}</p></div>`).join('') || '<p>아직 본 힌트가 없습니다.</p>';
+    const shut = gates.filter((p) => !st.flags[`${p.lock.id}_open`] && (!p.if || cond(p.if)));
+    const names = shut.map((p) => `<b>${G.UI.esc(G.Space.nameOf(p))}</b>`).join(', ');
+    const where = shut.length ? `<p class="hint-where">🔒 답을 넣는 곳: ${names}. 화면의 🔒 이름표를 누르면 그리로 걸어갑니다.</p>` : '';
+    let html = hs.slice(0, st.hints).map((h, i) => `<div class="fragment"><h4>힌트 ${i + 1} · ${HINT_KIND[i] || '거의 답'}</h4><p>${h}</p>${i === 0 ? where : ''}</div>`).join('')
+      || `<p>아직 본 힌트가 없습니다.</p><p class="shop-note">힌트 1은 어디로 가서 무엇을 볼지, 2는 단서를 어떻게 엮을지, 3은 거의 답입니다.</p>`;
     const actions = [];
+    if (st.hints >= 1 && shut.length === 1) { const nm = G.Space.nameOf(shut[0]); actions.push({ label: `🔒 ${G.UI.esc(nm)}${josa(nm, '으로', '로')} 가기`, quiet: true, onClick: () => G.Space.goTo(shut[0]) }); }
     const open = () => { st.hints++; G.Save.persist(); hint(); };
     if (st.hints < hs.length) {
       const k = st.hints + 1, sku = `hint:${themeId}:${n}:${k}`;
       if (k <= FREE_HINTS || G.Shop.adFree(themeId) || G.Shop.has(sku)) {
         if (k > FREE_HINTS) html += '<p class="shop-note">소장한 테마라 광고 없이 열립니다.</p>';
-        actions.push({ label: `힌트 ${k} 보기`, primary: true, onClick: open });
+        actions.push({ label: `힌트 ${k} 보기 · ${HINT_KIND[k - 1] || '거의 답'}`, primary: true, onClick: open });
       } else {
-        html += `<p class="shop-note">힌트 ${k}은(는) 단서를 엮는 법까지 알려 줍니다. 짧은 광고를 보거나 결제하면 열립니다.</p>`;
+        html += `<p class="shop-note">힌트 ${k}${josa(`힌트 ${k}`, '은', '는')} 거의 답에 가까운 정리입니다. 짧은 광고를 보거나 결제하면 열립니다.</p>`;
         actions.push({ label: '결제로 열기', quiet: true, onClick: () => G.Shop.buy(sku, (ok) => (ok ? open() : hint())) });
         actions.push({ label: `광고 보고 힌트 ${k} 보기`, primary: true, onClick: () => G.Shop.showAd('hint', (ok) => (ok ? open() : hint())) });
       }
@@ -1542,19 +1573,54 @@ G.Play = (() => {
     });
   }
 
+  // ---------- 지금 할 일(2026-12-10 매니아 시험): 자물쇠에 답할 단서가 모이면 화면 위에 한 줄. 누르면 그 자물쇠로 걸어간다 ----------
+  // 모였다 = 자물쇠의 need 를 채웠고, 자물쇠에 쓰이는 단서 카드(lock.cards)를 다 모았다(카드가 없는 자물쇠는 need·todo 가 있을 때만).
+  // 글은 방 데이터 lock.todo, 없으면 "단서가 모였다. ○○로(사람이면 ○○에게) 가 보자." lock.todoIf(조건식)가 있으면 그것도 참일 때만.
+  const lockReady = (p) => !!(cur && cur.metric && p && p.lock && lockOn(p) && !cur.st.flags[`${p.lock.id}_open`] && needMet(p));
+  function todoOf() {
+    if (!cur || !cur.metric || G.FREE || (G.Tutorial && cur.themeId === G.Tutorial.id)) return null;
+    const got = new Set(((G.Cards && G.Cards.list(cur.themeId)) || []).map((c) => c.id));
+    for (const p of cur.stage.props || []) {
+      if (!p.lock || !p.lock.id || (p.if && !cond(p.if)) || !lockReady(p)) continue;
+      if (p.lock.todoIf && !cond(p.lock.todoIf)) continue;   // 방 데이터가 정한 때(쪽지를 얻은 뒤 등)
+      const cards = p.lock.cards || [];
+      if (cards.length ? !cards.every((id) => got.has(id)) : !(p.lock.need || p.lock.todo)) continue;
+      const nm = G.Space.nameOf(p), who = /(^|:)person$/.test(p.model || '');   // 사람에게 답하는 자물쇠는 "○○에게"
+      return { p, text: p.lock.todo || `단서가 모였다. ${nm}${who ? '에게' : josa(nm, '으로', '로')} 가 보자.` };
+    }
+    return null;
+  }
+  function drawTodo() {
+    const el = $('todo');
+    if (!el) return;
+    const t = todoOf();
+    if (!t) { el.hidden = true; el.dataset.k = ''; return; }
+    const k = `${cur.themeId}:${cur.n}:${t.p._id}:${t.text}`;
+    if (el.dataset.k !== k) {
+      el.dataset.k = k;
+      el.innerHTML = `<small>지금 할 일</small><span>${G.UI.esc(t.text)}</span><i>›</i>`;
+      el.classList.remove('new'); void el.offsetWidth; el.classList.add('new');
+    }
+    el.onclick = () => G.Space.goTo(t.p);
+    el.hidden = false;
+  }
+
+  let todoTimer = 0;
   function tick(dt) {
     if (!cur) return;
     cur.st.elapsed += dt;
     $('play-timer').textContent = G.Screens.fmtTime(cur.st.elapsed);
     saveTimer += dt;
     if (saveTimer > 5) { saveTimer = 0; G.Save.persist(); }
+    todoTimer += dt;
+    if (todoTimer > 0.5) { todoTimer = 0; drawTodo(); }
   }
 
   // 지금 엔진(실제 치수 방은 G.Space, 연습 사건은 G.Room이 이동을 맡고 G.R3D가 그린다)
   const moveEngine = () => (cur && cur.metric ? G.Space : G.Room);
 
   return {
-    start, examine, solve, leave, hint, tick, refresh, unlocked, cyclePhase, setPhase, cond, inspectItem, thumbHtml, itemModel, itemAct, item, combos,
+    start, examine, solve, leave, hint, tick, refresh, unlocked, cyclePhase, setPhase, cond, inspectItem, thumbHtml, itemModel, itemAct, item, combos, lockReady,
     get cur() { return cur; }, get engine() { return engine; }, get move() { return moveEngine(); },
   };
 })();

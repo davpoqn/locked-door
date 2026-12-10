@@ -37,7 +37,8 @@ G.Space = (() => {
   let lensRenderer = null, lensCam, focusE = null;
   let room = null, st = null, onExamine = null, cond = () => false;
   let entries = [], solids = [], lightObjs = [], wallBoxes = [], voidBoxes = [], bldgs = [], pickList = [];
-  let near = null, target = null, stuck = 0;
+  let near = null, target = null, stuck = 0, aimE = null;   // aimE: 방금 누른 물건(가까이 있으면 이름표가 이것을 가리킨다)
+  const lockTags = new Map();   // 안 푼 자물쇠의 이름표(🔒)
   let zoom = 0.35, first = true, viewAng = 0, viewBase = 0, W = 4, D = 4, mode = 'top';
   let lastX = 0, lastZ = 0, walkT = 0, walkAmp = 0, hiE = null, floorMesh = null, lastT = 0;
   const camT = new V();   // 조감: 카메라가 내려다보는 땅의 점(월드)
@@ -222,7 +223,8 @@ G.Space = (() => {
     if (MAG.press) magEnd(false);
     [...roomG.children].forEach((c) => { if (c !== token) { roomG.remove(c); disposeTree(c); } });
     lightObjs.forEach((l) => { if (l.parent) l.parent.remove(l); }); lightObjs = [];   // 방 조명은 pivot 에 붙어 있다(scene.remove 로는 안 빠져 방을 옮길수록 쌓였다)
-    entries = []; solids = []; wallBoxes = []; voidBoxes = []; bldgs = []; pickList = []; hiE = null; focusE = null; room = null; near = null; target = null;
+    entries = []; solids = []; wallBoxes = []; voidBoxes = []; bldgs = []; pickList = []; hiE = null; focusE = null; room = null; near = null; target = null; aimE = null;
+    lockTags.forEach((el) => el.remove()); lockTags.clear();
     if (mark) { mark.material.dispose(); mark = null; }   // 누른 자리 고리(위에서 방과 함께 떼어 냈다)
     parts.forEach((q) => { if (q.own) q.s.material.dispose(); }); parts = []; lamps = [];
     if (sky) sky.visible = false;
@@ -856,12 +858,17 @@ G.Space = (() => {
         if (stuck > 0.4) { target = null; stuck = 0; }
       }
     }
+    // 가까운 물건(이름표·조사 단추): 손 닿는 거리 안에서, 방금 누른 물건 → 안 푼 자물쇠 → 가장 가까운 것 순으로 고른다.
+    // 2026-12-10 시험: 현관문 옆에 서면 더 가까운 계단 이름표가 문 위에 떠서 "문을 눌렀는데 계단이 잡힌다"고 느꼈다.
+    if (mx || mz) { if (!target || !target.e) aimE = null; }
     near = null;
-    let best = REACH;
+    let best = Infinity;
     for (const e of entries) {
       if (!e.interactive || !e.visible) continue;
       const d = dist(e);
-      if (d < best) { best = d; near = e; }
+      if (d >= REACH) continue;
+      const s = d - (e === aimE ? 1 : 0) - (lockLive(e) ? 0.3 : 0);
+      if (s < best) { best = s; near = e; }
     }
   }
 
@@ -1179,9 +1186,33 @@ G.Space = (() => {
     }
     return found ? { e: found.e, point: found.point } : {};
   }
+  // 아직 안 푼 자물쇠(문·답하는 사람)인가: 보이고, lock.if 가 참이고, 열리지 않았다
+  const lockLive = (e) => !!(e && e.p.lock && e.visible && e.interactive && (!e.p.lock.if || cond(e.p.lock.if)) && !(st && st.flags && st.flags[`${e.p.lock.id}_open`]));
+  // 누른 자리 고르기(2026-12-10 매니아 시험: 현관문을 눌렀는데 앞의 계단이, 벤치를 눌렀는데 맞은편 벽이 잡혔다).
+  // 손가락 끝은 넓다. 누른 점과 둘레 16점(반지름 약 10·17 px)을 찔러 보고, 누른 점에 맞은 단서 소품을 먼저 고른다.
+  // 다만 둘레에 아직 안 푼 자물쇠가 걸려 있으면 그것을 앞세우고, 누른 점이 땅·벽이면 가까이(약 10 px) 걸린 단서 소품을 고른다.
+  const TAP_R = 17;
+  function pickTap(x, y) {
+    const c = pickAt(x, y);
+    const centerClue = c.e && c.e.interactive && c.e.visible;
+    let best = centerClue ? { e: c.e, point: c.point, s: lockLive(c.e) ? -26 : 0 } : null;
+    for (const r of [TAP_R * 0.6, TAP_R]) {
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4 + (r < TAP_R ? Math.PI / 8 : 0);
+        const h = pickAt(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        if (!h.e || !h.e.interactive || !h.e.visible) continue;
+        const live = lockLive(h.e);
+        if (!centerClue && !live && r > TAP_R * 0.7) continue;   // 땅을 눌렀는데 멀찍이 걸린 보통 소품은 고르지 않는다(그냥 걷는다)
+        const s = r - (live ? 26 : 0);
+        if (!best || s < best.s) best = { e: h.e, point: h.point, s };
+      }
+    }
+    return best ? { e: best.e, point: best.point } : c;
+  }
   function onTapAt(x, y) {
     if (!room || G.UI.blocking()) return;
-    const hit = pickAt(x, y);
+    const hit = pickTap(x, y);
+    aimE = hit.e || null;   // 누른 물건: 가까이 서 있는 동안 이름표·조사 단추가 이것을 가리킨다
     if (fpMode()) {
       // 2026-12-09 사용자 요청: 토글로 걷는 중에 화면 누르기로도 걸어져 겹쳤다.
       // 실내 1인칭은 토글로만 걷고 화면 누르기는 조사만(손 닿는 거리 안). 야외 1인칭은 토글 없이 누른 곳으로 걷는다.
@@ -1359,9 +1390,10 @@ G.Space = (() => {
     const fp = fpMode();
     for (const e of entries) {
       if (!e.sparkle) continue;
-      e.sparkle.visible = !G.FREE && e.visible && !st.seen[e.id] && !(fp && FP.ap && FP.ap.e === e);
+      const lk = lockLive(e);   // 안 푼 자물쇠는 한 번 보았어도 풀 때까지 더 크게 반짝인다
+      e.sparkle.visible = !G.FREE && e.visible && (!st.seen[e.id] || lk) && !(fp && FP.ap && FP.ap.e === e);
       e.sparkle.position.set(e.center.x, e.top + (fp ? 0.1 : 0.22) + Math.sin(time / 300 + e.center.x) * 0.03, e.center.z);
-      const sz = (fp ? 0.11 : 0.2) + Math.sin(time / 180 + e.center.z) * (fp ? 0.02 : 0.035); e.sparkle.scale.set(sz, sz, 1);
+      const sz = ((fp ? 0.11 : 0.2) + Math.sin(time / 180 + e.center.z) * (fp ? 0.02 : 0.035)) * (lk ? 1.6 : 1); e.sparkle.scale.set(sz, sz, 1);
     }
     if (heroLight && heroLight.intensity > 0) {   // 손등불: 조감에선 탐정 머리 위, 1인칭에선 눈높이
       if (fp) heroLight.position.copy(camera.position);
@@ -1374,15 +1406,60 @@ G.Space = (() => {
       if (near && !focusE && !G.FREE) {
         const sp = project(roomG.localToWorld(new V(near.center.x, near.top + (fp ? 0.05 : 0.12), near.center.z)));
         const r = canvas.getBoundingClientRect();
-        lab.textContent = nameOf(near.p) + (fp && FP.ap && FP.ap.e === near ? ' · 눌러서 조사' : '');
+        const txt = nameOf(near.p) + (fp && FP.ap && FP.ap.e === near ? ' · 눌러서 조사' : '');
+        if (lab.textContent !== txt) lab.textContent = txt;
         lab.hidden = sp.behind;
-        if (fp) { sp.x = clamp(sp.x, r.left + 80, r.right - 80); sp.y = clamp(sp.y, r.top + 110, r.bottom - 30); }
+        // 화면 끝의 물건이어도 이름표가 접히지 않게 이름표 폭의 절반만큼 안으로 당긴다(2026-12-10 시험: "현관/계단/과/자갈/길")
+        const hw = Math.min((lab.offsetWidth || 160) / 2 + 8, r.width / 2);
+        sp.x = clamp(sp.x, r.left + hw, r.right - hw);
+        if (fp) sp.y = clamp(sp.y, r.top + 110, r.bottom - 30); else sp.y = clamp(sp.y, r.top + 40, r.bottom - 10);
         lab.style.left = sp.x + 'px'; lab.style.top = sp.y + 'px';
       } else lab.hidden = true;
     }
+    drawLockTags(fp);
     if (focusE) renderLens();
     if (MAG.press) renderMag();
     if (fp) drawHands(dt, time);
+  }
+
+  // 물건 하나로 가서 조사한다(자물쇠 이름표·"지금 할 일" 줄을 눌렀을 때): 닿으면 바로, 멀면 걸어가서
+  function goToEntity(e) {
+    if (!room || !e || !e.visible || G.UI.blocking()) return;
+    aimE = e;
+    if (fpMode()) { fpUse(e); return; }
+    if (dist(e) < REACH) { onExamine(e.p); return; }
+    const b = e.box;
+    walkTo({ x: clamp((b.min.x + b.max.x) / 2, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp((b.min.z + b.max.z) / 2, RADIUS + 0.05, D - RADIUS - 0.05), e });
+  }
+  // 안 푼 자물쇠 이름표: 자물쇠(답하는 문·사람) 위에 "🔒 이름"을 늘 띄운다. 단서를 충분히 본 뒤(풀 준비)에는 금빛으로 숨쉰다.
+  // 누르면 그리로 걸어가 조사한다. 2026-12-10 시험: 자물쇠(별채 현관문)가 어디인지 몰라 힌트 3과 정답 창까지 열었다.
+  function drawLockTags(fp) {
+    const host = canvas && canvas.parentElement;
+    if (!host) return;
+    const r = canvas.getBoundingClientRect(), hr = host.getBoundingClientRect();
+    const show = !G.FREE && !focusE && !G.UI.blocking();
+    entries.forEach((e) => {
+      if (!e.p.lock) return;
+      let el = lockTags.get(e);
+      const live = show && lockLive(e) && e !== near;
+      if (!live) { if (el) el.hidden = true; return; }
+      if (fp && Math.hypot(e.center.x - FP.stand.x, e.center.z - FP.stand.z) > 8) { if (el) el.hidden = true; return; }
+      const sp = project(roomG.localToWorld(new V(e.center.x, e.top + (fp ? 0.08 : 0.5), e.center.z)));
+      if (sp.behind || sp.x < r.left - 20 || sp.x > r.right + 20 || sp.y < r.top || sp.y > r.bottom) { if (el) el.hidden = true; return; }
+      if (!el) {
+        el = document.createElement('button');
+        el.type = 'button'; el.className = 'lock-tag';
+        el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        el.addEventListener('click', (ev) => { ev.stopPropagation(); goToEntity(e); });
+        host.appendChild(el); lockTags.set(e, el);
+      }
+      const txt = `🔒 ${nameOf(e.p)}`;
+      if (el.textContent !== txt) el.textContent = txt;
+      el.classList.toggle('ready', !!(G.Play && G.Play.lockReady && G.Play.lockReady(e.p)));
+      el.hidden = false;
+      el.style.left = `${clamp(sp.x, r.left + 70, r.right - 70) - hr.left}px`;
+      el.style.top = `${clamp(sp.y, r.top + 120, r.bottom - 40) - hr.top}px`;
+    });
   }
 
   // 조감: 말이 걷고, 카메라는 화면 가운데 영역(TOP.follow)을 벗어날 때만 따라간다.
@@ -1585,7 +1662,9 @@ G.Space = (() => {
     lensRenderer.domElement.style.display = 'block';
     resize();
     const size = e.box.getSize(new V());
-    const sMax = Math.max(size.x, size.y * 0.9, size.z, 0.12);
+    let sMax = Math.max(size.x, size.y * 0.9, size.z, 0.12);
+    // 바닥에 길게 난 자국(발자국 줄 3 m 등)은 한가운데 1.2 m 남짓만 당겨 본다. 2026-12-10 시험: 5 m 밖에서 비춰 원 안이 탐정 등판으로 찼다
+    if (e.def.kind !== 'wall' && size.y < 0.15) sMax = Math.min(sMax, 0.9);
     const d = 0.35 + sMax * 1.6;
     const cw = roomG.localToWorld(e.center.clone());
     let dirW;
@@ -1603,7 +1682,22 @@ G.Space = (() => {
     const lc0 = $('lens-canvas'); if (lc0) lc0.style.display = '';
   }
   function renderLens() {
+    // 돋보기 원은 단서만 비춘다: 탐정(조감의 말)과, 원과 단서 사이를 가리는 큰 소품·건물은 원을 그리는 동안만 숨긴다
+    const tv = token.visible; token.visible = false;
+    const hid = [];
+    if (focusE.center) {
+      const cw = roomG.localToWorld(focusE.center.clone()), dir = cw.clone().sub(lensCam.position), len = dir.length();
+      occRay.set(lensCam.position, dir.normalize());
+      const hp = new V();
+      for (const o of entries.concat(bldgs)) {
+        if (o === focusE || !o.group || !o.group.visible || !o.wbox) continue;
+        if (o.wbox.containsPoint(cw)) continue;
+        if (occRay.intersectBox(o.wbox, hp) && hp.distanceTo(lensCam.position) < len - 0.15) { o.group.visible = false; hid.push(o); }
+      }
+    }
     lensRenderer.render(scene, lensCam);
+    hid.forEach((o) => { o.group.visible = true; });
+    token.visible = tv;
     const lens = $('lens').getBoundingClientRect();
     const cxl = lens.left + lens.width / 2, cyl = lens.top + lens.height / 2, r = lens.width / 2;
     const tp = project(roomG.localToWorld(focusE.center.clone()));
@@ -1812,7 +1906,8 @@ G.Space = (() => {
 
   return {
     init, start, stop, clear, resize, fit: resize, update, draw, refresh, focus, unfocus, zoomBy, refreshPlayer, nameOf, optsOf,
-    act, back, reach, toggles, setLocal, pick: pickAt, nudge, under: lookUnder, shake, fx, jolt, paintHand,
+    act, back, reach, toggles, setLocal, pick: pickAt, pickTap, nudge, under: lookUnder, shake, fx, jolt, paintHand,
+    goTo: (p) => goToEntity(entryOfProp(p)),   // "지금 할 일" 줄을 누르면 그 물건으로
     canMove: (p) => canMove(entryOfProp(p)),
     get near() { return near ? near.p : null; }, get zoom() { return zoom; }, get canvas() { return canvas; },
     get mode() { return mode; }, get outdoor() { return !!(room && room.outdoor); }, get approached() { return !!FP.ap; }, get stand() { return [FP.stand.x, FP.stand.z, FP.yaw]; },

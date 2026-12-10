@@ -29,7 +29,7 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     const list = G.ROOM_INDEX[id] || [];
     let left = list.length;
     if (!left) return fin();
-    list.forEach((n) => script(`themes/${id}/room${pad(n)}.js?v=18`, () => { if (--left === 0) fin(); }));
+    list.forEach((n) => script(`themes/${id}/room${pad(n)}.js?v=19`, () => { if (--left === 0) fin(); }));
   }), done);
   G.loadAllRoomIndexes = (done) => {
     const ids = (G.CATALOG || []).map((t) => t.id);

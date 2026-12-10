@@ -16,7 +16,7 @@ G.Bag = (() => {
     const grid = `<div class="bag-grid">${note}${st.inv.map((id, i) => `<button class="bag-item${id === combineFrom ? ' on' : ''}${id === st.held ? ' held' : ''}" data-item="${id}">
           <div class="ic">${icon(items[i])}</div><div class="nm">${items[i].name}</div></button>`).join('')}</div>`
       + (st.inv.length ? '' : '<div class="bag-empty">추리 노트 말고는 아직 아무것도 없다.</div>');
-    const head = combineFrom ? `<p><b>${G.Play.item(combineFrom).name}</b>과(와) 합칠 물건을 고르세요.</p>` : '';
+    const head = combineFrom ? `<p><b>${G.Play.item(combineFrom).name}</b>${G.UI.josa(G.Play.item(combineFrom).name, '과', '와')} 합칠 물건을 고르세요.</p>` : '';
     const cur = G.Play.cur;
     const cards = !combineFrom && G.Cards && cur.metric && hasCards(cur.themeId) ? G.Cards.bagHtml(cur.themeId, cur.n) : '';
     G.UI.modal({
@@ -52,7 +52,7 @@ G.Bag = (() => {
         ...(here ? (it.actions || []).filter((a) => !a.if || G.Play.cond(a.if)).map((a) => ({ label: a.label, onClick: () => G.Play.itemAct(id, a) })) : []),
         ...(it.model ? [{ label: '들여다보기', onClick: () => G.Play.inspectItem(id) }] : []),
         ...(st.inv.length > 1 ? [{ label: '조합하기', onClick: () => open(id) }] : []),
-        { label: '손에 들기', primary: true, onClick: () => { st.held = id; G.Save.persist(); G.Play.refresh(); G.UI.toast(`${it.name}을(를) 들었다. 쓸 곳에 가서 조사하세요.`); } },
+        { label: '손에 들기', primary: true, onClick: () => { st.held = id; G.Save.persist(); G.Play.refresh(); G.UI.toast(`${it.name}${G.UI.josa(it.name)} 손에 들었다. 쓸 곳을 누르면 대 본다. 다른 곳에 여러 번 대 봐도 손에서 놓지 않는다.`, 3600); } },
       ],
     });
   }
@@ -66,7 +66,7 @@ G.Bag = (() => {
     if (!st.inv.includes(c.result)) st.inv.push(c.result);
     if (st.held === a || st.held === b) st.held = null;
     G.Save.persist(); G.Play.refresh();
-    G.UI.modal({ title: '조합', html: `${c.text}<p>🎒 <b>${G.Play.item(c.result).name}</b>을(를) 얻었다.</p>`, actions: [{ label: '가방으로', onClick: () => open() }] });
+    G.UI.modal({ title: '조합', html: `${c.text}<p>🎒 <b>${G.Play.item(c.result).name}</b>${G.UI.josa(G.Play.item(c.result).name)} 얻었다.</p>`, actions: [{ label: '가방으로', onClick: () => open() }] });
   }
 
   return { open };
@@ -96,7 +96,9 @@ G.Memo = (() => {
     document.querySelectorAll('[data-memo]').forEach((b) => b.classList.toggle('on', b.dataset.memo === tab));
     const sk = tab === 'sketch';
     $('memo-text').hidden = sk; $('memo-sketch').hidden = !sk;
-    if ($('btn-record')) $('btn-record').hidden = !cur.metric;   // 탐정의 기록은 새 방식 테마만(연습 사건은 기록을 쌓지 않는다)
+    // 탐정의 기록(결제)은 새 방식 테마만(연습 사건은 기록을 쌓지 않는다). 2026-12-10 시험: 첫 팁대로 노트를 열자 옆 탭이 결제 창이었다 →
+    // 그 테마의 첫 장을 마치기 전에는 보이지 않는다(save.chapter 는 지금 들어와 있는 장의 번호, 0 = 1장)
+    if ($('btn-record')) $('btn-record').hidden = !cur.metric || !((G.Save.theme(cur.themeId).chapter || 0) >= 1);
     if (sk) G.Sketch.load(cur.themeId);
     else $('memo-text').value = G.Save.theme(cur.themeId).memo || '';
   }
