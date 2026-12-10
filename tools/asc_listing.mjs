@@ -1,0 +1,121 @@
+// App Store Connect 앱 정보 채우기: 이름·부제·개인정보처리방침 URL, 카테고리, 연령 등급, 설명·키워드·홍보 문구·URL, 저작권, 심사 메모.
+// 글은 mobile/store-listing.md 와 같게 둔다(그 파일이 원본, 고치면 여기도 고친다).
+// 연락처(심사 담당자 이름·전화·메일), 앱 개인정보 설문, 가격·판매 나라, 콘텐츠 권리 질문은 넣지 않는다(사람이 웹에서 직접).
+// GitHub Actions 'App Store Connect' 워크플로에서 task=listing 으로 돌린다. 다시 돌려도 같은 값으로 덮어쓸 뿐이다.
+import { api, all, rel, appByBundle } from './asc_api.mjs';
+
+const BUNDLE = 'com.detectivestudy.app';
+const SITE = 'https://detective.whatsurthoughtindepth.fyi';
+const L = {
+  name: '방탈출: 탐정의 서재',
+  subtitle: '고전 추리소설 속 사건 현장 탈출',
+  privacyPolicyUrl: SITE + '/privacy',
+  supportUrl: SITE,
+  marketingUrl: SITE,
+  copyright: '2026 인뎁스스튜디오',
+  promotionalText: '노란 방의 밀실부터 도구라 마구라의 미궁까지. 고전 추리소설 19편의 사건 현장이 방탈출로 열립니다. 여자 탐정과 남자 탐정 중 한 명을 골라 첫 사건을 시작하세요.',
+  keywords: '방탈출,추리,탐정,미스터리,퍼즐,수수께끼,추리소설,탈출,자물쇠,밀실,에도가와란포,고전,사건,두뇌,단서',
+  description: `잠긴 문 너머에 사건이 있습니다.
+
+〈탐정의 서재〉는 고전 추리소설 19편을 방탈출로 옮긴 추리 게임입니다. 가스통 르루의 「노란 방의 비밀」, 에도가와 란포의 「D언덕의 살인사건」, 모리스 르블랑의 「수정 마개」, 김내성의 「마인」까지. 원작의 사건 현장을 직접 걸어 다니며 사물과 사람을 조사하고, 단서를 맞춰 자물쇠를 엽니다.
+
+■ 직접 조사하는 사건 현장
+· 3D로 만든 방을 걸어 다니며 수상한 곳을 누르고, 들여다보고, 가방에 넣습니다.
+· 조사한 내용은 탐정 수첩에 한 장씩 쌓이고, 책장을 넘기듯 다시 읽을 수 있습니다.
+· 숫자 자물쇠, 글자 자물쇠, 숨은 장치. 답은 언제나 방 안에 있습니다.
+
+■ 원작을 몰라도, 알아도 즐겁게
+· 결말을 미리 알려 주지 않도록 사건마다 퍼즐을 새로 짰습니다.
+· 원작을 읽은 사람은 익숙한 장면에서 숨은 단서를 먼저 알아챌 수 있습니다.
+
+■ 나의 탐정
+· 트렌치코트와 중절모의 여자 탐정, 남자 탐정 중 한 명을 골라 함께 사건을 풉니다. 설정에서 언제든 바꿀 수 있습니다.
+
+■ 이렇게 즐깁니다
+· 읽고 싶은 사건 세 편을 골라 무료로 시작합니다. 세 편을 모두 해결하면 세 편을 더 고를 수 있습니다.
+· 기다리지 않고 바로 열고 싶은 사건은 하나씩 소장할 수 있고, 소장한 사건에서는 장 사이 광고가 나오지 않습니다.
+· 막히면 힌트를 쓰세요. 힌트는 두 번까지 무료, 그다음은 광고를 보거나 구매해서 받습니다.
+· 회원가입이 없고, 진행 상황은 기기에 자동으로 저장됩니다.
+
+수록 사건: 노란 방 · 레번워스 저택 · 봉인된 갱도 · 음수 · 화이트 게이블스 · 글로버 가 11번지 · 외딴섬의 귀신 · 천장 위의 산책자 · 그린 저택 · 등대의 귀신 · 심리시험 · 수정 마개 · 흑사관 · 마인 · 장례 기관차 · D언덕의 헌책방 · 2전 동화 · 불연속 · 도구라 마구라
+
+문의: support@whatsurthoughtindepth.fyi`,
+  reviewNotes: `로그인이 없습니다. 첫 화면의 인트로가 끝나면 탐정을 고르고, 서재에서 사건 세 편을 골라 시작합니다.
+인앱 구매: 서재에서 잠긴 사건을 누르면 소장 창, 방 안 수첩의 '탐정의 기록' 탭, 힌트 3회째부터 힌트·정답 보기 구매 창이 뜹니다.
+설정 › 구매 복원.
+No login. After the intro, pick a detective, then choose three cases in the library. In-app purchases: tap a locked case (unlock), the "탐정의 기록" tab in the notebook (case journal), and hints from the third one (hint / show answer). Settings › Restore purchases.`,
+};
+const CHECK = { name: 30, subtitle: 30, promotionalText: 170, keywords: 100, description: 4000, reviewNotes: 4000 };
+for (const [k, n] of Object.entries(CHECK)) if (L[k].length > n) throw new Error(`${k} 가 ${L[k].length}자(최대 ${n})`);
+
+// 연령 등급: 살인 사건을 다루는 추리물 → 사실적 폭력·공포 '드물게/약하게', 나머지 없음. 광고 있음.
+const AGE_ENUM = ['alcoholTobaccoOrDrugUseOrReferences', 'contests', 'gamblingSimulated', 'gunsOrOtherWeapons', 'horrorOrFearThemes', 'matureOrSuggestiveThemes', 'medicalOrTreatmentInformation', 'profanityOrCrudeHumor', 'sexualContentGraphicAndNudity', 'sexualContentOrNudity', 'violenceCartoonOrFantasy', 'violenceRealistic', 'violenceRealisticProlongedGraphicOrSadistic'];
+const AGE_BOOL = ['gambling', 'unrestrictedWebAccess', 'lootBox', 'messagingAndChat', 'parentalControls', 'ageAssurance', 'userGeneratedContent', 'healthOrWellnessTopics', 'advertising'];
+const AGE_SET = { violenceRealistic: 'INFREQUENT_OR_MILD', horrorOrFearThemes: 'INFREQUENT_OR_MILD', advertising: true };
+
+let bad = 0;
+async function step(label, fn) {
+  try { await fn(); console.log('✓ ' + label); } catch (e) { bad++; console.log('! ' + label + ' 실패: ' + e.message); }
+}
+
+const app = await appByBundle(BUNDLE);
+console.log(`앱: ${app.attributes.name} · 기본 언어 ${app.attributes.primaryLocale}`);
+
+const infos = await all(`/v1/apps/${app.id}/appInfos`);
+const info = infos.find((i) => !/READY_FOR_DISTRIBUTION|REPLACED_WITH_NEW_INFO/.test(i.attributes.state || i.attributes.appStoreState || '')) || infos[0];
+
+await step('이름·부제·개인정보처리방침 URL', async () => {
+  const locs = await all(`/v1/appInfos/${info.id}/appInfoLocalizations`);
+  const want = new Set(['ko', app.attributes.primaryLocale]);
+  for (const locale of want) {
+    const attrs = { name: L.name, subtitle: L.subtitle, privacyPolicyUrl: L.privacyPolicyUrl };
+    const have = locs.find((l) => l.attributes.locale === locale);
+    if (have) await api('PATCH', `/v1/appInfoLocalizations/${have.id}`, { data: { type: 'appInfoLocalizations', id: have.id, attributes: attrs } });
+    else await api('POST', '/v1/appInfoLocalizations', { data: { type: 'appInfoLocalizations', attributes: { locale, ...attrs }, relationships: { appInfo: rel('appInfos', info.id) } } });
+  }
+});
+
+await step('카테고리(게임 › 퍼즐·어드벤처)', () => api('PATCH', `/v1/appInfos/${info.id}`, { data: { type: 'appInfos', id: info.id, relationships: {
+  primaryCategory: rel('appCategories', 'GAMES'), primarySubcategoryOne: rel('appCategories', 'GAMES_PUZZLE'), primarySubcategoryTwo: rel('appCategories', 'GAMES_ADVENTURE'),
+} } }));
+
+await step('연령 등급 설문', async () => {
+  const d = (await api('GET', `/v1/appInfos/${info.id}/ageRatingDeclaration`)).data;
+  const attrs = {};
+  for (const [k, v] of Object.entries(d.attributes || {})) {
+    if (k in AGE_SET) attrs[k] = AGE_SET[k];
+    else if (AGE_ENUM.includes(k)) attrs[k] = 'NONE';
+    else if (AGE_BOOL.includes(k)) attrs[k] = false;
+    else if (v === null) console.log(`  (연령 등급 '${k}' 은 모르는 질문이라 비워 둠 → 웹에서 확인)`);
+  }
+  await api('PATCH', `/v1/ageRatingDeclarations/${d.id}`, { data: { type: 'ageRatingDeclarations', id: d.id, attributes: attrs } });
+});
+
+const versions = await all(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`);
+let ver = versions.find((v) => /PREPARE_FOR_SUBMISSION|DEVELOPER_REJECTED|REJECTED|METADATA_REJECTED/.test(v.attributes.appVersionState || v.attributes.appStoreState || ''));
+if (!ver) ver = (await api('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: '1.0' }, relationships: { app: rel('apps', app.id) } } })).data;
+console.log(`버전: ${ver.attributes.versionString}`);
+
+await step('저작권', () => api('PATCH', `/v1/appStoreVersions/${ver.id}`, { data: { type: 'appStoreVersions', id: ver.id, attributes: { copyright: L.copyright } } }));
+
+await step('설명·키워드·홍보 문구·지원/마케팅 URL', async () => {
+  const locs = await all(`/v1/appStoreVersions/${ver.id}/appStoreVersionLocalizations`);
+  const want = new Set(['ko', app.attributes.primaryLocale]);
+  for (const locale of want) {
+    const attrs = { description: L.description, keywords: L.keywords, promotionalText: L.promotionalText, supportUrl: L.supportUrl, marketingUrl: L.marketingUrl };
+    const have = locs.find((l) => l.attributes.locale === locale);
+    if (have) await api('PATCH', `/v1/appStoreVersionLocalizations/${have.id}`, { data: { type: 'appStoreVersionLocalizations', id: have.id, attributes: attrs } });
+    else await api('POST', '/v1/appStoreVersionLocalizations', { data: { type: 'appStoreVersionLocalizations', attributes: { locale, ...attrs }, relationships: { appStoreVersion: rel('appStoreVersions', ver.id) } } });
+  }
+});
+
+await step('심사 메모', async () => {
+  let rd = null;
+  try { rd = (await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreReviewDetail`)).data; } catch (e) { if (e.status !== 404) throw e; }
+  const attrs = { notes: L.reviewNotes, demoAccountRequired: false };
+  if (rd) await api('PATCH', `/v1/appStoreReviewDetails/${rd.id}`, { data: { type: 'appStoreReviewDetails', id: rd.id, attributes: attrs } });
+  else await api('POST', '/v1/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes: attrs, relationships: { appStoreVersion: rel('appStoreVersions', ver.id) } } });
+});
+
+console.log(bad ? `\n끝: ${bad}개 실패` : '\n끝: 모두 넣음');
+if (bad) process.exit(1);
