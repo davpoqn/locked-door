@@ -142,7 +142,8 @@ G.Hero3D = (() => {
     if (!B) return;
     const a = amp, s = Math.sin(walkT), c = Math.cos(walkT), still = 1 - a, br = Math.sin(time * 1.7);
     B.lUA.rotation.set(-s * 0.42 * a + 0.06 * still, 0, 1.3 + 0.012 * br * still); B.rUA.rotation.set(s * 0.42 * a + 0.06 * still, 0, -1.3 - 0.012 * br * still);
-    B.lLA.rotation.set(0, -0.32 - Math.max(0, -s) * 0.35 * a, 0); B.rLA.rotation.set(0, 0.32 + Math.max(0, s) * 0.35 * a, 0);
+    // 팔꿈치: 서 있을 땐 거의 쭉 편다(12-10 사용자: 팔꿈치가 굽지 않게). 걸을 때 앞으로 흔드는 팔만 살짝 굽는다
+    B.lLA.rotation.set(0, -0.05 - Math.max(0, -s) * 0.18 * a, 0); B.rLA.rotation.set(0, 0.05 + Math.max(0, s) * 0.18 * a, 0);
     // 다리: 앞으로는 크게, 뒤로는 조금만 찬다. 뒤로 크게 차면 종아리·부츠가 트렌치코트 뒷자락을 뚫고 나온다(2026-12-07).
     const swing = (v) => (v > 0 ? v * 0.42 : v * 0.12) * a * stride;   // + 앞, - 뒤
     B.lUL.rotation.set(swing(s) + 0.04 * still, 0, 0); B.rUL.rotation.set(swing(-s), 0, 0);
