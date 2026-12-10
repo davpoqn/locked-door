@@ -55,9 +55,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .intro-load b { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; min-width: 2.6em; text-align: left; }
 .intro-skip { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); margin: 0; z-index: 2; text-align: center;
   color: rgba(220,210,190,.55); font-size: 12px; letter-spacing: 1px; pointer-events: none; }
-/* 탐정 고르기 글귀(앱을 켤 때 바가 차는 동안): 로딩 문구 바로 밑에 작고 흐리게. 자리(top)·투명도는 intro3d.js 가 정한다 */
-.intro-pick { position: absolute; left: 0; right: 0; top: 66%; margin: 0; z-index: 2; text-align: center; pointer-events: none; opacity: 0;
-  color: rgba(232,220,196,.72); font-size: 12px; letter-spacing: 1.5px; text-shadow: 0 1px 2px #000; }
+/* 탐정 고르기 글귀(앱을 켤 때 두 탐정이 바에서 내려선 뒤): 두 사람 발밑에. 자리(top)·투명도는 intro3d.js 가 정한다 */
+.intro-pick { position: absolute; left: 0; right: 0; top: 72%; margin: 0; z-index: 2; text-align: center; pointer-events: none; opacity: 0; text-shadow: 0 1px 3px #000; }
+.intro-pick p { margin: 0; color: #f0e4c8; font-size: 16px; letter-spacing: 1.5px; font-weight: 600; }
+.intro-pick small { display: block; margin-top: 5px; color: rgba(220,210,190,.62); font-size: 12px; letter-spacing: 1px; }
 .intro-pick[hidden] { display: none; }
 #intro-veil { position: fixed; inset: 0; z-index: 61; pointer-events: none; opacity: 0; background: #000; }   /* 처음 화면 끝: 어두워지며 문이 닫힌다 */
 @media (orientation: landscape) and (max-height: 500px) {
