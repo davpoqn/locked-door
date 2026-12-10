@@ -57,7 +57,7 @@ G.registerRoom('05-trent', 0, {
     { id: 'brad', model: 'bradshaw-rack', at: [6.0, 3.0], rot: -90, state: { open: 'brad.open' }, name: 'Bradshaw 철도시간표',
       look: '누런 표지의 Bradshaw. 미스 모건은 이걸 통째로 외운다지만 나는 펼쳐 봐야 한다.',
       looks: [{ if: 'brad.open', text: `<div class="paper"><b>패딩턴 → 비숍스브리지</b> (6월)
-<table><tr><th>패딩턴 발</th><th>비숍스브리지 착</th><th>비고</th></tr>
+<table class="tt"><tr><th>패딩턴 출발</th><th>도착</th><th>비고</th></tr>
 <tr><td>14:40</td><td>19:55</td><td>급행</td></tr>
 <tr><td>17:30</td><td>23:58</td><td>엑서터에서 지선으로 갈아탐 <b>S</b></td></tr>
 <tr><td>19:50</td><td>06:40</td><td>웨스트버리에서 지선으로 갈아탐 <b>M</b></td></tr>
