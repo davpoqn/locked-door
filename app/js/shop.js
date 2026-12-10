@@ -17,7 +17,7 @@ G.Shop = (() => {
   //   hint:<테마>:<방>:<번호>       힌트 3 이상 낱개(가격 미정. 보상형 광고로도 연다)
   //   answer:<테마>:<방>:<자물쇠>   정답 보기 2,200원(보지 말라는 억지력 가격)
   //   record:<테마>                 탐정의 기록 1,100원(한 번 사면 그 테마 내내)
-  const PRICE = { theme: 3300, 'pack:5': 14900, 'pack:10': 27900, all: 49000, hint: null, answer: 2200, record: 1100 };
+  const PRICE = { theme: 3300, 'pack:5': 14900, 'pack:10': 27900, all: 49000, hint: 1100, answer: 2200, record: 1100 };
   const kindOf = (sku) => (PRICE[sku] !== undefined ? sku : String(sku).split(':')[0]);
   const price = (sku) => PRICE[kindOf(sku)];
   const won = (v) => (v == null ? '가격 미정' : `${v.toLocaleString('ko-KR')}원`);

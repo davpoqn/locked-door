@@ -1,0 +1,22 @@
+# 탐정의 서재 · App Store Connect 인앱 상품 만들기(손으로 실행: Actions → IAP → Run workflow)
+# tools/asc_iap.mjs 가 상품 id·가격·이름을 정해 만든다. 다시 돌려도 이미 있는 상품은 빠진 것만 채운다.
+# 필요한 비밀값은 iOS 워크플로와 같다(ASC_KEY_ID · ASC_ISSUER_ID · ASC_KEY_P8_BASE64).
+name: IAP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  iap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/asc_iap.mjs
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
