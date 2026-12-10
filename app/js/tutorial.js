@@ -105,13 +105,14 @@ G.Tutorial = (() => {
     });
   }
   // 처음 서재에 들어왔을 때 한 번 권한다
-  function offer() {
+  // then: 건너뛰었을 때 이어서 할 일(책을 고른 뒤 권했으면 그 책으로 들어간다). 없으면 책 고르기
+  function offer(then) {
     if (G.Save.data.tutorial) return false;
     G.Save.data.tutorial = 'offered'; G.Save.persist();
     G.UI.modal({
       title: '처음 오셨나요?',
       html: '<p>사건에 들어가기 전에, 3분짜리 연습으로 걷기·조사·손동작·다이얼 자물쇠를 먼저 익혀 볼까요?</p><p><small>건너뛰어도 설정에서 언제든 다시 할 수 있습니다.</small></p>',
-      actions: [{ label: '건너뛰기', onClick: () => { G.Save.data.tutorial = 'skipped'; G.Save.persist(); setTimeout(() => { if (G.Themes.picksLeft() > 0 && !G.UI.isOpen()) G.Screens.pickBooks(); }, 300); } }, { label: '연습 시작', primary: true, onClick: () => start() }],
+      actions: [{ label: '건너뛰기', onClick: () => { G.Save.data.tutorial = 'skipped'; G.Save.persist(); setTimeout(() => { if (then) then(); else if (G.Themes.picksLeft() > 0 && !G.UI.isOpen()) G.Screens.pickBooks(); }, 300); } }, { label: '연습 시작', primary: true, onClick: () => start() }],
     });
     return true;
   }

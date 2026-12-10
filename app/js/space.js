@@ -846,6 +846,8 @@ G.Space = (() => {
       const w = target.path && target.path.length ? target.path[0] : target;
       const dx = w.x - st.px, dz = w.z - st.py, d = Math.hypot(dx, dz);
       if (d < 0.06) target = null; else { mx = dx / d; mz = dz / d; }
+      // 누른 곳이 멀면(2.5 m 넘게 남음) 1.6배로 잰걸음. 2026-12-10 시험: 14×15 m 정원을 가로지르는 데 너무 오래 걸렸다
+      if (target && Math.hypot(target.x - st.px, target.z - st.py) > 2.5) mag = 1.6;
     }
     if (mx || mz) {
       const len = Math.hypot(mx, mz); mx /= len; mz /= len;
@@ -1219,7 +1221,7 @@ G.Space = (() => {
       if (!room.outdoor) {
         if (hit.e) {
           if (fpDist(hit.e) <= FP_REACH) fpUse(hit.e);
-          else if (!(hit.e.p.finish && !hit.e.interactive) && G.UI && G.UI.toast) G.UI.toast('조금 더 다가가서 누르세요. 걷기는 왼쪽 아래 토글로.');
+          else if (!(hit.e.p.finish && !hit.e.interactive) && G.UI && G.UI.toast) { G.UI.toast('조금 더 다가가서 누르세요. 왼쪽 아래 동그라미를 누른 채 밀면 걷습니다.'); document.body.classList.add('joy-hint'); }
         }
         return;
       }
@@ -1242,16 +1244,32 @@ G.Space = (() => {
     const inRoom = (x, z, e) => ({ x: clamp(x, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp(z, RADIUS + 0.05, D - RADIUS - 0.05), e });
     if (hit.e) {
       if (dist(hit.e) < REACH) { onExamine(hit.e.p); return; }
-      // 바닥에 깔린 낮은 장식(깔개, 자갈)은 땅처럼 그 자리로 걸어간다
-      if (!hit.e.interactive && flat(hit.e) && hit.point) {
-        const p = roomG.worldToLocal(hit.point.clone());
-        walkTo(inRoom(p.x, p.z, null));
+      // 단서가 아닌 장식(깔개·자갈·나무·담장 등)을 멀리서 누르면 그 물건 한가운데가 아니라 누른 자리의 땅으로 걷는다.
+      // 2026-12-10 시험: 덤불 오른쪽 땅을 눌렀는데 장식의 한가운데(별채 벽 쪽)로 갔다.
+      if (!hit.e.interactive) {
+        const g = groundAt(x, y) || (hit.point && roomG.worldToLocal(hit.point.clone()));
+        if (g) walkTo(inRoom(g.x, g.z, null));
         return;
       }
       const b = hit.e.box;
       // 물건 앞쪽(방 안쪽)으로 걸어가게 목표를 방 안으로 당긴다
       walkTo(inRoom((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, hit.e));
     } else if (hit.x !== undefined) walkTo(inRoom(hit.x, hit.z, null));
+    else if (room.outdoor) {   // 건물 벽·지붕을 누른 것: 누른 자리 밑의 땅(막혔으면 가장 가까운 빈 칸)으로 걷는다. 예전에는 아무 일도 없어 "터치가 먹혔다"
+      const g = groundAt(x, y);
+      if (g) walkTo(inRoom(g.x, g.z, null));
+    }
+  }
+  // 누른 자리를 지나는 시선이 땅(y = 0)과 만나는 점(방 좌표). 땅 밑을 향하지 않으면 null
+  const _gp = new THREE.Plane(new V(0, 1, 0), 0), _gv = new V();
+  function groundAt(cx, cy) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    _gp.constant = -roomG.localToWorld(new V(0, 0, 0)).y;
+    if (!ray.ray.intersectPlane(_gp, _gv)) return null;
+    const p = roomG.worldToLocal(_gv.clone());
+    return p.x > -1 && p.x < W + 1 && p.z > -1 && p.z < D + 1 ? p : null;
   }
 
   // ---------- 길찾기(조감): 누른 곳까지 막힌 것(건물·담·가구)을 돌아서 걷는다 ----------

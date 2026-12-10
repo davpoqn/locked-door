@@ -1305,6 +1305,22 @@ G.Library3D = (() => {
   // ───────── 입력 ─────────
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   let drag = null;
+  // 누른 자리의 책: 화면에 보이는 면에 맞은 가장 앞의 고리 책. 2026-12-10 시험: 옆 책(레번워스)을 눌렀는데 가운데 책이 열렸다.
+  // 원인: 가운데 책의 외곽선(선 도형)은 광선이 1 m 안만 지나가도 맞았다(three.js 선 판정 기본 폭). 면(메시)에 맞은 것만 센다.
+  // 숨긴 판(넘김 종이)·다 투명한 빛 띠도 건너뛴다.
+  const shownMesh = (o) => {
+    if (!o.isMesh) return false;
+    for (let p = o; p; p = p.parent) if (!p.visible) return false;
+    const ms = [].concat(o.material || []);
+    return !ms.length || ms.some((m) => !(m.transparent && m.opacity < 0.05));
+  };
+  function bookAt(x, y) {
+    const r = cv.getBoundingClientRect();
+    ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(books, true).find((h) => { const bk = h.object.userData.book; return bk && bk.userData.mode === 'ring' && shownMesh(h.object); });
+    return hit ? hit.object.userData.book.userData.i : -1;
+  }
   function bindInput() {
     cv.addEventListener('pointerdown', (e) => {
       if (phase === 'walk') { skipWalk(); return; }
@@ -1325,14 +1341,8 @@ G.Library3D = (() => {
       if (!drag) return;
       const d = drag; drag = null; cv.classList.remove('drag');
       if (!d.moved && e && e.type === 'pointerup') {
-        const r = cv.getBoundingClientRect();
-        ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-        ray.setFromCamera(ndc, camera);
-        const hit = ray.intersectObjects(books, true).find((h) => h.object.userData.book);
-        if (hit) {
-          const i = hit.object.userData.book.userData.i;
-          if (i === frontIndex()) choose(i); else RING.target = RING.angle + wrapA(-i * STEP - RING.angle);
-        }
+        const i = bookAt(e.clientX, e.clientY);
+        if (i >= 0) { if (i === frontIndex()) choose(i); else turnTo(i); }   // 옆 책은 가운데로 돌려 오기만(열지 않는다)
         return;
       }
       RING.target = Math.round((RING.angle + d.v * (portrait ? 0.009 : 0.0055) * 160) / STEP) * STEP;
@@ -1542,5 +1552,11 @@ G.Library3D = (() => {
   api._badge = () => badgeScene();
   api._marks = () => books.filter((bk) => bk.userData.mark).map((bk) => bk.userData.t.id);
   api._cam = () => ({ pos: camera.position.toArray(), fov: camera.fov, aspect: camera.aspect, base: base.pos.toArray(), cam: cam.pos.toArray(), hero: hero.position.toArray() });
+  api._hits = (x, y) => {   // 점검용: 그 자리를 누르면 어느 책이 잡히나(앞 책 번호, 맞은 책 번호들)
+    const r = cv.getBoundingClientRect();
+    ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    return { front: frontIndex(), pick: bookAt(x, y), hits: ray.intersectObjects(books, true).filter((h) => h.object.userData.book).map((h) => [h.object.userData.book.userData.i, h.object.visible, h.object.geometry.type, +h.distance.toFixed(2)]) };
+  };
   return api;
 })();

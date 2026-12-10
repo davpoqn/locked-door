@@ -102,7 +102,10 @@ G.StoryKit = (() => {
     forester: `<path d="${HEAD}"/><ellipse cx="116" cy="62" rx="92" ry="12"/><path d="M76 60C80 22 148 20 156 60Z"/>`,
     larsan: `<path d="${HEAD}"/><rect x="74" y="-8" width="86" height="58"/><ellipse cx="118" cy="50" rx="70" ry="9"/><path d="M158 128C168 131 180 132 186 128C182 138 168 140 158 135Z"/>`,
   };
+  // 그린 인물 이름·한 줄 설명을 모아 둔다(세로 화면에서는 그림이 작아 그림 속 글이 안 읽혀, 그림 아래 글로 다시 보여 준다)
+  let cast = null;
   function cameo(cx, cy, key, name, line, s = 1) {
+    if (cast) cast.push({ name, line });
     const rx = 92 * s, ry = 112 * s;
     return `<g><ellipse cx="${cx}" cy="${cy}" rx="${rx + 12}" ry="${ry + 12}" fill="${GOLD}" filter="url(#sb-cut)"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#e9dfc8"/>
       <clipPath id="sb-c${key}${cx}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath>
@@ -117,7 +120,9 @@ G.StoryKit = (() => {
   };
 
 
-  return { INK, PAPER, CREAM, NAVY, GOLD, YEL, RED, WARM, rnd, page, oaks, chateau, pavilion, person, cameo, tie, PROFILE, HEAD };
+  // 장면 그림을 그리며 그 안의 인물(cameo)을 함께 돌려준다
+  const svgWithCast = (fn) => { cast = []; try { return { svg: fn(), cast }; } finally { cast = null; } };
+  return { INK, PAPER, CREAM, NAVY, GOLD, YEL, RED, WARM, rnd, page, oaks, chateau, pavilion, person, cameo, tie, PROFILE, HEAD, svgWithCast };
 })();
 
 G.Storybook = (() => {
@@ -177,6 +182,10 @@ G.Storybook = (() => {
   #sb .book { top: 40%; }
   #sb .pcap { display: block; position: absolute; left: 50%; top: calc(40% + 94vw * 9 / 32 + 22px); transform: translateX(-50%); width: min(90vw, 520px); text-align: center; font-size: 19px; line-height: 1.6; color: #efe4cc; text-wrap: balance; opacity: 0; }
   #sb .pcap.on { animation: sb-pcap .7s ease .35s forwards; }
+  /* 인물 관계도: 그림 속 이름·설명(5 px 남짓)이 안 읽혀 그림 아래에 한 줄씩(2026-12-10 시험) */
+  #sb .pcast { display: block; margin-top: 10px; font-size: 14px; line-height: 1.45; text-align: left; }
+  #sb .pcast span { display: block; margin: 3px 0; }
+  #sb .pcast b { color: #f3d08a; margin-right: 4px; }
 }
 @keyframes sb-pcap { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { #sb .pg, #sb .book { transition: none; } }`;
@@ -215,7 +224,8 @@ G.Storybook = (() => {
       const book = root.querySelector('.book'), dots = root.querySelector('.dots');
       const pages = scenes.map((s, i) => {
         const el = document.createElement('div'); el.className = 'pg'; el.style.zIndex = scenes.length - i;
-        el.innerHTML = s.svg() + (s.cap ? `<div class="cap${s.dark ? ' dark' : ''}">${s.cap}</div>` : '') + (s.last ? `<div class="gos">${opts.truth ? `<button class="go" data-choice="close">${opts.truthLabel || '이어서 조사'}</button>` : opts.again ? '<button class="go" data-choice="close">덮기</button>' : opts.resume ? '<button class="go" data-choice="resume">여기서부터 이어하기</button><button class="go alt" data-choice="restart">처음부터 다시하기</button>' : '<button class="go" data-choice="start">조사 시작</button>'}</div>` : '') + '<div class="shade"></div>';
+        const drawn = G.StoryKit.svgWithCast(s.svg); s.cast = drawn.cast;
+        el.innerHTML = drawn.svg + (s.cap ? `<div class="cap${s.dark ? ' dark' : ''}">${s.cap}</div>` : '') + (s.last ? `<div class="gos">${opts.truth ? `<button class="go" data-choice="close">${opts.truthLabel || '이어서 조사'}</button>` : opts.again ? '<button class="go" data-choice="close">덮기</button>' : opts.resume ? '<button class="go" data-choice="resume">여기서부터 이어하기</button><button class="go alt" data-choice="restart">처음부터 다시하기</button>' : '<button class="go" data-choice="start">조사 시작</button>'}</div>` : '') + '<div class="shade"></div>';
         book.appendChild(el); dots.appendChild(document.createElement('i'));
         return el;
       });
@@ -233,7 +243,7 @@ G.Storybook = (() => {
         pages.forEach((p, i) => { p.classList.toggle('now', i === at); p.classList.toggle('turned', i < at); });
         [...dots.children].forEach((d, i) => d.classList.toggle('on', i === at));
         // 세로 화면: 그림 속 글 띠 대신 그림 아래에 크게(.pcap)
-        { const pc = root.querySelector('.pcap'), sc = scenes[at]; if (pc) { pc.innerHTML = (sc && sc.cap) || ''; pc.classList.toggle('dark', !!(sc && sc.dark)); pc.classList.remove('on'); void pc.offsetWidth; pc.classList.add('on'); } }
+        { const pc = root.querySelector('.pcap'), sc = scenes[at]; if (pc) { pc.innerHTML = ((sc && sc.cap) || '') + (sc && sc.cast && sc.cast.length ? `<span class="pcast">${sc.cast.map((c) => `<span><b>${c.name}</b> ${c.line}</span>`).join('')}</span>` : ''); pc.classList.toggle('dark', !!(sc && sc.dark)); pc.classList.remove('on'); void pc.offsetWidth; pc.classList.add('on'); } }
         backEl.classList.toggle('on', at > 0);
         hintEl.classList.toggle('off', at >= pages.length - 1);
         if (G.UI && G.UI.glue) G.UI.glue(root.querySelector('.pcap'));
@@ -251,8 +261,17 @@ G.Storybook = (() => {
           return;
         }
         root.classList.add('dive');   // 책 속으로
-        setTimeout(() => { root.classList.remove('in'); }, 700);
-        setTimeout(() => { root.remove(); removeEventListener('keydown', key); if (done) done(choice); }, 1300);
+        // 방으로 들어갈 때(opts.veil): 그림책을 걷은 뒤 방이 다 불러와질 때까지 서재가 비치지 않게 어두운 덮개를 씌운다.
+        // 덮개는 다음 화면이 뜰 때(G.Screens.show) 걷힌다. 2026-12-10 시험: '조사 시작' 뒤 서재가 잠깐 보였다
+        if (!opts.veil) setTimeout(() => { root.classList.remove('in'); }, 700);
+        setTimeout(() => {
+          if (opts.veil) {
+            const v = document.getElementById('warp-veil');
+            if (v) { v.classList.remove('fade'); v.classList.add('dark'); const sp = v.querySelector('span'); if (sp) sp.textContent = '사건 속으로'; v.style.opacity = 1; v.hidden = false;
+              setTimeout(() => { if (v.classList.contains('dark') && !v.hidden) { v.classList.add('fade'); v.style.opacity = 0; setTimeout(() => { v.hidden = true; v.classList.remove('dark'); }, 700); } }, 15000); }   // 들어가지 못했어도 갇히지 않게
+          }
+          root.remove(); removeEventListener('keydown', key); if (done) done(choice);
+        }, 1300);
       };
       const key = (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); } if (e.key === 'ArrowLeft') prev(); if (e.key === 'Escape') { at = pages.length - 1; show(); } };
       addEventListener('keydown', key);
@@ -287,7 +306,7 @@ G.Storybook = (() => {
       if (!list.length) return done && done();
       try { const sv = G.Save.theme(id); sv.truth = Object.assign({}, sv.truth, { [k]: Date.now() }); G.Save.persist(); } catch (e) { /* 저장소 막힘 */ }
       const scenes = list.map((p, i) => ({ cap: `<b>진상 · ${p.title}</b><br>${p.cap || ''}`, dark: p.dark, sfx: p.sfx, svg: p.svg, last: i === list.length - 1 }));
-      open(id, () => done && done(), { scenes, truth: true, truthLabel: label });
+      open(id, () => done && done(), { scenes, truth: true, truthLabel: label, veil: true });
     });
   }
   const hasTruth = (id) => !!G.TRUTHS[id];

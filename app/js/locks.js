@@ -65,10 +65,18 @@ G.Locks = (() => {
       html: `<p>${L.prompt}</p>${cardStrip()}<div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
       actions: [{ label: phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => submit() }],
       close: () => { clearInterval(ticker); if (G.Cards) G.Cards.closeStrip(); },
-      focus: obj,
+      focus: obj, cls: 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
       after: (body) => {
         const lockEl = body.querySelector('.padlock'), slotsEl = body.querySelector('.lock-slots');
         if (G.Cards) G.Cards.bindStrip(body);
+        // 칸(다이얼)이 글 칸 아래로 잘리면 칸 줄이 다 보이게 내려 둔다. 다이얼 위에서는 끌어도 글이 안 굴러가서(다이얼이 돈다),
+        // 2026-12-10 시험에서 4·5번째 칸의 아래 보기가 '입력' 막대에 가려 누를 수 없었다
+        requestAnimationFrame(() => {
+          const row = body.querySelector('.lock-row');
+          if (!row) return;
+          const br = body.getBoundingClientRect(), rr = row.getBoundingClientRect();
+          if (rr.bottom > br.bottom) body.scrollTop += Math.min(rr.bottom - br.bottom + 10, rr.top - br.top);
+        });
         const inputs = [...body.querySelectorAll(dial ? '.dial' : 'input')];
         let hot = false;
         // ---------- 다이얼 ----------

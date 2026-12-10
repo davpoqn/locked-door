@@ -55,6 +55,7 @@ G.Input = (() => {
       const cx = Math.max(r.left + JR + 14, Math.min(r.left + r.width * 0.42, e.clientX));
       const cy = Math.max(r.top + JR + 14, Math.min(r.bottom - JR - 14, e.clientY));
       J = { id: e.pointerId, cx, cy, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: false };
+      document.body.classList.remove('joy-hint');   // 처음 1인칭 걷기 안내는 토글을 한 번 쓰면 걷는다
       joy.classList.add('on');
       joy.style.left = `${cx}px`; joy.style.top = `${cy}px`;
       move(e.clientX, e.clientY);

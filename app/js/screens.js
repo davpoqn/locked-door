@@ -89,6 +89,7 @@ G.UI = (() => {
   }
 
   function modal({ title, html, say, actions = [], after, close, focus, cls }) {
+    liftVeil();
     if (onClose) { const f = onClose; onClose = null; f(); }
     eng().unfocus();
     $('modal').className = 'modal' + (focus ? ' observe' : '') + (cls ? ' ' + cls : '');
@@ -213,7 +214,16 @@ G.UI = (() => {
     return `${a}(${b})`;
   }
 
-  return { glue, modal, hide, isOpen, blocking, toast, esc, josa };
+  // 그림책 → 방 사이의 어두운 덮개(storybook.js 가 씌움, #warp-veil.dark)를 걷는다. 화면이 바뀌거나 창이 뜰 때
+  let veilT = 0;
+  function liftVeil(ms = 0) {
+    const v = $('warp-veil');
+    if (!v || v.hidden || !v.classList.contains('dark')) return;
+    clearTimeout(veilT);
+    veilT = setTimeout(() => { v.classList.add('fade'); v.style.opacity = 0; setTimeout(() => { if (v.style.opacity === '0') { v.hidden = true; v.classList.remove('dark'); } }, 700); }, ms);
+  }
+
+  return { glue, modal, hide, isOpen, blocking, toast, esc, josa, liftVeil };
 })();
 
 // ---------- 테마 공통 정보(원작 테마 + 연습 사건) ----------
@@ -291,6 +301,7 @@ G.Screens = (() => {
     if (name === 'intro') renderIntro();
     if (name === 'library') renderLibrary(prev);
     if (G.Music) G.Music.scene(name === 'play' ? themeId : name === 'intro' ? null : 'library');   // 서재 곡 ↔ 테마 곡(처음 화면은 문이 열릴 때 서재 곡을 튼다)
+    G.UI.liftVeil(name === 'play' ? 120 : 0);   // 그림책 → 방 사이의 어두운 덮개는 다음 화면이 준비되어 바뀔 때 걷는다
   }
 
   function renderIntro() {
@@ -328,11 +339,20 @@ G.Screens = (() => {
     G.Library3D.show({ walk, focus: clear || close || open || themeId || (last && last.theme) || null, open: !!open, clear, close });
     // 처음 서재에 들어오면 조작 연습을 한 번 권한다(건너뛸 수 있다)
     // 처음 서재에 들어오면 조작 연습을 한 번 권하고(건너뛸 수 있다), 그다음엔 읽을 책을 고르게 한다
-    if (!open && !clear) setTimeout(() => {
-      if (current !== 'library' || G.UI.isOpen()) return;
-      if (G.Tutorial && !G.Save.data.tutorial) G.Tutorial.offer();
-      else if (G.Themes.picksLeft() > 0) pickBooks();
-    }, walk ? 2400 : 500);
+    // 2026-12-10 시험: 새 기록인데 연습이 안 나왔다(한 번만 2.4초 뒤에 시도해, 그때 서재 연출 중이거나 창이 떠 있으면 영영 건너뜀).
+    // → 책이 둘러설 때(ring)까지, 창이 닫힐 때까지 기다렸다 권한다(최대 40초).
+    if (!open && !clear) {
+      clearTimeout(renderLibrary.t);
+      let tries = 0;
+      const ask = () => {
+        if (current !== 'library') return;
+        const busy = G.UI.isOpen() || (G.Library3D.phase && G.Library3D.phase !== 'ring');
+        if (busy) { if (++tries < 66) renderLibrary.t = setTimeout(ask, 600); return; }
+        if (G.Tutorial && !G.Save.data.tutorial) G.Tutorial.offer();
+        else if (G.Themes.picksLeft() > 0) pickBooks();
+      };
+      renderLibrary.t = setTimeout(ask, walk ? 2400 : 500);
+    }
     const pb = $('lib-pick'); if (pb) { const n = G.Themes.picksLeft(); pb.hidden = !n; pb.textContent = `책 고르기 · ${n}권`; }
   }
   // 책을 고르면(회오리 연출 뒤) 이어할 공간으로 바로 들어간다.
@@ -340,6 +360,12 @@ G.Screens = (() => {
   function enter(id) {
     const t = G.Themes.get(id);
     if (!t) return show('library');
+    // 연습을 한 번도 권하지 않은 새 기록이면 책에 들어가기 전에 먼저 권한다(건너뛰면 그 책으로 바로)
+    if (G.Tutorial && !G.Save.data.tutorial && !t.tutorial) {
+      const v = $('warp-veil'); if (v && !v.hidden) { v.classList.add('fade'); v.style.opacity = 0; setTimeout(() => { if (v.style.opacity === '0') v.hidden = true; }, 700); }   // 회오리 끝의 흰 덮개를 걷고
+      G.Library3D.show({ focus: id });   // 책이 둘러선 서재로 돌려 둔 채
+      if (G.Tutorial.offer(() => G.Library3D.show({ focus: id, open: true }))) return;   // 건너뛰면 그 책을 다시 펼쳐 들어간다
+    }
     if (G.Themes.locked(id)) { G.UI.toast('아직 고르지 않은 책입니다. 서재에서 책을 고르세요.', 3000); return show('library'); }
     themeId = id;
     if (G.Music) G.Music.scene(id);   // 그림책을 펼칠 때부터 그 테마의 곡
@@ -366,7 +392,7 @@ G.Screens = (() => {
     };
     if (!G.Storybook) return ready.then(go);
     G.Storybook.has(id, (yes) => {
-      if (yes) return G.Storybook.open(id, after, { resume: begun });
+      if (yes) return G.Storybook.open(id, after, { resume: begun, veil: true });   // veil: 방이 준비될 때까지 어두운 덮개(서재가 비치지 않게)
       if (!begun) return after();
       G.UI.modal({
         title: t.title, html: '<p>지난번에 멈춘 곳에서 이어 갈까요, 처음부터 다시 할까요?</p>',
@@ -519,7 +545,7 @@ G.Screens = (() => {
     themeId = id || themeId;
     const tt = $('toast'); if (tt) tt.hidden = true;   // 게임 안 안내가 서재까지 따라오지 않게
     const veil = $('warp-veil');
-    if (veil) { veil.classList.remove('fade'); veil.style.opacity = 1; veil.hidden = false; const sp = veil.querySelector('span'); if (sp) sp.textContent = '서재로'; }
+    if (veil) { veil.classList.remove('fade', 'dark'); veil.style.opacity = 1; veil.hidden = false; const sp = veil.querySelector('span'); if (sp) sp.textContent = '서재로'; }
     api.closeNext = themeId;
     show('library');
     setTimeout(() => {
@@ -548,7 +574,7 @@ G.Screens = (() => {
     G.Save.persist();
     themeId = id;
     const veil = $('warp-veil');
-    if (veil) { veil.classList.remove('fade'); veil.style.opacity = 1; veil.hidden = false; const sp = veil.querySelector('span'); if (sp) sp.textContent = '책 밖으로'; }
+    if (veil) { veil.classList.remove('fade', 'dark'); veil.style.opacity = 1; veil.hidden = false; const sp = veil.querySelector('span'); if (sp) sp.textContent = '책 밖으로'; }
     api.clearNext = id;
     show('library');
   }
@@ -923,10 +949,11 @@ G.Play = (() => {
       told[tk] = true; G.Save.persist();
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       const how = view === 'fp'
-        ? (coarse ? '왼쪽 토글로 걷고, 화면을 끌어 둘러봅니다. 물건을 누르면 조사합니다.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
+        ? (coarse ? '<b>왼쪽 아래 동그라미를 누른 채 밀면</b> 걷고, 손을 떼면 멈춥니다. 오른쪽 화면을 끌면 둘러보고, 가까운 물건을 누르면 조사합니다.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
         : (coarse ? '가고 싶은 곳을 누르면 걸어갑니다. 화면을 끌면 지도가 움직입니다. 물건을 누르면 가서 조사합니다.' : '가고 싶은 곳을 클릭하면 걸어갑니다(WASD도 됩니다). 끌면 지도가 움직입니다. 물건을 클릭하거나 E로 조사합니다.');
-      setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, 4500); }, at);
-      at += 4800;
+      setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, view === 'fp' ? 7000 : 4500); }, at);
+      at += view === 'fp' ? 7300 : 4800;
+      if (view === 'fp' && coarse && !G.Space.outdoor) document.body.classList.add('joy-hint');   // 토글을 한 번 쓸 때까지 숨쉬는 말풍선
     }
     if (t.told) return;
     t.told = true; G.Save.persist();

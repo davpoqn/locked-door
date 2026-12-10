@@ -97,7 +97,7 @@ G.registerStory('01-yellow-room', (K) => {
         <path d="M1600 900V660C1300 670 1150 660 1080 640L1600 600Z" fill="#4c5a3c"/>
         ${[[860, 780], [900, 740], [940, 705], [975, 675]].map(([x, y], i) => `<g transform="translate(${x} ${y}) rotate(${-50 + i * 4}) scale(${1 - i * 0.12})" fill="#7d6a4f"><ellipse rx="10" ry="18"/><ellipse cy="26" rx="8" ry="8"/></g>`).join('')}
         ${person({ kind: 'man', x: 560, y: 880, h: 420, acc: 'boy', pose: 'book', book: true })}`) },
-    { cap: '이 책엔 아직 빈 페이지가 다섯 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '이 책엔 아직 빈 페이지가 있다. 네 장(章)을 하나씩 풀 때마다 채워진다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
         ${['그날 저녁', '자정의 비명', '사라진 범인', '마틸드의 비밀', '기자의 선택'].map((t, i) => { const x = 190 + i * 305; return `
           <g filter="url(#sb-cut)"><rect x="${x - 120}" y="200" width="240" height="320" rx="6" fill="#e6d9bd"/></g><rect x="${x - 104}" y="216" width="208" height="288" fill="none" stroke="${GOLD}" stroke-width="3"/>
