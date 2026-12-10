@@ -552,7 +552,9 @@ G.Intro3D = (() => {
     hero2 = new THREE.Group(); body2 = new THREE.Group(); hero2.add(body2); scene.add(hero2);   // 두 사람 장면의 다른 탐정(저장된 탐정은 hero)
     blob2 = blob.clone(); blob2.material = blob.material.clone(); scene.add(blob2); blob2.visible = false;
     window.addEventListener('resize', resize);
-    $('screen-intro').addEventListener('pointerdown', pickTap, true);   // 탐정을 누르면 고르기(건너뛰기보다 먼저 받아 막는다)
+    $('screen-intro').addEventListener('pointerdown', pickTap, true);   // 탐정을 누르면 돌려 보기·고르기(건너뛰기보다 먼저 받아 막는다)
+    window.addEventListener('pointermove', dragMove);
+    window.addEventListener('pointerup', dragEnd); window.addEventListener('pointercancel', () => { drag = null; });
     $('screen-intro').addEventListener('pointerdown', skip);
     built = true;
   }
@@ -616,7 +618,7 @@ G.Intro3D = (() => {
   function heroYaw(t) {
     if (landX !== null && t < TL.walk + 0.1) {   // 두 사람: 고른 뒤 던지는 쪽으로 살짝 돌아 받고 → 문 쪽으로 돈다(가까운 쪽으로)
       const ck = G.Avatar.sex(), cy = -sideOf(ck) * 0.45;
-      if (t < TL.catch + 0.6) return lerp(pairYaw(ck, t), cy, ss(win(TL.pick + 0.2, TL.pick + 0.7, t)));
+      if (t < TL.catch + 0.6) return lerp(pairYaw(ck, t) + spinOf(ck, t), cy, ss(win(TL.pick + 0.2, TL.pick + 0.7, t)));
       heroPos(TL.walk + 0.05, _a); heroPos(TL.walk + 0.11, _b);
       let wd = Math.atan2(_b.x - _a.x, _b.z - _a.z);
       while (wd - cy > Math.PI) wd -= Math.PI * 2;
@@ -891,6 +893,12 @@ G.Intro3D = (() => {
     return -s * Math.PI / 2 + s * VEE * ss(win(TL.vee, TL.vee + 0.45, t));
   }
 
+  // 돌려 본 각도(고르기 전 끌어서). 고르면 0.5초 동안 가까운 쪽으로 되돌아온다
+  function spinOf(k, t) {
+    if (!pair) return 0;
+    if (!pair.chosen) return pair.spin[k];
+    return pair.spin0[k] * (1 - ss(win(pair.chosenAt, pair.chosenAt + 0.5, t)));
+  }
   function setupPair() {
     const mainK = G.Avatar.sex(), otherK = otherOf(mainK), v = G.Hero3D.modelOf(otherK);
     if (!v) return;
@@ -899,7 +907,7 @@ G.Intro3D = (() => {
     body2.add(v.scene); body2.position.set(0, 0, 0);
     setTL(TL_PAIR); barU.uTwo.value = 1;
     const st = () => ({ walkT: 0, amp: 0, prev: new THREE.Vector3(), ph: 0 });
-    pair = { mainK, otherK, chosen: null, s: { m: st(), f: st() }, keyHost: 'mR', seen: !!(G.Save && G.Save.data && G.Save.data.introSeen),
+    pair = { mainK, otherK, chosen: null, s: { m: st(), f: st() }, keyHost: 'mR', spin: { m: 0, f: 0 }, spin0: { m: 0, f: 0 }, chosenAt: 0, seen: !!(G.Save && G.Save.data && G.Save.data.introSeen),
       holdWm: new THREE.Vector3(), holdQm: new THREE.Quaternion(), holdWf: new THREE.Vector3(), holdQf: new THREE.Quaternion(), gone: false,
       passW: new THREE.Vector3(), passQ: new THREE.Quaternion() };
     ['m', 'f'].forEach((k) => pairPos(k, 0, pair.s[k].prev));
@@ -941,6 +949,8 @@ G.Intro3D = (() => {
       pair.otherK = pair.mainK; pair.mainK = k;
     } else G.Avatar.save(k);
     pair.chosen = k;
+    const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));   // 돌려 본 각도는 가까운 쪽으로 풀어 되돌린다
+    pair.spin0 = { m: wrap(pair.spin.m), f: wrap(pair.spin.f) }; pair.chosenAt = T;
     landX = sideOf(k) * MEET;
     walkT = pair.s[k].walkT; amp = 0; prevP.copy(hero.position); doorW0 = null;
     pair.keyHost = 'mR';   // 12-10: 열쇠는 처음부터 남자 오른 주먹에(여자를 고르면 남자가 던져 주고, 남자를 고르면 혼자 하늘로 던져 받는다)
@@ -1015,7 +1025,7 @@ G.Intro3D = (() => {
     // 자리
     let walkAmp;
     if (!leaving) {
-      pairPos(k, t, _pp); grp.position.copy(_pp); grp.rotation.y = pairYaw(k, t);
+      pairPos(k, t, _pp); grp.position.copy(_pp); grp.rotation.y = pairYaw(k, t) + spinOf(k, t);
       pairPos(k, t - 0.06, _pa); pairPos(k, t + 0.06, _pb);
       const sp = Math.hypot(_pb.x - _pa.x, _pb.z - _pa.z) / 0.12, hop = t > TL.hop - 0.2 && t < TL.land + 0.25;
       st.amp += ((hop ? 0 : clamp(sp / 0.45, 0, 1)) - st.amp) * Math.min(1, dt * 7);
@@ -1026,7 +1036,7 @@ G.Intro3D = (() => {
       otherPos(k, t, _pp);
       const moved = Math.hypot(_pp.x - grp.position.x, _pp.z - grp.position.z);
       // 인사가 끝나면 걸어갈 쪽(바깥 뒤, 어둠)으로 몸을 돌린다
-      const away = Math.atan2(s * 0.45, -2.2), y0 = pairYaw(k, t), turn = ss(win(TL.exit - 0.05, TL.exit + 0.5, t));
+      const away = Math.atan2(s * 0.45, -2.2), y0 = pairYaw(k, t) + spinOf(k, t), turn = ss(win(TL.exit - 0.05, TL.exit + 0.5, t));
       let dy = away - y0; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
       grp.position.copy(_pp); grp.rotation.y = y0 + dy * turn;
       if (moved < 0.5) st.walkT += moved * (t < TL.exit ? -6 : 6.5);   // 두 걸음 뒷걸음 → 돌아서 앞으로 걷는다
@@ -1309,9 +1319,32 @@ G.Intro3D = (() => {
       const dist = Math.hypot(ev.clientX - (ax + dx * u), ev.clientY - (ay + dy * u));
       if (dist < bd) { bd = dist; best = k; }
     });
-    if (!best) return;
+    if (!best || askOpen) return;
     ev.stopImmediatePropagation(); ev.stopPropagation();
-    choosePair(best, false);
+    // 12-10 사용자: 스치기만 해도 골라졌다 → 끌면 그 탐정을 360도 돌려 보고, 톡 누르면(거의 안 움직이고 짧게) 묻는 창을 띄운다
+    drag = { k: best, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, t0: performance.now(), moved: 0, id: ev.pointerId };
+  }
+  let drag = null, askOpen = false;
+  const NAME = { m: '한결', f: '윤설' };
+  function dragMove(ev) {
+    if (!drag || (drag.id !== undefined && ev.pointerId !== drag.id) || !pair || pair.chosen) return;
+    const dx = ev.clientX - drag.x; drag.x = ev.clientX;
+    drag.moved = Math.max(drag.moved, Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0));
+    pair.spin[drag.k] += dx * 0.014;   // 화면 폭만큼 끌면 몇 바퀴
+  }
+  function dragEnd(ev) {
+    if (!drag || (drag.id !== undefined && ev.pointerId !== drag.id)) return;
+    const d = drag; drag = null;
+    if (!pair || pair.chosen || d.moved > 10 || performance.now() - d.t0 > 600) return;
+    askPick(d.k);
+  }
+  // 고르기 묻기: "한결로 선택하시겠습니까?" → 선택하면 열쇠를 받고 문으로, 취소하면 계속 돌려 보며 고른다
+  function askPick(k) {
+    if (!G.UI || !G.UI.modal) { choosePair(k, false); return; }
+    askOpen = true;
+    G.UI.modal({ title: '누구로 선택하시겠습니까?', cls: 'shop pickask', html: `<p><b>${NAME[k]}</b>로 시작할까요?</p><p class="shop-note">설정에서 언제든 바꿀 수 있어요.</p>`,
+      actions: [{ label: '취소', quiet: true }, { label: `${NAME[k]}로 선택`, primary: true, onClick: () => { askOpen = false; if (pair && !pair.chosen) choosePair(k, false); } }],
+      close: () => { askOpen = false; } });
   }
 
   // ───────── 카메라 ─────────

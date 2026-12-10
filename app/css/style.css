@@ -673,6 +673,7 @@ textarea.code { width: 100%; font: 12px/1.4 ui-monospace, Consolas, monospace; b
 .panel-head .rec-btn { margin-left: auto; margin-right: 8px; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; color: var(--dim); font-size: 13px; }
 .panel-head .rec-btn:hover { color: var(--text); border-color: var(--accent); }
 .modal.shop .modal-box { width: min(420px, 100%); }
+.modal.pickask #modal-pen { display: none; }   /* 처음 화면 탐정 고르기 창: 펜(메모)은 필요 없다 */
 .modal-body .shop-note { color: var(--dim); font-size: 13.5px; }
 .modal-body .warn-line { font-weight: 800; color: #9a3a1c; }
 .modal-body .answer-big { font-size: 26px; font-weight: 900; letter-spacing: 4px; text-align: center; margin: 6px 0; }
