@@ -48,10 +48,11 @@ No login. After the intro, pick a detective, then choose three cases in the libr
 const CHECK = { name: 30, subtitle: 30, promotionalText: 170, keywords: 100, description: 4000, reviewNotes: 4000 };
 for (const [k, n] of Object.entries(CHECK)) if (L[k].length > n) throw new Error(`${k} 가 ${L[k].length}자(최대 ${n})`);
 
-// 연령 등급: 살인 사건을 다루는 추리물 → 사실적 폭력·공포 '드물게/약하게', 나머지 없음. 광고 있음.
+// 연령 등급: 살인 사건을 다루는 추리물(음수·도구라 마구라 등 원작 주제가 어둡다) → 사실적 폭력·공포·성인/선정적 주제 '드물게/약하게', 나머지 없음. 광고 있음.
+// 사용자 판단(12-10): 12세 정도. 애플 13+ / 한국 12세가 나와야 맞다.
 const AGE_ENUM = ['alcoholTobaccoOrDrugUseOrReferences', 'contests', 'gamblingSimulated', 'gunsOrOtherWeapons', 'horrorOrFearThemes', 'matureOrSuggestiveThemes', 'medicalOrTreatmentInformation', 'profanityOrCrudeHumor', 'sexualContentGraphicAndNudity', 'sexualContentOrNudity', 'violenceCartoonOrFantasy', 'violenceRealistic', 'violenceRealisticProlongedGraphicOrSadistic'];
 const AGE_BOOL = ['gambling', 'unrestrictedWebAccess', 'lootBox', 'messagingAndChat', 'parentalControls', 'ageAssurance', 'userGeneratedContent', 'healthOrWellnessTopics', 'advertising'];
-const AGE_SET = { violenceRealistic: 'INFREQUENT_OR_MILD', horrorOrFearThemes: 'INFREQUENT_OR_MILD', advertising: true };
+const AGE_SET = { violenceRealistic: 'INFREQUENT_OR_MILD', horrorOrFearThemes: 'INFREQUENT_OR_MILD', matureOrSuggestiveThemes: 'INFREQUENT_OR_MILD', advertising: true };
 
 let bad = 0;
 async function step(label, fn) {
@@ -99,6 +100,8 @@ await step('연령 등급 설문', async () => {
       console.log(`  연령 등급 '${k}' → ${attrs[k]} 로 다시 보냄`);
     }
   }
+  const a = (await api('GET', `/v1/appInfos/${info.id}`)).data.attributes;
+  console.log('  나온 등급: ' + Object.entries(a).filter(([k]) => /AgeRating/i.test(k)).map(([k, v]) => `${k}=${v}`).join(', '));
 });
 
 const versions = await all(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`);
