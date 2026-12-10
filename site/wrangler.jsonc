@@ -1,0 +1,9 @@
+// 탐정의 서재 지원 사이트(지원 페이지·개인정보처리방침·app-ads.txt). 철학 사이트(flat-paper-f96a)와는 별개 Worker.
+// 올리기: site 폴더에서 wrangler deploy
+{
+  "name": "detective-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "detective.whatsurthoughtindepth.fyi", "custom_domain": true }],
+  "workers_dev": false
+}
