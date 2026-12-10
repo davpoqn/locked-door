@@ -670,6 +670,7 @@ G.Intro3D = (() => {
   }
   // 열쇠는 주먹 안: 고리를 손가락으로 감싸 쥐고 날은 엄지 쪽(-z)으로 나온다
   const KEY_S = 1.2, GRIP_P = new THREE.Vector3(0.06, -0.035, -0.03), GRIP_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2));
+  const Z_AXIS = new THREE.Vector3(0, 0, 1), _S2 = new THREE.Vector3();
   const _gi = GRIP_Q.clone().invert(), _kp = new THREE.Vector3(), _kq = new THREE.Quaternion(), _ks = new THREE.Vector3(), _hp = new THREE.Vector3(), _hq3 = new THREE.Quaternion();
   // 꽂고 돌릴 때는 엄지와 굽힌 검지 옆면으로 고리를 집는다(날은 손가락 쪽 +x 로, 고리 면은 손 x-y 면)
   const PINCH_P = new THREE.Vector3(0.118, -0.005, -0.045), PINCH_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0));
@@ -703,7 +704,7 @@ G.Intro3D = (() => {
     const crouch = boot ? bump(win(TL.hop - 0.3, TL.hop + 0.04, t)) * BEND_MAX : 0;
     const squat = !boot || t < TL.land ? 0 : (t < TL.land + 0.12 ? ss((t - TL.land) / 0.12) : 1 - ss(win(TL.land + 0.12, TL.land + 0.72, t))) * BEND_MAX;
     const bend = Math.max(crouch, squat);
-    body.position.y = (1 - Math.abs(Math.sin(walkT))) * 0.025 * amp - bend * 0.24;
+    body.position.y = (1 - Math.abs(Math.sin(walkT))) * 0.025 * amp - bend * 0.24; body.position.z = 0;
     // 바 끝에서: 모자 챙을 잡아 살짝 내리고, 화면 쪽을 흘깃 보며 입꼬리를 올린다 → 그 손으로 모자 정수리를 누르고 뛴다
     const g0 = TL.tip;
     const grab = boot ? ss(win(g0, g0 + 0.32, t)) * (1 - ss(win(g0 + 1.45, g0 + 1.75, t))) : 0;
@@ -730,8 +731,10 @@ G.Intro3D = (() => {
     hero.updateMatrixWorld(true);
     const head = hb('head'), uA = hb('rightUpperArm'), lA = hb('rightLowerArm'), hand = hb('rightHand');
     // 손가락: 열쇠를 쥐는 동안 주먹, 챙을 잡을 땐 반쯤
-    const hold = ss(win(TL.key - 0.05, TL.key + 0.25, t)) * (1 - ss(win(TL.insert + 0.25, TL.insert + 0.5, t)));
-    const pinchG = ss(win(TL.reach - 0.05, TL.reach + 0.35, t)), pinch = pinchG * (1 - ss(win(TL.insert + 0.25, TL.insert + 0.5, t)));
+    // 열쇠를 놓는 때: 자물쇠에서 다 돌린 뒤(TL.twist + 0.3). 그 전까지는 꽂는 동안에도 돌리는 동안에도 고리를 집고 있다
+    const letGo = ss(win(TL.twist + 0.3, TL.twist + 0.45, t));
+    const hold = ss(win(TL.key - 0.05, TL.key + 0.25, t)) * (1 - letGo);
+    const pinchG = ss(win(TL.reach - 0.05, TL.reach + 0.35, t)), pinch = pinchG * (1 - letGo);
     setGrip(pinchG);
     if (grab > 0 || press > 0) {   // 챙을 잡을 땐 반쯤, 정수리를 누를 땐 편 손
       const g = Math.max(grab, press);
@@ -740,6 +743,8 @@ G.Intro3D = (() => {
       const fk = lerp(0.35, 1, hold), per = [lerp(fk, 0.72, pinch), lerp(fk, 0.95, pinch), lerp(fk, 1.0, pinch), lerp(fk, 1.05, pinch)];
       G.Hero3D.hand('r', fk, lerp(0.5, 0.9, hold), pinch > 0 ? { per, thumb: mixTh(TH_FIST, TH_PINCH, pinch) } : undefined);
     }
+    const opn = letGo * (1 - ss(win(TL.twist + 0.75, TL.twist + 1.05, t)));   // 다 돌리고 놓을 때: 손가락을 활짝 폈다가 천천히 푼다
+    if (opn > 0 && grab === 0 && press === 0) G.Hero3D.hand('r', lerp(0.35, 0.05, opn), lerp(0.5, 0.15, opn), { thumb: mixTh(TH_FIST, TH_FLAT, opn) });
     hero.updateMatrixWorld(true);
     if (pair && pair.chosen) pairPostArms(t);   // 두 사람 장면: 고른 뒤 함께 쥐던 열쇠를 혼자 쥔다
     // 고개: 흘깃(카메라 쪽), 챙을 내리며 살짝 숙인다
@@ -774,11 +779,24 @@ G.Intro3D = (() => {
       orientHand(hand, _x2, _z2, look);
       aim(head, null, _v.copy(key.getWorldPosition(_b)).sub(head.getWorldPosition(_a)), look * 0.8);
     }
-    // 자물쇠: 쥔 열쇠를 구멍 앞에 맞추고(손이 열쇠를 따라간다) → 밀어 넣고 → 손목째 돌린 뒤 놓는다
-    const reach = ss(win(TL.reach, TL.reach + 0.45, t)) * (1 - ss(win(TL.insert + 0.3, TL.insert + 0.75, t)));
-    if (reach > 0) {   // 꽂고 나면 손을 뗀다(열쇠는 저절로 돈다)
-      _kp.copy(LOCK).add(_w.set(0, 0, lerp(0.15, 0.03, ss(win(TL.insert, TL.insert + 0.25, t))))); _kq.identity();
+    // 자물쇠: 쥔 열쇠를 구멍 앞에 맞추고(손이 열쇠를 따라간다) → 고리를 집은 채 밀어 넣고 → 손목째 함께 돌린다(딸칵)
+    // → 다 돌린 뒤에야 손가락을 펴며 손을 살짝 물린다(그 전에는 열쇠가 혼자 자물쇠에 있는 일이 없게)
+    const reach = ss(win(TL.reach, TL.reach + 0.45, t)) * (1 - ss(win(TL.twist + 0.55, TL.twist + 0.95, t)));
+    if (reach > 0) {
+      const tw = io(win(TL.twist, TL.twist + 0.2, t)), back = ss(win(TL.twist + 0.3, TL.twist + 0.55, t));
+      _kp.copy(LOCK).add(_w.set(0, 0, lerp(0.15, 0.03, ss(win(TL.insert, TL.insert + 0.25, t))))); _kq.setFromAxisAngle(Z_AXIS, -tw * Math.PI / 2);   // placeKey 의 열쇠 돌림과 같다
       handFromKey(_kp, _kq);
+      _hp.add(_w.set(0, -0.01 * back, 0.07 * back));   // 놓을 때: 문에서 손을 살짝 떼어 물린다
+      // 팔이 모자라면(키 큰 탐정은 어깨가 높다) 상체를 조금 숙여 손이 열쇠 고리에서 떨어지지 않게
+      const arm = (lA.position.length() + hand.position.length()) * 0.985;
+      let gap = uA.getWorldPosition(_S2).distanceTo(_hp) - arm;
+      if (gap > 0) {
+        const lean = Math.min(0.3, gap / 0.3 + 0.02) * reach;
+        hb('spine').rotation.x -= lean * 0.6; hb('chest').rotation.x -= lean * 0.4;
+        hero.updateMatrixWorld(true);
+        gap = uA.getWorldPosition(_S2).distanceTo(_hp) - arm;
+      }
+      if (gap > 0) { body.position.z += Math.min(0.08, gap * 1.5) * reach; hero.updateMatrixWorld(true); }   // 그래도 모자라면 몸을 몇 cm 문 쪽으로
       ikArm(uA, lA, hand, _hp, _a.copy(heroSpace(-0.8, -1, 0)), reach);
       worldQuat(hand, _hq3, reach);
       aim(head, null, _v.copy(LOCK).sub(head.getWorldPosition(_a)), reach * 0.5);
