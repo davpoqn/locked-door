@@ -24,7 +24,8 @@ G.Store = (() => {
     android: { stage: 'ca-app-pub-3940256099942544/1033173712', hint: 'ca-app-pub-3940256099942544/5224354917' },
   };
   const realUnit = (kind) => (((K.ad || {})[platform] || {})[kind] || '').trim();
-  const unit = (kind) => realUnit(kind) || (TEST[platform] || {})[kind];
+  // 진짜 광고 단위는 출시판(G.RELEASE)에서만. TestFlight·개발 빌드는 늘 시험 광고(내 기기에서 진짜 광고를 보거나 누르면 무효 트래픽으로 계정이 막힐 수 있다)
+  const unit = (kind) => (G.RELEASE && realUnit(kind)) || (TEST[platform] || {})[kind];
   const loaded = { stage: false, hint: false };
   const loading = { stage: null, hint: null };
   let adInit = null, canAds = true, privacyRequired = false, showing = false;
