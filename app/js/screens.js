@@ -657,7 +657,7 @@ G.Screens = (() => {
           ${G.RELEASE ? '' : sw('free', '자유 탐색', G.FREE, '모든 공간이 열리고 안내가 꺼집니다. 출시판에서는 숨깁니다.', '시험용')}
         </div></section>
         <section class="set-sec"><h4>탐정</h4><div class="set-card">
-          <div class="set-row"><div class="set-line"><b>탐정</b></div><div class="set-seg set-hero" role="group" aria-label="탐정">${[['m', '남자 탐정'], ['f', '여자 탐정']].map(([s, n]) => { const on = (G.Avatar ? G.Avatar.sex() : 'm') === s; return `<button type="button" data-hero="${s}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${n}</button>`; }).join('')}</div></div>
+          <div class="set-row"><div class="set-line"><b>탐정</b></div><div class="set-seg set-hero" role="group" aria-label="탐정">${[['m', '한결'], ['f', '윤설']].map(([s, n]) => { const on = (G.Avatar ? G.Avatar.sex() : 'm') === s; return `<button type="button" data-hero="${s}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${n}</button>`; }).join('')}</div></div>
           <div class="set-row">
           <label for="set-name" class="set-line"><b>탐정 이름</b></label>
           <input id="set-name" class="set-input" maxlength="10" autocomplete="off" placeholder="무명 탐정" value="${esc(d.name || '')}">

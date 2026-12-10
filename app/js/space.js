@@ -4,7 +4,7 @@
 //   'top' 약 60° 기울인 조감. 작은 말이 걷고, 화면 가운데 40% 영역을 벗어날 때만 카메라가 따라간다.
 //         실내를 조감으로 볼 때는 잘라 낼 벽(cut)이 카메라 쪽(화면 아래)으로 오게 방을 돌려 놓는다.
 //   'fp'  제자리 1인칭. 서 있는 자리(stand, 없으면 방 가운데)에서 동서남북을 보고, 물건을 누르면 다가간다.
-//         네 벽과 천장을 모두 세운다(cut 무시). 화면 아래에 두 손.
+//         네 벽과 천장을 모두 세운다(cut 무시). 화면 아래에 두 손(고른 탐정 3D 모델의 팔을 눈 자리에서 찍은 그림).
 // 칸 좌표로 만든 연습 사건(13동)은 room.js + r3d.js 가 그대로 맡는다.
 window.G = window.G || {};
 
@@ -49,7 +49,7 @@ G.Space = (() => {
   // 1인칭 상태: yaw(0 = 북쪽 -z, -π/2 = 동쪽), 다가가기(ap)와 그 섞임(blend)
   const FP = { yaw: 0, yawT: 0, pitch: PITCH0, pitchT: PITCH0, hold: false, blend: 0, ap: null, apPos: new V(), apQuat: new THREE.Quaternion(),
     stand: new V(), reachT: 1, drag: null, mouse: null, pickAt: 0, target: null, stuck: 0, walkT: 0, walkAmp: 0 };
-  let hands = null, hctx = null, look = null, backBtn = null;
+  let hands = null, hctx = null, look = null, backBtn = null, moodName = 'day';
   let lamps = [], parts = [], sky = null, outer = null;   // 장식 등불의 점광원, 흔들기 파티클, 바깥 1인칭의 하늘과 방 밖 땅
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -703,6 +703,7 @@ G.Space = (() => {
   function applyMood() {
     const name = (room.moodBy && room.moodBy[st.phase]) || room.mood || 'night';
     const m = MOOD[name] || MOOD.night;
+    moodName = MOOD[name] ? name : 'night';   // 1인칭 손 그림의 밝기
     hemi.color.setHex(m.hemi[0]); hemi.groundColor.setHex(m.hemi[1]); hemi.intensity = m.hemi[2];
     amb.color.setHex(m.amb[0]); amb.intensity = m.amb[1];
     keyLight.color.setHex(m.key[0]); keyLight.intensity = m.key[1];
@@ -1141,12 +1142,22 @@ G.Space = (() => {
     }
   }
 
-  // 들여다보기 창 안의 작은 손(오른손 하나)을 그 캔버스에 그린다
+  // 들여다보기 창 안의 작은 손(오른손 하나)을 그 캔버스에 그린다: 1인칭과 같은 탐정 모델의 오른손 그림(없으면 예전 2D 손)
   function paintHand(cv) {
     const x = cv.getContext('2d'), H = cv.height, k = H / 270;
     let lk = look;
     if (!lk) { try { lk = G.Avatar ? G.Avatar.load() : null; } catch (e) { lk = null; } }
     x.clearRect(0, 0, cv.width, H);
+    const s = fpShots();
+    if (s && s !== 'wait') {
+      const sh = s.r[0], f = Math.min(cv.width / sh.cv.width, H / sh.cv.height);
+      x.drawImage(sh.cv, cv.width - sh.cv.width * f, H - sh.cv.height * f, sh.cv.width * f, sh.cv.height * f);
+      // 소매는 찍은 화면 오른쪽 끝에서 잘려 있다: 창 안에서는 그 잘린 끝이 보이므로 오른쪽 끝을 흐리게 지운다
+      const gr = x.createLinearGradient(cv.width * 0.78, 0, cv.width, 0);
+      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      x.globalCompositeOperation = 'destination-in'; x.fillStyle = gr; x.fillRect(0, 0, cv.width, H); x.globalCompositeOperation = 'source-over';
+      return;
+    }
     hand(x, cv.width * 0.52, H * 0.754, 1, k, -0.18, (lk && lk.topColor) || '#2b3140', (lk && lk.skin) || '#e0b78e');
   }
 
@@ -1567,7 +1578,7 @@ G.Space = (() => {
     }
   }
 
-  // ---------- 1인칭의 두 손(2D 덧그림) ----------
+  // ---------- 1인칭의 두 손(#hands 캔버스에 덧그림) ----------
   function rrect(x, a, b, w, h, r) {
     x.beginPath(); x.moveTo(a + r, b);
     x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r);
@@ -1593,19 +1604,55 @@ G.Space = (() => {
     x.beginPath(); x.ellipse(14, -116, 20, 22, -0.15, 0, Math.PI * 2); x.fill();
     x.restore();
   }
+  // 고른 탐정의 3D 모델(VRM) 팔을 눈 자리에서 찍은 그림(G.Hero3D.fpShot)으로 그린다: 여자 탐정은 그 가는 손과 코트 소매, 남자 탐정은 그의 손 그대로.
+  // 탐정마다 한 번만 찍어 둔다: 왼손 쉬는 자세 1장, 오른손은 쉬는 자세 → 손 뻗은 자세 FPH.N 장(첫 장 뒤로는 한 프레임에 한 장씩).
+  // 모델을 불러오는 중이면 손을 그리지 않고 기다린다('wait': 엉뚱한 손이 잠깐 보였다 바뀌지 않게). 불러오지 못하거나 찍지 못하면 예전 2D 손(hand).
+  // 탐정을 바꾸면 sexOf() 가 바뀌어 그 탐정의 그림을 쓴다(없으면 그때 찍는다).
+  const FPH = { F: 880, N: 5, shots: {}, wait: {} };
+  function fpShots() {   // → 그림 묶음 | 'wait' | null(예전 2D 손)
+    const k = sexOf(), H3 = G.Hero3D;
+    let s = FPH.shots[k];
+    if (s === false || !renderer || !H3 || !H3.fpShot) return null;
+    if (!s) {
+      if (!H3.modelOf(k)) {
+        if (!FPH.wait[k]) FPH.wait[k] = H3.load(k).then((ok) => { if (!ok || !H3.modelOf(k)) FPH.shots[k] = false; });
+        return 'wait';
+      }
+      const l = H3.fpShot(k, renderer, 'l', 0, FPH.F), r = l && H3.fpShot(k, renderer, 'r', 0, FPH.F);
+      if (!l || !r) { FPH.shots[k] = false; return null; }
+      s = FPH.shots[k] = { l, r: [r], want: FPH.N };
+    } else if (s.r.length < s.want) {
+      const sh = H3.fpShot(k, renderer, 'r', s.r.length / (FPH.N - 1), FPH.F);
+      if (sh) s.r.push(sh); else s.want = s.r.length;
+    }
+    return s;
+  }
   function drawHands(dt, time) {
     if (!hctx) return;
     const x = hctx, Wp = hands.width, Hp = hands.height;
     const dpr = Wp / Math.max(1, hands.clientWidth || Wp);
     x.clearRect(0, 0, Wp, Hp);
-    const k = clamp(Math.min(Hp / (760 * dpr), Wp / (820 * dpr)), 0.62, 1.25) * dpr;
-    const sleeve = (look && look.topColor) || '#2b3140', skin = (look && look.skin) || '#e0b78e';
     const sway = clamp((FP.yawT - FP.yaw) * 60, -40, 40) * dpr;   // 돌 때 손이 살짝 따라 흔들린다
     const bob = (Math.sin(time / 650) * 2.5 + Math.sin(FP.walkT) * 9 * FP.walkAmp) * dpr;   // 숨쉬기 + 걸음
     const r = Math.sin(Math.PI * FP.reachT);   // 0 → 1 → 0
     const down = ease(FP.blend) * 26 * dpr;    // 다가가면 손을 조금 내린다
-    hand(x, Wp * 0.17 + sway, Hp + 46 * k + bob + down, -1, k, 0.3, sleeve, skin);
-    hand(x, Wp * 0.83 + sway - r * Wp * 0.13, Hp + 46 * k - bob + down - r * Hp * 0.2, 1, k * (1 + r * 0.08), -0.3 + r * 0.05, sleeve, skin);
+    const s = fpShots();
+    if (s === 'wait') { /* 모델을 불러오는 중: 손 없이 */ } else if (s) {
+      // 그림은 눈에서 찍은 정사각 화면(F) 기준이다. 그 정사각을 한 변 S 로 줄여 왼손은 화면 왼쪽 아래, 오른손은 오른쪽 아래 귀퉁이에 붙인다
+      // (세로 화면은 두 정사각이 겹쳐 화면 폭 하나 = 그대로 1인칭 한 장면, 가로 화면은 양 끝에 하나씩).
+      const S = Math.min(Wp, Hp * 1.1) * (Wp < Hp ? 0.96 : 0.9), sc = S / s.l.F;   // 세로 화면은 조금 크게(아래 조작 단추에 덜 가린다)
+      const put = (sh, fx, fy) => x.drawImage(sh.cv, fx + sh.x * sc, fy + sh.y * sc, sh.cv.width * sc, sh.cv.height * sc);
+      put(s.l, sway, Hp - S + bob + down);
+      const ri = s.r[Math.min(s.r.length - 1, Math.round(r * (FPH.N - 1)))];   // 손 뻗기: 오른팔이 실제로 앞으로 뻗는 그림들
+      put(ri, Wp - S + sway - r * S * 0.04, Hp - S - bob + down);
+      const dim = { dusk: 0.1, night: 0.2, lamp: 0.12 }[moodName] || 0;   // 어두운 방에서는 손도 조금 어둡게(방의 빛을 따른다)
+      if (dim) { x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(10,12,24,${dim})`; x.fillRect(0, 0, Wp, Hp); x.restore(); }
+    } else {
+      const k = clamp(Math.min(Hp / (760 * dpr), Wp / (820 * dpr)), 0.62, 1.25) * dpr;
+      const sleeve = (look && look.topColor) || '#2b3140', skin = (look && look.skin) || '#e0b78e';
+      hand(x, Wp * 0.17 + sway, Hp + 46 * k + bob + down, -1, k, 0.3, sleeve, skin);
+      hand(x, Wp * 0.83 + sway - r * Wp * 0.13, Hp + 46 * k - bob + down - r * Hp * 0.2, 1, k * (1 + r * 0.08), -0.3 + r * 0.05, sleeve, skin);
+    }
     // 겨냥 고리(터치·키보드는 화면 가운데를 겨냥한다)
     if (!FP.mouse && !FP.ap && !G.UI.blocking() && !MAG.press) {
       const hot = near && !G.FREE;   // 자유 탐색(시험): 겨냥 고리가 물건 위에서 빛나지 않는다

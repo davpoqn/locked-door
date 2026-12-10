@@ -480,11 +480,13 @@ G.Library3D = (() => {
   // heroMat(rotation·opacity)을 만지고, heroSync() 가 매 프레임 그것을 3D 모델에 옮긴다(모델이 없으면 평면 그림에).
   //   position: center 가 발(FEET)이면 발 자리, (0.5, 0.5)면 몸 가운데 / scale: 키 비율(찌그러뜨리기) / rotation: 화면에서 도는 각
   const MID = 0.9;
-  let heroSprite = null, spriteMat = null, heroRoot, heroPivot, heroBody, use3D = false, heroYaw = Math.PI, heroYawT = Math.PI, heroAmp = 0;
-  let heroSide = 'back';
+  // 서 있을 때는 앞(카메라 쪽)을 본다. 2026-12-10: 뒷모습(머리카락·모자·코트 등)만 보여 거의 검은 그림자처럼 보였다 → 얼굴이 보이게.
+  // 뒷모습은 처음 걸어 들어올 때(멀어지는 쪽으로 걷는 동안)만.
+  let heroSprite = null, spriteMat = null, heroRoot, heroPivot, heroBody, heroLight, use3D = false, heroYaw = 0, heroYawT = 0, heroAmp = 0;
+  let heroSide = 'front';
   function heroView(view) {
     heroSide = view;
-    heroYawT = view === 'back' ? Math.PI : 0;
+    if (!walking) heroYawT = view === 'back' ? Math.PI : 0;   // 걷는 동안은 걷는 쪽을 본 채로(늦게 끝난 refreshHero 등이 돌려 세우지 않게)
     const s = sex(), t = view === 'back' ? heroBack[s] : heroTex[heroKey(s)];
     if (t && spriteMat && spriteMat.map !== t) { spriteMat.map = t; spriteMat.needsUpdate = true; }
   }
@@ -492,7 +494,7 @@ G.Library3D = (() => {
     if (G.Hero3D && G.Hero3D.ready && G.Hero3D.owner() !== heroBody && running) G.Hero3D.attach(heroBody);
     use3D = !!(G.Hero3D && G.Hero3D.ready && G.Hero3D.owner() === heroBody);
     if (!use3D) {
-      heroRoot.visible = false;
+      heroRoot.visible = false; heroLight.intensity = 0;
       heroSprite.visible = hero.visible; heroSprite.position.copy(hero.position); heroSprite.scale.copy(hero.scale); heroSprite.center.copy(hero.center);
       spriteMat.rotation = heroMat.rotation; spriteMat.opacity = heroMat.opacity;
       return;
@@ -502,6 +504,8 @@ G.Library3D = (() => {
     const sx = hero.scale.x / (HERO_H / 2), sy = hero.scale.y / HERO_H;
     heroRoot.position.copy(hero.position);
     if (hero.center.y < 0.25) heroRoot.position.y += MID * sy;   // 발 기준이면 몸 가운데로 올려 둔다(돌고 찌그러지는 축)
+    heroLight.position.set(heroRoot.position.x + 0.35, heroRoot.position.y + 0.75 * sy, heroRoot.position.z + 1.0);   // 얼굴 앞 위(카메라 쪽)
+    heroLight.intensity = heroRoot.visible ? 0.6 : 0;
     heroPivot.rotation.z = heroMat.rotation;
     heroPivot.scale.set(sx, sy, sx);
     heroYaw += wrapA(heroYawT - heroYaw) * Math.min(1, dt * 8); heroBody.rotation.y = heroYaw;
@@ -686,7 +690,7 @@ G.Library3D = (() => {
       const n = Math.floor((walkT - Math.PI / 2) / Math.PI); if (use3D && n > lastStep) { lastStep = n; snd('step'); }   // 구두 소리
     }, (k) => k * (2 - k) * 0.25 + k * 0.75);
     if (!alive(id)) return;
-    walking = false; $('lib-skip').hidden = true; heroMat.rotation = 0; hero.position.y = 0; heroView('back');
+    walking = false; $('lib-skip').hidden = true; heroMat.rotation = 0; hero.position.y = 0; heroView('front');   // 다 걸어오면 돌아서 앞을 본다
     phase = 'arrive';
     await tween(0.32, (k) => { hero.position.y = Math.sin(k * Math.PI) * 0.1; }, ease.lin);
     if (!alive(id)) return;
@@ -696,7 +700,7 @@ G.Library3D = (() => {
   }
   function skipWalk() {
     const id = ++run; tweens = []; walking = false; $('lib-skip').hidden = true;
-    heroView('back'); heroReset(); hero.position.copy(heroB()); cam.look.copy(base.look);
+    heroView('front'); heroReset(); hero.position.copy(heroB()); cam.look.copy(base.look);
     glow.material.opacity = 0.85;
     booksOut(id, focusIdx);
   }
@@ -811,7 +815,7 @@ G.Library3D = (() => {
     bmCtx = { i, t, p };
     setMark(bk);
     drawPage(bk.userData.page, '', ''); bk.userData.pageT.needsUpdate = true;   // 펼치는 동안은 빈 쪽(책갈피 쪽은 넘긴 뒤에 드러난다)
-    heroView('back');
+    heroView('front');
     await bringOpen(i, id);
     if (!alive(id)) return;
     drawPage(bk.userData.page, p.head + (p.chTitle ? ` · ${p.chTitle}` : ''), '여기서 멈췄다', { sub: p.at });
@@ -871,7 +875,7 @@ G.Library3D = (() => {
     const r0 = u.pivot.rotation.y;
     await tween(0.45, (k) => { u.pivot.rotation.y = r0 * (1 - k); }, ease.io);
     if (!alive(id)) return;
-    heroView('back');
+    heroView('front');
     RING.angle = RING.target = -i * STEP;
     await Promise.all(books.map((o, j) => (o.userData.mode === 'shelf'
       ? wait(Math.abs(wrapA((j - i) * STEP)) * 0.04).then(() => alive(id) && flyOut(o, id))
@@ -1022,7 +1026,7 @@ G.Library3D = (() => {
     const bk = books[i], t = list[i];
     bmCtx = { i, t };
     refreshCover(bk);
-    heroView('back');
+    heroView('front');
     await bringOpen(i, id, false);
     if (!alive(id)) return;
     phase = 'record';
@@ -1087,7 +1091,7 @@ G.Library3D = (() => {
     u.pageT.needsUpdate = true;
     const mk = u.mark;
     if (mk) { mk.position.set(W * 0.34, H / 2 - 0.01, D / 2 + 0.004); mk.rotation.z = -0.12; }
-    heroView('back');
+    heroView('front');
     const veil = $('warp-veil');
     veilText('서재로'); veil.classList.remove('fade'); veil.hidden = false; veil.style.opacity = 1;
     await tween(0.5, (k) => { veil.style.opacity = 1 - k; }, ease.out);
@@ -1296,7 +1300,7 @@ G.Library3D = (() => {
     books.forEach((bk) => { putOnShelf(bk); bk.userData.shine.material.opacity = 0; if (bk.userData.mark) homeMark(bk.userData.mark); });
     vortex.visible = false; setGrow(0); spin = 1;
     scraps.forEach((s) => { s.m.visible = false; });
-    heroReset(); heroView('back'); hero.position.copy(heroB());
+    heroReset(); heroView('front'); hero.position.copy(heroB());
     glow.material.opacity = 0;
     cam.pos.copy(base.pos); cam.look.copy(base.look); cam.fov = base.fov; cam.roll = 0; cam.shake = 0;
     showInfo(false); $('lib-skip').hidden = true;
@@ -1466,6 +1470,9 @@ G.Library3D = (() => {
     heroSprite = new THREE.Sprite(spriteMat); heroSprite.renderOrder = 11; scene.add(heroSprite);
     heroRoot = new THREE.Group(); heroPivot = new THREE.Group(); heroBody = new THREE.Group();
     heroBody.position.y = -MID; heroPivot.add(heroBody); heroRoot.add(heroPivot); scene.add(heroRoot);
+    // 탐정 얼굴 앞에서 따라다니는 작은 등불. 탐정 모델(MToon)은 반구·주변광을 10%만 받고 점·스포트 빛으로만 밝아져,
+    // 그 빛이 약한 자리에서는 검게 보인다. 거리가 짧아(2.4 m) 책장·바닥은 거의 그대로이고, 책은 MeshBasic 이라 빛을 받지 않는다.
+    heroLight = new THREE.PointLight(0xfff2e4, 0, 2.4, 2); scene.add(heroLight);
     hero = { position: new THREE.Vector3(), scale: new THREE.Vector3(HERO_H / 2, HERO_H, 1), center: new THREE.Vector2(FEET.x, FEET.y), visible: true };
     heroMat = { rotation: 0, opacity: 1 };
     // 땀방울(헥헥)
@@ -1482,7 +1489,7 @@ G.Library3D = (() => {
     // 표지 글꼴과 문양이 준비되면 책을 만든다
     ready = (async () => {
       await loadHero(sex());
-      heroView('back');
+      heroView(heroSide);   // 그사이 걸어 들어오기가 시작됐으면 그 방향 그대로
       const fonts = (async () => {
         if (!document.fonts || !document.fonts.load) return;
         const cjk = list.filter((t) => t.script !== 'latin').map((t) => t.original + t.author).join('');

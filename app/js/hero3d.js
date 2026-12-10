@@ -171,5 +171,135 @@ G.Hero3D = (() => {
     vrm = c.vrm; B = c.B; kind = k;
     try { fn(); } finally { vrm = pv; B = pB; kind = pk; }
   }
-  return { load, attach, pose, hand, face, look, bone, owner, model, modelOf, withModel, get ready() { if (cache[kindNow()] && kind !== kindNow()) activate(kindNow()); return !!vrm && kind === kindNow(); }, get kind() { return kind; } };
+  // ---------- 1인칭 손: 그 탐정 모델의 팔(코트 소매·손)을 눈 자리에서 찍은 그림 ----------
+  // fpShot(k, renderer, side, t, F) → { cv, x, y, F } (아직 못 불러왔거나 못 찍으면 null)
+  //   side 'r'|'l': 그 팔만 앞으로 들고 다른 팔은 내린다. t: 0 쉬는 자세 → 1 물건 쪽으로 손을 뻗은 자세.
+  //   눈 자리에서 F×F 정사각 화면(둘레 여유 20% 더)으로 찍어 팔이 보이는 곳만 잘라 낸다: cv 는 알파 있는 그림(canvas), x·y 는 그 그림이 F×F 화면에서 놓이는 왼쪽 위.
+  //   머리(얼굴·머리카락·모자)는 머리뼈를 아주 작게 줄여 감춘다. 함께 쓰는 모델을 이 함수 안에서만 잠깐 빌린다:
+  //   부모·자리·모든 뼈를 그대로 되돌리고, 같은 renderer 의 렌더 타깃에 그려 읽으므로 다른 화면에는 보이지 않는다.
+  let fpRig = null;
+  const _V = () => new THREE.Vector3();
+  const _fa0 = _V(), _fu0 = _V(), _fc0 = _V(), _fa = _V(), _fu = _V(), _fc = _V(), _fd = _V(), _fp = _V();
+  const _fm1 = new THREE.Matrix4(), _fm2 = new THREE.Matrix4(), _fpq = new THREE.Quaternion(), _fqw = new THREE.Quaternion();
+  // 뼈 b 를 월드에서 along 쪽(그 뼈 → child)으로 겨누고, 뼈의 +y(손등 쪽, T자세에서 손바닥은 -y)가 up 쪽을 보게 돌린다
+  function aimBone(b, child, along, up) {
+    if (!b || !child) return;
+    _fa0.copy(child.position).normalize(); _fu0.set(0, 1, 0).addScaledVector(_fa0, -_fa0.y).normalize(); _fc0.crossVectors(_fa0, _fu0);
+    _fa.copy(along).normalize(); _fu.copy(up).addScaledVector(_fa, -up.dot(_fa)).normalize(); _fc.crossVectors(_fa, _fu);
+    _fm1.makeBasis(_fa0, _fu0, _fc0).transpose(); _fm2.makeBasis(_fa, _fu, _fc).multiply(_fm1);
+    _fqw.setFromRotationMatrix(_fm2);
+    b.parent.getWorldQuaternion(_fpq);
+    b.quaternion.copy(_fpq.invert().multiply(_fqw));
+    b.updateMatrixWorld(true);
+  }
+  // 자세·카메라 값(점검용으로 G.Hero3D.fpTune 에서 바꿔 볼 수 있다). 자리는 눈에서 [옆(바깥), 위, 앞] m, 여자 모델 팔 길이 기준
+  // 팔꿈치를 많이 굽히면 남자 모델 코트 소매가 팔꿈치에서 톱니처럼 접혀 보여(2026-12-10) 쉬는 자세도 팔을 꽤 뻗는다.
+  const FPT = { eye: [0.07, 0.07], cam: 0.03, pitch: 0.38, fov: 55, rest: [0.14, -0.21, 0.35], reach: [0.07, -0.15, 0.43],
+    twist: [0.8, 0.3], handUp: [0, 0.08], handIn: 0.5, curl: [0.4, 0.06], thumb: [0.6, 0.12] };
+  // 같은 모델의 재질(MToon, ShaderMaterial)을 여러 renderer(처음 화면·서재·방)가 함께 쓴다. three r128 은 재질의 빛 uniform 이
+  // 마지막으로 프로그램을 고른 renderer·장면의 빛 배열을 가리키게 둔다(intro3d.js freshMats 참고). 그래서 찍기 전에 이 renderer 가
+  // 이 장면의 빛을 다시 걸게 하고(안 하면 손이 새까맣게 찍힌다), 찍은 뒤에는 빛 uniform 을 찍기 전 것으로 되돌린다(다른 화면이 틀어지지 않게).
+  const LIGHT_U = ['ambientLightColor', 'lightProbe', 'directionalLights', 'directionalLightShadows', 'spotLights', 'spotLightShadows', 'rectAreaLights', 'ltc_1', 'ltc_2',
+    'pointLights', 'pointLightShadows', 'hemisphereLights', 'directionalShadowMap', 'directionalShadowMatrix', 'spotShadowMap', 'spotShadowMatrix', 'pointShadowMap', 'pointShadowMatrix'];
+  function fpShot(k, renderer, side = 'r', t = 0, F = 880) {
+    const c = cache[k];
+    if (!c || !renderer || !renderer.readRenderTargetPixels) return null;
+    const v = c.vrm, root = v.scene, Nn = THREE.VRMSchema.HumanoidBoneName, g = (n) => v.humanoid.getBoneNode(Nn[n]);
+    if (!fpRig) {
+      const scn = new THREE.Scene(), key = new THREE.DirectionalLight(0xfff1d8, 0.9);
+      scn.add(new THREE.HemisphereLight(0xdfe8f5, 0x4a4438, 0.85), new THREE.AmbientLight(0x8a8f99, 0.35), key, key.target);
+      fpRig = { scn, key, cam: new THREE.PerspectiveCamera(60, 1, 0.02, 6) };
+    }
+    const R = fpRig, saved = [];
+    root.traverse((o) => { if (o.isBone) saved.push([o, o.position.clone(), o.rotation.clone(), o.scale.clone()]); });
+    const mats = [];
+    root.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { if (m && mats.indexOf(m) < 0) mats.push(m); }); });
+    const keepU = mats.map((m) => (m.uniforms ? LIGHT_U.map((n) => (m.uniforms[n] ? m.uniforms[n].value : undefined)) : null));
+    const par = root.parent, rp = root.position.clone(), rr = root.rotation.clone(), rs = root.scale.clone(), rv = root.visible;
+    const rt0 = renderer.getRenderTarget(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+    // 화면 둘레에 여유(Mg)를 더 찍는다: 손이 흔들리거나(돌기·걸음) 뻗을 때 그림이 밀려도 소매 잘린 끝이 화면 안에 드러나지 않게
+    const Mg = Math.round(F * 0.2), Fr = F + 2 * Mg;
+    const rt = renderer.capabilities && renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget
+      ? new THREE.WebGLMultisampleRenderTarget(Fr, Fr) : new THREE.WebGLRenderTarget(Fr, Fr);
+    let out = null;
+    try {
+      R.scn.add(root);   // 앞 부모에서 잠깐 빠진다(끝나면 되돌린다)
+      root.position.set(0, 0, 0); root.rotation.set(0, Math.PI, 0); root.scale.set(1, 1, 1); root.visible = true;
+      ['Hips', 'Spine', 'Chest', 'UpperChest', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder', 'LeftHand', 'RightHand'].forEach((n) => { const b = g(n); if (b) b.quaternion.identity(); });
+      root.updateMatrixWorld(true);
+      // 모델은 +z 를 보고 모델의 오른쪽은 -x. 눈은 머리뼈에서 조금 위·앞
+      const fwd = new THREE.Vector3(0, 0, 1), up = new THREE.Vector3(0, 1, 0);
+      const eye = g('Head').getWorldPosition(_V()).add(_V().set(0, FPT.eye[0], FPT.eye[1]));
+      const S = side === 'l' ? 'Left' : 'Right', O = side === 'l' ? 'Right' : 'Left';
+      const sv = new THREE.Vector3(side === 'l' ? 1 : -1, 0, 0);   // 든 팔 쪽(바깥)
+      const UA = g(S + 'UpperArm'), LA = g(S + 'LowerArm'), HD = g(S + 'Hand'), MID = g(S + 'MiddleProximal');
+      if (!UA || !LA || !HD) return null;
+      const a = LA.position.length(), b = HD.position.length(), sc = (a + b) / 0.433;   // 팔 길이(여자 모델 0.433 m)로 자리를 맞춘다
+      const e = t * t * (3 - 2 * t), L = (p, q) => p + (q - p) * e;
+      // 손목 자리(FPT.rest → FPT.reach): 쉬는 자세는 눈에서 옆 14 cm·아래 21 cm·앞 35 cm, 뻗으면 가운데 쪽 위로 더 앞에
+      const P0 = FPT.rest, P1 = FPT.reach;
+      const Wt = eye.clone().addScaledVector(sv, L(P0[0], P1[0]) * sc).addScaledVector(up, L(P0[1], P1[1]) * sc).addScaledVector(fwd, L(P0[2], P1[2]) * sc);
+      const Sp = UA.getWorldPosition(_V());
+      // 두 마디 IK: 팔꿈치는 바깥·아래·조금 뒤로
+      const d = _fd.subVectors(Wt, Sp); let dl = d.length(); d.normalize();
+      dl = Math.min(Math.max(dl, Math.abs(a - b) + 1e-3), a + b - 1e-3);
+      const x = (a * a - b * b + dl * dl) / (2 * dl), h = Math.sqrt(Math.max(0, a * a - x * x));
+      const pole = _fp.copy(sv).addScaledVector(up, -1.2).addScaledVector(fwd, -0.3); pole.addScaledVector(d, -pole.dot(d)).normalize();
+      const El = Sp.clone().addScaledVector(d, x).addScaledVector(pole, h), Wr = Sp.clone().addScaledVector(d, dl);
+      // 손등은 위를 보되 엄지 쪽을 조금 들어 바깥으로 기운다. 손가락은 앞·조금 안쪽, 쉬면 살짝 처지고 뻗으면 든다
+      const tw = L(FPT.twist[0], FPT.twist[1]), back = up.clone().multiplyScalar(Math.cos(tw)).addScaledVector(sv, Math.sin(tw));
+      aimBone(UA, LA, El.clone().sub(Sp), back);
+      aimBone(LA, HD, Wr.clone().sub(El), back);
+      aimBone(HD, MID, fwd.clone().addScaledVector(sv, -FPT.handIn).addScaledVector(up, L(FPT.handUp[0], FPT.handUp[1])), back);
+      // 다른 팔은 몸 옆으로 내린다(화면 밖)
+      const oU = g(O + 'UpperArm'), oL = g(O + 'LowerArm');
+      if (oU) oU.rotation.set(0.06, 0, side === 'l' ? -1.3 : 1.3);
+      if (oL) oL.rotation.set(0, side === 'l' ? 0.32 : -0.32, 0);
+      withModel(k, () => { hand(side, L(FPT.curl[0], FPT.curl[1]), L(FPT.thumb[0], FPT.thumb[1])); hand(side === 'l' ? 'r' : 'l', 0.35, 0.5); });
+      g('Head').scale.setScalar(1e-4);   // 얼굴·머리카락·모자가 눈앞을 가리지 않게
+      root.updateMatrixWorld(true);
+      const cam = R.cam, pitch = FPT.pitch;
+      cam.fov = (2 * Math.atan(Math.tan((FPT.fov * Math.PI) / 360) * Fr / F) * 180) / Math.PI; cam.aspect = 1; cam.updateProjectionMatrix();
+      cam.position.copy(eye).addScaledVector(fwd, FPT.cam);
+      cam.up.set(0, 1, 0); cam.lookAt(cam.position.clone().addScaledVector(fwd, Math.cos(pitch)).addScaledVector(up, -Math.sin(pitch)));
+      R.key.position.copy(eye).add(_V().set(0, 2.2, -0.8)); R.key.target.position.copy(eye).addScaledVector(fwd, 0.5).addScaledVector(up, -0.4);
+      R.key.target.updateMatrixWorld();
+      mats.forEach((m) => { renderer.properties.get(m).lightsStateVersion = -1; });
+      renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0);
+      renderer.render(R.scn, cam);
+      const buf = new Uint8Array(Fr * Fr * 4);
+      renderer.readRenderTargetPixels(rt, 0, 0, Fr, Fr, buf);
+      // 보이는 곳(알파)만 잘라 낸다. 읽은 줄 0 이 맨 아래
+      let x0 = Fr, x1 = -1, y0 = Fr, y1 = -1;
+      for (let yy = 0; yy < Fr; yy++) for (let xx = 0; xx < Fr; xx++) if (buf[(yy * Fr + xx) * 4 + 3] > 8) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+      if (x1 < 0) return null;
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, cv = document.createElement('canvas');
+      cv.width = bw; cv.height = bh;
+      const cx = cv.getContext('2d'), img = cx.createImageData(bw, bh), dd = img.data;
+      for (let yy = 0; yy < bh; yy++) {
+        const src = y1 - yy;   // 위에서부터
+        for (let xx = 0; xx < bw; xx++) {
+          const i = (src * Fr + x0 + xx) * 4, o = (yy * bw + xx) * 4, al = buf[i + 3];
+          if (!al) continue;
+          const m = al < 255 ? 255 / al : 1;   // 가장자리(MSAA)는 검은 바탕과 섞여 있어 되돌린다
+          dd[o] = Math.min(255, buf[i] * m); dd[o + 1] = Math.min(255, buf[i + 1] * m); dd[o + 2] = Math.min(255, buf[i + 2] * m); dd[o + 3] = al;
+        }
+      }
+      cx.putImageData(img, 0, 0);
+      out = { cv, x: x0 - Mg, y: Fr - 1 - y1 - Mg, F };   // x·y 는 F×F 화면 기준(여유 쪽은 음수이거나 F 를 넘는다)
+    } catch (err) {
+      out = null;
+    } finally {
+      saved.forEach(([o, p, q, s]) => { o.position.copy(p); o.rotation.copy(q); o.scale.copy(s); });
+      R.scn.remove(root);
+      if (par) par.add(root);
+      root.position.copy(rp); root.rotation.copy(rr); root.scale.copy(rs); root.visible = rv;
+      root.updateMatrixWorld(true);
+      mats.forEach((m, i) => { if (keepU[i]) LIGHT_U.forEach((n, j) => { if (m.uniforms[n]) m.uniforms[n].value = keepU[i][j]; }); });
+      renderer.setRenderTarget(rt0); renderer.setClearColor(cc, ca);
+      rt.dispose();
+    }
+    return out;
+  }
+  return { load, attach, pose, hand, face, look, bone, owner, model, modelOf, withModel, fpShot, fpTune: FPT, get ready() { if (cache[kindNow()] && kind !== kindNow()) activate(kindNow()); return !!vrm && kind === kindNow(); }, get kind() { return kind; } };
 })();
