@@ -69,6 +69,11 @@ G.Cards = (() => {
   function used(cur, p, itemId) {
     cardsHere(cur).forEach((c) => { if (c.at === p._id && c.use === itemId) add(cur, c); });
   }
+  // 공간에 들어올 때: 이미 가방에 있는 물건(시작 물건·앞 공간에서 얻은 것)의 카드를 넣는다
+  function owned(cur) {
+    const inv = (cur && cur.st && cur.st.inv) || [];
+    cardsHere(cur).forEach((c) => { if (c.item && inv.includes(c.item)) add(cur, c); });
+  }
   // 물건을 얻었을 때
   function got(cur, id) {
     cardsHere(cur).forEach((c) => { if (c.item === id) add(cur, c); });
@@ -140,5 +145,5 @@ G.Cards = (() => {
     setTimeout(() => { el.onclick = end; }, 700);   // 맞붙는 동안은 넘기지 않는다
   }
 
-  return { seen, acted, used, got, takeHtml, bagHtml, detail, stripHtml, bindStrip, closeStrip, reveal, defOf, list: box };
+  return { seen, acted, used, got, owned, takeHtml, bagHtml, detail, stripHtml, bindStrip, closeStrip, reveal, defOf, list: box };
 })();

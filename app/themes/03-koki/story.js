@@ -334,3 +334,265 @@ G.registerStory('03-koki', (K) => {
 
   return SCENES;
 });
+
+// ───────── 진상 페이지: 장을 끝낼 때마다 위 그림책 끝의 빈 페이지를 한 장씩 채운다(G.registerTruth, js/storybook.js) ─────────
+// 장 0 「7번 막장의 불」(방 1~2) · 장 1 「철문 앞의 죽음」(방 3~5) · 장 2 「봉인 너머」(방 6~7) · 장 3 「마지막 신호」(방 8~9와 엔딩).
+// 그 장까지 풀어낸 것만 그린다. 어둠 속 사내의 얼굴·모자·이름은 장 3 전에는 넣지 않는다(장 0의 사내는 맨머리 검은 그림자).
+G.registerTruth('03-koki', (K) => {
+  const { INK, GOLD, RED, rnd, page } = K;
+  const LIGHT = '#e9dfc8', FLAME = '#ffd27a', CLAYW = '#7b5f45', CLAYD = '#b29d7e', IRON = '#3a3937', IROND = '#262524', CONC = '#6e6b64';
+  const TIMBER = '#86663f', TIMBERD = '#5e4a33', BRASS = '#b08d4a', STRAW = '#d9cfa6', BAMBOO = '#9aa364', COAL = '#17161a';
+  const n3 = (v) => Math.round(v * 1000) / 1000;
+  const PEN = 'Nanum Pen Script, Gowun Dodum, cursive';
+  // 손글씨 메모(줄은 | 로 나눔). 어두운 그림이 많아 기본은 밝은 글씨에 먹 테두리
+  const pen = (x, y, t, o = {}) => {
+    const { c = LIGHT, size = 44, r = -3, anchor = 'middle', halo = true } = o;
+    const h = halo ? ` stroke="${INK}" stroke-width="9" stroke-linejoin="round" paint-order="stroke"` : '';
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${PEN}" font-size="${size}" fill="${c}"${h} transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? n3(size * 1.08) : 0}">${l}</tspan>`).join('')}</text>`;
+  };
+  // 휘어진 화살표. 끝(x2, y2)이 가리키는 곳
+  const arrow = (x1, y1, x2, y2, o = {}) => {
+    const { c = LIGHT, bend = 0.2, w = 5, halo = true, ctrl } = o;
+    const [cx, cy] = ctrl || [(x1 + x2) / 2 - (y2 - y1) * bend, (y1 + y2) / 2 + (x2 - x1) * bend];
+    const a = Math.atan2(y2 - cy, x2 - cx), L = 24;
+    const d = `M${n3(x1)} ${n3(y1)}Q${n3(cx)} ${n3(cy)} ${n3(x2)} ${n3(y2)}`;
+    const hd = `M${n3(x2 - L * Math.cos(a - 0.5))} ${n3(y2 - L * Math.sin(a - 0.5))}L${n3(x2)} ${n3(y2)}L${n3(x2 - L * Math.cos(a + 0.5))} ${n3(y2 - L * Math.sin(a + 0.5))}`;
+    const one = (col, sw) => `<g stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/><path d="${hd}"/></g>`;
+    return (halo ? one(INK, w + 6) : '') + one(c, w);
+  };
+  const burst = (x, y, r) => { let p = ''; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, rr = i % 2 ? r * 0.42 : r; p += `${i ? 'L' : 'M'}${n3(x + Math.cos(a) * rr)} ${n3(y + Math.sin(a) * rr)}`; } return `<path d="${p}Z" fill="#fff4d6"/><path d="${p}Z" fill="#f08a3a" transform="translate(${x} ${y}) scale(.55) translate(${-x} ${-y})"/>`; };
+
+  // ───────── 사람: 위 그림책의 옆모습 실루엣 그대로(발끝 0, 키 1, 오른쪽을 본다) ─────────
+  const ST = [[[-.025, -.24], [-.04, 0]], [[.025, -.24], [.045, 0]]];
+  const POSE = {
+    stand: { hip: [0, -.47], sh: [0, -.8], hd: [.012, -.915], lg: ST, ar: [[[-.03, -.63], [-.02, -.46]], [[.035, -.63], [.05, -.46]]] },
+    carry: { hip: [0, -.47], sh: [0, -.8], hd: [.012, -.915], lg: ST, ar: [[[-.03, -.63], [-.01, -.47]], [[.09, -.66], [.18, -.6]]] },
+    raise: { hip: [0, -.47], sh: [.01, -.8], hd: [.025, -.915], lg: ST, ar: [[[-.03, -.63], [-.02, -.46]], [[.13, -.75], [.22, -.86]]] },
+    kneel: { hip: [-.02, -.3], sh: [.08, -.6], hd: [.135, -.705], lg: [[[.08, -.04], [-.2, -.02]], [[.12, -.05], [-.15, -.01]]], ar: [[[.18, -.52], [.29, -.49]], [[.22, -.66], [.38, -.73]]] },
+    push: { hip: [0, -.47], sh: [.1, -.77], hd: [.15, -.88], lg: [[[-.1, -.24], [-.22, 0]], [[.08, -.25], [.1, 0]]], ar: [[[.2, -.7], [.32, -.7]], [[.22, -.76], [.34, -.78]]] },
+  };
+  const HAT = {
+    scarf: '<path d="M-.082 .034C-.095 -.072-.042 -.108 .006 -.106C.06 -.104.092 -.06.083 -.006Z"/><path d="M-.072 -.016L-.16 .01L-.15 .04L-.17 .07L-.064 .036Z"/>',
+    peak: '<path d="M-.068 -.018L-.084 -.098L.082 -.108L.07 -.022Z"/><path d="M.04 -.03L.13 -.014C.115 -.002.08 .0.05 -.006Z"/>',
+    police: '<path d="M-.068 -.018L-.08 -.1L.078 -.106L.07 -.022Z"/><path d="M.04 -.03L.13 -.014C.115 -.002.08 .0.05 -.006Z"/><circle cx=".035" cy="-.07" r=".016" fill="#c9a24f"/>',
+    fedora: '<path d="M-.06 -.03C-.066 -.115-.036 -.125 .004 -.112C.044 -.125.072 -.115.064 -.03Z"/><ellipse cy="-.034" rx=".118" ry=".02"/>',
+    school: '<path d="M-.068 -.022L-.072 -.096C-.02 -.108.04 -.106.072 -.092L.07 -.022Z"/><path d="M.035 -.028L.122 -.014C.108 -.002.076 -.002.046 -.008Z"/>',
+  };
+  function fig(o) {
+    const { x, y, h, flip = false, color = INK, woman = false, pose = 'stand', hat = '', lamp = '', tool = '', coat = false } = o;
+    const J = POSE[pose], f = flip ? -1 : 1;
+    const [hx, hy] = J.hip, [sx, sy] = J.sh, [ex, ey] = J.hd;
+    const dx = sx - hx, dy = sy - hy, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    const pt = (a, b) => `${n3(a)} ${n3(b)}`;
+    const ws = woman ? .1 : .112, wh = coat ? .12 : woman ? .125 : .088, ext = coat ? .3 : woman ? .2 : .04;
+    const torso = `<path d="M${pt(sx + nx * ws, sy + ny * ws)}Q${pt(sx + ux * .07, sy + uy * .07)} ${pt(sx - nx * ws, sy - ny * ws)}L${pt(hx - nx * wh - ux * ext, hy - ny * wh - uy * ext)}L${pt(hx + nx * wh - ux * ext, hy + ny * wh - uy * ext)}Z"/>`;
+    const legs = J.lg.map(([k, ft]) => `<path d="M${pt(hx, hy)}L${pt(k[0], k[1])}L${pt(ft[0], ft[1])}"/>`).join('');
+    const feet = J.lg.map(([, ft]) => `<ellipse cx="${n3(ft[0] + .024)}" cy="${n3(ft[1] - .01)}" rx=".052" ry=".024"/>`).join('');
+    const arms = J.ar.map(([el, hd]) => `<path d="M${pt(sx, sy + .02)}L${pt(el[0], el[1])}L${pt(hd[0], hd[1])}"/>`).join('');
+    const ang = n3(Math.atan2(ux, -uy) * 180 / Math.PI);
+    const [ax, ay] = J.ar[1][1], [bx, by] = J.ar[0][1];
+    let extra = '';
+    if (lamp) extra += `<path d="M${pt(ax, ay)}v.03" fill="none" stroke="${color}" stroke-width=".01"/><path d="M${pt(ax - .016, ay + .03)}h.032l.008 .03h-.048Z"/><rect x="${n3(ax - .019)}" y="${n3(ay + .06)}" width=".038" height=".05" fill="${lamp === 'off' ? '#2b2d2e' : FLAME}"/><path d="M${pt(ax - .019, ay + .06)}v.05M${pt(ax + .019, ay + .06)}v.05" stroke="${color}" stroke-width=".008"/><rect x="${n3(ax - .025)}" y="${n3(ay + .108)}" width=".05" height=".045" rx=".008"/>`;
+    if (tool === 'saber') extra += `<path d="M${pt(hx - .05, hy - .02)}L${pt(hx - .2, hy + .27)}" fill="none" stroke="${color}" stroke-width=".016" stroke-linecap="round"/>`;
+    if (tool === 'clay') extra += `<ellipse cx="${n3(bx + .01)}" cy="${n3(by - .01)}" rx=".04" ry=".028" fill="${CLAYW}"/>`;
+    const glow = lamp && lamp !== 'off' ? `<circle cx="${n3(x + f * ax * h)}" cy="${n3(y + (ay + .085) * h)}" r="${n3(h * .42)}" fill="url(#sb-lamp)" opacity=".75"/>` : '';
+    return `${glow}<g transform="translate(${x} ${y}) scale(${f * h} ${h})" fill="${color}" stroke="none" filter="url(#sb-cut)">
+      <g fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round" stroke-width="${woman ? .085 : .09}">${legs}</g>${feet}${torso}
+      <path d="M${pt(sx, sy)}L${pt(ex, ey + .03)}" stroke="${color}" stroke-width=".07"/><circle cx="${n3(ex)}" cy="${n3(ey)}" r=".07"/>
+      <g transform="translate(${n3(ex)} ${n3(ey)}) rotate(${ang})">${(hat || '').split(' ').map((k) => HAT[k] || '').join('')}</g>
+      <g fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round" stroke-width=".058">${arms}</g>${extra}</g>`;
+  }
+
+  // ───────── 공통 정의(id 는 tr-kk- 로 시작해 시작 그림책과 겹치지 않게) ─────────
+  const DEF = `<defs>
+    <pattern id="tr-kk-coal" width="120" height="90" patternUnits="userSpaceOnUse"><rect width="120" height="90" fill="#1a191d"/><path d="M0 30L40 22L70 34L120 26M0 72L30 64L80 76L120 68" stroke="#28272d" stroke-width="3" fill="none"/><path d="M50 40l18-6 10 14-20 6z" fill="#232228"/></pattern>
+    <pattern id="tr-kk-brick" width="64" height="32" patternUnits="userSpaceOnUse"><rect width="64" height="32" fill="#76402d"/><path d="M0 15.5H64M0 31.5H64M20 0V16M52 16V32" stroke="#4f2b1f" stroke-width="3"/></pattern>
+    <linearGradient id="tr-kk-soot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0b0a" stop-opacity=".9"/><stop offset=".55" stop-color="#0d0b0a" stop-opacity=".15"/><stop offset="1" stop-color="#0d0b0a" stop-opacity="0"/></linearGradient>
+    <linearGradient id="tr-kk-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d5678"/><stop offset="1" stop-color="#16213a"/></linearGradient>
+    <radialGradient id="tr-kk-bulb"><stop offset="0" stop-color="#ffe0a6" stop-opacity=".75"/><stop offset=".45" stop-color="#d9b46c" stop-opacity=".22"/><stop offset="1" stop-color="#d9b46c" stop-opacity="0"/></radialGradient>
+  </defs>`;
+  // 지층 띠(위에서 아래로 cols 차례)
+  const strata = (y0, y1, cols, seed) => { const q = rnd(seed), n = cols.length; let s = ''; for (let i = 0; i < n; i++) { const a = y0 + (y1 - y0) * i / n, b = y0 + (y1 - y0) * (i + 1) / n + 4, w = () => n3(a + (q() - .5) * 16); s += `<path d="M-10 ${w()}C400 ${w()} 1000 ${w()} 1610 ${w()}V${n3(b)}H-10Z" fill="${cols[i]}"/>`; } return s; };
+  // 레일(윗면 y), 침목
+  const rails = (x1, x2, y) => `${Array.from({ length: Math.ceil((x2 - x1) / 44) }, (_, i) => `<rect x="${x1 + i * 44}" y="${y + 2}" width="28" height="10" fill="#463728"/>`).join('')}<rect x="${x1}" y="${y - 7}" width="${x2 - x1}" height="9" fill="#4b4744"/><path d="M${x1} ${y - 7}H${x2}" stroke="#8e8a84" stroke-width="2.5"/>`;
+  // 울프 안전등(밑면 가운데가 (x, y), 키 약 270·s). rot 으로 눕힌다
+  const wolf = (x, y, s, rot = 0, lit = true) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" filter="url(#sb-cut)">
+    <rect x="-46" y="-74" width="92" height="74" rx="10" fill="${BRASS}"/><rect x="-26" y="-52" width="52" height="22" fill="#86693a"/>
+    <rect x="-38" y="-146" width="76" height="72" fill="${lit ? FLAME : '#2b2d2e'}"/><path d="M-38 -146v72M-13 -146v72M12 -146v72M38 -146v72" stroke="#86693a" stroke-width="7"/>
+    <path d="M-34 -146L-26 -226H26L34 -146Z" fill="#8a8d90"/><path d="M-30 -166H30M-28 -186H28M-27 -206H27" stroke="#5a5d60" stroke-width="4"/>
+    <path d="M-30 -226H30L18 -248H-18Z" fill="${BRASS}"/><circle cx="0" cy="-264" r="16" fill="none" stroke="${BRASS}" stroke-width="7"/></g>`;
+  // 옆에서 본 빈 탄차(바퀴가 레일 윗면 y 에 닿는다). 꽁무니(왼쪽) 끝보에 등 거는 못
+  const tub = (x, y) => `<g filter="url(#sb-cut)"><path d="M${x - 92} ${y - 118}H${x + 92}L${x + 82} ${y - 36}H${x - 82}Z" fill="#2f2e2c"/><path d="M${x - 92} ${y - 116}H${x + 92}" stroke="#5a5856" stroke-width="7"/><rect x="${x - 88}" y="${y - 42}" width="176" height="12" fill="${IROND}"/>
+    ${[-52, 52].map((d) => `<circle cx="${x + d}" cy="${y - 19}" r="20" fill="${IROND}"/><circle cx="${x + d}" cy="${y - 19}" r="6" fill="#5a5856"/>`).join('')}</g><path d="M${x - 92} ${y - 98}h-14" stroke="#5a5856" stroke-width="5" stroke-linecap="round"/>`;
+  const lump = (x, y, s, seed) => { const q = rnd(seed); let p = ''; for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, rr = s * (.7 + q() * .4); p += `${k ? 'L' : 'M'}${n3(x + Math.cos(a) * rr)} ${n3(y + Math.sin(a) * rr * .75)}`; } return `<path d="${p}Z" fill="${COAL}" filter="url(#sb-cut)"/><path d="M${n3(x - s * .3)} ${n3(y - s * .3)}l${n3(s * .4)} ${n3(-s * .12)}l${n3(s * .12)} ${n3(s * .3)}Z" fill="#3b3c47"/>`; };
+  // 기억 속 장면(밝은 테두리의 둥근 창)
+  const memory = (cx, cy, r, id, bg, inner) => `<g filter="url(#sb-cut)"><circle cx="${cx}" cy="${cy}" r="${r + 11}" fill="${LIGHT}"/></g><clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>
+    <g clip-path="url(#${id})"><rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" fill="${bg}"/>${inner}</g>`;
+
+  // 장 0 「7번 막장의 불」: 7번 막장 단면. 입구 안쪽에서 오시나가 등 없는 맨머리 그림자에게 안기고, 꽁무니 못에 등(하-122)을 건 탄차가
+  //   막장 가까이에서 쇳소리를 내며 등이 떨어져 탄진이 터지는 순간. 레일 위의 그것(곡괭이)은 아직 그리지 않는다.
+  //   왼쪽 위 기억: 넘어져 돌아봤을 때 철문 앞엔 문을 닫는 감독뿐, 나와 문 사이엔 아무도 없었다
+  const fire7 = () => {
+    const TY = 330, RY = 780, H = RY + 6 - TY;
+    const lookBack = (cx, cy) => `<rect x="${cx - 140}" y="${cy - 140}" width="280" height="280" fill="url(#tr-kk-coal)"/><circle cx="${cx - 80}" cy="${cy - 90}" r="190" fill="url(#tr-kk-bulb)"/>
+      <rect x="${cx - 84}" y="${cy - 104}" width="168" height="176" fill="${CONC}"/><rect x="${cx - 36}" y="${cy - 40}" width="72" height="112" fill="#ff7a2a"/><rect x="${cx - 30}" y="${cy - 30}" width="20" height="102" fill="${FLAME}"/>
+      <rect x="${cx - 8}" y="${cy - 40}" width="44" height="112" fill="${IRON}"/><rect x="${cx - 8}" y="${cy - 40}" width="44" height="112" fill="none" stroke="${IROND}" stroke-width="4"/>
+      <rect x="${cx - 140}" y="${cy + 72}" width="280" height="80" fill="#26231f"/><path d="M${cx - 118} ${cy + 140}L${cx - 16} ${cy + 74}M${cx + 46} ${cy + 140}L${cx + 14} ${cy + 74}" stroke="#8e8a84" stroke-width="4"/>
+      ${fig({ x: cx + 72, y: cy + 76, h: 150, flip: true, pose: 'push', hat: 'peak' })}`;
+    return page(`${DEF}
+      <radialGradient id="tr-kk-flash0" gradientUnits="userSpaceOnUse" cx="1222" cy="${RY - 20}" r="1300"><stop offset="0" stop-color="#fffbe8"/><stop offset=".04" stop-color="#ffe08a"/><stop offset=".14" stop-color="#ff8a2a" stop-opacity=".9"/><stop offset=".4" stop-color="#b4461a" stop-opacity=".6"/><stop offset=".75" stop-color="#6a2410" stop-opacity=".45"/><stop offset="1" stop-color="#3a1208" stop-opacity=".35"/></radialGradient>
+      <clipPath id="tr-kk-tun0"><rect x="300" y="${TY}" width="1310" height="${H}"/></clipPath>
+      <rect width="1600" height="900" fill="#0b0908"/>
+      ${strata(-10, TY, ['#2b2521', '#352d27', COAL, '#3d342c', '#2a2826', COAL, '#352d27'], 3)}
+      <rect y="${RY + 6}" width="1600" height="${900 - RY}" fill="#1a1714"/>${strata(RY + 44, 910, ['#221d19', COAL, '#2b2521'], 5)}
+      <rect x="300" y="${TY}" width="1310" height="${H}" fill="#100e0f"/><rect x="1530" y="${TY}" width="80" height="${H}" fill="url(#tr-kk-coal)"/>
+      <g clip-path="url(#tr-kk-tun0)"><rect x="300" y="${TY}" width="1310" height="${H}" fill="url(#tr-kk-flash0)"/></g>
+      <rect x="0" y="${TY}" width="240" height="${H}" fill="#2a2621"/><circle cx="120" cy="${TY + 60}" r="240" fill="url(#tr-kk-bulb)"/>
+      <g fill="#1b1612">${[400, 580, 760, 940, 1120, 1300, 1470].map((x) => `<rect x="${x - 9}" y="${TY}" width="18" height="${RY - TY}"/>`).join('')}<rect x="300" y="${TY}" width="1230" height="20"/></g>
+      <g filter="url(#sb-cut)"><rect x="0" y="${TY - 4}" width="300" height="24" fill="${TIMBERD}"/><rect x="240" y="${TY}" width="60" height="122" fill="${CONC}"/><path d="M240 ${TY + 122}L188 ${TY + 138}V${RY - 12}L240 ${RY + 4}Z" fill="${IRON}"/></g>
+      <path d="M120 ${TY + 20}v24" stroke="${INK}" stroke-width="3"/><circle cx="120" cy="${TY + 54}" r="11" fill="#d9b46c"/><path d="M109 ${TY + 54}h22M120 ${TY + 43}v22" stroke="${INK}" stroke-width="2"/>
+      ${rails(0, 1530, RY)}
+      ${burst(1218, RY - 8, 74)}
+      ${tub(1340, RY)}
+      ${wolf(1226, RY - 22, .24, -42, true)}
+      <g stroke="${LIGHT}" stroke-width="4" stroke-linecap="round"><path d="M1398 ${RY - 4}l20 -26M1404 ${RY}l30 -8M1392 ${RY - 6}l4 -34"/></g>
+      <text x="1462" y="${RY - 128}" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="46" fill="${LIGHT}" stroke="${INK}" stroke-width="8" stroke-linejoin="round" paint-order="stroke" transform="rotate(-8 1462 ${RY - 128})">챙그랑!</text>
+      ${fig({ x: 466, y: RY, h: 262, woman: true, hat: 'scarf', pose: 'carry', color: '#0a0909' })}
+      ${fig({ x: 508, y: RY, h: 300, flip: true, pose: 'carry', color: '#0a0909' })}
+      <g fill="${LIGHT}" opacity=".92"><circle cx="566" cy="500" r="7"/><circle cx="614" cy="484" r="10"/><circle cx="664" cy="472" r="13"/></g>
+      ${memory(800, 466, 112, 'tr-kk-mem0', '#2a2621', lookBack(800, 466))}
+      ${pen(800, 638, '넘어져 돌아봤을 때|철문 앞엔 감독뿐,|나와 문 사이엔 아무도', { size: 36, r: -2 })}
+      ${pen(440, 860, '그 사람은 등이 없었다', { size: 44, r: -2 })}${arrow(560, 826, 524, 664, { bend: 0.2 })}
+      ${pen(1150, 862, '내 등 하-122는 탄차 꽁무니 못에', { size: 42, r: 1 })}${arrow(1262, 826, 1214, 746, { bend: 0.2 })}
+      ${pen(1436, 462, '쇳소리는|막장 가까이에서', { size: 42, r: 3 })}`, '#0b0908');
+  };
+
+  // 장 1 「철문 앞의 죽음」: 좌편반 단면. 왼쪽은 10시 30분 그대로인 7번 철문 봉인과 금줄(11시 2분 마루야마, 그 뒤 후루이 — 넘어진 발판·분석 기구·탄괴),
+  //   오른쪽 편반 끝 물 마시는 곳의 물항아리 곁에 쓰러진 미네키치의 등 하-121과 그것을 비추는 사무원. 움·끌린 자국은 그리지 않는다
+  const seal7 = () => {
+    const FY = 770, DX0 = 250, DX1 = 430, DY0 = 440;
+    const edge = `M${DX0} ${FY}V${DY0}H${DX1}V${FY}`, per = (FY - DY0) * 2 + (DX1 - DX0), q = rnd(9);
+    const clay = Array.from({ length: 21 }, (_, i) => {
+      const d = i / 20 * per; let bx, by;
+      if (d < FY - DY0) { bx = DX0; by = FY - d; } else if (d < FY - DY0 + DX1 - DX0) { bx = DX0 + d - (FY - DY0); by = DY0; } else { bx = DX1; by = DY0 + d - (FY - DY0) - (DX1 - DX0); }
+      return `<ellipse cx="${n3(bx + (q() - .5) * 8)}" cy="${n3(by + (q() - .5) * 8)}" rx="${n3(18 + q() * 9)}" ry="${n3(16 + q() * 9)}" fill="${CLAYD}"/>`;
+    }).join('');
+    const shide = (x1, x2, y) => Array.from({ length: 4 }, (_, k) => { const t = (k + 1) / 5, sx = x1 + (x2 - x1) * t, sy = y + 4 * 46 * t * (1 - t); return `<path d="M${n3(sx - 8)} ${n3(sy)}h16v16h12v18h-12v-4h-16v18h12v18h-16v-18h-12v-18h16v-4h-12v-14h12Z" fill="#f3efe4"/>`; }).join('');
+    return page(`${DEF}<rect width="1600" height="900" fill="#100e0d"/><rect y="150" width="1600" height="${FY - 150}" fill="url(#tr-kk-coal)"/><rect width="1600" height="150" fill="#2d2a28"/>
+      <rect y="${FY}" width="1600" height="${900 - FY}" fill="#26231f"/>
+      ${rails(0, 1384, FY + 24)}<g filter="url(#sb-cut)"><rect x="1380" y="${FY + 2}" width="24" height="30" fill="${TIMBERD}"/></g>
+      <g filter="url(#sb-cut)">${Array.from({ length: 40 }, (_, i) => `<rect x="${i * 42}" y="112" width="38" height="40" fill="#4a3a28"/>`).join('')}<rect y="150" width="1600" height="36" fill="${TIMBERD}"/>
+        ${[960, 1180].map((px) => `<rect x="${px - 19}" y="186" width="38" height="${FY - 186}" fill="${TIMBER}"/><rect x="${px - 19}" y="186" width="10" height="${FY - 186}" fill="#6b5236"/>`).join('')}</g>
+      ${[780, 1330].map((lx) => `<circle cx="${lx}" cy="250" r="260" fill="url(#tr-kk-bulb)"/><g filter="url(#sb-cut)"><path d="M${lx} 186v42" stroke="${INK}" stroke-width="4"/><circle cx="${lx}" cy="244" r="14" fill="#d9b46c"/><path d="M${lx - 14} 244h28M${lx} 230v28" stroke="${INK}" stroke-width="2.5"/></g>`).join('')}
+      <path d="M1480 186L1610 150V910L1480 ${FY}Z" fill="#0c0b0d"/><path d="M1480 186L1610 150V910L1480 ${FY}Z" fill="url(#tr-kk-coal)" opacity=".45"/>
+      <g filter="url(#sb-cut)"><rect x="110" y="186" width="450" height="${FY - 186}" fill="${CONC}"/><rect x="0" y="206" width="640" height="28" fill="#4a4846"/><rect x="632" y="198" width="14" height="44" fill="${IROND}"/></g>
+      <rect x="110" y="186" width="450" height="${FY - 186}" fill="#000" opacity=".14"/><path d="M640 186V206" stroke="#8a8d90" stroke-width="2"/>
+      <g filter="url(#sb-cut)"><rect x="${DX0}" y="${DY0}" width="${DX1 - DX0}" height="${FY - DY0}" fill="${IRON}"/></g>
+      <rect x="${DX0 + 12}" y="${DY0 + 12}" width="${DX1 - DX0 - 24}" height="${FY - DY0 - 12}" fill="none" stroke="${IROND}" stroke-width="5"/>
+      <path d="${edge}" stroke="${CLAYD}" stroke-width="36" fill="none" stroke-linejoin="round" filter="url(#sb-cut)"/>${clay}
+      <path d="M${DX0 - 6} 720l10 -18-6 -16M${DX0 + 4} 600l-12 -14 4 -18M${DX0 - 2} 480l12 -10M300 ${DY0 - 4}l14 10 12 -8M380 ${DY0 + 2}l-8 -12M${DX1 + 4} 520l-10 16 6 14M${DX1 - 4} 680l12 14" stroke="#8a7658" stroke-width="3" fill="none"/>
+      <g filter="url(#sb-cut)"><rect x="${DX0 - 22}" y="${DY0 + 108}" width="${DX1 - DX0 + 44}" height="20" fill="${IROND}"/><rect x="${DX0 + 18}" y="${DY0 + 98}" width="16" height="40" fill="#5a5856"/><rect x="${DX1 - 34}" y="${DY0 + 98}" width="16" height="40" fill="#5a5856"/></g>
+      <g filter="url(#sb-cut)"><rect x="604" y="510" width="14" height="${FY - 480}" fill="${BAMBOO}"/><rect x="886" y="510" width="14" height="${FY - 480}" fill="${BAMBOO}"/>
+        <path d="M611 540Q752 632 893 540" stroke="${STRAW}" stroke-width="12" fill="none"/><path d="M611 540Q752 632 893 540" stroke="#a89e80" stroke-width="12" stroke-dasharray="6 14" fill="none"/>${shide(611, 893, 540)}</g>
+      <g filter="url(#sb-cut)"><g transform="rotate(-78 700 ${FY})"><rect x="650" y="${FY - 30}" width="100" height="16" fill="${TIMBER}"/><rect x="658" y="${FY - 14}" width="12" height="60" fill="${TIMBER}"/><rect x="730" y="${FY - 14}" width="12" height="60" fill="${TIMBER}"/></g></g>
+      <g filter="url(#sb-cut)" transform="rotate(12 800 ${FY - 12})"><rect x="760" y="${FY - 24}" width="80" height="22" fill="#5b412b"/><rect x="772" y="${FY - 60}" width="18" height="36" fill="#9fb3b8" opacity=".8"/><rect x="802" y="${FY - 52}" width="18" height="28" fill="#9fb3b8" opacity=".8"/></g>
+      ${lump(690, FY - 10, 20, 2)}${lump(860, FY - 12, 26, 6)}
+      <ellipse cx="1190" cy="${FY - 4}" rx="190" ry="40" fill="url(#sb-lamp)" opacity=".6"/>
+      <path d="M1480 556L1356 626" stroke="${BAMBOO}" stroke-width="12" stroke-linecap="round" filter="url(#sb-cut)"/>
+      <g fill="#a9c6db">${[652, 676].map((y) => `<ellipse cx="1354" cy="${y}" rx="4" ry="7"/>`).join('')}</g>
+      <g filter="url(#sb-cut)"><path d="M1290 ${FY}C1270 ${FY - 60} 1278 ${FY - 110} 1300 ${FY - 124}H1380C1402 ${FY - 110} 1410 ${FY - 60} 1390 ${FY}Z" fill="#5e3a20"/><rect x="1294" y="${FY - 134}" width="92" height="14" rx="5" fill="#8a6a3a"/></g>
+      <path d="M1286 ${FY - 70}Q1340 ${FY - 58} 1396 ${FY - 70}" stroke="#8a6a3a" stroke-width="10" fill="none"/>
+      <ellipse cx="1262" cy="${FY - 5}" rx="28" ry="9" fill="#4a4641" filter="url(#sb-cut)"/>
+      ${wolf(1238, FY - 16, .34, -90, false)}
+      ${fig({ x: 1040, y: FY, h: 300, pose: 'carry', hat: 'school', lamp: 'on' })}
+      ${pen(338, 396, '봉인은 10시 30분 그대로', { size: 42, r: -2 })}
+      ${pen(752, 414, '11시 2분 마루야마,|그 뒤에 후루이', { r: 2 })}
+      ${pen(1276, 432, '하-121 미네키치의 등|물 마시려고 내려놓았다', { r: -2 })}${arrow(1198, 498, 1172, 724, { bend: 0.12 })}`, '#100e0d');
+  };
+
+  // 장 2 「봉인 너머」: 바다 밑 단면. 점토를 긁어내고 연 7번 막장 안 — 뼈는 없고, 레일을 가로지른 미네키치의 곡괭이(바퀴 자국)와 그 곁에 떨어진 오시나의 등,
+  //   천반의 검은 균열은 틈 안쪽까지 그을렸고(불보다 먼저 갈라짐) 그 틈으로 바닷물이 떨어진다. 기쿠치가 그 물을 손에 받는다
+  const beyond = () => {
+    const TY = 420, FY = 790, H = FY - TY;
+    const crack = `M1172 ${TY}L1198 ${TY - 26}L1190 ${TY - 52}L1218 ${TY - 82}L1210 ${TY - 110}L1238 ${TY - 138}L1234 ${TY - 162}L1252 ${TY - 180}L1270 ${TY - 178}L1262 ${TY - 154}L1274 ${TY - 130}L1258 ${TY - 100}L1270 ${TY - 74}L1250 ${TY - 46}L1268 ${TY - 22}L1300 ${TY}Z`;
+    const pick = (x, y) => `<g filter="url(#sb-cut)"><path d="M${x - 4} ${y - 4}L${x - 92} ${y + 58}" stroke="#2e2116" stroke-width="13" stroke-linecap="round"/><path d="M${x - 74} ${y - 2}Q${x} ${y - 30} ${x + 74} ${y - 2}L${x + 70} ${y + 8}Q${x} ${y - 16} ${x - 70} ${y + 8}Z" fill="${IRON}"/><rect x="${x - 12}" y="${y - 20}" width="24" height="24" fill="${IROND}"/></g>
+      <path d="M${x - 40} ${y - 12}l26 -6" stroke="${LIGHT}" stroke-width="3" stroke-linecap="round"/>`;
+    return page(`${DEF}
+      <rect width="1600" height="260" fill="url(#tr-kk-sea)"/>
+      ${[[160, 70], [520, 46], [900, 84], [1240, 58]].map(([x, y]) => `<path d="M${x} ${y}q30 -12 60 0t60 0" stroke="#6f8db3" stroke-width="3" fill="none" opacity=".5"/>`).join('')}
+      <path d="M-10 244C200 230 420 250 640 238S1100 226 1300 242S1520 234 1610 240V${TY}H-10Z" fill="#4e4536"/>
+      ${strata(254, TY, ['#4a4641', '#3a332c', COAL, '#2b2521', '#4a4641'], 9)}
+      <rect y="${TY}" width="1600" height="${H}" fill="#3a322b"/>
+      ${(() => { const r = rnd(21); return Array.from({ length: 14 }, () => `<ellipse cx="${n3(240 + r() * 1220)}" cy="${n3(TY + 40 + r() * (H - 80))}" rx="${n3(40 + r() * 70)}" ry="${n3(14 + r() * 26)}" fill="#4d453d" opacity=".5"/>`).join(''); })()}
+      <rect x="1480" y="${TY}" width="130" height="${H}" fill="#2b2927"/><rect x="1480" y="${TY}" width="130" height="${H}" fill="url(#tr-kk-coal)" opacity=".5"/>
+      <rect y="${FY}" width="1600" height="${900 - FY}" fill="#1a1714"/>${[[520, 18], [880, 26], [1320, 20]].map(([x, w]) => `<ellipse cx="${x}" cy="${FY + 30}" rx="${w * 4}" ry="${w / 2}" fill="#0b0908"/>`).join('')}
+      <rect x="0" y="${TY}" width="150" height="${H}" fill="#2a2621"/><circle cx="70" cy="${TY + 50}" r="200" fill="url(#tr-kk-bulb)"/>
+      <g fill="#1f1a15">${[360, 600, 840, 1080].map((x, i) => `<path d="M${x - 10} ${FY}L${x - 8 + (i % 2 ? 6 : -4)} ${TY}H${x + 10 + (i % 2 ? 6 : -4)}L${x + 10} ${FY}Z"/>`).join('')}<rect x="150" y="${TY}" width="1330" height="22"/><path d="M1320 ${TY + 22}L1350 ${TY + 140}L1336 ${TY + 150}L1304 ${TY + 30}Z"/><path d="M1340 ${FY}L1356 ${FY - 120}L1374 ${FY - 116}L1362 ${FY}Z"/></g>
+      <path d="${crack}" fill="#050404" stroke="#5a2a14" stroke-width="7" stroke-linejoin="round"/><path d="M1176 ${TY + 2}L1130 ${TY + 10}L1096 ${TY + 6}M1296 ${TY + 2}L1350 ${TY + 12}L1392 ${TY + 8}" stroke="#050404" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M1268 ${TY - 176}L1256 ${TY - 140}L1266 ${TY - 110}L1248 ${TY - 76}L1258 ${TY - 44}L1238 ${TY}" stroke="#7fa6c4" stroke-width="3" fill="none" opacity=".8"/>
+      <g fill="#a9c6db">${[TY + 22, TY + 50].map((y) => `<ellipse cx="1238" cy="${y}" rx="5" ry="8"/>`).join('')}<ellipse cx="1240" cy="${FY + 4}" rx="56" ry="8" fill="#2f4356"/></g>
+      <g filter="url(#sb-cut)"><rect x="150" y="${TY}" width="60" height="112" fill="${CONC}"/><path d="M150 ${TY + 112}L100 ${TY + 128}V${FY - 12}L150 ${FY + 2}Z" fill="${IRON}"/></g>
+      <g fill="${CLAYD}">${[[166, 6], [190, 10], [214, 4], [236, 12], [258, 7]].map(([x, d]) => `<ellipse cx="${x}" cy="${FY + d}" rx="11" ry="6"/>`).join('')}</g>
+      ${rails(0, 1124, FY - 2)}
+      <g fill="none" stroke-linecap="round"><path d="M1124 ${FY - 6}C1170 ${FY - 6} 1192 ${FY - 34} 1240 ${FY - 22}S1300 ${FY + 8} 1342 ${FY - 14}S1424 ${FY - 36} 1480 ${FY - 8}" stroke="#4b4744" stroke-width="9"/><path d="M1124 ${FY - 8}C1170 ${FY - 8} 1192 ${FY - 36} 1240 ${FY - 24}S1300 ${FY + 6} 1342 ${FY - 16}S1424 ${FY - 38} 1480 ${FY - 10}" stroke="#8e8a84" stroke-width="2.5"/></g>
+      <g filter="url(#sb-cut)"><ellipse cx="1436" cy="${FY + 2}" rx="24" ry="9" fill="${IROND}"/><ellipse cx="1436" cy="${FY - 2}" rx="12" ry="4" fill="#5a5856"/></g>
+      <ellipse cx="1110" cy="${FY}" rx="190" ry="44" fill="url(#sb-lamp)" opacity=".7"/>
+      ${pick(1100, FY - 4)}
+      ${wolf(1176, FY - 14, .3, 90, false)}
+      ${fig({ x: 250, y: FY, h: 330, pose: 'carry', lamp: 'on' })}
+      ${fig({ x: 990, y: FY, h: 300, pose: 'carry', hat: 'school', lamp: 'on' })}
+      ${fig({ x: 1330, y: FY, h: 372, flip: true, pose: 'raise', hat: 'fedora', coat: true })}
+      ${pen(1440, 150, '바다', { size: 52, r: -4 })}
+      ${pen(720, 488, '틈 안쪽까지 그을렸다|불보다 먼저 갈라졌다', { size: 42, r: -2 })}${arrow(880, 470, 1168, TY + 10, { bend: -0.12 })}
+      ${pen(1112, 540, '떨어지는 물은|짠 바닷물', { size: 40, r: 2 })}
+      ${pen(540, 866, '미네키치의 뼈는 어디에도 없다', { size: 48, r: -1 })}
+      ${pen(1310, 872, '쇳소리는 레일 위의 곡괭이', { size: 44, r: -2 })}${arrow(1170, 842, 1122, 796, { bend: -0.2 })}`, '#1e1b19');
+  };
+
+  // 장 3 「마지막 신호」: 15시 20분 광장 펌프장. 달아오른 펌프 넷, 배수로를 넘는 흙탕물, 묶인 아사카와 감독.
+  //   사무원이 신호종을 3타·4타·2타로 치고 케이지가 내려온다. 왼쪽 위 기억: 그 아침 어둠 속에서 오시나를 안은 것은 감독이었다
+  const signal = () => {
+    const FY = 790;
+    const pump = (x) => `<g filter="url(#sb-cut)"><rect x="${x - 10}" y="${FY - 40}" width="132" height="40" fill="${CONC}"/><rect x="${x}" y="${FY - 122}" width="74" height="82" rx="10" fill="#3f4a44"/>
+      ${[12, 30, 48].map((d) => `<rect x="${x + d}" y="${FY - 128}" width="8" height="94" fill="#34403a"/>`).join('')}<rect x="${x + 72}" y="${FY - 110}" width="46" height="62" rx="6" fill="#50565a"/><rect x="${x + 28}" y="${FY - 200}" width="18" height="80" fill="#3f4a44"/></g>
+      <circle cx="${x + 95}" cy="${FY - 80}" r="46" fill="#ff5a2a" opacity=".3" filter="url(#sb-soft)"/><circle cx="${x + 37}" cy="${FY - 162}" r="13" fill="${LIGHT}" stroke="${INK}" stroke-width="3"/><path d="M${x + 37} ${FY - 162}l10 -5" stroke="${RED}" stroke-width="3"/>`;
+    const bracket = (bx, by) => `<circle cx="${bx}" cy="${by + 20}" r="280" fill="url(#sb-lamp)" opacity=".5"/><g filter="url(#sb-cut)"><path d="M${bx} ${by - 40}v30" stroke="${INK}" stroke-width="6"/><path d="M${bx - 34} ${by + 10}L${bx - 12} ${by - 14}H${bx + 12}L${bx + 34} ${by + 10}Z" fill="#3e5a4a"/></g><circle cx="${bx}" cy="${by + 14}" r="10" fill="#ffe0a6"/>`;
+    const dark = (cx, cy) => `<circle cx="${cx + 96}" cy="${cy + 70}" r="60" fill="url(#sb-lamp)" opacity=".55"/><rect x="${cx + 76}" y="${cy + 66}" width="44" height="36" fill="#0b0a0c"/><circle cx="${cx + 72}" cy="${cy + 84}" r="4" fill="${FLAME}"/>
+      <rect x="${cx - 150}" y="${cy + 112}" width="300" height="40" fill="#0d0c0e"/><path d="M${cx - 150} ${cy + 112}H${cx + 150}" stroke="#4b4744" stroke-width="5"/>
+      <circle cx="${cx + 30}" cy="${cy + 30}" r="130" fill="url(#sb-lamp)" opacity=".42"/>${fig({ x: cx - 30, y: cy + 112, h: 180, woman: true, hat: 'scarf', pose: 'carry' })}${fig({ x: cx + 8, y: cy + 112, h: 206, flip: true, pose: 'carry', hat: 'peak' })}`;
+    return page(`${DEF}<rect width="1600" height="900" fill="url(#tr-kk-brick)"/><rect width="1600" height="900" fill="url(#tr-kk-soot)"/>
+      <path d="M0 0H1600V420C1600 210 1250 130 800 130C350 130 0 210 0 420Z" fill="#0f0d0c"/><path d="M0 420C0 210 350 130 800 130C1250 130 1600 210 1600 420" fill="none" stroke="#553226" stroke-width="28"/>
+      ${bracket(520, 300)}${bracket(1060, 250)}
+      <rect y="${FY}" width="1600" height="${900 - FY}" fill="#3a3631"/>
+      <g filter="url(#sb-cut)"><rect x="70" y="${FY - 200}" width="560" height="18" fill="#3f4a44"/><rect x="612" y="160" width="18" height="${FY - 342}" fill="#3f4a44"/></g>
+      ${[80, 210, 340, 470].map(pump).join('')}
+      <g filter="url(#sb-cut)"><rect x="1180" y="190" width="360" height="${FY - 190}" fill="#55524c"/></g><rect x="1212" y="214" width="296" height="${FY - 214}" fill="#0b0a0c"/>
+      <path d="M1290 214V420M1430 214V420" stroke="#8a8d90" stroke-width="4"/><path d="M1300 236V380M1420 240V376M1360 228V392" stroke="${LIGHT}" stroke-width="2" stroke-dasharray="12 14" opacity=".5"/>
+      <rect x="1248" y="436" width="224" height="334" fill="#ffe0a6" opacity=".28"/><circle cx="1360" cy="560" r="200" fill="url(#sb-lamp)" opacity=".4"/>
+      <g filter="url(#sb-cut)"><rect x="1236" y="420" width="248" height="16" fill="#5a5856"/><rect x="1236" y="420" width="12" height="360" fill="#5a5856"/><rect x="1472" y="420" width="12" height="360" fill="#5a5856"/><rect x="1236" y="768" width="248" height="14" fill="#5a5856"/></g>
+      ${Array.from({ length: 10 }, (_, k) => `<rect x="${1254 + k * 22}" y="442" width="4" height="326" fill="#8a8d90"/>`).join('')}<path d="M1248 600H1472" stroke="#8a8d90" stroke-width="5"/>
+      <g filter="url(#sb-cut)"><rect x="1062" y="380" width="96" height="190" fill="#7b5a3c"/><circle cx="1110" cy="440" r="32" fill="${BRASS}"/></g><circle cx="1110" cy="440" r="18" fill="none" stroke="#86693a" stroke-width="4"/>
+      <g fill="none" stroke="${LIGHT}" stroke-width="4" stroke-linecap="round"><path d="M1160 410q16 30 0 60M1176 398q24 42 0 84"/></g>
+      <g fill="#a39a7c" opacity=".55">${[0, 1, 2, 3].map((k) => `<rect x="${1074 + (k % 2) * 40}" y="${496 + Math.floor(k / 2) * 30}" width="28" height="6"/>`).join('')}</g>
+      <g filter="url(#sb-cut)"><rect x="860" y="410" width="62" height="112" rx="4" fill="#7b5a3c"/><circle cx="878" cy="428" r="9" fill="${BRASS}"/><circle cx="904" cy="428" r="9" fill="${BRASS}"/><rect x="872" y="458" width="38" height="8" fill="#5b412b"/><path d="M922 478h14v18" stroke="${INK}" stroke-width="4" fill="none"/><rect x="848" y="442" width="10" height="40" rx="4" fill="${INK}"/></g>
+      ${fig({ x: 590, y: FY, h: 335, hat: 'police', tool: 'saber' })}
+      ${fig({ x: 700, y: FY, h: 345, color: '#16120f' })}
+      <g stroke="${STRAW}" stroke-width="6" stroke-linecap="round"><path d="M662 542L742 536M662 572L742 568M664 602L740 600"/><path d="M742 568Q760 590 744 630" fill="none"/></g>
+      ${fig({ x: 1004, y: FY, h: 330, pose: 'raise', hat: 'school' })}
+      <path d="M1076 506L1100 466" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><rect x="1090" y="450" width="24" height="16" rx="3" fill="${INK}" transform="rotate(-30 1102 458)"/>
+      ${fig({ x: 1372, y: FY, h: 360, flip: true, pose: 'carry', hat: 'fedora', coat: true })}
+      <path d="M-10 ${FY + 30}H1610V910H-10Z" fill="#4a3a2a"/><path d="M-10 ${FY + 2}C300 ${FY - 6} 700 ${FY + 10} 1000 ${FY}S1500 ${FY - 4} 1610 ${FY + 4}V910H-10Z" fill="#6b5a3e" opacity=".88"/>
+      <g stroke="#9a8664" stroke-width="3" fill="none" opacity=".7">${[[140, 830], [420, 852], [760, 824], [1040, 860], [1300, 836], [1520, 856]].map(([x, y]) => `<path d="M${x} ${y}q30 -10 60 0t60 0"/>`).join('')}</g>
+      ${memory(300, 330, 126, 'tr-kk-mem3', '#141822', dark(300, 330))}
+      ${pen(300, 510, '그 아침 어둠 속의 사람은|아사카와 감독', { size: 40, r: -2 })}${arrow(452, 526, 668, 470, { bend: -0.15 })}
+      ${pen(716, 382, '바다가 스민 균열을|감추려고 불을 냈다', { size: 40, r: 2 })}
+      ${pen(880, 580, '13시 5분 삿포로 전화|중역들은|몇 시간 먼저 알았다', { size: 34, r: -1 })}
+      ${pen(1122, 352, '3타 · 4타 · 2타', { size: 48, r: -4 })}`, '#2a1d16');
+  };
+
+  return [
+    { ch: 0, title: '7번 막장의 불', cap: '캄캄한 7번 막장, 오시나는 등 없는 그 사람에게 안겼다. 꽁무니에 등을 단 탄차가 막장 가까이에서 쇳소리를 내자 불이 터졌다.', dark: true, svg: fire7 },
+    { ch: 1, title: '철문 앞의 죽음', cap: '봉인은 그대로인데 그 앞에서 둘이 죽었고, 피붙이 넷은 범인이 아니었다. 미네키치의 등은 봉인 밖 물항아리 곁에 있었다.', dark: true, svg: seal7 },
+    { ch: 2, title: '봉인 너머', cap: '봉인 너머엔 미네키치의 뼈가 없었다. 쇳소리는 레일 위의 곡괭이였고, 불보다 먼저 갈라진 천반에서 바닷물이 떨어졌다.', dark: true, svg: beyond },
+    { ch: 3, title: '마지막 신호', cap: '어둠 속의 그 사람은 아사카와 감독이었다. 미네키치를 먼저 죽이고, 바다가 스민 균열을 감추려고 불을 냈다.', dark: true, svg: signal },
+  ];
+});

@@ -3,6 +3,13 @@
 G.registerRoom('05-trent', 15, {
   title: '호텔 필기실',
   intro: '같은 밤 자정 가까이, 말스톤 호텔 뒤편의 빈 필기실. 지배인이 벨 기록부를 들고 왔다.',
+  cards: [
+    { id: 'r15-bell', title: '23:05 필기실 벨', text: '23:05 필기실 — 우유 한 잔, 1페니 우표 한 장 — 14호', item: 'bellbook' },
+    { id: 'r15-porter', title: '돌아오는 건 못 봄', text: '9시 45분, 14호 컵플스 씨가 늘 하시던 취침 전 산책을 나가셨습니다. 로비로 돌아오시는 건 보지 못했습니다.', item: 'porter' },
+    { id: 'r15-veranda', title: '10시에 잠긴 베란다', text: '베란다 문은 밤 10시에 잠급니다.', item: 'porter' },
+    { id: 'r15-dew', title: '이슬과 가시', text: '바짓단이 무릎까지 이슬에 젖고, 외투 소매에 노란 가시금작화 가시가 붙어 있었어요. 창이 활짝 열려 있었고요.', item: 'waiter' },
+    { id: 'r15-path', title: '들길이 드는 곳', text: '들길은 8번 홀 문 거의 맞은편 목초지에서 시작해 화이트 게이블스 뒤를 지나, 저 창 밖 뒤뜰 울타리로 들어옵니다.', item: 'waiter' },
+  ],
   place: '호텔 필기실',
   stand: [1.2, 1.6], face: 'e',   // 서쪽 구석에서 필기용 탁자와 창이 있는 동쪽을 본다
   size: [5.0, 4.0], height: 3.0, cut: 's',
@@ -23,10 +30,10 @@ G.registerRoom('05-trent', 15, {
       look: `<div class="paper"><b>방 1</b> 길: 골프장(쓰리 턴스) → 화이트 게이블스 → (300야드) → 호텔 → 마을. 8번 홀 문은 화이트 게이블스에서 비숍스브리지 쪽으로 1마일.
 <b>방 14</b> 그린에는 세 번째 사람이 있었다. 맨더슨의 두 손목을 움켜쥐고 몸싸움을 했고, 1야드 넘는 곳에서 쏘았고, 마로의 차가 돌아오자 가시금작화 뒤에 숨었다가 마로가 시신을 안아 올리자(10시 45분 무렵) 담을 따라 도로로 나갔다. 길 건너 목초지 너머로 들길이 있다.</div>`,
     },
-    cupples: { name: '컵플스의 이야기', model: 'diary-leaves', look: `<div class="paper">너새니얼 버턴 컵플스, 60세 가까움. 이 호텔 <b>14호</b>. 아침 식탁 계산 쪽지: 토스트, 달걀, <b>우유와 소다수</b>(와인 대신).
+    cupples: { name: '컵플스의 이야기', model: 'diary-leaves', look: `<div class="paper">너새니얼 버턴 컵플스. 이 호텔 <b>14호</b>. 아침 식탁 계산 쪽지: 토스트, 달걀, <b>우유와 소다수</b>(와인 대신).
 · 일요일 아침 호텔 정문에서 맨더슨과 말다툼 — 손님 여섯 앞에서 "살 자격이 없다".
 · <b>"그날 늦게 골프장 쪽에서 한 번 더 그를 보았소. 말은 섞지 않았소."</b>
-· 1년 반 뒤: "The eighth green is just there." "나는 한순간도 당신이 유죄라고 생각한 적이 없소."</div>` },
+· 1년 반 뒤: "The eighth green is just there."</div>` },
     greenlog: { name: '그린 키퍼의 일지', model: 'will-copy', look: '6월 14일 아침: 8번 그린 깃대 옆에 두 사람 이상의 미끄러진 자국. 9번 티 가시금작화 뒤 눌린 풀, 이슬 털린 자국이 담을 따라 클럽하우스 옆을 지나 도로까지. 클럽하우스는 밤 9시 잠금.' },
     flashC: { name: '마로의 이야기 ③ 8번 그린과 그 밤', model: 'diary-leaves', look: '총성, 30초 뒤 모퉁이. 문 안쪽 잔디에 반듯이 누운 그, 곁에 모자, 발치에 <b>마로의 총</b> — "차를 가지러 간 사이 맨더슨 씨가 제 방에서 가져간 거겠지요." 15분 서성인 뒤 그를 안아 차에 실었다.' },
     stock: { name: '스톡 의사의 검안 기록', model: 'will-copy', look: '주머니: 지갑(돈 조금), 열쇠 꾸러미, 손수건 — 늘 지니던 것들. 금시계와 체인. 아무것도 없어지지 않았다. 양 손목과 팔 아래 최근의 긁힘과 멍.' },
@@ -50,8 +57,7 @@ G.registerRoom('05-trent', 15, {
     },
     waiter: {
       name: '웨이터의 말', model: 'diary-leaves',
-      look: `<div class="paper">독일 억양이 남은 젊은 웨이터. 그 밤을 잊지 못한다 — 다음 날 화이트 게이블스 소식이 났으니까.
-· "11시 조금 넘어 필기실 벨이 울렸어요. 나이 지긋한 신사분이 혼자 계셨어요. <b>숨이 몹시 차셨고</b>, 우유 한 잔과 1페니 우표를 청하셨어요. 편지를 쓰신다고."
+      look: `<div class="paper">· "11시 조금 넘어 필기실 벨이 울렸어요. 나이 지긋한 신사분이 혼자 계셨어요. <b>숨이 몹시 차셨고</b>, 우유 한 잔과 1페니 우표를 청하셨어요. 편지를 쓰신다고."
 · "<b>바짓단이 무릎까지 이슬에 젖고</b>, 외투 소매에 노란 <b>가시금작화 가시</b>가 붙어 있었어요. 창이 활짝 열려 있었고요."
 · 지배인: "들길은 8번 홀 문 거의 맞은편 목초지에서 시작해 화이트 게이블스 뒤를 지나, 저 창 밖 뒤뜰 울타리로 들어옵니다. 걸으면 20분, 서두르면 그보다 빨리요. 도로로 오면 화이트 게이블스 정문 앞을 지나야 하고, 절벽길은 갑절은 멉니다."</div>`,
     },
@@ -60,13 +66,13 @@ G.registerRoom('05-trent', 15, {
     { id: 'desk1', model: 'writing-room-desk', at: [1.2, 0.36], rot: 0, name: '필기용 탁자(서쪽)', look: '압지와 잉크스탠드. 호텔 이름이 찍힌 편지지.' },
     { id: 'desk2', model: 'writing-room-desk', at: [3.6, 0.36], rot: 0, state: { letter: '@2305' }, name: '필기용 탁자(동쪽)',
       look: '창에 가까운 탁자.',
-      looks: [{ if: '@2305', text: '쓰다 만 편지, "June 13th"라는 날짜. 다음 날 부치려던 편지다. 펜 자국이 떨린다.' }] },
+      looks: [{ if: '@2305', text: '쓰다 만 편지, "June 13th"라는 날짜. 펜 자국이 떨린다.' }] },
     { id: 'milk', model: 'milk-glass-stamp', at: [3.35, 0.5], y: 0.74, rot: 0, if: '@2305', state: { drunk: '@2305' }, name: '우유 한 잔과 우표',
       look: '반쯤 마신 우유 한 잔과 1페니 우표 한 장. 와인은 한 모금도 하지 않는 사람의 밤참.' },
     { id: 'ghost', model: 'common:person', at: [3.6, 1.05], rot: 180, if: '@2305', solid: false, opts: { ghost: true, top: 'coat', height: 1.68 }, name: '필기실의 손님(기록부의 23:05)',
       look: '벨 기록부와 웨이터의 말로 그린 그 밤의 손님. 숨을 고르며 편지지 위로 몸을 굽혔다.' },
     { id: 'bell', model: 'electric-bell-push', at: [0, 2.4], y: 1.2, rot: 90, state: { pressed: '@2305' }, name: '벽의 벨 단추',
-      look: '누르면 바의 표시판에 "WRITING ROOM"이 뜨고, 웨이터가 올라온다. 벨마다 기록부에 시각과 주문과 객실이 적힌다.' },
+      look: '누르면 웨이터가 올라온다. 벨마다 기록부에 시각과 주문과 객실이 적힌다.' },
     { id: 'clock', model: 'office-wall-clock', at: [0, 1.0], rot: 90, state: { time: (st) => (st.phase === '2305' ? '23:05' : '23:50') }, name: '필기실 벽시계',
       look: '마호가니 테의 벽시계.',
       actions: [
@@ -74,18 +80,18 @@ G.registerRoom('05-trent', 15, {
         { label: '바늘을 지금으로', if: '!@now', phase: 'now', say: '빈 필기실로 돌아왔다.' },
       ] },
     { id: 'win', model: 'mabel-sash-window', at: [5.0, 2.0], rot: -90, state: { open: (st) => (st.phase === '2305' ? 0.9 : 0.3) }, name: '뒤뜰 쪽 창',
-      look: '호텔 뒤뜰을 향한 동쪽 창. 아래 짝을 끝까지 올리면 사람이 넘어 들어올 만하다. 창 밖은 뒤뜰 울타리, 그 너머 목초지와 들길.',
+      look: '뒤뜰 쪽 창. 아래 짝을 끝까지 올리면 사람이 넘어 들어올 만하다. 창 밖은 뒤뜰 울타리, 그 너머 목초지와 들길.',
       looks: [{ if: '@2305', text: '활짝 열려 있다. 창턱에 이슬 젖은 풀물이 비스듬히 묻었다.' }] },
     { model: 'bedroom-door', at: [0, 3.0], rot: 90, deco: true },
     { id: 'manager', model: 'common:person', at: [1.0, 2.9], rot: 90, if: '@now', opts: { top: 'jacket', topColor: '#3a3e4a', bottomColor: '#2a2c30', hairColor: '#4a3a2a', height: 1.76 }, name: '호텔 지배인',
-      look: '1년 반 전 역에서 나를 태워 온 지배인. 낡은 장부를 끼고 있다.',
+      look: '낡은 장부를 낀 지배인.',
       actions: [
         { label: '벨 기록부를 펼쳐 달라고 한다', if: '!got_bellbook', give: 'bellbook', say: '지배인이 6월 13일 일요일 쪽을 펼쳐 주었다.' },
         { label: '그 밤의 포터 이야기를 묻는다', if: '!got_porter', give: 'porter', say: '지배인이 그 밤 현관 데스크를 지킨 포터의 말을 일러 주었다.' },
       ] },
     { id: 'waiter', model: 'common:person', at: [3.9, 2.9], rot: -60, if: '@now', opts: { top: 'jacket', topColor: '#f0ece0', bottomColor: '#1e1e22', hairColor: '#c8a868', height: 1.78 }, name: '웨이터',
       look: '흰 재킷의 웨이터. 1년 반 전에도 이 호텔에 있었다.',
-      actions: [{ label: '그 밤 필기실 벨을 묻는다', if: '!got_waiter', give: 'waiter', say: '웨이터가 필기실 문간에 서서 그 밤을 또박또박 떠올렸다.' }] },
+      actions: [{ label: '그 밤 필기실 벨을 묻는다', if: '!got_waiter', give: 'waiter', say: '웨이터가 그 밤을 또박또박 떠올렸다.' }] },
     {
       id: 'note', model: 'diary-leaves', at: [2.4, 1.5], y: 0.02, rot: 10, name: '수첩의 마지막 장',
       look: '필기실 바닥에 무릎을 꿇고 수첩의 마지막 장을 편다.',
@@ -93,6 +99,8 @@ G.registerRoom('05-trent', 15, {
         id: 'who', log: '벨 기록부와 웨이터, 야간 포터, 지배인의 말을 이었다. 세 번째 사람은 14호 컵플스였다. 그는 그린에서 들길로 달려 필기실 창으로 넘어 들어왔고, 막다가 쏘았다.', type: 'choice', labels: ['그 사람', '그린에서 온 길', '호텔에 든 곳', '쏜 까닭'],
         slotOptions: [['버너', '지배인', '웨이터', '컵플스'], ['도로', '들길', '절벽길'], ['로비', '필기실 창', '베란다'], ['미리 노리고', '막다가', '강도질']],
         answer: ['컵플스', '들길', '필기실 창', '막다가'], maxTries: 3, button: '수첩에 적는다',
+        cards: ['r15-bell', 'r15-dew', 'r15-path', 'r15-veranda', 'r13-gun'],
+        aha: '23:05의 우유는 14호 컵플스 앞. 이슬과 가시는 들길, 베란다는 잠겼으니 필기실 창. 총은 맨더슨이 가져왔으니 막다가 쏘았다.',
         prompt: '그린의 세 번째 사람은 <b>누구</b>인가 · 그는 <b>어느 길</b>로 돌아왔나 · 호텔 <b>어디로</b> 들어왔나 · 그는 <b>왜</b> 쏘았나.<br><small>칸을 누르면 보기가 바뀐다.</small>',
       } },
   ],

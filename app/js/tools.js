@@ -64,6 +64,7 @@ G.Bag = (() => {
     if (!c) { G.UI.toast('둘은 맞지 않는 것 같다.'); return open(); }
     st.inv = st.inv.filter((x) => x !== a && x !== b);
     if (!st.inv.includes(c.result)) st.inv.push(c.result);
+    if (G.Cards && G.Play.cur.metric) G.Cards.got(G.Play.cur, c.result);   // 조합해 얻은 물건의 단서 카드
     if (st.held === a || st.held === b) st.held = null;
     G.Save.persist(); G.Play.refresh();
     G.UI.modal({ title: '조합', html: `${c.text}<p>🎒 <b>${G.Play.item(c.result).name}</b>${G.UI.josa(G.Play.item(c.result).name)} 얻었다.</p>`, actions: [{ label: '가방으로', onClick: () => open() }] });

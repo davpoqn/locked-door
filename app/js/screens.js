@@ -862,6 +862,7 @@ G.Play = (() => {
     const st = G.Save.stageState(themeId, n, stage);
     if (metric) linkBag(themeId);   // 연습 사건(13동)은 예전처럼 방마다 가방
     cur = { themeId, n, stage, st, metric };
+    if (metric && G.Cards) G.Cards.owned(cur);   // 시작 물건·앞에서 얻은 물건의 단서 카드
     engine = metric ? G.Space : G.R3D;
     G.Screens.themeId = themeId;
     G.Save.setLast(themeId, n);

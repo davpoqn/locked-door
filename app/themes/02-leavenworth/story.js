@@ -340,3 +340,224 @@ G.registerStory('02-leavenworth', (K) => {
 
   return SCENES;
 });
+
+// ───────── 진상 페이지: 장을 끝낼 때마다 위 그림책 끝의 빈 페이지를 한 장씩 채운다(G.registerTruth, js/storybook.js) ─────────
+// 장 0 「어젯밤의 서재」(방 1~2) · 장 1 「타다 남은 편지」(방 3~4) · 장 2 「한나의 행방」(방 5~7과 엔딩).
+// 그 장까지 풀어낸 것만 그린다. 장 0의 쏜 사람은 문커튼 뒤에 숨겨 팔과 권총만(누구인지, 남자인지 여자인지도 드러내지 않는다).
+// 띠를 재에 던진 사람도 장 1에선 그리지 않는다. 하웰의 모습과 이름은 장 2에만 나온다.
+G.registerTruth('02-leavenworth', (K) => {
+  const { INK, PAPER, GOLD, RED, WARM, rnd, page, person } = K;
+  const WALNUT = '#4b3223', WALNUT_D = '#2f1e15', OLIVE = '#4f4a32', BAIZE = '#36593b', CRIMSON = '#8b2027', BRASS = '#b38f4c',
+    LEATHER = '#4c2a22', BLOND = '#d6bc74', MANILA = '#d6b05a', VELVET = '#2f4a33', LIGHT = '#fff4d6';
+  const f = (n) => +n.toFixed(1);
+  const PEN = 'Nanum Pen Script, Gowun Dodum, cursive';
+  // 손글씨 메모(줄은 | 로 나눔). halo: 어두운 그림 위에서 글자 둘레에 먹 테두리
+  const pen = (x, y, t, o = {}) => {
+    const { c = RED, size = 46, r = -3, anchor = 'middle', halo = false } = o;
+    const h = halo ? ` stroke="${INK}" stroke-width="9" stroke-linejoin="round" paint-order="stroke"` : '';
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${PEN}" font-size="${size}" fill="${c}"${h} transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? f(size * 1.08) : 0}">${l}</tspan>`).join('')}</text>`;
+  };
+  // 휘어진 화살표. 끝(x2, y2)이 가리키는 곳. ctrl 을 주면 그 점으로 휜다. dash 를 주면 점선
+  const arrow = (x1, y1, x2, y2, o = {}) => {
+    const { c = RED, bend = 0.2, w = 5, halo = false, ctrl, dash } = o;
+    const [cx, cy] = ctrl || [(x1 + x2) / 2 - (y2 - y1) * bend, (y1 + y2) / 2 + (x2 - x1) * bend];
+    const a = Math.atan2(y2 - cy, x2 - cx), L = 24;
+    const d = `M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}`;
+    const hd = `M${f(x2 - L * Math.cos(a - 0.5))} ${f(y2 - L * Math.sin(a - 0.5))}L${f(x2)} ${f(y2)}L${f(x2 - L * Math.cos(a + 0.5))} ${f(y2 - L * Math.sin(a + 0.5))}`;
+    const one = (col, sw) => `<g stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"${dash ? ` stroke-dasharray="${dash}"` : ''}/><path d="${hd}"/></g>`;
+    return (halo ? one(INK, w + 6) : '') + one(c, w);
+  };
+  const burst = (x, y, r) => { let p = ''; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, rr = i % 2 ? r * 0.42 : r; p += `${i ? 'L' : 'M'}${f(x + Math.cos(a) * rr)} ${f(y + Math.sin(a) * rr)}`; } return `<path d="${p}Z" fill="#fff4d6"/><path d="${p}Z" fill="#f08a3a" transform="translate(${x} ${y}) scale(.55) translate(${-x} ${-y})"/>`; };
+  const stars = (n, seed, x0, x1, y0, y1) => { const r = rnd(seed); return Array.from({ length: n }, () => `<circle cx="${f(x0 + r() * (x1 - x0))}" cy="${f(y0 + r() * (y1 - y0))}" r="${f(1.5 + r() * 2)}" fill="#fff7dd" opacity="${f(0.5 + r() * 0.5)}"/>`).join(''); };
+  // 사람 실루엣 위·뒤에 같은 좌표계(발끝 0, 키 1)로 덧그린다: over = 몸 위(머리빛·모자·숄), under = 몸 뒤(베일)
+  const at = (o) => `translate(${o.x} ${o.y}) scale(${o.flip ? -o.h : o.h} ${o.h})`;
+  const fig = (o, over = '', under = '') => (under ? `<g transform="${at(o)}">${under}</g>` : '') + person(o) + (over ? `<g transform="${at(o)}" fill="${INK}" filter="url(#sb-cut)">${over}</g>` : '');
+  // 돋보기(테 + 손잡이 + 둥글게 자른 속 그림)
+  const lens = (id, x, y, r, inner, handle) => `<g filter="url(#sb-cut)">${handle ? `<path d="M${handle[0]} ${handle[1]}L${handle[2]} ${handle[3]}" stroke="#5a3a1c" stroke-width="34" stroke-linecap="round"/>` : ''}<circle cx="${x}" cy="${y}" r="${r + 18}" fill="${GOLD}"/></g>
+    <clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><g clip-path="url(#${id})">${inner}</g>`;
+  // 서재 가구(시작 그림책과 같은 모양): 가스 샹들리에, 녹색 나사 탁자, 진홍 커튼 창, 등받이 낮은 가죽 안락의자
+  function gasolier(cx, top, y, w = 120) {
+    const xs = [-w, -w / 3, w / 3, w];
+    return `<circle cx="${cx}" cy="${y}" r="380" fill="url(#sb-lamp)" opacity=".85"/><g filter="url(#sb-cut)" fill="#7e6334"><rect x="${cx - 4}" y="${top}" width="8" height="${y - top + 24}"/><rect x="${cx - w}" y="${y - 4}" width="${w * 2}" height="8"/><circle cx="${cx}" cy="${y + 30}" r="14"/>
+      ${xs.map((dx) => `<rect x="${cx + dx - 5}" y="${y - 22}" width="10" height="22"/><path d="M${cx + dx - 16} ${y - 22}h32l-7 -30h-18z" fill="#efe4cc" opacity=".85"/><ellipse cx="${cx + dx}" cy="${y - 38}" rx="7" ry="11" fill="${WARM}"/>`).join('')}</g>`;
+  }
+  const table = (x1, x2, top) => `<g filter="url(#sb-cut)"><rect x="${x1}" y="${top}" width="${x2 - x1}" height="16" fill="${BAIZE}"/><rect x="${x1 + 6}" y="${top + 16}" width="${x2 - x1 - 12}" height="20" fill="${WALNUT}"/><rect x="${x1 + 16}" y="${top + 36}" width="16" height="${750 - top - 36}" fill="${WALNUT}"/><rect x="${x2 - 32}" y="${top + 36}" width="16" height="${750 - top - 36}" fill="${WALNUT}"/></g>`;
+  const nightWin = (x, y, w, h, sky = '#0e1424') => `<rect x="${x - 8}" y="${y - 8}" width="${w + 16}" height="${h + 16}" fill="${WALNUT_D}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${sky}"/><path d="M${x + w / 2 - 3} ${y}h6v${h}h-6zM${x} ${y + h * 0.48}h${w}v6h-${w}z" fill="${WALNUT_D}"/>
+    <g filter="url(#sb-cut)" fill="${CRIMSON}"><path d="M${x - 34} ${y - 24}h50c-12 ${h * 0.4} -4 ${h * 0.8} 6 ${h + 34}h-56z"/><path d="M${x + w + 34} ${y - 24}h-50c12 ${h * 0.4} 4 ${h * 0.8} -6 ${h + 34}h56z"/></g>`;
+  const armchair = (x, y, h, flip) => `<g transform="translate(${x} ${y}) scale(${flip ? -h : h} ${h})" fill="${LEATHER}" filter="url(#sb-cut)">
+    <path d="M-.21 -.6C-.23 -.65-.16 -.67-.13 -.62L-.11 -.26H-.19Z"/><path d="M-.18 -.3H.15V-.22H-.18Z"/><path d="M-.17 -.42H.1V-.37H-.17Z"/><path d="M.08 -.42H.12V-.22H.08Z"/>
+    <path d="M-.17 -.22H-.13V0H-.17ZM.1 -.22H.14V0H.1Z" fill="${WALNUT_D}"/></g>`;
+  // 앉아서 고개를 숙이고 글을 쓰는 사람(발끝 0, 선 키 1). flip 이면 왼쪽을 본다
+  const writer = (x, y, h, flip) => `<g transform="translate(${x} ${y}) scale(${flip ? -h : h} ${h})" fill="${INK}" filter="url(#sb-cut)">
+    <path d="M-.1 -.3H.2V-.22H-.1Z"/><path d="M.14 -.26H.21V0H.14Z"/><ellipse cx=".2" cy="0" rx=".05" ry=".018"/>
+    <path d="M-.1 -.24L-.07 -.56C-.04 -.63.08 -.64.13 -.58L.13 -.42L.1 -.24Z"/><circle cx=".14" cy="-.655" r=".066"/>
+    <path d="M.1 -.57L.2 -.47L.33 -.45" fill="none" stroke="${INK}" stroke-width=".05" stroke-linecap="round"/></g>`;
+
+  // 장 0 「어젯밤의 서재」: 3월 4일 밤 10시 반 뒤, 2층 서재. 주인은 통로 입구에 등을 두고 고개 숙여 쓰고 있다.
+  //   통로 문턱의 초록 문커튼 뒤에서 팔과 권총만 나와 한 발(쏜 사람은 보이지 않는다). 돋보기(침실 면도대 서랍): 닦아 반짝이는 총신,
+  //   그을음 낀 약실 하나에 일곱 발이 다 든 실린더, 탄약 상자. 왼쪽 서재 문은 열쇠 구멍이 비었고, 문턱에서 그 문까지 나간 길(점선)
+  const study = () => {
+    const r = rnd(5); let dots = '';
+    for (let i = 0; i < 70; i++) dots += `<path d="M${f(170 + r() * 910)} ${f(250 + r() * 340)}l7 12 -7 12 -7 -12z"/>`;
+    const ch = (cx, cy, rr, sooty) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${rr}" fill="${BRASS}"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(rr * 0.4)}" fill="#8a6a30"/>${sooty ? `<circle cx="${f(cx)}" cy="${f(cy)}" r="${rr + 3}" fill="none" stroke="#141414" stroke-width="5" opacity=".85"/><circle cx="${f(cx + 3)}" cy="${f(cy - 4)}" r="${rr + 5}" fill="#141414" opacity=".25"/>` : ''}`;
+    const drawer = `<rect x="1210" y="510" width="280" height="290" fill="#5a3d2a"/><rect x="1226" y="532" width="250" height="196" rx="8" fill="#4a2a4a"/><rect x="1226" y="532" width="250" height="196" rx="8" fill="none" stroke="#2c1830" stroke-width="6"/>
+      <g filter="url(#sb-cut)"><rect x="1240" y="612" width="96" height="18" rx="3" fill="#a9a59c"/><rect x="1328" y="600" width="58" height="40" rx="6" fill="#3e3e44"/><path d="M1380 630Q1402 660 1398 700L1372 704Q1370 668 1354 640Z" fill="#3a2418"/><path d="M1346 640q4 22 22 20" fill="none" stroke="#3e3e44" stroke-width="5"/></g>
+      <path d="M1246 617H1330" stroke="${LIGHT}" stroke-width="4" stroke-linecap="round" opacity=".9"/><path d="M1252 609l6 -8M1300 609l5 -7" stroke="${LIGHT}" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+      <g filter="url(#sb-cut)"><circle cx="1412" cy="588" r="28" fill="#6a6a70"/></g><circle cx="1412" cy="588" r="7" fill="#3e3e44"/>
+      ${Array.from({ length: 7 }, (_, k) => { const a = -Math.PI / 2 + k * Math.PI * 2 / 7; return ch(1412 + Math.cos(a) * 17, 588 + Math.sin(a) * 17, 5, k === 2); }).join('')}
+      <g filter="url(#sb-cut)"><rect x="1250" y="684" width="176" height="64" fill="#b89a6a"/></g><rect x="1250" y="684" width="176" height="16" fill="#9c7e52"/>
+      <text x="1338" y="697" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="13" fill="${INK}">No. 32</text>
+      ${Array.from({ length: 2 }, (_, j) => Array.from({ length: 11 }, (__, i) => `<circle cx="${1262 + i * 15}" cy="${714 + j * 18}" r="5.5" fill="${j === 1 && i > 7 ? '#3a2a1a' : BRASS}"/>`).join('')).join('')}
+      <rect x="1210" y="756" width="280" height="44" fill="#6b4831"/><circle cx="1350" cy="778" r="7" fill="${BRASS}"/>`;
+    return page(`
+    <rect width="1600" height="900" fill="url(#sb-night)"/>${stars(30, 17, 0, 1600, 0, 170)}
+    <g filter="url(#sb-cut)"><path d="M120 190L800 150L1480 190L1480 770L120 770Z" fill="#2a2433"/></g>
+    <rect x="150" y="200" width="950" height="550" fill="${OLIVE}"/><g fill="#9a8a50" opacity=".28">${dots}</g>
+    <rect x="150" y="200" width="950" height="44" fill="#6a5a3a"/><rect x="150" y="604" width="950" height="146" fill="${WALNUT}"/><rect x="150" y="598" width="950" height="8" fill="${WALNUT_D}"/>
+    <rect x="1124" y="200" width="166" height="550" fill="#141019"/><rect x="1306" y="200" width="144" height="550" fill="#2c2b3e"/><rect x="1306" y="604" width="144" height="146" fill="#241d22"/>
+    <path d="M1306 200H1450V420Z" fill="#cfd6e6" opacity=".08"/>
+    <g filter="url(#sb-cut)"><rect x="1386" y="560" width="64" height="40" fill="#cfc4ac"/><rect x="1380" y="596" width="70" height="20" fill="${WALNUT}"/><rect x="1386" y="616" width="10" height="134" fill="${WALNUT_D}"/></g>
+    <g filter="url(#sb-cut)"><rect x="1312" y="560" width="64" height="190" fill="${WALNUT}"/><rect x="1318" y="572" width="52" height="24" fill="#6b4831"/><rect x="1340" y="496" width="8" height="66" fill="${WALNUT}"/><ellipse cx="1344" cy="470" rx="24" ry="32" fill="${WALNUT}"/></g><ellipse cx="1344" cy="470" rx="17" ry="25" fill="#5d6680" opacity=".7"/>
+    <rect x="1100" y="200" width="24" height="180" fill="${WALNUT_D}"/><rect x="1094" y="372" width="36" height="12" fill="#6b4831"/><rect x="1094" y="384" width="8" height="366" fill="#6b4831"/>
+    <rect x="1290" y="200" width="16" height="200" fill="${WALNUT_D}"/><rect x="1286" y="396" width="24" height="10" fill="#6b4831"/>
+    ${nightWin(436, 296, 120, 226)}
+    <g filter="url(#sb-cut)"><rect x="176" y="380" width="144" height="370" fill="#6b4831"/><rect x="190" y="394" width="116" height="356" fill="${WALNUT_D}"/></g>
+    <g fill="none" stroke="#24160f" stroke-width="6"><rect x="204" y="414" width="88" height="130"/><rect x="204" y="570" width="88" height="160"/></g>
+    <g filter="url(#sb-cut)"><circle cx="288" cy="548" r="9" fill="${BRASS}"/><rect x="281" y="562" width="15" height="40" rx="3" fill="${BRASS}"/></g><circle cx="288.5" cy="575" r="4" fill="#0a0806"/><path d="M286 577h5l2 14h-9z" fill="#0a0806"/>
+    <clipPath id="tr-lw-room"><rect x="150" y="200" width="950" height="550"/></clipPath><g clip-path="url(#tr-lw-room)">${gasolier(770, 200, 380)}</g>
+    ${table(560, 930, 618)}
+    <g filter="url(#sb-cut)"><rect x="590" y="598" width="84" height="20" fill="#eee5cd"/><rect x="594" y="590" width="76" height="8" fill="#e0d1a9"/>
+      <path d="M812 618v-22c0 -8 -10 -12 -10 -22 0 -7 5 -10 10 -10v-10h10v10c5 0 10 3 10 10 0 10 -10 14 -10 22v22z" fill="#a8742f" opacity=".9"/>
+      <rect x="846" y="604" width="22" height="14" fill="#1c1c1f"/><rect x="872" y="612" width="62" height="6" fill="#eee5cd"/></g>
+    ${armchair(1000, 750, 300, true)}${writer(1000, 750, 300, true)}
+    <path d="M1150 518L1090 530" stroke="${INK}" stroke-width="17" stroke-linecap="round" filter="url(#sb-cut)"/>
+    <g filter="url(#sb-cut)" fill="${INK}"><rect x="1042" y="516" width="34" height="9" rx="2"/><rect x="1072" y="511" width="18" height="17" rx="3"/><path d="M1084 524L1098 548L1088 552L1078 528Z"/><ellipse cx="1092" cy="530" rx="11" ry="10"/></g>
+    ${burst(1034, 520, 26)}
+    <rect x="1102" y="380" width="120" height="8" fill="${BRASS}"/>
+    <g filter="url(#sb-cut)"><path d="M1124 388H1200C1204 480 1218 620 1214 750H1114C1120 620 1128 480 1124 388Z" fill="${VELVET}"/></g>
+    <path d="M1146 392C1148 500 1144 640 1138 748M1170 392C1176 500 1180 640 1176 748M1192 400C1198 500 1206 640 1202 748" fill="none" stroke="#1f3323" stroke-width="5"/>
+    <rect x="1092" y="742" width="44" height="10" fill="#ece6da"/>
+    <rect x="150" y="742" width="1300" height="30" fill="#6b4a2e"/>
+    <rect x="150" y="200" width="1300" height="550" fill="none" stroke="${INK}" stroke-width="16"/>
+    ${arrow(1084, 758, 318, 758, { c: LIGHT, w: 4, bend: 0, dash: '4 16', halo: true })}
+    ${lens('tr-lw-lens0', 1350, 646, 124, drawer)}
+    ${pen(1196, 292, '통로 문턱에서|등 뒤로 한 발', { c: LIGHT, halo: true, size: 44, r: 2 })}
+    ${arrow(1150, 350, 1078, 496, { c: LIGHT, halo: true, bend: -0.2 })}
+    ${pen(256, 300, '밖에서 잠그고|열쇠는 가져갔다', { c: LIGHT, halo: true, size: 44, r: -3 })}
+    ${arrow(338, 366, 300, 560, { c: LIGHT, halo: true, bend: 0.25 })}
+    ${pen(1350, 834, '총신만 닦고|한 발 채워 서랍에', { c: LIGHT, halo: true, size: 40, r: -2 })}`, '#0b1222');
+  };
+
+  // 장 1 「타다 남은 편지」: 1875년 7월 30일 금요일 아침, F⸺ 목사관 응접실의 비밀 결혼. 목사 앞의 신랑(로빈스 = 클래버링)과
+  //   환한 머리빛의 신부 메리, 등을 돌려 베일을 걷고 증명서에 서명하는 증인 엘리너. 돋보기: 재 속 띠 넷을 받침 종이에 붙인 편지
+  //   (‘Mr. Hora—’, ‘…1876.’, 둘째 장 띠의 핏방울과 서명 ‘…hie Clav…’). 띠를 재에 던진 사람은 그리지 않는다
+  const wedding = () => {
+    let dia = '';
+    for (let i = 0; i < 13; i++) for (let j = 0; j < 6; j++) dia += `<path d="M${50 + i * 125 + (j % 2) * 62} ${80 + j * 92}l7 12 -7 12 -7 -12z"/>`;
+    const scrawl = (x, y, w, n, seed) => { const q = rnd(seed); return Array.from({ length: n }, (_, k) => { const yy = y + k * 26, ww = w * (0.55 + q() * 0.45); let d = `M${x} ${yy}`; for (let s = 0; s < ww; s += 12) d += `q3 ${f(-6 - q() * 4)} 6 0t6 0`; return `<path d="${d}" fill="none" stroke="#3a3040" stroke-width="2.4" opacity=".8"/>`; }).join(''); };
+    const strip = (x, y, w, h, seed) => { const q = rnd(seed); let e = `M${x} ${y}H${x + w}`; for (let yy = y; yy < y + h; yy += 14) e += `L${f(x + w - q() * 8)} ${yy + 14}`; e += `H${x}Z`; return `<path d="${e}" fill="#e9dcbc"/><path d="${e}" fill="none" stroke="#6b4a2e" stroke-width="3" opacity=".7"/>`; };
+    const letter = `<rect x="120" y="230" width="360" height="340" fill="#c9a36a"/><g stroke="#a7834e" stroke-width="3" opacity=".6">${[262, 300, 344, 392, 446, 506].map((y) => `<path d="M120 ${y}q120 -8 360 4"/>`).join('')}</g>
+      <g transform="translate(16 12) rotate(-5 300 400)"><g filter="url(#sb-cut)"><rect x="168" y="262" width="250" height="300" fill="#f6efdf"/></g>
+        ${strip(174, 268, 84, 286, 3)}${strip(328, 268, 84, 286, 4)}
+        <g font-family="Gowun Batang" font-style="italic" font-size="20" fill="#2a2433"><text x="180" y="296">Mr. Hora—</text><text x="180" y="324">Dear—</text><text x="336" y="292">…use,</text><text x="336" y="314">…1876.</text></g>
+        ${scrawl(180, 356, 74, 7, 11)}${scrawl(334, 340, 70, 8, 12)}</g>
+      <g transform="translate(-40 -74) rotate(7 400 520)"><g filter="url(#sb-cut)"><rect x="318" y="452" width="230" height="220" fill="#f6efdf"/></g>${strip(326, 458, 88, 200, 5)}
+        ${scrawl(332, 488, 72, 3, 13)}<text x="332" y="580" font-family="Gowun Batang" font-style="italic" font-size="20" fill="#2a2433">…hie Clav…</text>
+        <g fill="${RED}">${[[352, 470, 5], [374, 498, 4], [345, 528, 6], [392, 540, 3.5], [362, 552, 3]].map(([x, y, rr]) => `<circle cx="${x}" cy="${y}" r="${rr}"/>`).join('')}</g></g>`;
+    // 신부: 몸 뒤로 흰 베일, 머리 위는 아주 연한 금발 / 증인: 걷어 올린 검은 베일
+    const veil = (c, op, long) => `<path d="M.03 -.99C-.05 -1.01-.1 -.94-.12 -.84C-.16 -.64-.2 -.36-.${long ? '25' : '18'} ${long ? '-.04' : '-.4'}L-.${long ? '11' : '08'} ${long ? '-.04' : '-.42'}C-.12 -.36-.1 -.62-.05 -.86Z" fill="${c}" opacity="${op}"/>`;
+    const blond = `<g fill="${BLOND}"><path d="M-.062 -.915A.062 .062 0 0 1 .062 -.915Z"/><circle cy="-.99" r=".04"/><path d="M-.065 -.93C-.08 -.86-.07 -.84-.05 -.84L-.03 -.9Z"/></g>`;
+    const B = { kind: 'woman', x: 900, y: 790, h: 305, flip: true, pose: 'book' }, E = { kind: 'woman', x: 1316, y: 790, h: 300, pose: 'reach' };
+    return page(`
+    <linearGradient id="tr-lw-am" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9c4dc"/><stop offset=".7" stop-color="#e9e2c4"/><stop offset="1" stop-color="#f3e6c0"/></linearGradient>
+    <rect width="1600" height="900" fill="#e8dcc0"/><g fill="#b9a77a" opacity=".38">${dia}</g>
+    <rect width="1600" height="30" fill="#cdbb94"/><rect y="30" width="1600" height="8" fill="#a88b5e"/>
+    <rect y="612" width="1600" height="12" fill="#a88b5e"/><rect y="624" width="1600" height="146" fill="#c9b08a"/>
+    <g fill="none" stroke="#a88b5e" stroke-width="4">${Array.from({ length: 9 }, (_, i) => `<rect x="${30 + i * 180}" y="646" width="150" height="100"/>`).join('')}</g>
+    <rect y="770" width="1600" height="130" fill="#8a6440"/><g stroke="#6e4d30" stroke-width="3">${[800, 836, 876].map((y) => `<path d="M0 ${y}H1600"/>`).join('')}</g>
+    <ellipse cx="1010" cy="826" rx="430" ry="46" fill="#9c4a3a"/><g fill="none" stroke-width="7" opacity=".75"><ellipse cx="1010" cy="826" rx="380" ry="36" stroke="#d8b46a"/><ellipse cx="1010" cy="826" rx="300" ry="26" stroke="#3e5a3e"/><ellipse cx="1010" cy="826" rx="210" ry="16" stroke="#d8b46a"/></g>
+    <g filter="url(#sb-cut)"><rect x="566" y="176" width="168" height="310" fill="#f3ead3"/></g><rect x="580" y="190" width="140" height="282" fill="url(#tr-lw-am)"/>
+    <path d="M580 400C620 380 680 386 720 396V472H580Z" fill="#6f8f4e"/><path d="M580 432C630 420 680 424 720 430V472H580Z" fill="#577a3c"/>
+    <g fill="#f3ead3">${[590, 612, 634, 656, 678, 700].map((x) => `<path d="M${x} 470V442l5 -8 5 8V470Z"/>`).join('')}<rect x="580" y="450" width="140" height="5"/></g>
+    <circle cx="690" cy="240" r="60" fill="url(#sb-lamp)"/><path d="M650 190V472M580 330H720" stroke="#f3ead3" stroke-width="7"/>
+    <g fill="#fbf6ea" opacity=".85" filter="url(#sb-cut)"><path d="M560 172h46c-14 110 -8 220 2 318h-48z"/><path d="M740 172h-46c14 110 8 220 -2 318h48z"/></g>
+    <path d="M594 486L708 486L1110 900H820Z" fill="${LIGHT}" opacity=".2"/>
+    <g filter="url(#sb-cut)"><path d="M1400 548L1540 524L1544 540L1404 566Z" fill="${WALNUT}"/><rect x="1440" y="560" width="12" height="230" fill="${WALNUT}"/><rect x="1500" y="550" width="12" height="240" fill="${WALNUT}"/><rect x="1430" y="780" width="92" height="12" fill="${WALNUT_D}"/></g>
+    <path d="M1418 544L1520 527L1522 535L1420 552Z" fill="#fbf6ea"/><path d="M1432 544l40 -7M1440 548l34 -6" stroke="#8a7a60" stroke-width="2"/>
+    ${person({ kind: 'man', x: 742, y: 790, h: 300, acc: 'prof', pose: 'book', book: true })}
+    ${fig(B, blond, veil('#fbf6ea', '.85', true))}
+    <g filter="url(#sb-cut)">${[[878, 616, PAPER], [892, 608, '#c46a2b'], [904, 618, GOLD], [886, 626, '#fbf6ea'], [900, 630, '#e9b0a0']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="9" fill="${c}"/>`).join('')}</g><path d="M890 632L884 668M896 632L900 668" stroke="#4c5a3c" stroke-width="4"/>
+    ${person({ kind: 'man', x: 1012, y: 790, h: 345, flip: true, acc: 'hair' })}
+    ${fig(E, '', veil('#5a5058', '.9', false))}
+    <path d="M1424 556L1446 532" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+    ${lens('tr-lw-lens1', 300, 400, 150, letter, [190, 512, 112, 606])}
+    ${pen(340, 660, '재 속의 띠를 이으니|클래버링의 편지', { c: RED, size: 44, r: -3 })}
+    ${pen(832, 300, '환한 머리빛,|신부는 메리', { c: RED, size: 44, r: -3 })}
+    ${arrow(866, 364, 900, 456, { c: RED, bend: 0.2 })}
+    ${pen(1150, 268, '로빈스는|헨리 클래버링', { c: RED, size: 44, r: 2 })}
+    ${arrow(1088, 330, 1024, 426, { c: RED, bend: -0.2 })}
+    ${pen(1440, 340, '등을 돌려 서명한|증인은 엘리너', { c: RED, size: 44, r: 3 })}
+    ${arrow(1384, 404, 1330, 464, { c: RED, bend: -0.2 })}
+    ${pen(820, 870, '1875년 7월 30일 금요일 아침, 목사관 응접실', { c: LIGHT, halo: true, size: 40, r: -1 })}`, '#e8dcc0');
+  };
+
+  // 장 2 「한나의 행방」: 3월 4일 밤, 11시가 지나 3층 계단 머리. 양초를 든 한나(흰 모자, 빨강·초록 담요 숄)의 눈이
+  //   계단을 올라오는 하웰의 손에 든 서재 열쇠로 간다. 창밖 멀리 자정 기차. 돋보기: 며칠 뒤 R⸺로 간 십자 표시의 노란 봉투,
+  //   그 속의 잘라 낸 괘선지 고백서와 가루 봉지. 한나의 죽음은 그리지 않는다
+  const stairs = () => {
+    const S = 44, R = 30, X0 = 780, Y0 = 560, N = 12;
+    let prof = `M${X0} ${Y0}`, treads = '';
+    for (let i = 0; i < N; i++) { prof += `V${Y0 + R * (i + 1)}H${X0 + S * (i + 1)}`; treads += `<rect x="${X0 + S * i}" y="${Y0 + R * (i + 1)}" width="${S}" height="6" fill="${CRIMSON}"/>`; }
+    prof += `V900H${X0}Z`;
+    const railY = (x) => 420 + (x - 770) * 0.68;
+    const bal = Array.from({ length: N }, (_, i) => { const x = X0 + S * i + 22; return `<rect x="${x - 3}" y="${f(railY(x))}" width="6" height="${f(Y0 + R * (i + 1) - railY(x))}"/>`; }).join('');
+    const H = { kind: 'woman', x: 640, y: 560, h: 290, pose: 'book' }, W = { kind: 'man', x: 934, y: 680, h: 310, flip: true, acc: 'hair' };
+    const cap = `<path d="M-.074 -.92C-.085 -1.04.075 -1.05.074 -.92Z" fill="${PAPER}"/><path d="M-.078 -.918Q0 -.94.078 -.918" fill="none" stroke="${PAPER}" stroke-width=".014"/>`;
+    const shawl = `<path d="M-.1 -.81Q0 -.86.1 -.81L.115 -.73Q0 -.68-.115 -.73Z" fill="#6e2a26"/><path d="M-.05 -.835L-.055 -.71M.02 -.845V-.7M-.11 -.76Q0 -.72.11 -.76" fill="none" stroke="#3e5a3e" stroke-width=".012"/>`;
+    const env = `<rect x="180" y="580" width="300" height="300" fill="#7a5a3a"/><g stroke="#5e4128" stroke-width="3" opacity=".7">${[606, 650, 700, 748, 800, 846].map((y) => `<path d="M180 ${y}q150 10 300 -4"/>`).join('')}</g>
+      <g transform="rotate(-8 330 740)"><g filter="url(#sb-cut)"><rect x="226" y="690" width="230" height="150" fill="${MANILA}"/></g><path d="M226 690L341 760L456 690" fill="none" stroke="#b08a3c" stroke-width="4"/>
+        <path d="M433 700v28M419 714h28" stroke="#4a4a4a" stroke-width="4" stroke-linecap="round"/></g>
+      <g transform="rotate(5 300 640)"><g filter="url(#sb-cut)"><rect x="220" y="590" width="170" height="134" fill="#eee5cd"/></g>
+        <g stroke="#9fb0c8" stroke-width="2">${Array.from({ length: 6 }, (_, k) => `<path d="M220 ${600 + k * 20}H390"/>`).join('')}</g>
+        <g stroke="${INK}" stroke-width="3" stroke-linecap="round" fill="none">${Array.from({ length: 5 }, (_, k) => { const q = rnd(31 + k); let d = ''; for (let x = 232; x < 370 - k * 12; x += 14) d += `M${x} ${f(596 + k * 20 - q() * 6)}l${f(4 + q() * 5)} ${f(-6 - q() * 4)}`; return `<path d="${d}"/>`; }).join('')}</g></g>
+      <g filter="url(#sb-cut)"><path d="M380 804l44 -14 18 30 -44 14z" fill="#f6f2ea"/></g><ellipse cx="452" cy="836" rx="16" ry="5" fill="#f6f2ea" opacity=".85"/>`;
+    return page(`
+    <radialGradient id="tr-lw-dim" cx=".41" cy=".41" r=".75"><stop offset="0" stop-color="#0b0d16" stop-opacity=".05"/><stop offset=".45" stop-color="#0b0d16" stop-opacity=".45"/><stop offset="1" stop-color="#0b0d16" stop-opacity=".86"/></radialGradient>
+    <rect width="1600" height="900" fill="#4a2a25"/><g fill="#c4a35e" opacity=".16">${Array.from({ length: 14 }, (_, i) => Array.from({ length: 8 }, (__, j) => `<circle cx="${50 + i * 115 + (j % 2) * 57}" cy="${60 + j * 100}" r="7"/>`).join('')).join('')}</g>
+    <rect width="1600" height="26" fill="#2a1a17"/>
+    <rect x="1282" y="162" width="216" height="246" fill="${WALNUT_D}"/><rect x="1290" y="170" width="200" height="230" fill="#16203a"/>${stars(14, 71, 1296, 1484, 176, 300)}
+    <path d="M1440 196a22 22 0 1 0 14 38a18 18 0 1 1 -14 -38z" fill="#f3e6c4"/>
+    <path d="M1290 352C1340 340 1400 346 1490 334V400H1290Z" fill="#0d1220"/>
+    <g fill="#8f9dbd" opacity=".5"><circle cx="1330" cy="330" r="6"/><circle cx="1318" cy="320" r="9"/><circle cx="1302" cy="312" r="11"/></g>
+    <g fill="#05070d"><rect x="1322" y="344" width="34" height="16" rx="3"/><rect x="1328" y="334" width="8" height="12"/>${[1360, 1394, 1428].map((x) => `<rect x="${x}" y="346" width="30" height="14"/>`).join('')}<rect x="1318" y="358" width="144" height="5"/></g>
+    <g fill="${WARM}">${[1364, 1376, 1398, 1410, 1432, 1444].map((x) => `<rect x="${x}" y="349" width="6" height="5"/>`).join('')}</g>
+    <path d="M1387 170V400M1290 284H1490" stroke="${WALNUT_D}" stroke-width="6"/>
+    <g filter="url(#sb-cut)" fill="${CRIMSON}"><path d="M1252 140h56c-14 110 -4 220 8 290h-64z"/><path d="M1528 140h-56c14 110 4 220 -8 290h64z"/></g>
+    <g filter="url(#sb-cut)" fill="${BRASS}"><rect x="414" y="330" width="10" height="44"/><path d="M401 330h36l-5 -38h-26z" fill="#8f8a7a"/></g>
+    <circle cx="660" cy="372" r="260" fill="url(#sb-lamp)" opacity=".8"/>
+    <rect x="0" y="560" width="${X0}" height="340" fill="#2a1a17"/>
+    <path d="${prof}" fill="${WALNUT}" filter="url(#sb-cut)"/>${treads}
+    <g filter="url(#sb-cut)"><rect x="0" y="554" width="${X0 + 6}" height="30" fill="${WALNUT_D}"/></g><rect x="0" y="554" width="${X0 + 6}" height="6" fill="${CRIMSON}"/>
+    <g fill="${WALNUT_D}">${bal}</g>
+    <g filter="url(#sb-cut)"><path d="M770 ${f(railY(770))}L1330 ${f(railY(1330))}" stroke="${WALNUT}" stroke-width="13" stroke-linecap="round"/><rect x="760" y="400" width="20" height="160" fill="${WALNUT}"/><circle cx="770" cy="394" r="14" fill="${WALNUT}"/></g>
+    ${fig(H, cap + shawl)}
+    ${fig(W)}
+    <g filter="url(#sb-cut)"><ellipse cx="660" cy="402" rx="17" ry="5" fill="${BRASS}"/><rect x="656" y="374" width="9" height="28" fill="#f1ede3"/></g>
+    <g filter="url(#sb-cut)" fill="none" stroke="${GOLD}" stroke-width="5"><circle cx="894" cy="558" r="10"/></g><g fill="${GOLD}"><rect x="891" y="567" width="6" height="34"/><rect x="896" y="590" width="11" height="5"/><rect x="896" y="597" width="8" height="4"/></g>
+    <rect width="1600" height="900" fill="url(#tr-lw-dim)"/>
+    <circle cx="660" cy="366" r="70" fill="url(#sb-lamp)" opacity=".8"/><ellipse cx="660" cy="364" rx="6" ry="11" fill="${WARM}"/><ellipse cx="660" cy="366" rx="3" ry="5" fill="#fff8e0"/>
+    <path d="M906 548l4 -12 4 12 12 4 -12 4 -4 12 -4 -12 -12 -4z" fill="${LIGHT}"/>
+    <path d="M664 298L888 552" stroke="${LIGHT}" stroke-width="3" stroke-dasharray="3 14" stroke-linecap="round" opacity=".8"/>
+    ${lens('tr-lw-lens2', 330, 730, 140, env)}
+    ${pen(1104, 470, '그녀의 눈이|그의 손의 열쇠로', { c: LIGHT, halo: true, size: 44, r: -2 })}
+    ${arrow(1010, 526, 916, 566, { c: LIGHT, halo: true, bend: 0.2 })}
+    ${pen(1392, 470, '자정 기차로|떠나보냈다', { c: LIGHT, halo: true, size: 44, r: 3 })}
+    ${pen(650, 750, '십자 표시의 노란 봉투|독과 거짓 고백서', { c: LIGHT, halo: true, size: 42, r: -2 })}`, '#1a1210');
+  };
+
+  return [
+    { ch: 0, title: '어젯밤의 서재', cap: '10시 반 뒤, 범인은 통로 문턱에서 고개 숙인 주인을 쏘았다. 총신만 닦아 다시 채우고, 서재 문을 밖에서 잠가 열쇠를 가져갔다.', dark: true, svg: study },
+    { ch: 1, title: '타다 남은 편지', cap: '재 속의 띠는 클래버링이 고인에게 보낸 편지였다. 로빈스는 곧 클래버링, 지난여름 몰래 결혼한 신부는 메리, 증인은 엘리너였다.', svg: wedding },
+    { ch: 2, title: '한나의 행방', cap: '계단 위에서 한나는 하웰 손의 서재 열쇠를 보았다. 그는 그녀를 자정 기차로 보냈고, 며칠 뒤 독과 거짓 고백서를 노란 봉투로 부쳤다.', dark: true, svg: stairs },
+  ];
+});
