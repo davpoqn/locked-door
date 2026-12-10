@@ -123,6 +123,8 @@ await step('심사 메모', async () => {
   let rd = null;
   try { rd = (await api('GET', `/v1/appStoreVersions/${ver.id}/appStoreReviewDetail`)).data; } catch (e) { if (e.status !== 404) throw e; }
   const attrs = { notes: L.reviewNotes, demoAccountRequired: false };
+  // 이미 같은 메모면 건드리지 않는다(고치려면 애플이 심사 연락처 이름까지 함께 요구한다. 연락처는 사람이 웹에서 넣는다).
+  if (rd && rd.attributes.notes === attrs.notes) return;
   if (rd) await api('PATCH', `/v1/appStoreReviewDetails/${rd.id}`, { data: { type: 'appStoreReviewDetails', id: rd.id, attributes: attrs } });
   else await api('POST', '/v1/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes: attrs, relationships: { appStoreVersion: rel('appStoreVersions', ver.id) } } });
 });
