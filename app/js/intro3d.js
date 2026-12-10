@@ -1079,7 +1079,11 @@ G.Intro3D = (() => {
         else G.Hero3D.withModel(k, () => G.Hero3D.hand('l', lerp(0.35, 0.05, rw), lerp(0.5, 0.15, rw)));
         grp.updateMatrixWorld(true);
       }
-    } else otherArms(k, t, B, grp, uA, lA, hand);
+    } else {
+      otherArms(k, t, B, grp, uA, lA, hand);
+      const rel = ss(win(TL.salute + 1.2, TL.salute + 1.5, t));   // 인사가 끝나면 양손을 편하게 편 채 걷는다(12-10: 손이 어색하지 않게)
+      if (rel > 0) G.Hero3D.withModel(k, () => { G.Hero3D.hand('r', lerp(0.06, 0.12, rel), 0.18); G.Hero3D.hand('l', lerp(0.35, 0.12, rel), lerp(0.5, 0.18, rel)); });
+    }
     // 고개: 카메라 쪽(씨익·기다리며 흘깃·인사), O 는 던지는 동안 C 쪽. 여자는 씨익할 때 턱을 살짝 들고 갸웃
     const head = B('head');
     if (watchCam > 0) aim(head, null, _v.copy(camera.position).sub(head.getWorldPosition(_b)), watchCam);
@@ -1126,10 +1130,10 @@ G.Intro3D = (() => {
     // (손은 머리를 따라가므로 고개를 숙이면 챙을 쥔 손도 함께 내려간다)
     const sw = ss(win(TL.salute, TL.salute + 0.35, t)) * (1 - ss(win(TL.salute + 1.3, TL.salute + 1.55, t)));
     // 챙을 놓으면 손을 쭉 펴며 몸 옆 제자리(걷기·숨쉬기 자세가 정한 자리·방향)로 곧게 내린다 → 거기서 손을 놓으니 팔이 튀지 않는다(12-10: 손목이 꺾인 채 멈추지 않게)
-    const drop = ss(win(TL.salute + 0.95, TL.salute + 1.35, t));
+    const drop = ss(win(TL.salute + 0.95, TL.salute + 1.25, t));
     if (sw > 0) {
       const head = B('head'), rUA = B('rightUpperArm'), rLA = B('rightLowerArm'), rH = B('rightHand');
-      rH.getWorldPosition(_restW); rH.getWorldQuaternion(_restQ);   // 손을 대기 전, 자세가 정한 제자리
+      rH.getWorldPosition(_restW);   // 손을 대기 전, 걷기·숨쉬기 자세가 정한 제자리
       const nod = bump(win(TL.salute + 0.3, TL.salute + 1.05, t));
       head.rotateX(-0.22 * nod); head.rotateZ(-s * 0.09 * nod); head.updateMatrixWorld(true);
       head.getWorldQuaternion(_hw); head.getWorldPosition(_b);
@@ -1139,9 +1143,7 @@ G.Intro3D = (() => {
       const W = _b.addScaledVector(_F, 0.17).addScaledVector(_U, 0.15).addScaledVector(_L, -0.03).addScaledVector(_pa.copy(_x2).normalize(), -0.075);
       if (drop > 0) W.lerp(_restW, drop);
       ikArm(rUA, rLA, rH, W, grpSpace(grp, -0.9, -0.6, 0.2, _pb), sw);
-      _ax.copy(_x2).normalize(); _ay.copy(_z2).cross(_ax).normalize(); _az.copy(_ax).cross(_ay);
-      _brimQ.setFromRotationMatrix(_m4.makeBasis(_ax, _ay, _az)).slerp(_restQ, drop);
-      worldQuat(rH, _brimQ, sw);
+      orientHand(rH, _x2, _z2, sw * (1 - drop));   // 챙을 놓으면 손목은 팔과 일직선(자세가 정한 손목)으로 돌아간다 → 꺾이지 않는다
       G.Hero3D.withModel(k, () => G.Hero3D.hand('r', lerp(lerp(0.35, 0.62, sw), 0.06, drop), lerp(0.5, 0.15, drop)));   // 놓을 땐 손가락을 쭉 편다
       grp.updateMatrixWorld(true);
     }
