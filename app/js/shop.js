@@ -111,7 +111,8 @@ G.Shop = (() => {
         if (dev && r.error === 'noproduct') return mock(sku, done);
         const why = r.error === 'noproduct' ? '이 상품을 스토어에서 찾지 못했습니다. 잠시 뒤 다시 해 보세요.'
           : r.error === 'off' ? '스토어에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.'
-          : G.UI.esc(r.error);
+          // 그 밖의 오류는 한국어로 짧게. 시험판에서만 원인 글을 작게 덧붙인다(출시판 이용자에게 영어 오류 문장을 보이지 않게)
+          : '결제를 진행하지 못했습니다. 잠시 뒤 다시 해 보세요.' + (dev ? `<br><small class="shop-note">${G.UI.esc(r.error)}</small>` : '');
         note('결제하지 못했습니다', why, () => done(false));
       });
     }
