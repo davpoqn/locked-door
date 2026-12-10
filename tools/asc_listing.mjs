@@ -88,7 +88,17 @@ await step('연령 등급 설문', async () => {
     else if (AGE_BOOL.includes(k)) attrs[k] = false;
     else if (v === null) console.log(`  (연령 등급 '${k}' 은 모르는 질문이라 비워 둠 → 웹에서 확인)`);
   }
-  await api('PATCH', `/v1/ageRatingDeclarations/${d.id}`, { data: { type: 'ageRatingDeclarations', id: d.id, attributes: attrs } });
+  // 애플이 질문을 새로 넣으면 '필수 칸 빠짐'으로 돌아온다 → 그 칸을 '아니요(false)', 안 되면 '없음(NONE)'으로 채워 다시 보낸다.
+  for (let i = 0; ; i++) {
+    try { await api('PATCH', `/v1/ageRatingDeclarations/${d.id}`, { data: { type: 'ageRatingDeclarations', id: d.id, attributes: attrs } }); break; }
+    catch (e) {
+      const m = /attributes\/(\w+)/.exec(e.message);
+      if (!m || i >= 8 || e.status !== 409) throw e;
+      const k = m[1];
+      attrs[k] = /REQUIRED/.test(e.message) && !(k in attrs) ? false : attrs[k] === false ? 'NONE' : false;
+      console.log(`  연령 등급 '${k}' → ${attrs[k]} 로 다시 보냄`);
+    }
+  }
 });
 
 const versions = await all(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`);
