@@ -10,7 +10,7 @@ G.registerRoom('06-big-bow', 1, {
   floor: '#8f8a7e', floorTile: 0.6, floorStyle: 'tile', wall: '#d6ccb0', skirting: 0x4a3426,
   finish: { model: 'papered-wall', step: 1.0, sides: ['n', 'e', 'w'], opts: { paper: 'lime', h: 2.5 } },
   mood: 'night',
-  ambience: ['fire', 'clock'],
+  ambience: ['clock'],   // 불 소리는 불이 실제로 탈 때 space.js 가 얹는다
   lights: [
     { at: [0.7, 0.6, 1.6], color: '#ff7a2a', power: 1.3, range: 3.2 },
     { at: [1.45, 1.2, 1.45], color: '#ffcf7a', power: 0.8, range: 2.6 },

@@ -9,7 +9,7 @@ G.registerRoom('02-leavenworth', 1, {
   size: [15.6, 7.8], height: 3.8, cut: 's',
   floor: '#6a4a32', floorTile: 1.0, floorStyle: 'boards', wall: '#4f4a32', walls: { e: '#b8b48a', s: '#6a2a24' }, skirting: 0x2f1e15,
   mood: 'day',
-  ambience: ['clock', 'fire', 'wind'],
+  ambience: ['clock', 'wind'],   // 벽난로는 꺼져 있다(불 소리는 불이 실제로 탈 때 space.js 가 얹는다)
   lights: [
     { at: [3.1, 2.6, 1.0], color: '#dfe6f0', power: 0.9, range: 7, if: 'shut.open' },
     { at: [11.8, 2.4, 3.9], color: '#e8e2d0', power: 0.6, range: 8 },

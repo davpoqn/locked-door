@@ -425,7 +425,7 @@
       g.add(bx(ow - 0.06, 0.02, 0.08, C.iron, 0, 0.085, 0.05));
       const r = rng(5);
       for (let i = 0; i < 9; i++) g.add(bl(0.022 + r() * 0.012, o.lit && i % 2 ? 0x7a2a12 : C.coal, -0.13 + r() * 0.26, 0.12 + r() * 0.08, 0.045 + r() * 0.02, { t: 0.002 }));
-      if (o.lit) { g.add(glowBall(0.08, 0xff7a2a, 0, 0.16, 0.04, 0.35)); g.add(glowBall(0.03, 0xffb04a, -0.04, 0.2, 0.05)); g.add(glowBall(0.025, 0xffb04a, 0.05, 0.19, 0.05)); }
+      if (o.lit) { const f = G.PropLib.fire({ w: 0.3, d: 0.06, h: 0.2, kind: 'coal', spread: 0.25, sparks: 5, power: 0.8, back: 0.035, gw: 0.4, gh: 0.42, seed: 6 }); f.position.set(0, 0.17, 0.05); g.add(f); }
       g.add(bx(mw + 0.04, 0.03, 0.42, C.york, 0, 0.015, 0.25));
       g.add(bx(gw + 0.2, 0.08, 0.012, C.iron, 0, 0.07, 0.46));
       [-1, 1].forEach((s) => g.add(bx(0.012, 0.08, 0.3, C.iron, s * (gw / 2 + 0.1), 0.07, 0.31)));

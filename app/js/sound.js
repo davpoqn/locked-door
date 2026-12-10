@@ -258,6 +258,25 @@ G.Sound = (() => {
       o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 1);
     });
   }
+  // 장작 잔소리 한 뭉치: 노이즈 하나를 아주 짧게 n번 딸깍(간격·세기 제각각). 노드 셋으로 뭉치 전체를 낸다.
+  function crackle(t, n, peak, dest) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf();
+    const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = rnd(1200, 3000); f.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t);
+    let k = t;
+    for (let i = 0; i < n; i++) {
+      const d = rnd(0.002, 0.009);
+      g.gain.setValueAtTime(0, k); g.gain.linearRampToValueAtTime(peak * rnd(0.3, 1), k + 0.0006); g.gain.linearRampToValueAtTime(0, k + d);
+      k += d + rnd(0.004, 0.04);
+    }
+    s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random() * 0.5); s.stop(k + 0.05);
+  }
+  // 장작 '탁': 짧은 대역 노이즈 + 낮은 퉁(부드럽게, 크지 않게)
+  function pop(t, dest) {
+    const pk = rnd(0.025, 0.055);
+    hiss(t, 0.06, 'bandpass', rnd(900, 2200), 0.9, 0.0008, rnd(0.02, 0.05), pk, 0, dest);
+    tone(t, 'sine', rnd(130, 190), 60, 0.001, 0.05, pk * 0.5, null, dest);
+  }
   // 척팔 한 음: 아래서 슬쩍 올라붙는 사인 + 옅은 2배음, 숨소리, 느린 떨림(비브라토)
   function shaku(t, f, dur, peak, dest) {
     const g = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain();
@@ -294,12 +313,15 @@ G.Sound = (() => {
         fg.gain.setTargetAtTime(pk * 0.06, t + 1.8, 0.35); fg.gain.setTargetAtTime(0.0001, t + 2.8, 1.1);
       });
     },
-    fire(L) {   // 벽난로: 낮은 불길 웅얼거림 + 장작이 탁탁 튀는 소리(가끔 큰 것)
-      const s = src(L, 'brown'), lp = filt(L, 'lowpass', 260, 0.6), g = gain(L, 0.09); chain(s, lp, g, L.g); lfo(L, 0.3, 0.03, g.gain);
-      L.tick = (t1) => every(L, 'c', t1, () => (Math.random() < 0.3 ? rnd(0.02, 0.07) : rnd(0.12, 0.6)), (t) => {
-        const big = Math.random() < 0.12;
-        hiss(t, 0.04, 'bandpass', rnd(1600, 4800), 1.2, 0.001, big ? 0.03 : 0.012, (big ? 0.07 : 0.025) * rnd(0.5, 1.5), 0, L.g);
-      });
+    fire(L) {   // 벽난로 장작불: 낮게 웅웅대는 불길 + 펄럭이는 옅은 쉬 소리 + 타닥타닥 잔소리 뭉치 + 가끔 '탁' 터짐 + 이따금 진이 끓는 가는 쉿
+      const bus = filt(L, 'lowpass', 6000, 0.5); bus.connect(L.g);   // 귀에 거슬리는 높은 소리를 깎는다
+      const s = src(L, 'brown'), lp = filt(L, 'lowpass', 300, 0.6), g = gain(L, 0.075); chain(s, lp, g, L.g); lfo(L, 0.23, 0.02, g.gain); lfo(L, 0.61, 0.012, g.gain);
+      const h = src(L, 'white'), hb = filt(L, 'bandpass', 850, 0.5), hg = gain(L, 0.0035); chain(h, hb, hg, bus); lfo(L, 0.37, 0.0015, hg.gain); lfo(L, 1.3, 0.001, hg.gain);
+      L.tick = (t1) => {
+        every(L, 'c', t1, () => (Math.random() < 0.25 ? rnd(0.05, 0.14) : rnd(0.18, 0.8)), (t) => crackle(t, 2 + Math.floor(Math.random() * 6), rnd(0.012, 0.03), bus));
+        every(L, 'p', t1, () => rnd(1.8, 6.5), (t) => { pop(t, bus); if (Math.random() < 0.5) crackle(t + rnd(0.03, 0.09), 3 + Math.floor(Math.random() * 5), 0.014, bus); });
+        every(L, 's', t1, () => rnd(8, 18), (t) => hiss(t, 1.8, 'bandpass', rnd(2600, 3800), 4, rnd(0.3, 0.6), rnd(0.8, 1.2), 0.003, 0, bus));
+      };
     },
     gaslamp(L) {   // 가스등: 높고 가는 쉿(작게 떨린다)
       const s = src(L, 'white'), bp = filt(L, 'bandpass', 4200, 0.7), hp = filt(L, 'highpass', 2000, 0.5), g = gain(L, 0.012);

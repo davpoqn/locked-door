@@ -727,7 +727,7 @@
       g.add(B(1.9, 0.04, 0.5, 0xffffff, 0, 0.02, 0.7, { mat: om }));
       [-0.22, 0.22].forEach((x) => { g.add(B(0.03, 0.03, 0.26, K.iron, x, 0.06, 0.18)); g.add(B(0.03, 0.18, 0.03, K.iron, x, 0.12, 0.32)); });
       [[-0.05, 0.1, 0.16], [0.08, 0.1, 0.2], [0.0, 0.17, 0.18]].forEach(([x, y, z], i) => g.add(C(0.04, 0.045, 0.55, 0x6a4a30, x, y, z, { rz: PI / 2 + (i - 1) * 0.15 })));
-      if (o.lit) { g.add(glow(0xf09a40, 0.45, 0.22, 0.12, 0, 0.26, 0.2)); g.add(glowBall(0.08, 0xffd080, 0, 0.24, 0.2)); }
+      if (o.lit) { const f = G.PropLib.fire({ w: 0.55, d: 0.08, h: 0.45, kind: 'wood', spread: 0.3, back: 0.025, gw: 0.75, gh: 0.7, seed: 18 }); f.position.set(0, 0.08, 0.335); g.add(f); }   // 화구 어둠(상자) 바로 앞
       return g;
     },
   });

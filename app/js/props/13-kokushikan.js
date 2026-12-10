@@ -333,7 +333,7 @@
       g.add(B(1.6, 1.12, 0.04, null, 0, 0.62, 0.02, { mat: DARK, ink: false }));
       [-1, 1].forEach((s) => { g.add(B(0.04, 0.3, 0.04, C.iron, s * 0.35, 0.21, 0.32)); g.add(B(0.04, 0.04, 0.3, C.iron, s * 0.35, 0.1, 0.2)); g.add(S(0.03, C.brass, s * 0.35, 0.38, 0.32)); });
       [[-0.1, 0.0], [0.12, 0.3]].forEach(([dx, rot]) => g.add(Y(0.06, 0.06, 0.7, C.bark, dx, 0.16, 0.22, { rz: PI / 2, ry: rot })));
-      if (o.lit !== false) { g.add(T.glow(0xe87a2a, 0.5, 0.18, 0.12, 0, 0.26, 0.22)); g.add(T.glow(0xffc060, 0.3, 0.1, 0.08, 0, 0.36, 0.22)); }
+      if (o.lit !== false) { const f = G.PropLib.fire({ w: 0.75, d: 0.3, h: 0.6, kind: 'wood', power: 1.3, back: 0.17, gw: 1.3, gh: 1.0, seed: 13 }); f.position.set(0, 0.12, 0.22); g.add(f); }
       const strap = tmat('strap', tx('strap', 256, 192, (x, w, h) => {
         x.fillStyle = '#5a4028'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3a2a1a'; x.lineWidth = 6;
         for (let i = 0; i < 3; i++) { x.strokeRect(14 + i * 80, 16, 66, h - 32); x.beginPath(); x.ellipse(47 + i * 80, h / 2, 22, 40, 0, 0, 7); x.stroke(); }

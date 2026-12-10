@@ -977,7 +977,7 @@
       for (let i = 0; i < 5; i++) g.add(B(0.6, 0.012, 0.012, C.ironL, 0, 0.12 + i * 0.04, 0.24, { ink: false }));
       g.add(B(W - 0.3, 0.1, 0.025, C.brass, 0, 0.05, 0.44, { t: 0.003 }));
       [-1, 1].forEach((s) => g.add(B(0.025, 0.1, 0.22, C.brass, s * (W / 2 - 0.15), 0.05, 0.34, { t: 0.003 })));
-      if (o.lit) { g.add(T.glow(0xe88a3a, 0.4, 0.1, 0.1, 0, 0.32, 0.14)); g.add(T.glow(0xf2c46a, 0.2, 0.12, 0.06, 0, 0.4, 0.14)); }
+      if (o.lit) { const f = G.PropLib.fire({ w: 0.52, d: 0.16, h: 0.32, kind: 'coal', back: 0.08, gw: 0.85, gh: 0.75, seed: 9 }); f.position.set(0, 0.28, 0.13); g.add(f); }
       // 선반 위: 대리석 시계 + 시가 상자 셋
       const [hh, mm] = String(o.time || '11:15').split(':').map(Number);
       const ck = grp(B(0.34, 0.06, 0.13, 0x1a1a1c, 0, 0.03, 0, { t: 0.003 }), B(0.26, 0.2, 0.11, 0x1e1e20, 0, 0.16, 0, { t: 0.003 }), B(0.3, 0.03, 0.13, 0x2a2a2c, 0, 0.275, 0, { t: 0.003 }));
@@ -2759,7 +2759,7 @@
       g.add(B(0.6, 0.6, 0.02, 0x0a0a0a, 0, 0.42, 0.032, { ink: false }));
       g.add(B(0.46, 0.18, 0.2, C.iron, 0, 0.2, 0.12, { t: 0.003 }));
       for (let i = 0; i < 7; i++) g.add(M(new THREE.DodecahedronGeometry(0.035), lit ? 0x2a1a14 : 0x1a1a1a, -0.18 + i * 0.06, 0.32, 0.12 + (i % 2) * 0.03, { ink: false }));
-      if (lit) { g.add(T.glow(0xe86a2a, 0.36, 0.08, 0.1, 0, 0.32, 0.12)); g.add(T.glow(0xf2b04a, 0.18, 0.14, 0.06, 0.02, 0.42, 0.12)); }
+      if (lit) { const f = G.PropLib.fire({ w: 0.4, d: 0.14, h: 0.28, kind: 'coal', back: 0.08, gw: 0.6, gh: 0.5, seed: 5 }); f.position.set(0, 0.32, 0.13); g.add(f); }
       return g;
     },
   });

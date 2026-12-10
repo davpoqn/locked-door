@@ -912,7 +912,7 @@
       [-1, 1].forEach((a) => g.add(ext(shape([[0, 0], [0.2, 0], [0.18, 0.5], [0.22, 0.9], [0.2, H - 0.05], [0, H - 0.05]]), D - 0.04, m, a * (W / 2 - 0.1), (H - 0.05) / 2, (D - 0.04) / 2 + 0.02, { t: 0.004, ry: a > 0 ? PI : 0 })));
       g.add(B(W - 0.4, H - 0.3, 0.04, 0x141210, 0, (H - 0.3) / 2, 0.02, { ink: false }));
       g.add(B(0.6, 0.2, 0.25, C.iron, 0, 0.16, D * 0.5, { t: 0.002 }));
-      if (o.fire) g.add(T.glow(0xff8a3a, 0.5, 0.08, 0.18, 0, 0.24, D * 0.5)); else g.add(B(0.5, 0.06, 0.18, 0x1e1e1e, 0, 0.25, D * 0.5, { ink: false }));
+      if (o.fire) { const f = G.PropLib.fire({ w: 0.5, d: 0.18, h: 0.42, kind: 'wood', back: 0.15, gw: 0.9, gh: 0.75, seed: 12 }); f.position.set(0, 0.26, D * 0.5); g.add(f); } else g.add(B(0.5, 0.06, 0.18, 0x1e1e1e, 0, 0.25, D * 0.5, { ink: false }));
       g.add(B(W + 0.2, 0.03, 0.6, m, 0, 0.015, 0.3, { t: 0.003 }));
       // 거울
       const my = H + 0.85;

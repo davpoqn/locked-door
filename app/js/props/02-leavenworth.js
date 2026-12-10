@@ -456,7 +456,7 @@
         coalPile(g, 6, 0, 0.2, 0.13, 0.18, 0.04, 0.02, 6, 0.02);
         if (o.strips) { const s = buildLighters({ burnt: true, n: 4 }); s.position.set(0, 0.215, 0.14); s.scale.setScalar(0.9); g.add(s); }
       } else {
-        for (let i = 0; i < 9; i++) g.add(T.glow(i % 2 ? C.ember : 0xf08a3a, 0.06, 0.04, 0.05, -0.2 + i * 0.05, 0.22 + (i % 3) * 0.04, 0.14 + (i % 2) * 0.02));
+        const f = G.PropLib.fire({ w: 0.46, d: 0.14, h: 0.3, kind: 'coal', back: 0.12, gw: 0.66, gh: 0.6, seed: 2 }); f.position.set(0, 0.27, 0.14); g.add(f);
         coalPile(g, 10, 0, 0.3, 0.13, 0.2, 0.04, 0.025, 5, 0.04);
       }
       // 바닥돌과 놋쇠 펜더

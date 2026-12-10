@@ -51,6 +51,7 @@ G.Space = (() => {
     stand: new V(), reachT: 1, drag: null, mouse: null, pickAt: 0, target: null, stuck: 0, walkT: 0, walkAmp: 0 };
   let hands = null, hctx = null, look = null, backBtn = null, moodName = 'day';
   let lamps = [], parts = [], sky = null, outer = null;   // 장식 등불의 점광원, 흔들기 파티클, 바깥 1인칭의 하늘과 방 밖 땅
+  let fires = [];   // 소품 속 타는 불(G.PropLib.fire): { e, on, light, base, shared } — 깜박이는 불빛과 장작 소리
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const UP = new V(0, 1, 0);
@@ -226,7 +227,7 @@ G.Space = (() => {
     entries = []; solids = []; wallBoxes = []; voidBoxes = []; bldgs = []; pickList = []; hiE = null; focusE = null; room = null; near = null; target = null; aimE = null;
     lockTags.forEach((el) => el.remove()); lockTags.clear();
     if (mark) { mark.material.dispose(); mark = null; }   // 누른 자리 고리(위에서 방과 함께 떼어 냈다)
-    parts.forEach((q) => { if (q.own) q.s.material.dispose(); }); parts = []; lamps = [];
+    parts.forEach((q) => { if (q.own) q.s.material.dispose(); }); parts = []; lamps = []; fires = [];
     if (sky) sky.visible = false;
     scene.background.setHex(0x05060a);
     FP.ap = null; FP.blend = 0; FP.drag = null; FP.target = null; FP.walkAmp = 0;
@@ -240,7 +241,7 @@ G.Space = (() => {
   function start(rm, state, examineCb, condFn) {
     clear();
     room = rm; st = state; onExamine = examineCb; cond = condFn || (() => false);
-    if (G.Sound && G.Sound.ambience) G.Sound.ambience(rm.ambience);   // 이 공간의 환경음(없으면 조용히). 앞 공간과 겹치는 소리는 끊기지 않고 이어진다
+    // 이 공간의 환경음은 소품을 다 만든 뒤 refresh → syncFires 에서 켠다(타는 불이 있으면 장작 소리를 얹는다). 앞 공간과 겹치는 소리는 끊기지 않고 이어진다
     [W, D] = rm.size;
     const H = rm.height || 2.8;
     // 시점 서명: 방 데이터의 view·stand·face·eye·size 등이 바뀌었으면 저장된 시선(yaw)·말 자리를 버리고 방 데이터로 시작한다(다른 상태는 그대로).
@@ -752,6 +753,48 @@ G.Space = (() => {
     e.lamp.position.set(x, Math.max(0.3, y), z);
   }
 
+  // ---------- 타는 불: 소품 속 불(G.PropLib.fire 가 userData.fireFx 를 단 것)에 깜박이는 불빛과 장작 타는 소리 ----------
+  // 불빛: 그 소품의 장식 등불(makeLamps)이 있으면 그것을, 방 데이터 lights 중 불 앞 1.6 m 안의 낮은 빛이 있으면 그것을 깜박이고,
+  // 둘 다 없으면 점광원을 하나 둔다(그림자 없음). 불이 꺼지면(다시 만든 소품에 불이 없으면) 불빛을 끄고 소리를 뺀다.
+  function fireOf(e) {
+    if (e.fxFor !== e.group) { e.fxFor = e.group; e.fx = null; if (e.group) e.group.traverse((m) => { if (!e.fx && m.userData.fireFx) e.fx = m; }); }
+    return e.visible ? e.fx : null;
+  }
+  function syncFires() {
+    roomG.updateMatrixWorld(true);
+    entries.forEach((e) => {
+      const fx = fireOf(e);
+      let F = fires.find((x) => x.e === e);
+      if (!fx) { if (F) F.on = false; return; }
+      const p = roomG.worldToLocal(fx.getWorldPosition(new V()));
+      p.addScaledVector(new V(0, 0, 1).applyAxisAngle(UP, ((e.p.rot || 0) * Math.PI) / 180), 0.35); p.y += 0.15;
+      if (!F) {
+        const pw = fx.userData.fireFx.power || 1;
+        const near = lightObjs.find((l) => { const d = l.userData.def; return d.at[1] < 1.4 && Math.hypot(d.at[0] - p.x, d.at[2] - p.z) < 1.6; });
+        F = { e, ph: Math.random() * 10, n: 0.5 };
+        if (e.lamp) { F.light = e.lamp; F.base = 1.5 * pw; e.lamp.color.setHex(0xffa060); }
+        else if (near) { F.light = near; F.base = near.intensity; F.shared = true; }
+        else { F.light = new THREE.PointLight(0xffa060, 0, 4.5, 2); roomG.add(F.light); F.base = 1.4 * pw; }
+        fires.push(F);
+      }
+      F.on = true;
+      if (!F.shared) F.light.position.copy(p);
+    });
+    // 환경음: 이 방에 새 불(fx)이 있으면 방 데이터의 'fire' 대신 실제로 타는지에 따라 장작 소리를 맨 앞에 얹는다(최대 3개라 앞에 둔다)
+    if (G.Sound && G.Sound.ambience) {
+      const base = room.ambience || [];
+      G.Sound.ambience(fires.length ? (fires.some((F) => F.on) ? ['fire'] : []).concat(base.filter((k) => k !== 'fire')) : base);
+    }
+  }
+  function tickFires(time) {
+    const t = time / 1000;
+    for (const F of fires) {
+      if (!F.on) { F.light.intensity = F.shared ? F.base : 0; continue; }
+      F.n += (Math.random() - F.n) * 0.25;   // 잔 떨림
+      F.light.intensity = F.base * (0.82 + 0.09 * Math.sin(t * 7.3 + F.ph) + 0.06 * Math.sin(t * 12.9 + F.ph * 1.7) + 0.12 * (F.n - 0.5));
+    }
+  }
+
   // 깃발·시각이 바뀌면 상태가 달라진 소품만 다시 만든다.
   function refresh() {
     if (!room) return;
@@ -766,6 +809,7 @@ G.Space = (() => {
     });
     lightObjs.forEach((l) => { const d = l.userData.def; l.visible = !d.if || cond(d.if); });
     lamps.forEach(placeLamp);
+    syncFires();
     if (hiE && !hiE.visible) { setHighlight(hiE, false); hiE = null; }
     if (FP.ap && !FP.ap.e.visible) back();
     collectPick();
@@ -1413,6 +1457,7 @@ G.Space = (() => {
     lastT = time;
     if (fpMode()) drawFp(dt, time); else drawTop(dt, time);
     if (parts.length || entries.some((e) => e.wob || e.slide)) updateParts(dt);
+    if (fires.length) tickFires(time);   // 벽난로 불빛 깜박임(불꽃 그림은 셰이더가 스스로 움직인다)
     // 자유 탐색(시험, G.FREE): 가까운 물건의 금빛 테두리·반짝이·이름표 같은 "여기 조사" 안내를 모두 끈다
     if (G.FREE) { if (hiE) { setHighlight(hiE, false); hiE = null; } }
     else if (near !== hiE) { setHighlight(hiE, false); setHighlight(near, true); hiE = near; }

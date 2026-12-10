@@ -1761,10 +1761,7 @@
       g.add(bx(W + 0.1, 0.06, 0.95, C.stoneDk, 0, 0.03, 0.475));
       [-0.35, 0.35].forEach((x) => { g.add(cy(0.02, 0.02, 0.3, C.iron, x, 0.21, 0.62)); g.add(bl(0.03, C.iron, x, 0.38, 0.62)); g.add(bx(0.03, 0.03, 0.45, C.iron, x, 0.1, 0.42)); });
       [[-0.15, 0.25], [0.12, -0.2], [0.0, 0.05]].forEach(([dx, ry], i) => g.add(cy(0.06, 0.07, 0.6, C.bark, dx, 0.15 + i * 0.07, 0.42, { rz: H, ry })));
-      if (o.lit) {
-        g.add(glowBox(0xff5a1a, 0.6, 0.04, 0.3, 0, 0.08, 0.42));
-        [[-0.12, 0.28, 0.07], [0.05, 0.32, 0.09], [0.18, 0.26, 0.06], [-0.02, 0.38, 0.05]].forEach(([dx, hh, r]) => { const f = new THREE.Mesh(new THREE.ConeGeometry(r, hh, 8), basic(dx > 0 ? 0xffb03a : 0xff7a2a)); f.position.set(dx, 0.25 + hh / 2, 0.42); g.add(f); });
-      }
+      if (o.lit) { const f = G.PropLib.fire({ w: 0.72, d: 0.34, h: 0.62, kind: 'wood', power: 1.3, back: 0.33, gw: 1.2, gh: 1.0, seed: 3 }); f.position.set(0, 0.09, 0.42); g.add(f); }
       g.add(bx(0.015, 0.75, 0.01, C.iron, 0, 1.1, 0.32));
       g.add(lathe([[0, 0], [0.1, 0.01], [0.14, 0.07], [0.13, 0.16], [0.12, 0.18]], C.iron, 0, 0.5, 0.32));
       g.add(torus(0.13, 0.005, C.iron, 0, 0.7, 0.32, { arc: PI }));
@@ -1874,7 +1871,7 @@
       g.add(lathe([[0, 0], [0.1, 0.01], [0.14, 0.07], [0.13, 0.16], [0.12, 0.18]], C.iron, 0, 0.36, 0.3));
       g.add(torus(0.125, 0.005, C.iron, 0, 0.54, 0.3, { arc: PI }));
       [[-0.1, 0.4], [0.12, -0.3]].forEach(([dx, ry]) => g.add(cy(0.035, 0.04, 0.45, C.bark, dx, 0.14, 0.32, { rz: H, ry })));
-      if (o.lit) { g.add(glowBox(0xff5a1a, 0.4, 0.03, 0.22, 0, 0.115, 0.32)); g.add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 8), basic(0xff8a2a)).translateY(0.2).translateZ(0.32)); }
+      if (o.lit) { const f = G.PropLib.fire({ w: 0.42, d: 0.22, h: 0.22, kind: 'wood', power: 0.6, sparks: 4, back: 0.19, gw: 0.7, gh: 0.45, seed: 4 }); f.position.set(0, 0.11, 0.32); g.add(f); }   // 잔불: 낮은 불꽃
       return g;
     },
   });

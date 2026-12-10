@@ -9,7 +9,7 @@ G.registerRoom('12-crystal-stopper', 3, {
   size: [6.0, 6.0], height: 4.0, cut: 's',
   floor: '#6e5232', floorTile: 0.5, floorStyle: 'boards', wall: '#6e2a26', skirting: 0x3d1b12,
   mood: 'lamp',
-  ambience: ['gaslamp', 'clock', 'fire'],
+  ambience: ['gaslamp', 'clock'],   // 불 소리는 불이 실제로 탈 때 space.js 가 얹는다
   lights: [{ at: [2.4, 1.3, 3.0], color: '#ffe2a0', power: 1.0, range: 4 }],
   start: [2.4, 4.6],
   startItems: ['sheet'],
