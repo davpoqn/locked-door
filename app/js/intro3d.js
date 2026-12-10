@@ -1094,7 +1094,7 @@ G.Intro3D = (() => {
   }
   // O 의 팔: 안쪽 손(남 오른손·여 왼손)으로 열쇠를 넘겨받아 허리 앞 → 뒤로 낮게 → 앞으로 퍼 올리며 놓는다(TL.toss) → 팔을 내린다.
   // 그 뒤 오른손으로 모자 챙을 살짝 잡았다 놓는 인사(TL.salute)
-  const _pc = new THREE.Vector3(), _carry = new THREE.Vector3(), _wind = new THREE.Vector3(), _rel = new THREE.Vector3(), _fol = new THREE.Vector3(), _Fd = new THREE.Vector3(), _Fu = new THREE.Vector3(), _Qd = new THREE.Quaternion(), _Qu = new THREE.Quaternion();
+  const _pc = new THREE.Vector3(), _restW = new THREE.Vector3(), _restQ = new THREE.Quaternion(), _brimQ = new THREE.Quaternion(), _carry = new THREE.Vector3(), _wind = new THREE.Vector3(), _rel = new THREE.Vector3(), _fol = new THREE.Vector3(), _Fd = new THREE.Vector3(), _Fu = new THREE.Vector3(), _Qd = new THREE.Quaternion(), _Qu = new THREE.Quaternion();
   function otherArms(k, t, B, grp, uA, lA, hand) {
     const s = sideOf(k), P0 = TL.pick, right = s < 0;
     tossFrame();
@@ -1124,10 +1124,12 @@ G.Intro3D = (() => {
     }
     // 모자 챙 인사(오른손): 앞챙을 잡아(0.35초) 살짝 끌어내리며 고개를 숙이고 옆으로 살짝 기울여 목례 → 챙을 놓고 손을 내린다
     // (손은 머리를 따라가므로 고개를 숙이면 챙을 쥔 손도 함께 내려간다)
-    const sw = ss(win(TL.salute, TL.salute + 0.35, t)) * (1 - ss(win(TL.salute + 1.1, TL.salute + 1.4, t)));
-    const drop = ss(win(TL.salute + 0.95, TL.salute + 1.2, t));   // 챙을 놓으면 손을 가슴 앞으로 내렸다가 자연스럽게 푼다(팔이 옆으로 뻗어 보이지 않게)
+    const sw = ss(win(TL.salute, TL.salute + 0.35, t)) * (1 - ss(win(TL.salute + 1.3, TL.salute + 1.55, t)));
+    // 챙을 놓으면 손을 쭉 펴며 몸 옆 제자리(걷기·숨쉬기 자세가 정한 자리·방향)로 곧게 내린다 → 거기서 손을 놓으니 팔이 튀지 않는다(12-10: 손목이 꺾인 채 멈추지 않게)
+    const drop = ss(win(TL.salute + 0.95, TL.salute + 1.35, t));
     if (sw > 0) {
       const head = B('head'), rUA = B('rightUpperArm'), rLA = B('rightLowerArm'), rH = B('rightHand');
+      rH.getWorldPosition(_restW); rH.getWorldQuaternion(_restQ);   // 손을 대기 전, 자세가 정한 제자리
       const nod = bump(win(TL.salute + 0.3, TL.salute + 1.05, t));
       head.rotateX(-0.22 * nod); head.rotateZ(-s * 0.09 * nod); head.updateMatrixWorld(true);
       head.getWorldQuaternion(_hw); head.getWorldPosition(_b);
@@ -1135,10 +1137,12 @@ G.Intro3D = (() => {
       _x2.copy(_L).multiplyScalar(0.85).addScaledVector(_F, 0.4).addScaledVector(_U, -0.2);
       _z2.copy(_U).multiplyScalar(0.75).addScaledVector(_F, 0.35);
       const W = _b.addScaledVector(_F, 0.17).addScaledVector(_U, 0.15).addScaledVector(_L, -0.03).addScaledVector(_pa.copy(_x2).normalize(), -0.075);
-      if (drop > 0) W.lerp(_pc.copy(grp.position).add(grpSpace(grp, -0.15, 1.02, 0.2, _pb)), drop);
+      if (drop > 0) W.lerp(_restW, drop);
       ikArm(rUA, rLA, rH, W, grpSpace(grp, -0.9, -0.6, 0.2, _pb), sw);
-      orientHand(rH, _x2, _z2, sw * (1 - drop));
-      G.Hero3D.withModel(k, () => G.Hero3D.hand('r', lerp(0.35, 0.62, sw * (1 - drop)), 0.5));
+      _ax.copy(_x2).normalize(); _ay.copy(_z2).cross(_ax).normalize(); _az.copy(_ax).cross(_ay);
+      _brimQ.setFromRotationMatrix(_m4.makeBasis(_ax, _ay, _az)).slerp(_restQ, drop);
+      worldQuat(rH, _brimQ, sw);
+      G.Hero3D.withModel(k, () => G.Hero3D.hand('r', lerp(lerp(0.35, 0.62, sw), 0.06, drop), lerp(0.5, 0.15, drop)));   // 놓을 땐 손가락을 쭉 편다
       grp.updateMatrixWorld(true);
     }
   }
