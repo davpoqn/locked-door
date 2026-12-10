@@ -1660,6 +1660,8 @@ G.Intro3D = (() => {
   }
   function stop() {
     running = false;
+    // 탐정을 불러오는 동안(첫 화면 어둠) 다른 화면으로 넘어가면 어둠 막이 그대로 남아 화면이 새까맣다 → 끝내는 중이 아니면 걷는다
+    const vl = $('intro-veil'); if (vl && !finishing) vl.style.opacity = '0';
     clearPair();
     if (G.Hero3D && G.Hero3D.ready) { G.Hero3D.face(FACE0); G.Hero3D.look(null); }
     if (key && key.parent && key.parent !== scene && keyStage === 1) { scene.add(key); key.visible = false; }

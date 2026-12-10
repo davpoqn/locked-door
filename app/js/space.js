@@ -1567,7 +1567,7 @@ G.Space = (() => {
     camera.position.lerpVectors(sw, FP.apPos, b);
     camera.quaternion.copy(_q).slerp(FP.apQuat, b);
     camera.updateMatrixWorld();
-    FP.reachT = Math.min(1, FP.reachT + dt / 0.5);
+    FP.reachT = Math.min(1, FP.reachT + dt / 0.9);   // 조사할 때 손이 올라와 뻗었다 내려가는 데 0.9초
     // 겨냥: 마우스가 있으면 마우스 아래, 없으면(터치) 화면 가운데
     if (time - FP.pickAt > 90) {
       FP.pickAt = time;
@@ -1642,16 +1642,20 @@ G.Space = (() => {
       // (세로 화면은 두 정사각이 겹쳐 화면 폭 하나 = 그대로 1인칭 한 장면, 가로 화면은 양 끝에 하나씩).
       const S = Math.min(Wp, Hp * 1.1) * (Wp < Hp ? 0.96 : 0.9), sc = S / s.l.F;   // 세로 화면은 조금 크게(아래 조작 단추에 덜 가린다)
       const put = (sh, fx, fy) => x.drawImage(sh.cv, fx + sh.x * sc, fy + sh.y * sc, sh.cv.width * sc, sh.cv.height * sc);
-      put(s.l, sway, Hp - S + bob + down);
-      const ri = s.r[Math.min(s.r.length - 1, Math.round(r * (FPH.N - 1)))];   // 손 뻗기: 오른팔이 실제로 앞으로 뻗는 그림들
-      put(ri, Wp - S + sway - r * S * 0.04, Hp - S - bob + down);
+      // 12-10 사용자: 걷거나 둘러볼 때는 손이 보이지 않는다. 조사할 때만 오른손이 화면 아래에서 올라와 물건 쪽으로 뻗었다가 다시 내려간다
+      if (r > 0.002) {
+        const rise = ease(Math.min(1, r * 1.6));   // 앞 절반에 올라오고, 나머지에서 뻗는다(돌아갈 땐 거꾸로)
+        const ri = s.r[Math.min(s.r.length - 1, Math.round(r * (FPH.N - 1)))];   // 손 뻗기: 오른팔이 실제로 앞으로 뻗는 그림들
+        x.save(); x.globalAlpha = Math.min(1, r * 4);
+        put(ri, Wp - S + sway - r * S * 0.04, Hp - S + down + (1 - rise) * S * 0.6);
+        x.restore();
+      }
       const dim = { dusk: 0.1, night: 0.2, lamp: 0.12 }[moodName] || 0;   // 어두운 방에서는 손도 조금 어둡게(방의 빛을 따른다)
       if (dim) { x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(10,12,24,${dim})`; x.fillRect(0, 0, Wp, Hp); x.restore(); }
     } else {
       const k = clamp(Math.min(Hp / (760 * dpr), Wp / (820 * dpr)), 0.62, 1.25) * dpr;
       const sleeve = (look && look.topColor) || '#2b3140', skin = (look && look.skin) || '#e0b78e';
-      hand(x, Wp * 0.17 + sway, Hp + 46 * k + bob + down, -1, k, 0.3, sleeve, skin);
-      hand(x, Wp * 0.83 + sway - r * Wp * 0.13, Hp + 46 * k - bob + down - r * Hp * 0.2, 1, k * (1 + r * 0.08), -0.3 + r * 0.05, sleeve, skin);
+      if (r > 0.002) hand(x, Wp * 0.83 + sway - r * Wp * 0.13, Hp + 46 * k + down - r * Hp * 0.2 + (1 - Math.min(1, r * 1.6)) * Hp * 0.25, 1, k * (1 + r * 0.08), -0.3 + r * 0.05, sleeve, skin);   // 조사할 때만
     }
     // 겨냥 고리(터치·키보드는 화면 가운데를 겨냥한다)
     if (!FP.mouse && !FP.ap && !G.UI.blocking() && !MAG.press) {
