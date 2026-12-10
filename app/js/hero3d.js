@@ -57,6 +57,10 @@ G.Hero3D = (() => {
       lUA: g(N.LeftUpperArm), lLA: g(N.LeftLowerArm), rUA: g(N.RightUpperArm), rLA: g(N.RightLowerArm),
       lUL: g(N.LeftUpperLeg), lLL: g(N.LeftLowerLeg), lF: g(N.LeftFoot), rUL: g(N.RightUpperLeg), rLL: g(N.RightLowerLeg), rF: g(N.RightFoot) };
     if (Object.values(B).some((b) => !b)) { vrm = null; B = null; return false; }
+    // 손목: 처음 불러온 모양(손등과 손목이 일자)을 기억해 두고 pose 때마다 되돌린다. 인트로의 하이파이브·열쇠·인사가 손목을 꺾은 뒤
+    // 그 각도가 남아 손이 직각으로 꺾여 보였다(12-10 사용자: 서재에 서 있을 때처럼 일자로)
+    B.hands = [g(N.LeftHand), g(N.RightHand)].filter(Boolean);
+    B.hands.forEach((b) => { if (!b.userData.rest) b.userData.rest = b.quaternion.clone(); });
     pose(0, 0, 0, 0);
     return true;
   }
@@ -149,6 +153,7 @@ G.Hero3D = (() => {
     B.chest.rotation.set(-br * 0.015 * still, s * 0.04 * a, 0);
     B.head.rotation.set(0.04 * a, Math.sin(time * 0.45) * 0.18 * still, 0.035 * still);
     hand('l', 0.35, 0.5); hand('r', 0.35, 0.5);
+    if (B.hands) B.hands.forEach((b) => b.quaternion.copy(b.userData.rest));   // 손목은 일자로(장면이 꺾은 각도를 남기지 않는다)
     blinkT -= dt; if (blinkT < 0) { blink = 0.16; blinkT = 2.2 + Math.random() * 3; }
     let bv = 0; if (blink > 0) { blink -= dt; bv = Math.sin(Math.max(0, blink) / 0.16 * Math.PI); }
     try { vrm.blendShapeProxy.setValue(THREE.VRMSchema.BlendShapePresetName.Blink, bv); } catch (e) { /* 표정 없음 */ }
