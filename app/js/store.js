@@ -15,7 +15,7 @@ G.Store = (() => {
   const K = G.KEYS || {};
   const AdMob = plugin('AdMob');
   const Purchases = plugin('Purchases');
-  const rcKey = ((K.rc || {})[platform] || '').trim();
+  const rcKey = ((K.rc || {})[platform] || '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();   // 비밀값에 따옴표가 함께 들어가도 키만 쓴다
 
   // ── 광고 ──────────────────────────────────────────────
   // 구글 공식 시험 광고 단위(https://developers.google.com/admob/ios/test-ads, /android/test-ads)
@@ -194,7 +194,9 @@ G.Store = (() => {
       return { ok: true, tx: (r && r.transaction && r.transaction.transactionIdentifier) || '' };
     } catch (e) {
       if (cancelled(e)) return { cancelled: true };
-      return { error: (e && e.message) || '결제를 마치지 못했습니다.' };
+      // 원인 찾기용 덧붙임(시험판 결제 창에만 보인다, shop.js): 오류 번호·속 원인, 쓰고 있는 공개 키의 앞부분과 길이(appl_ 로 시작해야 한다)
+      const why = [e && e.code, e && (e.underlyingErrorMessage || (e.data && e.data.underlyingErrorMessage))].filter(Boolean).join(' · ');
+      return { error: ((e && e.message) || '결제를 마치지 못했습니다.') + (why ? ` [${why}]` : '') + ` [키 ${rcKey.slice(0, 5)}… ${rcKey.length}자]` };
     }
   }
   // 구매 복원: 되살린 비소모성 sku 목록, 실패하면 null
