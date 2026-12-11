@@ -85,9 +85,23 @@
       s.hair = o.hair === 'bob' ? 'bob' : cu === 'jp' && has(meta.hair, 'nihon') ? 'nihon' : 'bun';
       s.hat = o.hat === 'cloche' ? 'cloche' : null;
     }
+    // 사람별 차림표(G.NpcLooks)가 먼저. 옷·머리 같은 칸은 ['whitecoat', 'suit'] 처럼 바라는 순서로 적으면 모델에 있는 첫 것을 쓰고,
+    // 하나도 없으면 여기서 고른 것을 그대로 둔다(아직 안 만든 옷 때문에 속옷 차림이 되지 않게). null 은 '없음'(수염·모자 없음)
+    const TBL = { top: 'tops', bottom: 'bottoms', shoes: 'shoes', hair: 'hair', beard: 'beards', hat: 'hats' };
+    const prefer = (key) => {
+      if (!(key in look)) return false;
+      const v = look[key];
+      if (v === null) { if (key !== 'top' && key !== 'hair') s[key] = null; return true; }
+      const got = [].concat(v).find((x) => has(meta[TBL[key]], x));
+      if (got) s[key] = got;
+      return !!got;
+    };
+    prefer('top');
     const topDef = meta.tops[s.top] || {};
     s.bottom = topDef.bottom === false ? null : (s.top === 'kimono' ? (has(meta.bottoms, 'hakama') && k === 'm' && !/머슴|하인|갱부|운반부|인부/.test(name) ? 'hakama' : null) : has(meta.bottoms, 'trousers') ? 'trousers' : null);
     s.shoes = s.top === 'kimono' && has(meta.shoes, 'zori') ? 'zori' : has(meta.shoes, 'boots') ? 'boots' : null;
+    if (topDef.bottom !== false) prefer('bottom');
+    ['shoes', 'hair', 'beard', 'hat'].forEach(prefer);
     // 색: 방 데이터의 색을 그대로 옮긴다(윗옷·아래옷·머리·피부·모자)
     if (o.topColor) s.colors.npc_top = o.topColor;
     if (o.bottomColor) s.colors.npc_bottom = o.bottomColor;
@@ -103,7 +117,12 @@
     if (s.height < 1.35) s.morph.npc_soft = 1;   // 아이
     s.glasses = !!(look.glasses != null ? look.glasses : o.glasses);
     s.ghost = o.ghost ? (o.ghostColor || '#9fc3ff') : null;
-    Object.keys(look).forEach((key) => { if (key === 'morph' || key === 'colors') Object.assign(s[key], look[key]); else if (!['sex', 'cult', 'old'].includes(key)) s[key] = look[key]; });
+    Object.keys(look).forEach((key) => {
+      const v = look[key];
+      if (key === 'morph' || key === 'colors') Object.assign(s[key], v);
+      else if (key === 'accs') s.accs = [].concat(v).filter((x) => has(meta.accs, x));
+      else if (!TBL[key] && !['sex', 'cult', 'old', 'note', 'want'].includes(key)) s[key] = v;
+    });
     return s;
   }
 
