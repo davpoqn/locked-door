@@ -962,7 +962,7 @@ G.Intro3D = (() => {
     pairPos('m', t, _f1); pairPos('f', t, _f2);
     // 12-10: 열쇠는 남자 혼자, 편하게 든다 → 오른 옆구리 앞에서 팔꿈치를 굽혀 손을 옆으로 세우고(엄지 위) 검지를 앞으로 편 채
     // 열쇠 고리를 검지에 걸어 늘어뜨린다(pairKey 의 dangle). 여자 손 자리(Wf·Qf)는 더 쓰지 않는다
-    const yaw = pairYaw('m', t);
+    const yaw = pairYaw('m', t) + spinOf('m', t);   // 고르기 전 끌어서 돌린 각도까지: 손·열쇠가 몸과 함께 한 바퀴 돈다(12-11)
     Wm.copy(_f2.set(-0.33, 0.92, 0.12).applyAxisAngle(UP, yaw)).add(_f1);   // 코트 앞이 아니라 옆구리 바깥: 열쇠가 다리 옆 어둠에 또렷이
     basisQ(_f3.set(-0.25, 0, 1).applyAxisAngle(UP, yaw).normalize(), _ax2.set(0, -1, 0), Qm);   // 손가락: 앞(조금 바깥), 엄지는 위
     _ko.copy(Wm);
@@ -1121,8 +1121,9 @@ G.Intro3D = (() => {
     const a = ss(win(P0 + 0.3, P0 + 0.85, t)), b = ss(win(P0 + 0.85, P0 + 1.15, t)), c = io(win(P0 + 1.15, TL.toss, t)), d = ss(win(TL.toss, TL.toss + 0.15, t));
     const w = k === 'm' ? 1 - ss(win(TL.toss + 0.15, TL.toss + 0.6, t)) : 0;   // 열쇠는 남자만 쥔다: 여자 O 는 던지지 않고 인사만
     if (w > 0) {
-      _Wa.copy(right ? pair.holdWm : pair.holdWf).lerp(_carry, a).lerp(_wind, b).lerp(_rel, c).lerp(_fol, d);
-      _Qa.copy(right ? pair.holdQm : pair.holdQf).slerp(_Qd, a).slerp(_Qu, c);
+      pairHold(t, HT.Wm, HT.Qm, HT.Wf, HT.Qf);   // 고른 뒤 0.5초 동안 돌린 몸이 앞으로 돌아오는 것을 손도 따라간다
+      _Wa.copy(right ? HT.Wm : HT.Wf).lerp(_carry, a).lerp(_wind, b).lerp(_rel, c).lerp(_fol, d);
+      _Qa.copy(right ? HT.Qm : HT.Qf).slerp(_Qd, a).slerp(_Qu, c);
       ikArm(uA, lA, hand, _Wa, _pole, w); worldQuat(hand, _Qa, w);
       const held = t < TL.toss, op = ss(win(TL.toss, TL.toss + 0.08, t));
       if (right) G.Hero3D.withModel(k, () => G.Hero3D.hand('r', 0.35, HOOK_TH, { per: HOOK_PER.map((v) => (held ? v : lerp(v, 0.12, op))) }));
@@ -1171,9 +1172,10 @@ G.Intro3D = (() => {
     const a = ss(win(P0 + 0.25, P0 + 0.8, t)), b = io(win(P0 + 0.8, TL.toss, t)), c = ss(win(TL.toss + 0.05, TL.catch - 0.15, t));
     const w = 1 - ss(win(TL.catch + 0.5, TL.catch + 0.9, t));   // 그 뒤는 어깨 앞에 드는 팔(carry)이 넘겨받는다
     if (w > 0) {
-      _Wa.copy(pair.holdWm).lerp(_dipW, a).lerp(_relW, b).lerp(_catW, c);
+      pairHold(t, HT.Wm, HT.Qm, HT.Wf, HT.Qf);
+      _Wa.copy(HT.Wm).lerp(_dipW, a).lerp(_relW, b).lerp(_catW, c);
       _Wa.y -= 0.05 * bump(win(TL.catch - 0.02, TL.catch + 0.25, t));   // 받을 때 손이 살짝 눌린다
-      _Qa.copy(pair.holdQm);   // 손은 옆으로 세운 채(검지에 건 열쇠를 위로 튕겨 올린다)
+      _Qa.copy(HT.Qm);   // 손은 옆으로 세운 채(검지에 건 열쇠를 위로 튕겨 올린다)
       ikArm(rUA, rLA, rH, _Wa, heroSpace(-0.6, -1, -0.2), w); worldQuat(rH, _Qa, w);
       hero.updateMatrixWorld(true);
     }
