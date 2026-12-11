@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import AVFoundation
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -8,6 +9,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
+        Self.ambientAudio()
         return true
     }
 
@@ -27,6 +29,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationDidBecomeActive(_ application: UIApplication) {
         // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
+        Self.ambientAudio()   // 광고 등이 소리 설정을 바꿔 놓았어도 돌아오면 다시
+    }
+
+    // 게임 소리는 아이폰 무음 스위치를 따른다(2026-12-11 사용자): 무음이면 앱에서 소리를 켜 두어도 안 들리고, 무음을 풀면 그냥 들린다.
+    // .ambient 는 무음 스위치·화면 잠금에 따라 꺼지고, 다른 앱 음악과 섞여 함께 들린다(게임 소리로 남의 음악을 끊지 않는다).
+    static func ambientAudio() {
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [])
+        try? AVAudioSession.sharedInstance().setActive(true)
     }
 
     func applicationWillTerminate(_ application: UIApplication) {

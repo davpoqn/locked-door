@@ -12,6 +12,8 @@ G.Sound = (() => {
   const scale = () => Math.pow(vol() / DEF_VOL, 2);
   const muted = () => !!(G.Save && G.Save.data && G.Save.data.mute) || vol() === 0;
 
+  // 아이폰: 웹 소리도 무음 스위치를 따르게(ambient). 앱 쪽(AppDelegate)도 같은 설정이다(12-11)
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* 지원 안 함 */ }
   function unlock() {
     if (unlocked) return;
     const AC = window.AudioContext || window.webkitAudioContext;
