@@ -74,7 +74,7 @@ G.registerRoom('05-trent', 0, {
     { id: 'placard', model: 'sun-placard', at: [0.15, 3.4], y: 0.85, rot: 90, name: '『선』의 벽보',
       look: '소년 하나가 창턱에 걸쳐 두고 간 벽보 한 장. 목활자 세 줄: <b>Murder of / Sigsbee / Manderson</b>.' },
     { model: 'bedroom-door', at: [6.0, 4.0], rot: -90, deco: true },
-    { model: 'flat-fireplace', at: [4.2, 0], rot: 0, opts: { lit: true }, deco: true },
+    { model: 'flat-fireplace', at: [4.2, 0], rot: 0, opts: { lit: true }, deco: true, name: '사무실 벽난로' },   // 소품 기본 이름(마로 아파트의 벽난로) 대신 이 방 이름
   ],
   solution: '07:00. 14:40은 이미 떠났고, 17:30·19:50은 월요일 밤엔 갈아탈 지선 열차가 없고, 21:15·5:30은 부검에 늦고, the Buster는 사양했다. 남는 것은 패딩턴 자정발 완행뿐이다.',
   hints: [
