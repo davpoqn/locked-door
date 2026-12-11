@@ -166,7 +166,21 @@ G.UI = (() => {
     t.innerHTML = msg; t.hidden = false; toastAt = performance.now();
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+    placeToast(); requestAnimationFrame(placeToast);
   }
+  // 수첩(창)이 떠 있으면 안내가 수첩과 겹치지 않게 수첩 바로 위에 띄운다(2026-12-11). 위가 좁으면 화면 맨 위로.
+  function placeToast() {
+    const t = $('toast'), m = $('modal');
+    if (!t || t.hidden) return;
+    const box = m && !m.hidden && m.querySelector('.modal-box');
+    if (!box) { t.style.top = t.style.bottom = ''; return; }
+    const r = box.getBoundingClientRect(), h = t.offsetHeight;
+    const safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+    const top = Math.max(safe + 8, r.top - 10 - h);
+    t.style.bottom = 'auto'; t.style.top = top + 'px';
+  }
+  { const m = $('modal'); if (m) new MutationObserver(() => requestAnimationFrame(placeToast)).observe(m, { attributes: true, attributeFilter: ['hidden', 'class'] }); }
+  window.addEventListener('resize', () => requestAnimationFrame(placeToast));
   // 안내는 화면 어디든 한 번 누르면 사라진다(누른 동작은 그대로 게임에 간다)
   document.addEventListener('pointerdown', () => {
     const t = $('toast');
@@ -290,6 +304,7 @@ G.Screens = (() => {
   let themeId = null, current = 'intro';
 
   function show(name) {
+    if (G.Menu) G.Menu.close();
     name = ALIAS[name] || name;
     const prev = current; current = name;
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
@@ -964,7 +979,7 @@ G.Play = (() => {
     const told = (G.Save.data.how2 = G.Save.data.how2 || {});
     if (G.FREE && !told.free) {
       told.free = true; G.Save.persist();
-      setTimeout(() => { if (live()) G.UI.toast('<small>문은 모두 열려 있습니다. 오른쪽 위 돋보기로 어디든 확대해 볼 수 있어요.</small>', 4500); }, at);
+      setTimeout(() => { if (live()) G.UI.toast('<small>문은 모두 열려 있습니다. 오른쪽 위 메뉴의 돋보기로 어디든 확대해 볼 수 있어요.</small>', 4500); }, at);
       at += 4800;
     }
     // 조감 안내는 2026-12-08 조작이 바뀌어(끌면 지도 밀기, 토글 없음) 이름표를 top2 로 바꿔 한 번 더 알려 준다
@@ -986,9 +1001,10 @@ G.Play = (() => {
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       setTimeout(() => {
         if (!live() || cur.st !== cs || !G.Space.canSwitch) return;
-        G.UI.toast(`<small>이 방은 ${G.Space.mode === 'fp' ? '위에서 내려다볼 수도' : '1인칭으로도 볼 수'} 있어요 · 오른쪽 위 <b>눈</b> 단추${coarse ? '' : '(V)'}</small>`, 3200);
+        G.UI.toast(`<small>이 방은 ${G.Space.mode === 'fp' ? '위에서 내려다볼 수도' : '1인칭으로도 볼 수'} 있어요 · 오른쪽 위 <b>메뉴</b>의 시점 바꾸기${coarse ? '' : '(V)'}</small>`, 3200);
         const b = $('btn-view');
         if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); setTimeout(() => b.classList.remove('blink'), 2600); }
+        if (G.Menu) G.Menu.blink();
       }, at);
       at += 3500;
     }
@@ -996,9 +1012,10 @@ G.Play = (() => {
     t.told = true; G.Save.persist();
     setTimeout(() => {
       if (!live()) return;
-      G.UI.toast('추리 노트부터 펴 두자. 본 것은 내 손으로 적어 두어야 내 것이 된다.', 5200);
+      G.UI.toast('추리 노트부터 펴 두자(오른쪽 위 메뉴). 본 것은 내 손으로 적어 두어야 내 것이 된다.', 5200);
       const b = document.querySelector('[data-tool=memo]');
       if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); setTimeout(() => b.classList.remove('blink'), 2600); }
+      if (G.Menu) G.Menu.blink();
     }, at);
   }
 

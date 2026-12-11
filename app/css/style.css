@@ -958,9 +958,7 @@ body.want-port #rotate-hint .rot-ic { animation-direction: reverse; }
 @keyframes rotHint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 
 /* ---------- 자유 탐색(시험, design/14): 돋보기 단추·렌즈, 문 열기 어둠 ---------- */
-#btn-mag { width: 48px; height: 48px; }
-#btn-mag svg { width: 26px; height: 26px; }
-#btn-mag.on { background: radial-gradient(circle at 35% 30%, #ffd36b, #e29b22); color: #2a1700; border-color: #0b0d12;
+#btn-mag.on:not(.menu-row) { background: radial-gradient(circle at 35% 30%, #ffd36b, #e29b22); color: #2a1700; border-color: #0b0d12;
   box-shadow: 0 0 0 3px rgba(255,211,107,.5), 0 4px 14px rgba(0,0,0,.45); }
 body.mag-mode #space { cursor: zoom-in; }
 #mag-lens { position: fixed; left: 0; top: 0; z-index: 8; border-radius: 50%; overflow: hidden; pointer-events: none; background: #0b0d12;
@@ -1051,8 +1049,6 @@ body.mag-mode #space { cursor: zoom-in; }
   .hud-bag svg { width: 22px; height: 22px; }
   .hud-right { gap: 3px; }
   .hud-left { gap: 6px; }
-  #btn-mag { width: 35px; height: 35px; }   /* 시점 바꾸기 단추가 더해져(조감 기본 실내) 돋보기도 다른 단추와 같은 크기로 */
-  #btn-mag svg { width: 20px; height: 20px; }
 }
 /* 읽을 책 고르기: 표지 색으로 만든 작은 책 단추 */
 .lib-pick { position: absolute; z-index: 3; left: max(14px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 62px); font-size: 13px; font-weight: 800;
@@ -1244,3 +1240,63 @@ body.joy-hint .joy:not(.on)::after { content: "누른 채 밀면 걷기 · 떼�
 /* 그림책 → 방 사이 어두운 덮개(storybook.js veil): 그림책과 같은 밤빛 */
 #warp-veil.dark { background: radial-gradient(ellipse at 50% 40%, #2a1e14, #17110c 70%); }
 #warp-veil.dark span { color: #c9a25a; }
+
+/* ---------- 게임 화면 메뉴(가방 말고 나머지 도구) : 화면의 1/4만 가린다 ---------- */
+.hud-menu-btn { width: 54px !important; height: 54px !important; }
+.hud-menu-btn svg { width: 26px !important; height: 26px !important; }
+.hud-menu { position: absolute; z-index: 30; top: 0; right: 0; box-sizing: border-box; display: flex; flex-direction: column;
+  width: 50vw; height: 50vh; min-width: 168px;   /* 세로 화면: 오른쪽 위 4분의 1 */
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px 8px;
+  background: rgba(12,10,8,.95); border-left: 1.5px solid rgba(201,151,63,.85); border-bottom: 1.5px solid rgba(201,151,63,.85);
+  border-bottom-left-radius: 18px; box-shadow: -8px 8px 30px rgba(0,0,0,.45); }
+.hud-menu[hidden] { display: none; }
+.hud-menu-head { flex: none; display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.hud-menu-head .hud-round { width: 46px !important; height: 46px !important; }
+.hud-menu-head .hud-round svg { width: 20px !important; height: 20px !important; }
+.menu-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+.menu-row { flex: 1 1 0; min-height: 40px; max-height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 8px; margin: 0;
+  border: 0; border-bottom: 1px solid rgba(201,151,63,.2); background: none; color: #f3ead8; text-align: left;
+  font-size: clamp(13px, 3.9vmin, 17px); white-space: nowrap; cursor: pointer; }
+.menu-row:last-child { border-bottom: 0; }
+.menu-row[hidden] { display: none; }
+.menu-row svg { flex: none; width: 1.3em; height: 1.3em; color: #e6b04a; }
+.menu-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.menu-row em, .menu-row small { margin-left: auto; flex: none; font-style: normal; font-size: 11px; }
+.menu-row em { padding: 1px 7px; border-radius: 9px; background: #e6b04a; color: #241703; font-weight: 700; }
+.menu-row em[hidden] { display: none; }
+.menu-row small { color: #c9b48c; }
+.menu-row:hover, .menu-row:active, .menu-row:focus-visible { background: rgba(230,176,74,.13); outline: none; }
+.menu-row.on, .menu-row[aria-pressed=true] { color: #ffd98a; background: rgba(230,176,74,.16); }
+.menu-row.blink, .hud-menu-btn.blink { animation: blink-note 1.2s ease 2; }
+/* 휴대폰 가로: 위아래가 짧아 4분의 1을 오른쪽 세로 띠로 */
+@media (orientation: landscape) and (max-height: 540px) {
+  .hud-menu { width: 25vw; height: 100%; min-width: 196px; border-bottom: 0; border-bottom-left-radius: 0; }
+  .menu-row { min-height: 36px; }
+}
+/* 아이패드·큰 화면: 오른쪽 위 4분의 1 안에서 너무 넓지 않게 */
+@media (min-width: 600px) and (min-height: 541px) {
+  .hud-menu { width: min(50vw, 380px); height: min(50vh, 560px); }
+  .menu-row { font-size: 17px; }
+}
+/* 아주 좁은 화면(접는 폰 바깥 화면 등): 이름이 잘리지 않게 칸을 조금 넓힘 */
+@media (max-width: 352px) and (orientation: portrait) { .menu-row { font-size: 13px; gap: 8px; padding: 0 6px; } }
+/* 키가 작은 세로 화면(아이폰 SE 등): 4분의 1 안에 여덟 줄이 다 들어가게 줄 높이를 줄인다 */
+@media (orientation: portrait) and (max-height: 720px) { .menu-row { min-height: 33px; } .hud-menu-head { margin-bottom: 0; } .hud-menu-head .hud-round { width: 40px !important; height: 40px !important; } }
+
+/* ---------- 인물 수첩 ---------- */
+.modal.people .modal-box { max-width: 460px; }
+.ppl-sub { margin: 0 0 10px; font-size: 13px; color: var(--dim); }
+.ppl-list { display: flex; flex-direction: column; gap: 8px; }
+.ppl-card { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.5); border: 1px solid var(--line); }
+.ppl-card.locked { opacity: .55; }
+.ppl-ini { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 18px; }
+.ppl-body { flex: 1; min-width: 0; }
+.ppl-name { font-weight: 700; font-size: 16px; }
+.ppl-met { margin-left: 6px; padding: 1px 7px; border-radius: 9px; background: #2b2620; color: #f3ead8; font-size: 11px; }
+.ppl-role { font-size: 13px; margin-top: 2px; }
+.ppl-memo { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 8px; background: rgba(255,255,255,.6); color: var(--text); font: inherit; font-size: 13px; }
+.ppl-memo:focus { outline: none; border-style: solid; border-color: var(--accent); }
+.hud-right { flex-direction: column; align-items: flex-end; }
+.mag-off { display: none; height: 36px; padding: 0 14px; border-radius: 18px; border: 1.5px solid #0b0d12; background: radial-gradient(circle at 35% 30%, #ffd36b, #e29b22); color: #2a1700; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 0 0 3px rgba(255,211,107,.5); }
+body.mag-mode .mag-off { display: block; }
+:root { --sat: env(safe-area-inset-top, 0px); }

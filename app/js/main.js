@@ -38,6 +38,7 @@
     map: () => (G.UI.isOpen() ? G.UI.hide() : G.Screens.mapModal()),
     pen: () => G.Pen.toggle(),
     hint: () => G.Play.hint(),
+    people: () => (G.UI.isOpen() ? G.UI.hide() : G.People.open()),
     zoom: () => { const e = G.Play.cur && G.Play.cur.metric ? G.Space : G.R3D; e.zoomBy(e.zoom > 0.5 ? -1 : 1); },
   };
   document.querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => G.Play.cur && tools[b.dataset.tool](); });
@@ -46,12 +47,37 @@
   if (magBtn) magBtn.onclick = () => {
     if (!G.Play.cur || !G.Play.cur.metric || G.UI.blocking()) return;
     const on = G.Space.mag(!G.Space.magOn);
-    if (on && !magBtn.told) { magBtn.told = true; G.UI.toast('<small>화면을 누른 채 움직이면 그 자리를 확대해 봅니다. 다시 누르거나 Esc로 끕니다.</small>', 3600); }
+    if (on && !magBtn.told) { magBtn.told = true; G.UI.toast('<small>화면을 누른 채 움직이면 그 자리를 확대해 봅니다. 오른쪽 위 <b>돋보기 끄기</b>로 끕니다.</small>', 3600); }
   };
+  if ($('btn-mag-off')) $('btn-mag-off').onclick = () => G.Space.mag(false);
   if (G.FREE) {
     const zb = document.querySelector('[data-tool=zoom]');
-    if (zb) { zb.title = '가까이/멀리 보기'; zb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+    if (zb) { zb.title = '가까이/멀리 보기'; { const s = zb.querySelector('svg'); if (s) s.outerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; } }
   }
+
+  // 메뉴: 가방 말고 나머지 도구는 오른쪽 위 메뉴 하나에. 항목을 누르거나 바깥을 누르면 닫힌다.
+  const menu = $('hud-menu'), menuBtn = $('btn-menu');
+  const setMenu = (on) => {
+    if (!menu || !menuBtn) return;
+    menu.hidden = !on; menuBtn.hidden = !!on; menuBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on) { G.People && G.People.mark(); const f = menu.querySelector('.menu-row:not([hidden])'); if (f && !window.matchMedia('(pointer: coarse)').matches) f.focus(); }
+  };
+  G.Menu = {
+    open: () => setMenu(true), close: () => setMenu(false), get isOpen() { return !!menu && !menu.hidden; },
+    blink: () => { if (!menuBtn) return; menuBtn.classList.remove('blink'); void menuBtn.offsetWidth; menuBtn.classList.add('blink'); setTimeout(() => menuBtn.classList.remove('blink'), 2600); },
+  };
+  if (menuBtn) menuBtn.onclick = () => setMenu(true);
+  if ($('btn-menu-close')) $('btn-menu-close').onclick = () => setMenu(false);
+  if (menu) menu.addEventListener('click', (e) => { if (e.target.closest('.menu-row')) setMenu(false); });
+  document.addEventListener('pointerdown', (e) => {   // 바깥을 누르면 닫기만 하고, 그 누름은 게임에 넘기지 않는다
+    if (!G.Menu.isOpen || menu.contains(e.target) || (menuBtn && menuBtn.contains(e.target))) return;
+    setMenu(false); e.stopPropagation(); e.preventDefault();
+  }, true);
+  window.addEventListener('keydown', (e) => {
+    if (!$('screen-play').classList.contains('active')) return;
+    if (e.key === 'Escape' && G.Menu.isOpen) { setMenu(false); e.stopPropagation(); }
+    else if (e.key === 'Tab' && !G.UI.blocking() && !(e.target.matches && e.target.matches('input, textarea'))) { e.preventDefault(); setMenu(!G.Menu.isOpen); }
+  }, true);
 
   const playing = () => $('screen-play').classList.contains('active') && G.Play.cur;
   G.Input.on('act', () => {
