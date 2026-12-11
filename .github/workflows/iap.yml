@@ -1,6 +1,7 @@
 # 탐정의 서재 · App Store Connect 정리(손으로 실행: Actions → App Store Connect → Run workflow)
 #   task=iap      tools/asc_iap.mjs     인앱 상품 만들기(다시 돌려도 이미 있는 상품은 빠진 것만 채운다)
 #   task=listing  tools/asc_listing.mjs 앱 이름·설명·키워드·카테고리·연령 등급·심사 메모 넣기
+#   task=shots    tools/asc_shots.mjs   스크린샷(아이폰 6.9"·iPad 13", 한국어)과 인앱 상품 심사용 스크린샷 올리기
 # 필요한 비밀값은 iOS 워크플로와 같다(ASC_KEY_ID · ASC_ISSUER_ID · ASC_KEY_P8_BASE64).
 name: App Store Connect
 
@@ -10,7 +11,7 @@ on:
       task:
         description: '할 일'
         type: choice
-        options: [iap, listing]
+        options: [iap, listing, shots]
         default: iap
 
 jobs:
