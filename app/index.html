@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="font-web" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/fonts.css?v=2">
-<link rel="stylesheet" href="css/style.css?v=67">
+<link rel="stylesheet" href="css/style.css?v=68">
 </head>
 <body>
 
@@ -142,7 +142,7 @@
     <button id="btn-menu" class="hud-round hud-menu-btn" title="메뉴 (Tab)" aria-label="메뉴" aria-expanded="false" aria-controls="hud-menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     <button id="btn-mag-off" class="mag-off" title="돋보기 끄기 (Esc)">돋보기 끄기</button>
   </div>
-  <!-- 메뉴: 화면의 1/4만 가린다(세로 화면은 오른쪽 위 4분의 1, 휴대폰 가로는 오른쪽 세로 띠). 항목 이름은 한 줄 -->
+  <!-- 메뉴(화면에 쓰기는 2026-12-11 뺌: 추리 노트 그리기 탭과 겹침, 펜은 P 단축키와 수첩 창의 연필로 남김): 화면의 1/4만 가린다(세로 화면은 오른쪽 위 4분의 1, 휴대폰 가로는 오른쪽 세로 띠). 항목 이름은 한 줄 -->
   <nav id="hud-menu" class="hud-menu" aria-label="메뉴" hidden>
     <div class="hud-menu-head"><button id="btn-menu-close" class="hud-round" aria-label="메뉴 닫기" title="닫기 (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
     <div class="menu-rows">
@@ -153,7 +153,7 @@
     <button class="menu-row" id="btn-mag" title="돋보기 (Esc로 끄기)" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.2" fill="rgba(255,217,138,.28)" stroke="currentColor" stroke-width="2.4"/><path d="M7.2 8.2a3.4 3.4 0 0 1 2.6-1.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M14.6 14.6l5.6 5.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg><span>돋보기</span></button>
     <button class="menu-row" data-tool="zoom" title="확대/전체 보기"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>전체 보기</span></button>
     <button class="menu-row" id="btn-view" title="시점 바꾸기 (V)" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.3" fill="currentColor"/></svg><span>시점 바꾸기</span></button>
-    <button class="menu-row" data-tool="pen" title="펜 (P)"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg><span>화면에 쓰기</span></button>
+    <button class="menu-row" data-tool="settings" title="설정 (소리·화면·개인정보)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>설정</span></button>
     <button class="menu-row" id="btn-leave" title="서재로 나가기"><svg viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10 8l-4 4 4 4M6 12h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>서재로 나가기</span></button>
     </div>
   </nav>
@@ -255,7 +255,7 @@
 <script src="js/store.js?v=3"></script>
 <script src="js/shop.js?v=9"></script>
 <script src="js/credits.js?v=7"></script>
-<script src="js/screens.js?v=70"></script>
+<script src="js/screens.js?v=71"></script>
 <script src="js/tutorial.js?v=6"></script>
 <script src="js/orient.js?v=1"></script>
 <script src="js/library3d.js?v=15"></script>
@@ -267,6 +267,6 @@
 <script src="themes/apartment13/stage03.js?v=7"></script>
 <script src="themes/apartment13/stage04.js?v=7"></script>
 <script src="js/people.js?v=1"></script>
-<script src="js/main.js?v=20"></script>
+<script src="js/main.js?v=21"></script>
 </body>
 </html>

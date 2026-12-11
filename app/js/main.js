@@ -39,6 +39,7 @@
     pen: () => G.Pen.toggle(),
     hint: () => G.Play.hint(),
     people: () => (G.UI.isOpen() ? G.UI.hide() : G.People.open()),
+    settings: () => G.Screens.settings(),
     zoom: () => { const e = G.Play.cur && G.Play.cur.metric ? G.Space : G.R3D; e.zoomBy(e.zoom > 0.5 ? -1 : 1); },
   };
   document.querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => G.Play.cur && tools[b.dataset.tool](); });

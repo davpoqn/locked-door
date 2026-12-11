@@ -645,8 +645,13 @@ G.Screens = (() => {
     if (!b) return '탐정의 서재 · 개발판';
     return `탐정의 서재 · ${b.ver ? `버전 ${b.ver}` : '시험판'}${b.run ? ` (빌드 ${b.run})` : ''}${b.date ? ` · ${b.date}` : ''}`;
   }
+  // 설정 창(2026-12-11): 탭으로 나눈다. 서재에서도, 게임 안 메뉴에서도 연다(게임 안에서는 조작 연습·자유 탐색을 감춘다).
+  const PRIVACY_URL = 'https://detective.whatsurthoughtindepth.fyi/privacy';
+  let setTab = 'sound';
   function settings() {
     const esc = G.UI.esc, d = G.Save.data || {};
+    const inGame = !!($('screen-play') && $('screen-play').classList.contains('active') && G.Play && G.Play.cur);
+    const TABS = [['sound', '소리'], ['screen', '화면'], ['hero', '탐정'], ['save', '진행'], ['info', '개인정보']];
     const M = G.Music, S = G.Sound;
     const volRow = (k, name, v, muted, note) => `<div class="set-row set-vol" data-k="${k}">
         <div class="set-line"><label for="set-${k}">${name}</label><span class="set-val">${muted ? '음소거' : v}</span></div>
@@ -661,35 +666,53 @@ G.Screens = (() => {
     G.UI.modal({
       title: '설정',
       cls: 'settings',
-      html: `<section class="set-sec"><h4>소리</h4><div class="set-card">
+      html: `<div class="set-tabs" role="tablist" aria-label="설정 고르기">${TABS.map(([k, n]) => `<button type="button" role="tab" data-tab="${k}">${n}</button>`).join('')}</div>
+        <section class="set-sec" data-tab="sound"><h4>소리</h4><div class="set-card">
           ${volRow('music', '배경음악', M ? M.volume : 70, M ? M.muted : false)}
           ${volRow('sfx', '효과음', S ? S.volume : 80, S ? S.muted : false, '발소리, 문소리, 빗소리 같은 주변 소리도 함께 조절합니다.')}
           ${sw('vib', '진동', !d.noHaptic, '누르거나 맞힐 때 짧게 떨립니다.')}
         </div></section>
-        <section class="set-sec"><h4>화면과 조작</h4><div class="set-card">
+        <section class="set-sec" data-tab="screen"><h4>화면과 조작</h4><div class="set-card">
           <div class="set-row"><div class="set-line"><b>화면 방향</b></div><div class="set-seg" role="group" aria-label="화면 방향">${seg}</div></div>
-          ${link('tutorial', '조작 연습 다시 하기')}
-          ${G.RELEASE ? '' : sw('free', '자유 탐색', G.FREE, '모든 공간이 열리고 안내가 꺼집니다. 출시판에서는 숨깁니다.', '시험용')}
+          ${inGame ? '' : link('tutorial', '조작 연습 다시 하기')}
+          ${G.RELEASE || inGame ? '' : sw('free', '자유 탐색', G.FREE, '모든 공간이 열리고 안내가 꺼집니다. 출시판에서는 숨깁니다.', '시험용')}
         </div></section>
-        <section class="set-sec"><h4>탐정</h4><div class="set-card">
+        <section class="set-sec" data-tab="hero"><h4>탐정</h4><div class="set-card">
           <div class="set-row"><div class="set-line"><b>탐정</b></div><div class="set-seg set-hero" role="group" aria-label="탐정">${[['m', '한결'], ['f', '윤설']].map(([s, n]) => { const on = (G.Avatar ? G.Avatar.sex() : 'm') === s; return `<button type="button" data-hero="${s}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${n}</button>`; }).join('')}</div></div>
           <div class="set-row">
           <label for="set-name" class="set-line"><b>탐정 이름</b></label>
           <input id="set-name" class="set-input" maxlength="10" autocomplete="off" placeholder="무명 탐정" value="${esc(d.name || '')}">
           <p class="set-note">사건을 해결하면 도장에 찍힙니다. 이미 찍힌 도장은 그대로입니다.</p>
         </div></div></section>
-        <section class="set-sec"><h4>진행</h4><div class="set-card">
+        <section class="set-sec" data-tab="save"><h4>진행</h4><div class="set-card">
           ${link('transfer', '다른 기기로 옮기기', '저장 코드를 복사하거나 붙여 넣습니다.')}
           ${G.Shop && G.Shop.restore ? link('restore', '구매 복원', '앱을 다시 깔았거나 기기를 바꿨을 때 산 것을 되살립니다.') : ''}
           ${link('reset', '모든 진행 지우기', '', 'danger')}
         </div></section>
-        <section class="set-sec"><h4>도움말</h4><div class="set-card">
-          <a class="set-row set-link set-mail" href="mailto:${CONTACT}?subject=${encodeURIComponent('[탐정의 서재] 문의')}">${ICON.mail}<span class="set-txt"><b>문의하기</b><span class="set-note">${CONTACT}</span></span></a>
+        <section class="set-sec" data-tab="info"><h4>개인정보</h4><div class="set-card">
+          <a class="set-row set-link" href="${PRIVACY_URL}" target="_blank" rel="noopener"><span class="set-txt"><b>개인정보처리방침</b><span class="set-note">어떤 정보를 누가 어디에 쓰는지 봅니다(웹 페이지가 열립니다).</span></span></a>
           ${G.Store && G.Store.privacyRequired ? link('adprivacy', '광고 개인정보 설정', '맞춤 광고 동의를 바꿉니다.') : ''}
+          <div class="set-row"><span class="set-txt"><b>광고 추적</b><span class="set-note">아이폰은 설정 › 개인정보 보호 및 보안 › 추적에서, 안드로이드는 설정 › 개인정보 보호 › 광고에서 바꿉니다. 허용하지 않아도 광고는 나오고, 맞춤형이 아닐 뿐입니다.</span></span></div>
+          <div class="set-row"><span class="set-txt"><b>저장되는 곳</b><span class="set-note">진행, 메모, 설정은 이 기기 안에만 저장됩니다. 회원가입이 없고 개발자에게 보내지 않습니다.</span></span></div>
+        </div></section>
+        <section class="set-sec" data-tab="info"><h4>도움말</h4><div class="set-card">
+          <a class="set-row set-link set-mail" href="mailto:${CONTACT}?subject=${encodeURIComponent('[탐정의 서재] 문의')}">${ICON.mail}<span class="set-txt"><b>문의하기</b><span class="set-note">${CONTACT}</span></span></a>
           ${link('credits', '출처와 저작권')}
         </div></section>
         <p class="set-ver">${esc(versionLine())}</p>`,
       after: (body) => {
+        // 탭: 고른 탭의 절만 보인다(마지막에 본 탭을 기억)
+        const tabs = body.querySelectorAll('.set-tabs [data-tab]');
+        const pick = (t) => {
+          if (!TABS.some(([k]) => k === t)) t = 'sound';
+          setTab = t;
+          tabs.forEach((b) => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+          body.querySelectorAll('.set-sec[data-tab]').forEach((x) => { x.hidden = x.dataset.tab !== t; });
+          const ver = body.querySelector('.set-ver'); if (ver) ver.hidden = t !== 'info';
+          const sc = body.closest('.modal-body') || body; sc.scrollTop = 0;
+        };
+        tabs.forEach((b) => { b.onclick = () => { pick(b.dataset.tab); if (G.FX) G.FX.tick(); }; });
+        pick(setTab);
         // 소리 줄: 끄는 동안 바로 들리게(저장은 손을 뗄 때), 음소거 단추는 한 번 누르면 끄고 다시 누르면 켠다
         const api = { music: M, sfx: S };
         const paint = (k) => {

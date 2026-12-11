@@ -1300,3 +1300,11 @@ body.joy-hint .joy:not(.on)::after { content: "누른 채 밀면 걷기 · 떼�
 .mag-off { display: none; height: 36px; padding: 0 14px; border-radius: 18px; border: 1.5px solid #0b0d12; background: radial-gradient(circle at 35% 30%, #ffd36b, #e29b22); color: #2a1700; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 0 0 3px rgba(255,211,107,.5); }
 body.mag-mode .mag-off { display: block; }
 :root { --sat: env(safe-area-inset-top, 0px); }
+
+/* ---------- 설정 탭(2026-12-11) ---------- */
+.set-tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; margin: 0 0 12px; padding: 4px; border-radius: 14px; background: #e6dcc4; }
+.set-tabs button { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 4px; border: 0; border-radius: 10px; background: transparent; color: #5d5446; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.set-tabs button.on { background: #2b2620; color: #f6ecd6; }
+.set-tabs button:focus-visible { outline: 2px solid #b5761c; outline-offset: 1px; }
+.set-sec[hidden], .set-ver[hidden] { display: none !important; }
+@media (max-width: 352px) { .set-tabs button { font-size: 13px; } }
