@@ -24,6 +24,13 @@
       + '옵션: o.skin, o.hair(short|bob|long|ponytail|curly|buzz), o.hairColor, o.top(coat|jacket|tshirt|hoodie), o.topColor, o.bottom(pants|skirt|shorts), o.bottomColor, o.shoes, o.glasses, o.scarf, '
       + 'o.hat(bowler|top|boater|cloche|kepi|cap|hunting), o.hatColor, o.height(키 m, 기본 1.7), o.ghost(반투명한 재현 표지), o.ghostColor.',
     build: (o = {}) => {
+      if (G.Npc3D && G.Npc3D.usable() && !o.legacy) return G.Npc3D.make(o, o._who || null);
+      return legacyPerson(o);
+    },
+  });
+  // 옛 사람 모형(코드로 조립): NPC 모델 파일을 못 읽을 때만 쓴다
+  function legacyPerson(o) {
+    {
       const cfg = {
         skin: o.skin || '#f0cfae', hair: o.hair || 'short', hairColor: o.hairColor || '#3b2a20', eyes: '#2a1c12',
         top: o.top || 'coat', topColor: o.topColor || '#2c2f36', bottom: o.bottom || 'pants', bottomColor: o.bottomColor || '#2a2a2a', shoes: o.shoes || '#2a2a2a',
@@ -46,6 +53,7 @@
         });
       }
       return wrap;
-    },
-  });
+    }
+  }
+  if (G.Npc3D) G.Npc3D.fallback = legacyPerson;
 })();

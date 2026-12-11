@@ -88,7 +88,7 @@ G.Space = (() => {
     scene.add(pivot);
     token = buildToken();
     roomG.add(token);
-    if (G.Hero3D) G.Hero3D.load().then((ok) => { if (ok && token.userData.key !== tokenKey()) refreshPlayer(); });
+    if (G.Hero3D) G.Hero3D.load().then((ok) => { if (ok && token.userData.key !== tokenKey()) refreshPlayer(); if (G.Npc3D) G.Npc3D.preload(); });   // 탐정 다음에 등장인물 모델
 
     lensCam = new THREE.PerspectiveCamera(30, 1, 0.02, 60);
     let lc = $('lens-canvas2');
@@ -221,7 +221,7 @@ G.Space = (() => {
   function zoomBy(d) { if (!fpMode()) zoom = clamp(zoom + d, 0, 1); }
 
   // ---------- 방 만들기 ----------
-  function disposeTree(o) { o.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); }
+  function disposeTree(o) { o.traverse((m) => { if (m.geometry && !m.userData.npcShared && !m.userData.hull) m.geometry.dispose(); }); }   // NPC 모델 모양은 여러 사람이 같이 쓴다
 
   function clear() {
     if (MAG.press) magEnd(false);
@@ -743,7 +743,7 @@ G.Space = (() => {
     const key = JSON.stringify(opts);
     if (e.group && key === e.key) return false;
     if (e.group) { roomG.remove(e.group); disposeTree(e.group); }
-    const g = e.def.build(opts);
+    const g = e.def.build(e.p.model === 'common:person' ? Object.assign({ _who: { theme: room.theme, id: e.p.id, name: e.p.name } }, opts) : opts);
     const off = digOf(e, true).off || [0, 0];   // 플레이어가 밀어 둔 만큼
     g.position.set(e.p.at[0] + off[0], e.p.y || 0, e.p.at[1] + off[1]);
     g.rotation.y = ((e.p.rot || 0) * Math.PI) / 180;
@@ -764,7 +764,7 @@ G.Space = (() => {
     const inv = roomG.matrixWorld.clone().invert();
     const bb = new THREE.Box3();
     e.group.traverse((m) => {
-      if (!m.isMesh || m.userData.hull) return;
+      if (!m.isMesh || m.userData.hull || m.userData.noMeasure) return;
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv));
     });
@@ -1526,15 +1526,23 @@ G.Space = (() => {
     const r = canvas.getBoundingClientRect();
     return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, behind: p.z > 1 };
   }
-  function setHighlight(e, on) { if (e && e.group) e.group.traverse((m) => { if (m.userData.hull) m.material = on ? G.Toon.glowMat : G.Toon.inkMat; }); }
+  function setHighlight(e, on) { if (e && e.group) e.group.traverse((m) => { if (m.userData.hull) m.material = on ? (m.userData.glow || G.Toon.glowMat) : (m.userData.ink || G.Toon.inkMat); }); }
 
   // ---------- 매 프레임 ----------
+  // 등장인물이 바라볼 곳: 1인칭이면 눈(카메라), 위에서 볼 때는 탐정 머리
+  const _npcEye = new THREE.Vector3();
+  function npcEye() {
+    if (fpMode()) return camera.getWorldPosition(_npcEye);
+    if (!token) return null;
+    return roomG.localToWorld(_npcEye.copy(token.position).setY(token.position.y + 1.55));
+  }
   function draw(time) {
     if (!room || !renderer) return;
     const dt = lastT ? Math.min(0.1, Math.max(0, (time - lastT) / 1000)) : 0.016;   // 시각이 뒤로 가도(음수) 카메라가 튀지 않게
     lastT = time;
     if (fpMode()) drawFp(dt, time); else drawTop(dt, time);
     if (parts.length || entries.some((e) => e.wob || e.slide)) updateParts(dt);
+    if (G.Npc3D) G.Npc3D.tick(dt, time, npcEye());   // 등장인물 숨쉬기·깜빡임·쳐다보기
     if (fires.length) tickFires(time);   // 벽난로 불빛 깜박임(불꽃 그림은 셰이더가 스스로 움직인다)
     // 자유 탐색(시험, G.FREE): 가까운 물건의 금빛 테두리·반짝이·이름표 같은 "여기 조사" 안내를 모두 끈다
     if (G.FREE) { if (hiE) { setHighlight(hiE, false); hiE = null; } }
