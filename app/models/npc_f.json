@@ -57,7 +57,7 @@
     "npc_white": "#f4f1ea",
     "npc_trim": "#262a36"
    },
-   "note": "짙은 원피스(발목 위)+흰 둥근 깃·소맷부리, 흰 앞치마(가슴판·어깨끈 러플·뒤 리본·주름 단), 흰 주름 머리띠(Acc_maid_cap: bun·bob 에 맞춤, nihon 과는 안 맞음)"
+   "note": "짙은 원피스(발목 위)+흰 작은 선 깃·소맷부리, 흰 앞치마(가슴판·어깨끈·뒤 리본·주름 단), 흰 주름 머리띠(Acc_maid_cap: bun·bob 에 맞춤, nihon 과는 안 맞음)"
   },
   "kimono": {
    "meshes": [
@@ -78,6 +78,101 @@
     "npc_trim": "#b5455a"
    },
    "note": "기모노(npc_top, 왼 앞판이 위로 여밈·발목 길이)+흰 한에리(npc_white)+오비·오타이코(npc_top2)+오비지메·오비아게(npc_trim). 소맷자락은 팔 내린 자세에서 만들었다(T자에서는 위로 들린다)"
+  },
+  "kappogi": {
+   "meshes": [
+    "Top_kappogi"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm",
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "bottom": false,
+   "colors": {
+    "npc_top": "#5e5246",
+    "npc_white": "#efe9dc"
+   },
+   "note": "기모노(npc_top, 깃·치맛단이 보인다) 위에 흰 갓포기(npc_white: 무릎 길이, 넓은 소매·오므린 소맷부리, 넓은 V 목둘레 테두리, 앞 주머니). 소맷자락·오비는 갓포기 속(보이지 않음)"
+  },
+  "modern": {
+   "meshes": [
+    "Top_modern"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_thigh"
+   ],
+   "bottom": false,
+   "colors": {
+    "npc_top": "#7a3a46",
+    "npc_top2": "#2a2a30",
+    "npc_trim": "#d8c8a0"
+   },
+   "note": "1920~30년대 원피스: 짧은 퍼프 소매(위팔·종아리 살이 보인다), V 넥 테두리·리본·가는 허리띠(npc_top2), 버클(npc_trim), 종아리 길이 치마"
+  },
+  "nurse": {
+   "meshes": [
+    "Top_nurse"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm",
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "bottom": false,
+   "colors": {
+    "npc_top": "#ebe8de",
+    "npc_top2": "#dedbd0",
+    "npc_white": "#f8f6f0",
+    "npc_trim": "#9a9a92"
+   },
+   "note": "흰 긴 간호복: 선 깃(npc_white)·앞 단추(npc_trim)·허리띠(npc_top2)·소맷부리, 발목 위 길이. 모자는 hats.nursecap"
+  },
+  "hanbok": {
+   "meshes": [
+    "Top_hanbok"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm",
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "bottom": false,
+   "colors": {
+    "npc_top": "#f2efe6",
+    "npc_top2": "#f2efe6",
+    "npc_bottom": "#22242c",
+    "npc_white": "#ffffff",
+    "npc_trim": "#7a2a36"
+   },
+   "note": "치마저고리(1930년대): 짧은 저고리(npc_top)·깃과 끝동(npc_top2)·흰 동정(npc_white)·고름(npc_trim, 오른쪽 가슴), 가슴에서 발목까지 넓은 치마(npc_bottom)"
+  },
+  "coatf": {
+   "meshes": [
+    "Top_coatf"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm",
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "bottom": false,
+   "colors": {
+    "npc_top": "#4a4038",
+    "npc_top2": "#2a2420",
+    "npc_bottom": "#3a3a42",
+    "npc_trim": "#1a1614"
+   },
+   "note": "여자 긴 외투(npc_top, 종아리 길이, 오른쪽 앞에서 여밈): 두툼한 둥근 깃·넓은 소맷부리(npc_top2), 큰 단추(npc_trim), 허리끈, 외투 밑 치마(npc_bottom)"
   }
  },
  "bottoms": {},
@@ -113,7 +208,7 @@
    "meshes": [
     "Hair_bun"
    ],
-   "top": 1.612,
+   "top": 1.643,
    "hatScale": 1.0,
    "colors": {
     "npc_hair": "#4a3428"
@@ -124,7 +219,7 @@
    "meshes": [
     "Hair_bob"
    ],
-   "top": 1.598,
+   "top": 1.612,
    "hatScale": 1.0,
    "colors": {
     "npc_hair": "#231a17"
@@ -135,12 +230,34 @@
    "meshes": [
     "Hair_nihon"
    ],
-   "top": 1.629,
+   "top": 1.664,
    "hatScale": 1.2,
    "colors": {
     "npc_hair": "#171314"
    },
    "note": "일본식 틀어 올린 머리(앞 부풀림·옆 빈·뒤 타보·둥근 마게, 빗·비녀는 npc_trim). 모자와는 안 맞음"
+  },
+  "long": {
+   "meshes": [
+    "Hair_long"
+   ],
+   "top": 1.612,
+   "hatScale": 1.0,
+   "colors": {
+    "npc_hair": "#2a1f1a"
+   },
+   "note": "앞머리 + 등 가운데까지 곧은 긴 머리(앞쪽 옆머리는 쇄골 높이). 목 아래는 몸을 따라간다"
+  },
+  "braid": {
+   "meshes": [
+    "Hair_braid"
+   ],
+   "top": 1.602,
+   "hatScale": 1.0,
+   "colors": {
+    "npc_hair": "#16120f"
+   },
+   "note": "뒤로 빗어 넘겨 한 갈래로 땋은 머리(허리 위까지), 끝에 댕기(npc_trim)"
   }
  },
  "beards": {},
@@ -157,6 +274,20 @@
     "npc_hat": "#6e3f4c"
    },
    "note": "1920년대 종 모양 모자(띠·꽃 장식 npc_trim). bob 위에 맞춰 만들었다 — bun 은 뒤 쪽머리가 뚫고 나온다"
+  },
+  "nursecap": {
+   "meshes": [
+    "Hat_nursecap"
+   ],
+   "hideHair": [],
+   "fits": [
+    "bun",
+    "bob"
+   ],
+   "colors": {
+    "npc_hat": "#f6f4ee"
+   },
+   "note": "머리 위에 세운 흰 간호 모자(bun·bob 에 맞춤)"
   }
  },
  "accs": {},
@@ -267,12 +398,117 @@
    "skin": "#f3d3bc",
    "iris": "#4b5d78",
    "note": "1920년대 단발 아가씨(흰 블라우스+감색 치마+클로슈)"
+  },
+  "kappogi_jochu": {
+   "top": "kappogi",
+   "bottom": false,
+   "shoes": "zori",
+   "hair": "nihon",
+   "hat": null,
+   "morph": {
+    "npc_heavy": 0.55,
+    "npc_soft": 0.25,
+    "npc_brow_thick": 0.4,
+    "npc_nose": 0.3,
+    "npc_belly": 0.3
+   },
+   "colors": {
+    "npc_top": "#6a5a44",
+    "npc_white": "#f0ebe0",
+    "npc_hair": "#1a1410"
+   },
+   "skin": "#ecc9a6",
+   "iris": "#2e2420",
+   "note": "갓포기 입은 여관 하녀"
+  },
+  "modern_30s": {
+   "top": "modern",
+   "bottom": false,
+   "shoes": "boots",
+   "hair": "bob",
+   "hat": null,
+   "morph": {
+    "npc_long": 0.55,
+    "npc_eye_narrow": 0.35,
+    "npc_thin": 0.3,
+    "npc_slim": 0.4
+   },
+   "colors": {
+    "npc_top": "#8a3a3a",
+    "npc_top2": "#2a2a2e",
+    "npc_hair": "#151312"
+   },
+   "skin": "#f3d3bc",
+   "iris": "#3a2a24",
+   "note": "1930년대 원피스 여성"
+  },
+  "nurse": {
+   "top": "nurse",
+   "bottom": false,
+   "shoes": "boots",
+   "hair": "bun",
+   "hat": "nursecap",
+   "morph": {
+    "npc_square": 0.4,
+    "npc_brow_thick": 0.5,
+    "npc_eye_narrow": 0.2,
+    "npc_broad": 0.3
+   },
+   "colors": {
+    "npc_hair": "#2a201a"
+   },
+   "skin": "#f3d3bc",
+   "iris": "#3a2a24",
+   "note": "간호부"
+  },
+  "hanbok_girl": {
+   "top": "hanbok",
+   "bottom": false,
+   "shoes": "zori",
+   "hair": "braid",
+   "hat": null,
+   "morph": {
+    "npc_soft": 0.9,
+    "npc_slim": 0.3
+   },
+   "colors": {
+    "npc_hair": "#16120f"
+   },
+   "skin": "#f0d2b6",
+   "iris": "#2e2420",
+   "note": "1930년대 경성 처녀(흰 저고리+검정 치마+땋은 머리)"
+  },
+  "coat_lady": {
+   "top": "coatf",
+   "bottom": false,
+   "shoes": "boots",
+   "hair": "long",
+   "hat": null,
+   "morph": {
+    "npc_old": 0.3,
+    "npc_long": 0.3,
+    "npc_eye_narrow": 0.5,
+    "npc_thin": 0.2
+   },
+   "colors": {
+    "npc_top": "#4a4038",
+    "npc_top2": "#2a2420",
+    "npc_hair": "#3a2a22"
+   },
+   "skin": "#fbe3d3",
+   "iris": "#5a3a2a",
+   "note": "외투 입은 부인(긴 머리)"
   }
  },
  "_tris": {
-  "maid_young": 18175,
-  "madam": 18487,
-  "kimono_lady": 22121,
-  "modern_girl": 20833
+  "maid_young": 17263,
+  "madam": 16999,
+  "kimono_lady": 22449,
+  "modern_girl": 19345,
+  "kappogi_jochu": 17087,
+  "modern_30s": 16878,
+  "nurse": 15941,
+  "hanbok_girl": 16897,
+  "coat_lady": 18364
  }
 }

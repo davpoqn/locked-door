@@ -7,7 +7,7 @@
 //                                who: { theme, id, name } — 사건(나라·시대)과 이름으로 차림을 고른다. G.NpcLooks[theme][id|name] 이 있으면 그것이 먼저.
 //   G.Npc3D.tick(dt, time, eye) → 숨쉬기·눈 깜빡임·고개 돌려 쳐다보기(eye: 바라볼 월드 좌표, 없으면 먼 곳)
 (() => {
-  const URL = { m: 'models/npc_m.vrm?v=1', f: 'models/npc_f.vrm?v=1' };
+  const URL = { m: 'models/npc_m.vrm?v=1', f: 'models/npc_f.vrm?v=2' };
   const base = {}, loading = {};
   let failed = false;
   const live = new Set();
@@ -156,6 +156,8 @@
     if (mat.color && mat.color.isVector4) mat.color.set(c.r, c.g, c.b, mat.color.w);
     else if (mat.color && mat.color.isColor) mat.color.copy(c);
     if (mat.shadeColor && mat.shadeColor.isVector4) mat.shadeColor.set(c.r * 0.62, c.g * 0.58, c.b * 0.62, mat.shadeColor.w);
+    // MToon 은 속성을 바꿔도 셰이더 값(uniforms)은 updateVRMMaterials 때만 옮긴다 → 복제본은 그 호출이 없으니 여기서 한 번 옮긴다
+    if (mat.updateVRMMaterials) { mat.shouldApplyUniforms = true; mat.updateVRMMaterials(0); }
   }
 
   function dress(holder, s) {
