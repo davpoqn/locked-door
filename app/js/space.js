@@ -950,10 +950,14 @@ G.Space = (() => {
   }
 
   // 누를 수 있는 메시 목록(외곽선 껍질·선 제외). 매 프레임 겨냥에 쓰므로 미리 모아 둔다.
+  const npcHolder = (m) => { for (let o = m.parent; o; o = o.parent) { if (o.userData.npc) return o; if (o.userData.spaceEntry) return null; } return null; };
   function collectPick() {
     pickList = [];
     roomG.traverse((m) => {
       if (!m.isMesh || m.userData.hull || m === token) return;
+      // 등장인물의 뼈대 메시(SkinnedMesh)는 빼고 자리 상자(npcBox)로 고른다: r128 은 뼈대 메시를 꼭짓점마다 뼈 변환해 레이캐스트해
+      // 사람 둘 있는 방에서 겨냥 한 번이 ~115ms(헤드리스), 1인칭이 초당 6~7장으로 끊겼다(12-15 사진 보드 교차검증, 10편 3번 방).
+      if (m.isSkinnedMesh && npcHolder(m)) return;
       if (m.userData.floor || m.userData.wall || m.userData.outer || entryOf(m)) pickList.push(m);   // outer: 야외 둘레 땅(누른 곳으로 걷기)
     });
   }
