@@ -432,7 +432,7 @@ G.Library3D = (() => {
     const n = list.length, x0 = -(n - 1) * 0.095 / 2;
     g.userData = { t, i, pivot, page, pageT, icon, coverMat, coverKey: null, shine, mark: null, markKey: null, mode: 'shelf', shelf: { pos: new THREE.Vector3(x0 + i * 0.095, SH.rows[2] + 0.03 + H * SHELF_S / 2, -2.53 - W * SHELF_S / 2 - 0.01), rotY: Math.PI / 2, s: SHELF_S } };
     g.traverse((m) => { if (m.isMesh) m.userData.book = g; });
-    scene.add(g); books.push(g); putOnShelf(g);
+    scene.add(g); g.visible=!inStudy; books.push(g); putOnShelf(g);
     refreshCover(g);
   }
   // 표지: 해결 전에는 숨긴 표지, 해결하면 원작 표지 + 도장. 연습 사건은 원작이 없으니 늘 그대로.
@@ -514,7 +514,6 @@ G.Library3D = (() => {
     G.Hero3D.pose(dt, walkT, heroAmp, t);
   }
   function heroReset() { hero.center.set(FEET.x, FEET.y); hero.scale.set(HERO_H / 2, HERO_H, 1); heroMat.rotation = 0; heroMat.opacity = 1; hero.visible = true; hero.position.y = 0; }
-  const HERO_A = new THREE.Vector3(-3.6, 0, 2.6);
   function heroB() {
     const asp = camera.aspect > 0.2 ? camera.aspect : 1.6;
     const hw = Math.tan((base.fov * Math.PI) / 360) * (base.pos.z + 1.55) * asp;
@@ -678,33 +677,124 @@ G.Library3D = (() => {
 
   // ───────── 연출 ─────────
   let walkT = 0, walking = false;
-  async function walkIn(id) {
-    phase = 'walk'; $('lib-skip').hidden = false;
-    heroView('back'); heroReset(); hero.position.copy(HERO_A);
-    const A = HERO_A.clone(), Bp = heroB(), dist = A.distanceTo(Bp);
-    heroYawT = heroYaw = Math.atan2(Bp.x - A.x, Bp.z - A.z);   // 걷는 쪽을 본다
-    walking = true;
-    let lastStep = 0;
-    await tween(3.6, (k) => {
-      hero.position.lerpVectors(A, Bp, k); cam.look.x = lerp(-0.7, base.look.x, k);
-      walkT = use3D ? k * dist * 7.5 : k * 26;
-      const n = Math.floor((walkT - Math.PI / 2) / Math.PI); if (use3D && n > lastStep) { lastStep = n; snd('step'); }   // 구두 소리
-    }, (k) => k * (2 - k) * 0.25 + k * 0.75);
-    if (!alive(id)) return;
-    walking = false; $('lib-skip').hidden = true; heroMat.rotation = 0; hero.position.y = 0; heroView('front');   // 다 걸어오면 돌아서 앞을 본다
-    phase = 'arrive';
-    await tween(0.32, (k) => { hero.position.y = Math.sin(k * Math.PI) * 0.1; }, ease.lin);
-    if (!alive(id)) return;
-    await tween(0.55, (k) => { glow.material.opacity = k * 0.85; });
-    if (!alive(id)) return;
-    await booksOut(id, focusIdx);
+// The room is a painted set. Unproject floor taps into a perspective
+  // ground plane so depth, stride, footfalls and the shadow agree.
+  let inStudy=false, roomSet, studyArt, oldBackground, shadow, destination=null;
+  const ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  const standing=new THREE.Vector2(.49,.836);
+  function buildStudy(){
+    roomSet=scene.children.filter(o=>!o.isLight && o.visible && o!==glow);
+    oldBackground=scene.background;
+    studyArt=new THREE.TextureLoader().load('img/study.webp');
+    shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.14,.58),new THREE.MeshBasicMaterial({
+      map:dotT,color:0x130907,transparent:true,opacity:.94,depthWrite:false
+    }));
+    shadow.rotation.x=-Math.PI/2;shadow.visible=false;scene.add(shadow);
   }
-  function skipWalk() {
-    const id = ++run; tweens = []; walking = false; $('lib-skip').hidden = true;
-    heroView('front'); heroReset(); hero.position.copy(heroB()); cam.look.copy(base.look);
-    glow.material.opacity = 0.85;
-    booksOut(id, focusIdx);
+  function floorAt(u,v){
+    ndc.set(2*u-1,1-2*v);ray.setFromCamera(ndc,camera);
+    return ray.ray.intersectPlane(ground,new THREE.Vector3());
   }
+  function studyLayout(){
+    cam.pos.set(0,3.08,6.8);cam.look.set(0,1.45,0);cam.fov=48;
+    camera.position.copy(cam.pos);camera.lookAt(cam.look);camera.fov=cam.fov;
+    camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+    hero.position.copy(floorAt(standing.x,standing.y));
+    if(destination)destination.point=floorAt(destination.u,destination.v);
+  }
+  function frameRoom(){
+    if(!studyArt)return;
+    const plate=inStudy||portrait;
+    scene.background=plate?studyArt:oldBackground;
+    roomSet.forEach(o=>o.visible=!plate);
+    studyArt.repeat.set(inStudy?1:.52,inStudy?1:.74);
+    studyArt.offset.set(inStudy?0:.022,inStudy?0:.13);
+  }
+  function setStudy(active){
+    if(active===inStudy)return;
+    inStudy=active;destination=null;walking=false;drag=null;
+    $('screen-library').classList.toggle('explore',active);
+    $('study-actions').hidden=!active;$('study-actions').dataset.target='';
+    $('study-mark').hidden=true;
+    $('lib-tools').inert=active;
+    $('lib-info').inert=active;
+
+    books.forEach(o=>o.visible=!active);
+    shadow.visible=active;layout();
+  }
+  function enterStudy(walk=false){
+    phase='study';resetWorld();setStudy(true);studyLayout();
+    $('study-shelf').classList.toggle('visited',!!G.Save.data.shelfVisited);
+    heroYaw=heroYawT=0;
+    if(walk&&!reduce){
+      hero.position.copy(floorAt(.39,.96));
+      goTo(.49,.836,'enter');
+      heroYaw=heroYawT;
+    }
+  }
+  function goTo(u,v,action){
+    if(phase!=='study'||G.UI.isOpen())return;
+    const point=floorAt(u,v);
+    destination={u,v,action,point};
+    const d=point.clone().sub(hero.position);
+    heroYawT=Math.atan2(d.x,d.z);
+    const pin=$('study-mark');
+    pin.hidden=!!action;
+    pin.style.left=u*100+'%';pin.style.top=v*100+'%';
+    $('study-actions').dataset.target=action||'';
+  }
+  function floorTap(e){
+    const r=cv.getBoundingClientRect();
+    const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
+    if(v<.64)return;
+    goTo(clamp(u,.13,.87),clamp(v,.673,.915),null);
+  }
+  function studyStep(dt){
+    if(destination&&!G.UI.isOpen()){
+      const {point,action}=destination;
+      const distance=hero.position.distanceTo(point);
+      const step=reduce?distance:Math.min(distance,dt*(action?2.8:2.15));
+      walking=distance>step;
+      if(distance>0)hero.position.lerp(point,step/distance);
+      const before=Math.floor(walkT/Math.PI);
+      walkT+=step*5.6;
+      if(!reduce&&before!==Math.floor(walkT/Math.PI))snd('step');
+      if(!walking){
+        standing.set(destination.u,destination.v);
+        destination=null;hero.position.y=0;heroMat.rotation=0;heroView('front');
+        $('study-mark').hidden=true;$('study-actions').dataset.target='';
+        if(action==='dress'){heroAmp=0;G.Hero3D?.pose(0,0,0,0);G.Atelier.open()}
+        if(action==='shelf')revealShelf(run);
+      }
+    }
+    shadow.position.copy(hero.position);shadow.position.y=.006;
+  }
+  async function revealShelf(id){
+    phase='arrive';
+    if(!G.Save.data.shelfVisited){G.Save.data.shelfVisited=true;G.Save.persist()}
+    $('study-actions').dataset.target='shelf';
+    await ready;
+    if(!alive(id))return;
+    await tween(.32,k=>{
+      if(!reduce&&portrait){
+        studyArt.repeat.set(1-.48*k,1-.26*k);studyArt.offset.set(.022*k,.13*k);
+      }
+      cv.style.opacity=String(1-k*.8);
+    });
+    if(!alive(id))return;
+    setStudy(false);resetWorld();heroYaw=heroYawT=0;
+    glow.material.opacity=.85;
+    tween(.27,k=>{cv.style.opacity=String(.2+.8*k)});
+    snd('page');
+    await booksOut(id,focusIdx);
+    if(alive(id)&&phase==='ring')api.onBrowse?.();
+  }
+  function returnStudy(){
+    if(phase!=='ring'||!$('lib-listsheet').hidden)return;
+    focusIdx=frontIndex();++run;
+    standing.set(.31,.695);enterStudy();
+  }
+
   async function booksOut(id, focus) {
     await ready;
     if (!alive(id)) return;
@@ -1340,7 +1430,7 @@ G.Library3D = (() => {
   }
   function bindInput() {
     cv.addEventListener('pointerdown', (e) => {
-      if (phase === 'walk') { skipWalk(); return; }
+      if(phase==='study'){floorTap(e);return}
       if (phase !== 'ring') return;
       drag = { x: e.clientX, a: RING.angle, last: e.clientX, t: performance.now(), moved: false, v: 0 };
       try { cv.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
@@ -1365,6 +1455,9 @@ G.Library3D = (() => {
       RING.target = Math.round((RING.angle + d.v * (portrait ? 0.009 : 0.0055) * 160) / STEP) * STEP;
     };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    $('study-shelf').onclick=()=>goTo(.31,.695,'shelf');
+    $('study-door').onclick=()=>goTo(.78,.685,'dress');
+    $('lib-return').onclick=returnStudy;
     $('lib-prev').onclick = () => { if (phase === 'ring') RING.target += STEP; };
     $('lib-list').onclick = openList; $('lib-list-close').onclick = closeList; $('lib-resume').onclick = resume;
     $('lib-next').onclick = () => { if (phase === 'ring') RING.target -= STEP; };
@@ -1386,7 +1479,6 @@ G.Library3D = (() => {
     }
     window.addEventListener('keydown', (e) => {
       if (!running || (G.UI && G.UI.isOpen && G.UI.isOpen())) return;
-      if (phase === 'walk' && (e.key === ' ' || e.key === 'Enter')) { skipWalk(); return; }
       if ((phase === 'bookmark' || phase === 'record') && pagesOpen()) {   // 지나온 기록: ← → 로 넘기고 Esc 로 덮는다
         if (e.key === 'ArrowLeft') flipPage(-1); else if (e.key === 'ArrowRight') flipPage(1); else if (e.key === 'Escape') closePages();
         return;
@@ -1402,6 +1494,7 @@ G.Library3D = (() => {
         return;
       }
       if (phase !== 'ring') return;
+      if(e.key==='Escape')returnStudy();
       if (e.key === 'ArrowLeft') RING.target += STEP;
       else if (e.key === 'ArrowRight') RING.target -= STEP;
       else if (e.key === 'Enter') choose(frontIndex());
@@ -1415,9 +1508,11 @@ G.Library3D = (() => {
     renderer.setSize(w, h, false);
     camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
     portrait = camera.aspect < 0.9;
+    frameRoom();
     base.fov = portrait ? 58 : 45;
     base.pos.set(0, portrait ? 1.85 : 1.92, portrait ? 4.3 : 4.45);
     base.look.set(0, portrait ? 1.45 : 1.5, -1);
+    if(inStudy){studyLayout();return}
     if (!['vortex', 'warped', 'walk'].includes(phase)) { cam.pos.copy(base.pos); cam.look.copy(base.look); cam.fov = base.fov; }
     if (['arrive', 'out', 'ring', 'idle'].includes(phase) && hero) hero.position.x = heroB().x;
   }
@@ -1429,6 +1524,8 @@ G.Library3D = (() => {
   function update(dt) {
     T += dt; const t = T;
     stepTweens(dt);
+    if(inStudy)studyStep(dt);
+    else if(shadow){shadow.visible=portrait&&hero.visible&&['ring','out'].includes(phase);shadow.position.copy(hero.position);shadow.position.y=.006;}
     if (walking && !use3D) { hero.position.y = Math.abs(Math.sin(walkT)) * 0.05; heroMat.rotation = Math.sin(walkT) * 0.05; }
     if (panting) {
       hero.position.y = Math.abs(Math.sin(t * 11)) * 0.025;
@@ -1478,7 +1575,7 @@ G.Library3D = (() => {
     camera = new THREE.PerspectiveCamera(45, 1, 0.05, 60);
     edgeV = tex(canvas(64, 64, (x) => { x.fillStyle = '#efe4cb'; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(120,96,60,.35)'; for (let i = 0; i < 64; i += 3) x.fillRect(i, 0, 1, 64); }));
     edgeH = tex(canvas(64, 64, (x) => { x.fillStyle = '#efe4cb'; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(120,96,60,.35)'; for (let i = 0; i < 64; i += 3) x.fillRect(0, i, 64, 1); }));
-    buildRoom();
+    buildRoom();buildStudy();
     spriteMat = new THREE.SpriteMaterial({ transparent: true, alphaTest: 0.04 });
     heroSprite = new THREE.Sprite(spriteMat); heroSprite.renderOrder = 11; scene.add(heroSprite);
     heroRoot = new THREE.Group(); heroPivot = new THREE.Group(); heroBody = new THREE.Group();
@@ -1536,7 +1633,7 @@ G.Library3D = (() => {
     init();
     running = true; cancelAnimationFrame(raf); clock.getDelta();
     if (G.Hero3D) { if (G.Hero3D.ready) { if (G.Hero3D.attach(heroBody) && G.Hero3D.fresh) G.Hero3D.fresh(renderer); } else G.Hero3D.load(); }
-    frame();
+    setStudy(false);cv.style.opacity='';
     const id = ++run;
     resetWorld(); layout(); updateCount(false); refreshHero();
     const focusId = opts.focus !== undefined ? opts.focus : null;
@@ -1547,13 +1644,14 @@ G.Library3D = (() => {
     } else if (opts.close) {   // 게임에서 나왔다: 펼친 책이 덮이며 둘러선다
       phase = 'idle';
       ready.then(() => { if (!alive(id)) return; const ci = list.findIndex((t) => t.id === opts.close); if (ci >= 0) closeScene(ci); else ringNow(id, focusIdx); });
-    } else if (opts.walk) walkIn(id);
+    } else if (!opts.open && !opts.browse) enterStudy(opts.walk);
     else {
       phase = 'idle';
       ringNow(id, focusIdx).then(() => { if (opts.open && alive(id) && phase === 'ring') choose(focusIdx); });
     }
+    frame();
   }
-  function stop() { running = false; cancelAnimationFrame(raf); ++run; tweens = []; walking = false; hideSheets(); }
+  function stop() { setStudy(false);cv.style.opacity='';running = false; cancelAnimationFrame(raf); ++run; tweens = []; walking = false; hideSheets(); }
   function screen(name) {
     if (name === 'library') return;
     if (running) stop();
@@ -1565,7 +1663,7 @@ G.Library3D = (() => {
     await loadHero(sex());
     heroView(heroSide);
   }
-  const api = { show, stop, screen, refreshHero, onPick: null, get phase() { return phase; } };
+  const api = { show, stop, screen, refreshHero, refreshLighting:()=>{if(running)G.Hero3D?.fresh(renderer)}, onPick: null, get phase() { return phase; } };
   // 점검용: 화면이 가려져 프레임이 느릴 때 시간을 흘린다
   api._advance = (s) => { for (let i = 0; i < s * 60; i++) update(1 / 60); if (renderer) renderer.render(scene, camera); return phase; };
   api._choose = (i) => choose(i);

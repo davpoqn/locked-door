@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/style.css?v=72">
 <link rel="stylesheet" href="css/casebook.css?v=1">
 <link rel="stylesheet" href="css/fieldwork.css?v=1">
-<link rel="stylesheet" href="css/sampler.css?v=2">
+<link rel="stylesheet" href="css/sampler.css?v=4">
 <link rel="stylesheet" href="css/pricing-kr.css?v=1">
 <link rel="stylesheet" href="css/honors.css?v=2">
 <link rel="stylesheet" href="css/breakthrough.css?v=1">
@@ -43,9 +43,14 @@
 <!-- 서재: 원작 19권 + 연습 사건 -->
 <section id="screen-library" class="screen">
   <canvas id="library-canvas" aria-label="사건 서재: 책을 좌우로 밀어 고르고, 앞에 온 책을 누르면 들어갑니다"></canvas>
+  <div id="study-actions" hidden>
+    <button id="study-shelf"><span>사건 책장<small>여기를 눌러 보세요</small></span></button>
+    <button id="study-door"><span>의상실<small>옷장 열기</small></span></button>
+    <i id="study-mark" hidden></i><p>바닥을 누르면 탐정이 걸어갑니다</p>
+  </div>
   <header class="bar lib-bar">
     <button class="btn ghost" data-go="intro">‹ 처음</button>
-    <h2><span class="logo">탐정의 서재</span><small>고전 추리 19편</small></h2>
+    <h2><span class="logo">탐정의 서재</span></h2>
     <span class="bar-right">
       <button id="btn-settings" class="icon-btn" title="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </span>
@@ -66,7 +71,7 @@
   </div>
   <!-- 아래 도구: 책 목록(한눈에), 이어하기(하던 책이 있을 때) -->
   <div id="lib-tools" class="lib-tools off">
-    <button id="lib-dress" class="lib-tool" onclick="G.Atelier.open()">옷장</button>
+    <button id="lib-return" class="lib-tool">‹ 서재로</button>
     <button id="lib-list" class="lib-tool">☰ 책 목록</button>
     <button id="lib-resume" class="lib-tool primary" hidden>이어하기 · <b id="lib-resume-t"></b></button>
   </div>
@@ -243,7 +248,7 @@
 <script src="js/toon.js?v=7"></script>
 <script src="js/avatar.js?v=11"></script>
 <script src="js/detective.js?v=2"></script>
-<script src="js/atelier.js?v=2"></script>
+<script src="js/atelier.js?v=3"></script>
 <script src="js/hero3d.js?v=16"></script>
 <script src="js/npc3d.js?v=8"></script>
 <!-- 등장인물 사람별 차림표(원작 묘사에 맞춤) -->
@@ -298,12 +303,12 @@
 <script src="js/credits.js?v=8"></script>
 <script src="js/lesson.js?v=1"></script>
 <script src="js/sampler.js?v=1"></script>
-<script src="js/screens.js?v=83"></script>
+<script src="js/screens.js?v=84"></script>
 <script src="js/post.js?v=1"></script>
 <script src="js/tutorial.js?v=7"></script>
 <script src="js/orient.js?v=1"></script>
 <script src="js/afterword.js?v=1"></script>
-<script src="js/library3d.js?v=21"></script>
+<script src="js/library3d.js?v=22"></script>
 <script src="js/storybook.js?v=10"></script>
 <script src="themes/index.js?v=7"></script>
 <script src="themes/catalog.js?v=26"></script>

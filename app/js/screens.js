@@ -424,7 +424,7 @@ G.Screens = (() => {
   }
 
   // ----- 서재: 3D 책장(js/library3d.js) -----
-  // 처음 화면에서 "서재로 들어가기"로 오면 탐정이 걸어 들어오는 장면부터, 그 밖에는 책이 둘러선 채로 연다.
+  // 처음 화면에서 "서재로 들어가기"로 오면 탐정이 걸어 들어오는 장면부터, 일반 진입은 책장과 의상실을 먼저 보여 준다.
   // 앞에 세울 책: 지금 테마 → 마지막으로 한 테마.
   function renderLibrary(prev) {
     if (!renderLibrary.indexed) { renderLibrary.indexed = true; G.loadAllRoomIndexes(() => {}); }
@@ -436,23 +436,16 @@ G.Screens = (() => {
     const last = G.Save.data.last;
     const focus = [themeId, last?.theme].find(id => id && !G.Themes.locked(id)) || G.Themes.chosen()[0];
     G.Library3D.onPick = enter;
-    G.Library3D.show({ walk, focus: clear || close || open || focus || null, open: !!open, clear, close });
-    // 처음 서재에 들어오면 조작 연습을 한 번 권한다(건너뛸 수 있다)
-    // 처음 서재에 들어오면 조작 연습을 한 번 권하고(건너뛸 수 있다), 그다음엔 읽을 책을 고르게 한다
-    // 2026-12-10 시험: 새 기록인데 연습이 안 나왔다(한 번만 2.4초 뒤에 시도해, 그때 서재 연출 중이거나 창이 떠 있으면 영영 건너뜀).
-    // → 책이 둘러설 때(ring)까지, 창이 닫힐 때까지 기다렸다 권한다(최대 40초).
-    if (!returning && !open && !clear) {
-      clearTimeout(renderLibrary.t);
-      let tries = 0;
-      const ask = () => {
-        if (current !== 'library') return;
-        const busy = G.UI.isOpen() || (G.Library3D.phase && G.Library3D.phase !== 'ring');
-        if (busy) { if (++tries < 66) renderLibrary.t = setTimeout(ask, 600); return; }
-        if (G.Tutorial && !G.Save.data.postLesson) G.Tutorial.offer();
-        else if (G.Themes.picksLeft() > 0) pickBooks();
-      };
-      renderLibrary.t = setTimeout(ask, walk ? 2400 : 500);
-    }
+    // Only offer the introductory lesson and free picks after the shelf opens.
+    clearTimeout(renderLibrary.t);
+    G.Library3D.onBrowse=()=>{
+      if(current!=='library'||G.Library3D.phase!=='ring'||G.UI.isOpen())return;
+      G.Library3D.onBrowse=null;
+      if(G.Tutorial&&!G.Save.data.postLesson)G.Tutorial.offer();
+      else if(G.Themes.picksLeft()>0)pickBooks();
+    };
+    const browse=prev==='library' && G.Library3D.phase==='ring';
+    G.Library3D.show({ walk, browse, focus: clear || close || open || focus || null, open: !!open, clear, close });
     const pb = $('lib-pick'); if (pb) { const n = G.Themes.picksLeft(); pb.hidden = !n; pb.textContent = `책 고르기 · ${n}권`; }
   }
   // 책을 고르면(회오리 연출 뒤) 이어할 공간으로 바로 들어간다.

@@ -227,6 +227,7 @@ async function open(initial){
       stand.rotation.y=angle;cam.position.set(0,k==='f'?.84:.92,4);
       H.fresh(r);r.render(scene,cam);
     }finally{
+      G.Library3D?.refreshLighting?.();
       stand.remove(obj);if(parent)parent.add(obj);
       obj.position.copy(pos);obj.quaternion.copy(rot);obj.scale.copy(scale);obj.matrix.copy(old);obj.updateMatrixWorld(true);
     }
