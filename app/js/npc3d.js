@@ -121,7 +121,7 @@
       const v = look[key];
       if (key === 'morph' || key === 'colors') Object.assign(s[key], v);
       else if (key === 'accs') s.accs = [].concat(v).filter((x) => has(meta.accs, x));
-      else if (!TBL[key] && !['sex', 'cult', 'old', 'note', 'want'].includes(key)) s[key] = v;
+      else if (!TBL[key] && !['sex', 'cult', 'old', 'note', 'want', 'ghost'].includes(key)) s[key] = v;
     });
     return s;
   }
