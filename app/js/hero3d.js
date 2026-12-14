@@ -82,6 +82,7 @@ G.Hero3D = (() => {
       if (!canLoad()) return res(false);
       const done = (v) => {
         const prev = { vrm, B };
+        G.Atelier?.prepare(v,k);
         const ok = setup(v);   // setup 은 vrm·B 를 채운다 → 이 종류 몫으로 떼어 두고 앞 모델로 되돌린다
         const entry = { vrm, B };
         vrm = prev.vrm; B = prev.B;

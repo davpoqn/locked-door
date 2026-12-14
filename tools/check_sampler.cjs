@@ -1,0 +1,131 @@
+// Node only. From repository root: node tools/check_sampler.cjs app [dist/web mobile/www]
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+async function check(root,subset) {
+  const read = f => fs.readFileSync(path.join(root,f),'utf8').replaceAll('\r','');
+  const G = { RELEASE:true, STAGES:{} };
+  const storage = new Map();
+  const env = {G, localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}};
+  env.window=env;
+  const run = f => vm.runInNewContext(read(f),env,{filename:f});
+  const page=read('index.html'), screens=read('js/screens.js');
+  assert.match(page,/js\/sampler\.js/);
+  for(const file of ['themes/catalog.js','js/save.js','js/shop.js','js/lesson.js','js/sampler.js','js/storybook.js']) run(file);
+  // Run the real catalogue access and chapter-transition logic without mounting 3D screens.
+  const block=(start,end)=> {
+    const i=screens.indexOf(start),j=screens.indexOf(end,i+1);
+    assert(i>=0 && j>i,'Missing screens.js section '+start);
+    return screens.slice(i,j);
+  };
+  vm.runInNewContext(block('G.Themes =','G.Screens ='),env);
+  const move=vm.runInNewContext('('+block('function moveOn(', 'function leave()').trim()+')',env);
+  assert.match(block('function start(themeId, n)', 'let stage = G.Themes.roomData'),/Sampler\.canEnter/);
+  assert.match(block('function roomStatus(', 'const data = G.Themes.roomData'),/Sampler\.canEnter/);
+  assert.match(screens,/FREE_HINTS\s*=\s*1;/);
+  if(subset)G.CATALOG=G.CATALOG.filter(t=>t.tutorial||subset.has(t.id.slice(0,2)));
+  const books=G.Themes.all();
+  if(subset)assert.equal(books.length,11);
+  assert([11,19].includes(books.length));
+  for(const t of books) {
+    const sub='themes/'+t.id+'/';
+    run(sub+'index.js');run(sub+'story.js');
+    for(const n of G.ROOM_INDEX[t.id]) run(sub+'room'+String(n).padStart(2,'0')+'.js');
+  }
+  let modal,entered,leaves=0,outcome,ads=[],reward;
+  const hide=()=>{const old=modal;modal=null;old?.close?.()};
+  G.UI={esc:String,modal:m=>{modal=m},hide,toast:s=>assert.fail(s)};
+  G.Store={ads:true,showAd:async kind=>{ads.push(kind);if(outcome==='fail')throw Error('offline');return outcome}};
+  G.Honors={result:()=>''};G.Breakthrough={book:()=>''};
+  G.Storybook.truth=(id,ch,go)=>go();
+  G.loadRooms=(id,go)=>go();
+  G.Play={start:(id,n)=>{entered=[id,n]}};
+  env.start=G.Play.start;env.leave=()=>{leaves++};
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  async function click(pattern) {
+    const action=modal?.actions?.find(a=>pattern.test(a.label));
+    assert(action,'Missing '+pattern+' in '+modal?.title);
+    if(!action.keep)hide();
+    action.onClick?.();
+    await settle();
+  }
+  let rooms=0;
+  for(const t of books) {
+    const id=t.id,chapters=G.Themes.stages(id);
+    const a=chapters[0].rooms,b=chapters[1].rooms;
+    assert.deepEqual([...chapters.flatMap(c=>c.rooms)],[...t.rooms.map(r=>r.n)],id);
+    G.Save.reset();ads=[];entered=null;
+    G.Save.data.books=books.map(t=>t.id);G.Save.data.free=true;
+    G.Save.setLast(id,b[0]);
+    G.Save.theme(id).cleared[b[0]]={at:1};
+    assert(!G.Sampler.canEnter(id,b[0]));
+    assert(!G.Sampler.canEnter(id,a[0]));
+    G.Sampler.lockedBook(t);
+    await click(/삽화/);
+    assert.match(modal.html,/<svg\b/,id);
+    assert.equal(ads.length,0);
+    await click(/책으로/);
+    for(outcome of [false,null,'fail']){
+      await click(/광고.*1장/);
+      hide();
+      assert(!G.Sampler.pass(id));assert.equal(entered,null);
+    }
+    outcome=true;
+    await click(/광고.*1장/);
+    assert.deepEqual(entered,[id,a[0]]);
+    assert.deepEqual(ads,['hint','hint','hint','hint']);
+    G.Save.load();
+    assert.equal(G.Themes.picksLeft(),3);
+    assert(G.Themes.locked(id));
+    for(const r of t.rooms){
+      rooms++;
+      assert.equal(G.Sampler.canEnter(id,r.n),a.includes(r.n),id+' / '+r.n);
+    }
+    assert(!G.Sampler.canEnter(id,9999));
+    G.Save.theme(id).cleared[a[0]]={at:2};
+    G.Sampler.lockedBook(t);await click(/1장/);
+    assert.deepEqual(entered,[id,a[1]??a[0]]);
+    const prevLeaves=leaves;
+    entered=null;
+    move(id,a.at(-1),{},true);
+    assert.equal(entered,null);assert.equal(ads.length,4);
+    hide();assert.equal(leaves,prevLeaves+1);
+    assert(G.Themes.choose([id,...books.filter(x=>x!==t).slice(0,2).map(x=>x.id)]));
+    assert(G.Sampler.canEnter(id,b[0]));
+    // A failed interstitial still continues. Revisiting the boundary must not request another ad.
+    outcome='fail';
+    move(id,a.at(-1),{},true);await settle();
+    assert.deepEqual(entered,[id,b[0]]);
+    move(id,a.at(-1),{},false);await settle();
+    assert.deepEqual(ads.slice(4),['stage']);
+  }
+  const c={themeId:books[0].id,st:{hints:1}}, gate={lock:{id:'example',type:'choice'}};
+  G.Play.cur=c;ads=[];G.Save.reset();
+  const demo=()=>G.Sampler.demo(c,gate,()=>{}).onClick();
+  outcome=false;demo();await settle();hide();assert(!c.st.demos);
+  outcome=true;demo();await settle();assert(c.st.demos.example);hide();
+  demo();await settle();hide();assert.equal(ads.length,2);assert.equal(c.st.hints,1);
+  for(outcome of [true,false]){
+    reward=null;
+    await G.Shop.showAd('hint',ok=>{reward=ok});hide();
+    assert.equal(reward,outcome);
+  }
+  for(const sku of ['adfree','master']){
+    ads=[];G.Save.addPurchase(sku,{});
+    G.Sampler.lockedBook(books[0]);await click(/1장/);
+    assert(G.Sampler.pass(c.themeId));
+    G.Shop.betweenStages(c.themeId,0,1,()=>{});
+    assert.equal(ads.length,0);
+    G.Save.data.purchases={};G.Save.reset();
+  }
+  console.log('PASS '+root+(subset?' (filtered)':'')+' · '+books.length+' books, '+rooms+' rooms · previews, pass boundaries, rewards, interstitials');
+}
+(async()=>{
+  if(process.argv.length===2){
+    await check('app');
+    await check('app',(await import('./edition.mjs')).first11);
+  }else for(const root of process.argv.slice(2))await check(root);
+})()
+  .catch(err=>{console.error(err);process.exitCode=1});

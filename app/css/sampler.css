@@ -1,0 +1,10 @@
+.trial-art svg{display:block;width:100%;height:auto;max-height:48vh}
+.try-on{text-align:center;line-height:1.45}
+.try-on .mirror{background:radial-gradient(#46504a,#213032);border:4px double #b59964}
+.try-on canvas{display:block;margin:auto;touch-action:none;height:min(39vh,355px);max-width:100%;object-fit:contain}
+.try-on strong,.try-on small{display:block}
+.try-on strong{margin-top:7px}
+.try-on small{font-size:12px}
+.fabrics{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:9px}
+.fabrics button{padding:9px 3px;border-radius:4px;border:1px solid #ac9369;color:#362719;background:#fbf2df;font-size:14px}
+.fabrics button[aria-pressed=true]{background:#153e36;color:#ffe2a2;border-color:#aa833d}

@@ -2,7 +2,7 @@
 // 수익 구조는 design/09-play-redesign.md 6·7절, design/10-app-release.md 3-0절.
 //   - 모든 테마는 무료로 끝까지 한다. 소장하지 않은 테마는 장과 장 사이에 광고(showAd('stage')).
 //   - 테마를 사면 영구 소장, 그 테마는 광고 없음(adFree).
-//   - 힌트 1·2 무료, 힌트 3부터 보상형 광고(showAd('hint')) 또는 결제. 정답 보기·탐정의 기록은 결제.
+//   - 힌트 1 무료, 힌트 2부터 보상형 광고(showAd('hint')) 또는 결제. 정답 보기·탐정의 기록은 결제.
 // 구매 기록은 G.Save(저장의 purchases)에 둔다. 앱에서는 스토어 영수증이 진짜 기록이고, 여기 저장은 그 사본이다.
 //
 // 개발 모드(localhost·127.0.0.1 이거나 주소에 ?dev=1): 광고와 결제를 작은 확인 창으로 흉내 낸다.
@@ -14,7 +14,7 @@ G.Shop = (() => {
   // 상품(sku)
   //   theme:<테마>                 테마 1개 소장 3,300원
   // 한국 19편판은 pricing-kr.js 기준. 스토어 권한 연동 전에는 가격 미리보기만 제공.
-  //   hint:<테마>:<방>:<번호>       힌트 3 이상 낱개(가격 미정. 보상형 광고로도 연다)
+  //   hint:<테마>:<방>:<번호>       힌트 2 이상 낱개(가격 미정. 보상형 광고로도 연다)
   //   answer:<테마>:<방>:<자물쇠>   정답 보기 2,200원(보지 말라는 억지력 가격)
   //   record:<테마>                 탐정의 기록 1,100원(한 번 사면 그 테마 내내)
   const PRICE = { theme: 3300, 'pack:5': 14900, 'pack:10': 27900, all: 49000, hint: 1100, answer: 2200, record: 1100 };
@@ -46,7 +46,7 @@ G.Shop = (() => {
   // 테마 소장: 그 테마를 샀거나 전부를 샀다
   const owns = (themeId) => has('theme:' + themeId) || has('all');
   // 광고 없이 하기: 지금은 소장과 같다. 나중에 '광고 제거' 상품이 생기면 여기서 함께 본다.
-  const adFree = (themeId) => owns(themeId);
+  const adFree = (themeId) => has('adfree') || has('master') || owns(themeId);
 
   // 상품 이름(확인 창에 쓴다)
   function label(sku) {
@@ -89,14 +89,16 @@ G.Shop = (() => {
   //   'stage' → 전면 광고. 닫히면(보았든 건너뛰었든) done(true). 못 불러오면 그냥 지나간다.
   //   'hint'  → 보상형 광고. 보상을 받았을 때만 done(true), 중간에 닫거나 못 불러오면 안내 뒤 done(false).
   function showAd(kind, done) {
+    const reward = {hint:'힌트', trial:'이 책의 1장', demo:'조작 시범'}[kind];
+    if(kind!=='stage' && !reward)return done(false);
     done = done || (() => {});
     if (G.Store && G.Store.ads) {
-      if (kind === 'stage') return G.Store.showAd('stage', 0).then(() => done(true));
+      if (kind === 'stage') return G.Store.showAd('stage', 0).then(() => done(true), () => done(true));
       const close = wait('광고를 불러오는 중입니다.');
-      return G.Store.showAd('hint', 8000).then((r) => {
+      return G.Store.showAd('hint', 8000).catch(()=>null).then((r) => {
         close();
         if (r === true) return done(true);
-        if (r === false) return note('힌트가 열리지 않았습니다', '광고를 끝까지 보면 힌트가 열립니다.', () => done(false));
+        if (r === false) return note('시청을 마치지 않았어요', reward+' 이용 권한은 변경되지 않았습니다.', () => done(false));
         note('광고를 불러오지 못했습니다', '인터넷 연결을 확인하고 잠시 뒤 다시 해 보세요.', () => done(false));
       });
     }
@@ -104,7 +106,7 @@ G.Shop = (() => {
     if (kind === 'stage') {
       return ask({ title: '개발용 · 광고 자리', html: '<p>장과 장 사이 광고가 나올 자리입니다. 테마를 소장하면 나오지 않습니다.</p>', yes: '광고 시청 완료로 처리', no: false }, () => done(true));
     }
-    ask({ title: '개발용 · 보상형 광고', html: '<p>광고를 끝까지 보면 다음 힌트가 열립니다.</p>', yes: '광고 시청 완료로 처리' }, done);
+    ask({ title: '개발용 · 보상형 광고', html: '<p>광고 시청 완료 후 열리는 항목 · '+reward+'</p><p>중간에 닫으면 보상 없이 돌아갑니다.</p>', yes: '광고 시청 완료로 처리' }, done);
   }
 
   // 결제. 이미 샀으면 바로 done(true). 산 것은 G.Save 에 남는다.

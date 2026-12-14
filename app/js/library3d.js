@@ -624,7 +624,7 @@ G.Library3D = (() => {
     const p = progressOf(t), done = solved(t), lock = !done && !t.legacy && G.Themes.locked && G.Themes.locked(t.id);
     const e = G.UI.esc;
     b.hidden = false;
-    b.innerHTML = p ? `이어하기 · <b>${e(t.title)} · ${e(p.head)}</b>` : done ? `사건 기록 · <b>${e(t.title)}</b>` : lock ? `이 책 고르기 · <b>${e(t.title)}</b>` : `이 책 열기 · <b>${e(t.title)}</b>`;
+    b.innerHTML = p ? `이어하기 · <b>${e(t.title)} · ${e(p.head)}</b>` : done ? `사건 기록 · <b>${e(t.title)}</b>` : lock ? `${G.Themes.picksLeft()?'고르기':'미리보기'} · <b>${e(t.title)}</b>` : `이 책 열기 · <b>${e(t.title)}</b>`;
   }
   // 고리를 그 책 쪽으로(가까운 방향으로) 돌린다
   function turnTo(i) { RING.target = RING.angle + wrapA(-i * STEP - RING.angle); }
@@ -667,8 +667,8 @@ G.Library3D = (() => {
       const canPick = G.Themes.picksLeft() > 0;
       $('lib-kick').textContent = '아직 고르지 않은 책';
       $('lib-name').textContent = t.title;
-      $('lib-sub').innerHTML = G.Honors.level(t)+' · '+(canPick ? '누르면 이 책을 고를 수 있습니다' : '고른 책을 모두 해결하면 다음 책을 고를 수 있습니다');
-      if (hint) hint.textContent = canPick ? '읽고 싶은 책을 골라 여세요' : '고른 책부터 해결하세요';
+      $('lib-sub').innerHTML = G.Honors.level(t)+' · '+(canPick ? '무료 선택 · 삽화 보기' : G.Sampler.pass(t.id) ? '1장 체험 열림' : '무료 삽화 · 1장 체험');
+      if (hint) hint.textContent = canPick ? '읽고 싶은 책을 골라 여세요' : '책을 눌러 미리 보세요';
       return;
     }
     $('lib-name').textContent = t.title;
@@ -787,13 +787,7 @@ G.Library3D = (() => {
     if (phase !== 'ring') return;
     const t = list[i];
     if (G.Themes.locked && G.Themes.locked(t.id)) {
-      if (G.Themes.picksLeft() > 0) { G.Screens.pickBooks(t.id); return; }   // 아직 고를 수 있으면 이 책을 골라 둔 채로 고르기 창
-      const need = G.Themes.needFor().map((id) => (G.Themes.get(id) || {}).title).filter(Boolean);
-      G.UI.toast('아직 잠긴 책입니다. 남은 '+need.length+'권을 해결하면 다음 책을 고를 수 있습니다.', 3200);
-      if (G.FX) G.FX.wrong(null);
-      const bk = books[i], r0 = bk.rotation.z;
-      tween(0.4, (k) => { bk.rotation.z = r0 + Math.sin(k * Math.PI * 5) * 0.05 * (1 - k); });
-      return;
+      return G.Sampler.lockedBook(t);
     }
     setVortexColors(t);
     if (solved(t)) { viewSolved(i); return; }
@@ -1000,6 +994,12 @@ G.Library3D = (() => {
         }
         if (G.Themes.solved(t.id)) {
           const host=$('lib-last-text');host.dataset.caseId=t.id;
+          const after=G.afterword?.[t.id.slice(0,2)];
+          if(after){
+            const detail=document.createElement('details');
+            detail.innerHTML='<summary>사건 뒷이야기</summary><p>'+esc(after)+'</p>';
+            host.append(detail);
+          }
           G.loadRooms(t.id,()=>{ if(host.isConnected && host.dataset.caseId===t.id && !host.querySelector('.cb-replay')) G.Rebuild?.replay(t,host); });
         }
         $('lib-last-text').scrollTop = 0;

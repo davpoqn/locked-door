@@ -505,6 +505,7 @@ G.Screens = (() => {
 
   // ----- 공간 상태(지도) -----
   function roomStatus(t, r) {
+    if (!G.Sampler.canEnter(t.id,r.n)) return 'locked';
     const save = G.Save.theme(t.id);
     const data = G.Themes.roomData(t.id, r.n);
     if (save.cleared[r.n]) return 'cleared';
@@ -527,7 +528,7 @@ G.Screens = (() => {
   // 장(G.themeStages)이 있으면 장마다 묶어 그린다. 아직 하나도 안 연 장은 이름까지 숨기고(스포일러) 남은 장 수만 적는다.
   function mapHtml(t) {
     const save = G.Save.theme(t.id), esc = G.UI.esc;
-    const shown = t.rooms.map((r) => { const s = roomStatus(t, r); return s === 'cleared' || s === 'current' || s === 'demo' || !!save.states[r.n]; });
+    const shown = t.rooms.map((r) => { if (!G.Sampler.canEnter(t.id,r.n)) return false; const s = roomStatus(t, r); return s === 'cleared' || s === 'current' || s === 'demo' || !!save.states[r.n]; });
     if (!shown.includes(true)) return '';
     const score=G.Honors.summary(t);
     const head = `<p class="map-note">${G.Honors.level(t)} · 현재 ${score.score}점 · 힌트 ${score.hints}개<br>${G.FREE ? '모든 공간을 오갈 수 있습니다.' : '지나온 곳은 언제든 다시 갈 수 있습니다.'} 누르면 그 공간으로 갑니다.</p>`;
@@ -575,7 +576,7 @@ G.Screens = (() => {
     });
     const H = y + rowH;
     const g = items.map((it) => {
-      const here = save.at === it.r.n, cls = `plan-room ${it.st}${here ? ' here' : ''}${it.out ? ' out' : ''}`;
+      const here = (G.Play.cur?.themeId === t.id ? G.Play.cur.n : save.at) === it.r.n, cls = `plan-room ${it.st}${here ? ' here' : ''}${it.out ? ' out' : ''}`;
       const fs = Math.max(0.62, Math.min(0.95, Math.min(it.w, it.h) / 5));
       const lines = []; let line = '';   // 이름: 방 폭에 맞게 줄을 나눈다(최대 3줄)
       it.r.title.split(' ').forEach((wd) => { const nx = line ? line + ' ' + wd : wd; if (nx.length * fs * 0.95 > it.w - 0.8 && line) { lines.push(line); line = wd; } else line = nx; });
@@ -769,6 +770,7 @@ G.Screens = (() => {
           ${inGame ? '' : link('post', '추리 연습 · 마지막 우편마차') + link('tutorial', '조작 연습 · 첫 출근')}
         </div></section>
         <section class="set-sec" data-tab="hero"><h4>탐정</h4><div class="set-card">
+          ${!inGame ? link('wardrobe','탐정의 옷장','여섯 벌을 입어 보고 좌우로 돌려 보세요.') : ''}
           <div class="set-row"><div class="set-line"><b>탐정</b></div><div class="set-seg set-hero" role="group" aria-label="탐정">${[['m', '한결'], ['f', '윤설']].map(([s, n]) => { const on = (G.Avatar ? G.Avatar.sex() : 'm') === s; return `<button type="button" data-hero="${s}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${n}</button>`; }).join('')}</div></div>
           <div class="set-row">
           <label for="set-name" class="set-line"><b>탐정 이름</b></label>
@@ -855,6 +857,7 @@ G.Screens = (() => {
         const go = {
           post: () => { G.UI.hide(); G.Post.start(); },
           tutorial: () => { G.UI.hide(); if (G.Tutorial) G.Tutorial.start(); },
+          wardrobe: () => { G.UI.hide(); G.Atelier.open(); },
           kr19: () => G.KR19.preview(),
           transfer: () => transfer(),
           restore: () => G.Shop.restore(() => settings()),
@@ -971,7 +974,7 @@ G.Play = (() => {
   }
 
   function start(themeId, n) {
-    if (G.Themes.locked(themeId)) { G.UI.toast('서재에서 고른 책만 열 수 있습니다.'); return; }
+    if (!G.Sampler.canEnter(themeId,n)) { G.UI.toast('서재에서 고른 책만 열 수 있습니다.'); return; }
     let stage = G.Themes.roomData(themeId, n);
     if (!stage && G.catalog(themeId) && !start.tried) {
       // 방 파일을 아직 안 불러왔으면 불러와서 다시 시도(이어하기 등)
@@ -994,7 +997,7 @@ G.Play = (() => {
     cur = { themeId, n, stage, st, metric };
     engine = metric ? G.Space : G.R3D;
     G.Screens.themeId = themeId;
-    if (themeId !== G.Tutorial.id) G.Save.setLast(themeId, n);
+    if (themeId !== G.Tutorial.id && !G.Themes.locked(themeId)) G.Save.setLast(themeId, n);
     G.Screens.show('play');
     $('room').hidden = metric; $('space').hidden = !metric;
     const meta = G.Themes.get(themeId);
@@ -1669,7 +1672,13 @@ G.Play = (() => {
     const go = () => {
       if (!next) { cur = null; engine = null; G.Screens.finish(themeId); return; }
       if (!made) { leave(); G.UI.toast('다음 공간은 아직 만들고 있습니다.', 3200); return; }
-      if (ch && !inside && to >= 0) return G.Shop.betweenStages(themeId, from, to, () => start(themeId, next.n));
+      if (G.Sampler.inside(themeId,n) && !G.Sampler.inside(themeId,next.n)) {
+        const save=G.Save.theme(themeId);
+        if(save.at===undefined || from===G.Themes.chapterOf(themeId,save.at))save.at=next.n;
+        G.Save.persist();
+        return G.Sampler.end(leave);
+      }
+      if (first && ch && from >= 0 && to > from) return G.Shop.betweenStages(themeId, from, to, () => start(themeId, next.n));
       start(themeId, next.n);
     };
     // 장 끝(처음 풀었을 때): 이야기 조각 뒤에 그 장의 진상 페이지(그림책 빈 페이지 한 장)를 펼친다
@@ -1703,10 +1712,10 @@ G.Play = (() => {
     G.Screens.leaveTo(id);
   }
 
-  // ---------- 힌트(새 방식 방): 힌트 1·2 무료 → 힌트 3부터 보상형 광고 또는 결제 → 정답 보기(결제) ----------
+  // ---------- 힌트(새 방식 방): 힌트 1 무료 → 힌트 2부터 보상형 광고 또는 결제 → 정답 보기(결제) ----------
   // design/09 6절. 원래는 관문(자물쇠)마다지만, 방 데이터의 hints 가 아직 방 단위라 우선 방 단위로 센다(st.hints = 연 개수).
   // 순서대로만 열리고, 연 힌트와 산 정답은 다시 볼 수 있다. 소장한 테마는 광고 없이 연다.
-  const FREE_HINTS = 2;
+  const FREE_HINTS = 1;
   // 이 공간의 결론 자물쇠: then 없이 바로 공간을 끝내는 자물쇠. 없으면 solve 행동의 조건에 걸린 자물쇠(then.set 깃발), 그것도 없으면 모든 자물쇠.
   // lock.if 가 거짓인(아직 나타나지 않은) 자물쇠는 처음부터 후보에서 뺀다.
   function conclusionLocks(stage) {
@@ -1765,10 +1774,10 @@ G.Play = (() => {
     if (st.hints < hs.length) {
       const k = st.hints + 1, sku = `hint:${themeId}:${n}:${k}`;
       if (k <= FREE_HINTS || G.Shop.adFree(themeId) || G.Shop.has(sku)) {
-        if (k > FREE_HINTS) html += '<p class="shop-note">소장한 테마라 광고 없이 열립니다.</p>';
+        if (k > FREE_HINTS) html += '<p class="shop-note">이미 이용할 수 있어 광고 없이 열립니다.</p>';
         actions.push({ label: `힌트 ${k} 보기 · ${HINT_KIND[k - 1] || '거의 답'}`, primary: true, onClick: open });
       } else {
-        html += `<p class="shop-note">힌트 ${k}${josa(`힌트 ${k}`, '은', '는')} 거의 답에 가까운 정리입니다. 짧은 광고를 보거나 결제하면 열립니다.</p>`;
+        html += '<p class="shop-note">힌트 '+k+' · '+(HINT_KIND[k-1]||'거의 답')+'<br>광고 1회 시청을 완료하거나 결제하면 열립니다. 도중에 닫으면 힌트와 평점은 그대로예요.</p>';
         actions.push({ label: '결제로 열기', quiet: true, onClick: () => G.Shop.buy(sku, (ok) => (ok ? open() : hint())) });
         actions.push({ label: `광고 보고 힌트 ${k} 보기`, primary: true, onClick: () => G.Shop.showAd('hint', (ok) => (ok ? open() : hint())) });
       }
@@ -1779,6 +1788,11 @@ G.Play = (() => {
         if (G.Shop.has(sku)) html += `<div class="fragment answer"><h4>정답 · ${G.UI.esc(name)}</h4>${answerHtml(p.lock)}</div>`;
         else if (!st.flags[`${p.lock.id}_open`]) actions.push({ label: gates.length > 1 ? `정답 보기 · ${G.UI.esc(name)}` : '정답 보기', quiet: true, onClick: () => askAnswer(p, sku) });
       });
+    }
+    if (shut.length && st.hints>=1 && !stage.demo && themeId!==G.Tutorial.id) {
+      const gate=shut[0];
+      html+='<p class="shop-note">'+G.UI.esc(G.Space.nameOf(gate))+' · 조작 시범은 연습용 예시입니다. 한 번 열면 다시 볼 수 있습니다.</p>';
+      actions.push(G.Sampler.demo(cur,gate,hint));
     }
     G.UI.modal({ title: '힌트', html, actions });
   }

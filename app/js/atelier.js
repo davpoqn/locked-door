@@ -1,0 +1,223 @@
+// Rest-space tailoring for the two original VRM rigs. All dimensions below are in metres.
+window.G = window.G || {};
+G.Atelier=(()=>{
+const styles=['신입 탐정','경성의 밤','파리의 추적자','런던의 안개','비밀 서기관','황금시대'];
+const models=new WeakMap();
+function tailor(v,k,no,entry) {
+  const T=THREE, f=k==='f', root=v.scene, V=T.Vector3;
+
+  const processed=new Set();
+  const palette={Coat:f?0x802435:0x32333b,Lapel:f?0x321e29:0x20202a,Hat:0x29232a,HatBand:f?0x6b2432:0x15151e,
+    Belt:f?0x311c23:0x28252d,Buckle:0xbe9c62,Button:0x261922,Skirt:0x221f29,Boot:0x2e2020,Pants:0x24232b};
+  const gold=no===5,paris=no===2,study=no===4,rain=no===3;
+  const trim=[0,0x715946,0x94614b,0xb4c1bf,0xb6a06a,0xe2b75d][no];
+  const panel=[0,0x191921,0x2d1b23,0x344454,0x22362c,0x161620][no];
+  Object.assign(palette,{Coat:[0,0x32333b,0x802435,0x63758b,0x325248,0x1c1b25][no],
+    Belt:paris?0x311c23:study?0x52342a:rain?0x344356:0x28252d,
+    Lapel:panel,Hat:rain?0x343f50:study?0x453832:0x29232a,
+    HatBand:gold?0xb38743:paris?0x6b2432:study?0x284038:0x15151e,
+    Button:gold?0xc49a58:0x261922,Skirt:rain?0x242e3b:0x221f29});
+  // A diffuse cloth response with a soft ambient floor. Weave is attenuated at map distance.
+  function cloth(color,skin=true,vertex=false){
+    const m=new T.MeshLambertMaterial({color,skinning:skin,side:T.DoubleSide,vertexColors:vertex});
+    m.onBeforeCompile=s=>{
+      s.vertexShader='varying vec3 vTailor;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vTailor=position;');
+      const output='gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
+      s.fragmentShader='varying vec3 vTailor;\n'+s.fragmentShader.replace(output,`
+        float thread = sin(1420.0 * (vTailor.x + vTailor.y)) * sin(1120.0 * (vTailor.z - vTailor.y));
+        float stripe = smoothstep(.94,1.0,cos(vTailor.x*460.0))*step(.06,abs(vTailor.z));
+        float hem = smoothstep(.12,.94,vTailor.y);
+        vec3 silk = diffuseColor.rgb * (.79 + .17 * hem + .022 * thread);
+        if (vTailor.y<1.48) silk+=stripe*0.036;
+        if (diffuseColor.b>0.45) silk+=.036*step(.945,cos(240.0*vTailor.y));
+        outgoingLight = silk * .62 + min(outgoingLight, diffuseColor.rgb*1.05)*.50;
+        ${output}`);
+    };
+    return m;
+  }
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    const mats=[].concat(o.material),name=mats[0]?.name||'',part=name.match(/^Detective_(\w+?)_CLOTH/)?.[1];
+    const p=o.geometry.attributes.position;
+    if(part==='Coat' && !processed.has(p)){
+      entry.positions.set(p,p.array.slice());
+      processed.add(p);
+      for(let i=0;i<p.count;i++){
+        let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+        if(y<(f?1.46:1.57)){
+          const waist=Math.exp(-Math.pow((y-1.02)/.165,2));
+          if(Math.abs(x)<.26){
+            x*=1-waist*(f?.075:.07);
+            if(y<.9){
+              const w=(.90-y)/.60;
+              if(!f){y+=(no===1?.29:study?.415:rain?.19:.025)*w; x*=1-.077*w;z*=1-.1*w;}
+              else {y+=(study?.14:rain?.08:0)*w; x*=1+(gold?.53:study?.18:.42)*w;z*=1+.10*w;z+=.011*w*Math.sin(x*64);y+=.033*w*Math.cos(11*x);}
+            }
+          }else if(Math.abs(x)>.28){
+            const h=f?1.283:1.42;
+            y=h+(y-h)*.92;z*=.94;
+          }
+        }
+        p.setXYZ(i,x,y,z);
+      }
+      p.needsUpdate=true;
+    }
+    if(part&&palette[part]){
+      entry.materials.set(o,o.material);const m=cloth(palette[part]);m.name=name;
+      o.material=Array.isArray(o.material)?mats.map((_,i)=>i?new T.MeshBasicMaterial({visible:false}):m):m;
+    }
+  });
+  const head=v.humanoid.getBoneNode('head'),chest=v.humanoid.getBoneNode('chest');
+  const groups=new Map();
+  function piece(bone,g,color){
+    if(!groups.has(bone))groups.set(bone,{pos:[],rgb:[],ix:[]});
+    const {pos,rgb,ix}=groups.get(bone),offset=pos.length/3,c=new T.Color(color);
+    const a=g.attributes.position;
+    for(let i=0;i<a.count;i++){const q=new V().fromBufferAttribute(a,i);q.applyMatrix4(entry.anchor.get(bone));pos.push(q.x,q.y,q.z);rgb.push(c.r,c.g,c.b)}
+    if(g.index)for(const i of g.index.array)ix.push(i+offset);
+    else for(let i=0;i<a.count;i++)ix.push(i+offset);
+    g.dispose();
+  }
+  const tube=(bone,pts,r,col)=>piece(bone,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(a=>new V(...a))),16,r,6,false),col);
+  const pin=(b,x,y,z,r,c)=>piece(b,new T.SphereGeometry(r,14,9).scale(1,1,.54).translate(x,y,z),c);
+  // Folded collar panels, piped edge and pressed centre seam.
+  for(const side of [-1,1]){
+    const point=([x,y,z])=>[side*x,y,z];
+    const rows=f?[
+      [[.056,1.328,-.087],[.107,1.305,-.091]],
+      [[.064,1.282,-.135],[.123,1.269,-.123]],
+      [[.068,1.251,-.146],[.097,1.255,-.151]],
+      [[.067,1.246,-.148],[.127,1.24,-.14]],
+      [[.048,1.166,-.16],[.09,1.184,-.159]],
+      [[.019,1.046,-.134],[.045,1.057,-.144]]
+    ]:[
+      [[.055,1.473,-.089],[.116,1.445,-.101]],
+      [[.078,1.432,-.131],[.148,1.404,-.129]],
+      [[.08,1.405,-.143],[.113,1.392,-.153]],
+      [[.078,1.401,-.145],[.153,1.378,-.132]],
+      [[.032,1.327,-.167],[.102,1.335,-.161]],
+      [[0,1.27,-.168],[.012,1.255,-.168]]
+    ];
+    let p=[],ix=[];
+    rows.forEach(([a,b],i)=>{
+      for(let j=0;j<=6;j++){
+        const v=new V(...point(a)).lerp(new V(...point(b)),j/6);
+        v.z-=.009*Math.sin(j*Math.PI/6);
+        p.push(...v.toArray());let t=i*7+j;if(j&&i)ix.push(t-8,t-7,t,t-8,t,t-1);
+      }
+    });
+    let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);
+    piece(chest,g,panel);
+    for(let i=0;i<rows.length-1;i++)tube(chest,[point(rows[i][1]),point(rows[i+1][1])],gold?.003:.0015,trim);
+  }
+  const hy=f?1.54:1.691;
+  pin(head,-.077,hy,f?-.087:-.113,.012,0xb68a4f);
+  pin(head,-.077,hy,f?-.094:-.120,.007,0x173631);
+  if(study||rain){
+    const y=f?1.447:1.604,z=f?-.107:-.129;
+    for(const dir of [-1,1]){
+      piece(head,new T.TorusGeometry(.036,.0025,6,36).scale(1,.9,1).translate(.044*dir,y,z),study?0xd8ad6b:0x403737);
+      tube(head,[[dir*.078,y+.006,z],[dir*.089,y+.012,z*.55],[dir*.093,y+.006,-.017]],.002,0x553627);
+    }
+    tube(head,[[-.009,y+.004,z],[0,y+.009,z-.003],[.009,y+.004,z]],.0023,0xaf8453);
+  }
+  if(gold){
+    for(const d of [-1,1]){
+      for(let i=0;i<5;i++){
+        const x=d*((f?.063:.067)+i*.009),y=(f?1.174:1.324)+i*.012,z=f?-.174:-.179;
+        pin(chest,x,y,z,.0047,0xeac378);
+        tube(chest,[[x,y,z],[x+d*.007,y+.003,z],[x+d*.011,y+.01,z]],.0016,0xd6a955);
+      }
+      const a=f?1.257:1.372;
+      tube(chest,[[0,a-.044,-.177],[d*.045,a-.036,-.18],[d*.092,a,-.16]],.002,0xd4ad63);
+    }
+    pin(chest,0,f?1.213:1.328,-.181,.015,0xe9c87d);
+    pin(chest,0,f?1.213:1.328,-.19,.010,0x298176);
+  }
+  if(paris||rain){
+    // Wool scarf with soft diagonal folds, separate from the existing hair and head.
+    for(let j=0;j<4;j++){
+      const path=[];
+      for(let i=0;i<=32;i++){
+        const a=i*Math.PI/16;
+        path.push([(f?.093:.104)*Math.cos(a),(f?1.295:1.433)+.015*j+(.03-j*.004)*Math.sin(a)+.012*Math.cos(a+j*.7),(f?.105:.124)*Math.sin(a)-.022]);
+      }
+      tube(chest,path,.022,(rain?[0x394757,0x596a78,0x425064,0x29394d]:[0x691923,0x922137,0x80202d,0x962d38])[j]);
+    }
+    pin(chest,.047,f?1.277:1.42,f?-.154:-.17,.015,0xcca567);pin(chest,.047,f?1.277:1.42,f?-.162:-.178,.010,0x492432);
+  }else if(!f){
+    for(let j=0;j<2;j++)tube(chest,[[-.073,1.25,-.168],[-.11,1.18-j*.016,-.151],[-.151,1.167-j*.012,-.101],[-.17,1.204,-.056]],.002,0xc09b63);
+  }
+  for(const [bone,{pos,rgb,ix}] of groups){
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.setIndex(ix);g.computeVertexNormals();
+    const o=new T.Mesh(g,cloth(0xffffff,false,true));o.name='Atelier_'+k+'_'+bone.name;bone.add(o);entry.extra.push(o);
+  }
+};
+
+function selected(k){const n=G.Save?.data?.detectiveDress?.[k];return Number.isInteger(n)&&styles[n]?n:0}
+function prepare(v,k){
+  const anchor=new Map();
+  v.scene.updateMatrixWorld(true);
+  for(const name of ['head','chest']){
+    const bone=v.humanoid.getBoneNode(name);
+    if(!bone)return;
+    anchor.set(bone,bone.matrixWorld.clone().invert());
+  }
+  models.set(v,{anchor,k,no:0,extra:[],materials:new Map(),positions:new Map()});
+  wear(v,selected(k));
+}
+function wear(v,no){
+  const e=models.get(v);if(!e||no===e.no||!styles[no])return;
+  for(const o of e.extra){o.parent.remove(o);o.material.dispose();o.geometry.dispose()}
+  for(const [p,a] of e.positions){p.array.set(a);p.needsUpdate=true}
+  for(const [o,m] of e.materials){for(const t of [].concat(o.material))t.dispose();o.material=m}
+  e.extra=[];e.positions.clear();e.materials.clear();e.no=no;
+  if(no)tailor(v,e.k,no,e);
+}
+async function open(){
+  const H=G.Hero3D,k=G.Avatar.sex();
+  if(!await H.load(k))return G.UI.toast('탐정 모델을 불러오지 못했어요.');
+  const v=H.modelOf(k),T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-.69,.69,1.01,-1.01,.01,9);
+  let n=selected(k),angle=k==='f'?-.16:.16;
+  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(480,704,false);
+  scene.background=new T.Color('#213032');
+  scene.add(new T.HemisphereLight(0xffeee2,0xd8c2b0,.64));
+  for(const [color,power,x,z] of [[0xfff0d9,.86,-1,2],[0xffdeaf,.55,1,-2]]){
+    const l=new T.DirectionalLight(color,power);l.position.set(x,2,z);scene.add(l)
+  }
+  const stand=new T.Group();scene.add(stand);
+  function draw(){
+    wear(v,n);
+    const obj=v.scene,parent=obj.parent,old=obj.matrix.clone();
+    const pos=obj.position.clone(),rot=obj.quaternion.clone(),scale=obj.scale.clone();
+    try{
+      stand.add(obj);obj.position.set(0,0,0);obj.rotation.set(0,Math.PI,0);obj.scale.setScalar(1);
+      stand.rotation.y=angle;cam.position.set(0,k==='f'?.84:.92,4);
+      H.fresh(r);r.render(scene,cam);
+    }finally{
+      stand.remove(obj);if(parent)parent.add(obj);
+      obj.position.copy(pos);obj.quaternion.copy(rot);obj.scale.copy(scale);obj.matrix.copy(old);obj.updateMatrixWorld(true);
+    }
+  }
+  const caption=['처음 받은 모자와 모래색 트렌치코트','차콜 스트라이프와 황동 장식','와인빛 외투와 겹쳐 두른 머플러','슬레이트 블루 코트와 둥근 안경','짙은 녹색 재킷과 금테 안경','금사 자수와 비취색 브로치'];
+  G.UI.modal({title:(k==='f'?'윤설':'한결')+'의 옷장',cls:'dress-room',
+    html:'<div class="try-on"><div class="mirror"></div><strong></strong><small></small><div class="fabrics">'+styles.map((s,i)=>'<button data-look="'+i+'">'+s+'</button>').join('')+'</div></div>',
+    actions:[{label:'취소'},{label:'이 옷 입기',primary:true,onClick:()=>{
+      (G.Save.data.detectiveDress||={})[k]=n;G.Save.persist();wear(v,n);G.UI.toast(styles[n]+' 착용');
+    }}],
+    after:body=>{
+      const cv=r.domElement;body.querySelector('.mirror').appendChild(cv);
+      function show(){
+        body.querySelector('strong').textContent=styles[n];body.querySelector('small').textContent=caption[n];
+        body.querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.look)===n));draw()
+      }
+      body.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{n=Number(b.dataset.look);show()});
+      let last=null;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);last=e.clientX};
+      cv.onpointermove=e=>{if(last!==null){angle+=(e.clientX-last)*.016;last=e.clientX;draw()}};
+      cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>{last=null};
+      show();
+    },close:()=>{wear(v,selected(k));r.dispose();r.forceContextLoss?.()}
+  });
+}
+return {prepare,wear,selected,styles,open};
+})();
