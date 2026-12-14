@@ -1116,12 +1116,12 @@ G.Space = (() => {
       if (FP.ap && !FP.ap.temp) back();
       const len = Math.hypot(mx, mz); mx /= len; mz /= len;
       const step = Math.min(FP_SPEED * dt * mag, 0.12);
-      const bx = FP.stand.x, bz = FP.stand.z;
+      const bx = FP.stand.x, bz = FP.stand.z, free = blocked(bx, bz);   // 가구·사람 속에 끼었으면(깃발로 소품이 생김 등) 빠져나가게 둔다(12-15 되살림)
       if (FP.target && clearLine(bx,bz,bx+mx*step,bz+mz*step)) {
         FP.stand.x += mx*step; FP.stand.z += mz*step;
       } else {
-        if (!blocked(FP.stand.x + mx * step, FP.stand.z)) FP.stand.x += mx * step;
-        if (!blocked(FP.stand.x, FP.stand.z + mz * step)) FP.stand.z += mz * step;
+        if (free || !blocked(FP.stand.x + mx * step, FP.stand.z)) FP.stand.x += mx * step;
+        if (free || !blocked(FP.stand.x, FP.stand.z + mz * step)) FP.stand.z += mz * step;
       }
       const moved = Math.hypot(FP.stand.x - bx, FP.stand.z - bz);
       FP.walkT += moved * 8.5; FP.walkAmp = Math.min(1, FP.walkAmp + dt * 5);
@@ -1571,7 +1571,8 @@ G.Space = (() => {
     const box = t.e && (t.e.foot || t.e.box);
     const isGoal = t.e ? (k) => ok(k) && canReach(t.e,cx(k),cz(k),reach) : (k) => k === goal;
     const h = t.e ? (k) => Math.max(0, boxDist(box, cx(k), cz(k)) - reach) : (k) => Math.hypot(cx(k) - cx(goal), cz(k) - cz(goal));
-    const s = cellOf(startX, startZ);
+    let s = cellOf(startX, startZ);
+    if (blocked(startX, startZ)) { const q = freeNear(startX, startZ); if (q) s = cellOf(q[0], q[1]); }   // 가구·사람 속에 끼었으면 가장 가까운 빈 자리에서 길을 찾는다(빠져나가는 첫걸음은 1인칭 tick 의 free 가 허용)
     const g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
     const heap = [];
     const push = (f, k) => {
@@ -2011,6 +2012,10 @@ G.Space = (() => {
   // Small, isolated renders of journalled objects. Share geometry with the room,
   // never move its objects, change their materials or allocate another GL context.
   const prints = new Map();
+  // 등장인물(MToon, 빛 받는 ShaderMaterial)은 재질의 빛 uniform 을 renderer 끼리 같이 쓴다. 사진을 lensRenderer·사진용 빛으로 찍으면
+  // uniform 이 사진 장면의 빛 배열을 가리키는데, 방 renderer 는 자기 빛 구성이 그대로라 다시 걸지 않아 다음 프레임에
+  // 'shadowBias' 오류로 그리기가 멈춘다(탐정 모델의 Hero3D.fresh 와 같은 문제, 12-15 사진 보드 교차검증) → 찍은 뒤 두 renderer 모두 다시 걸게 한다.
+  function relight(root){root.traverse(o=>[].concat(o.material||[]).forEach(m=>{if(m&&m.lights)[renderer,lensRenderer].forEach(x=>{if(x)x.properties.get(m).lightsStateVersion=-1;});}));}
   function evidencePhoto(id) {
     const e=entries.find(o=>o.id===id);
     if(!e?.group || !lensRenderer || !room || !e.center)return '';
@@ -2083,6 +2088,7 @@ G.Space = (() => {
       prints.set(key,url);
       return url;
     }catch(err){console.warn('Evidence photograph',id,err);return '';}
+    finally{if(e.group.userData.npc)relight(e.group.userData.npc.model);}
   }
 
 
