@@ -120,6 +120,7 @@ G.Space = (() => {
   function buildToken() {
     const g = new THREE.Group(), body = new THREE.Group();
     if (use3D() && G.Hero3D.attach(body)) {   // 애니풍 탐정(VRM): 걷는 쪽으로 몸을 돌린다
+      if (G.Hero3D.fresh) G.Hero3D.fresh(renderer);   // 서재·처음 화면이 그리던 모델: 빛 uniform 을 이 방 것으로 다시 건다
       g.add(body);
       g.userData = { body, vrm: true, yaw: 0, yawT: 0, key: tokenKey() };
       return g;
