@@ -196,7 +196,7 @@ G.Inquiry = (() => {
     }
     return [...byId];
   }
-  function open(c = G.Play.cur) {
+  function open(c = G.Play.cur, discovery = null) {
     if (!c || c !== G.Play.cur) return;
     let message;
     const t = G.Themes.get(c.themeId),
@@ -248,7 +248,8 @@ G.Inquiry = (() => {
         '</small><h4>' +
         esc(c.stage.title) +
         '</h4>' +
-        history + (G.Casebook?.prior(c) || '') + (G.Casebook?.seal(c) || '') + (G.Casebook?.panel(c,list) || '') +
+        (G.Casebook?.seal(c) || '') + (discovery?'<div class="bt-discovery" role="status"><strong>새 근거를 연결했다</strong><p>'+esc(discovery)+'</p></div>':'')+
+        (G.Casebook?.panel(c,list) || '') + G.Breakthrough.notebook(c) + history + (G.Casebook?.prior(c) || '') +
         (G.Post?.isCase(c) && c.n === 3 && !G.Post.linked(c) ? '<p>운행표와 보관 장부만 체크하고 <b>근거 연결</b>을 누르세요. 빠진 기록은 현장에서 조사하면 생겨요.</p>' : '') +
         (goals || '<p>다시 볼 기록을 골라 두면 답을 입력할 때 함께 볼 수 있다.</p>') +
         (traces.length
@@ -259,6 +260,7 @@ G.Inquiry = (() => {
             (list.length ? ' 의문에 맞는 두세 개를 골라 연결해 보세요.' : '') +
             '</p>'
           : '<p>현장에서 물건과 사람을 조사하면 기록이 쌓입니다.</p>') +
+        (G.Breakthrough.valid(c)?'<button type="button" class="bt-clear" '+(selected.size?'':'hidden')+'>선택한 기록 풀기</button>':'')+
         notes +
         '<p class="inq-msg" role="status"></p>',
       actions: [
@@ -269,7 +271,14 @@ G.Inquiry = (() => {
       ],
       after(body) {
         G.Casebook?.bind(c,body,list);
+        G.Breakthrough.bind(c,body);
         message = body.querySelector('.inq-msg');
+        const clear=body.querySelector('.bt-clear');
+        if(clear)clear.onclick=()=>{
+          selected.clear();st.pinned=[];G.Save.persist();clear.hidden=true;
+          body.querySelectorAll('.inq-row input').forEach(x=>x.checked=false);
+          message.textContent='';
+        };
         for (const input of body.querySelectorAll('.inq-row input'))
           input.onchange = () => {
             if (input.checked && selected.size >= 3) {
@@ -278,6 +287,7 @@ G.Inquiry = (() => {
               return;
             }
             input.checked ? selected.add(input.value) : selected.delete(input.value);
+            if(clear)clear.hidden=!selected.size;
             st.pinned = [...selected];
             G.Save.persist();
             message.textContent = '답안에 고정한 기록 ' + selected.size + '개';
@@ -296,13 +306,14 @@ G.Inquiry = (() => {
       const [ids, , fact, condition] = link;
       if (!available(st, condition))
         return tell('두 기록은 관련이 있다. 현장으로 돌아가 물건을 한 번 더 조작해 보자.');
+      if (facts[ids])return tell("이미 연결한 근거예요. 체크를 풀고 다른 기록을 이어 보세요.");
       if (!facts[ids]) {
         facts[ids] = true;
         G.Casebook?.celebrate(c,ids);
         G.Save.persist();
         G.FX?.found?.();
       }
-      open(c);
+      open(c,fact);
     }
   }
   function pinned(c) {

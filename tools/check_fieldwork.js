@@ -26,6 +26,11 @@ if(desk.read())throw Error('initial');
 for(let i=0;i<ans.length;i++){
 const x=ans[i],idx=o(i)?.indexOf(x)
 switch(mode){
+case 'faceprint':case 'cloth':case 'weekday':case 'doors':case 'wheel':click('[data-slot]',i);click('[data-pick]',idx);break;
+case 'tracks':click('[data-road="'+i+'"]',idx);break;
+case 'switches':click('[data-bar="'+i+'"]',idx);break;
+case 'strike':click('[data-slot]',i);for(let j=0;j<o(i).length;j++)if(j!==idx)click('[data-eliminate]',j);break;
+case 'eclipse':{const [a,b]=all('.st-beam ~ label input');a.value=+ans.slice(0,2).join('');a.oninput();b.value=ans[2];b.oninput();click('[data-plot]');i=99;break}
 case 'route':click('[data-node]',idx);break;
 case 'cipher':case 'trail': click('[data-node="'+i+'"]',idx);break;
 case 'file':click('[data-slot]',i);choose('[data-token]',x);break;

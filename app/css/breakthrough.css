@@ -1,0 +1,80 @@
+/* The notebook uses the original paper, with two inks for facts and actions. */
+.bt-stage,.bt-panel,.bt-discovery{margin:12px 0 16px;font-size:15px;line-height:1.55;color:#342417;overflow-wrap:anywhere}
+.bt-stage{padding:10px 12px;border-left:3px solid #22655e;background:#1e645510}
+.bt-stage b,.bt-discovery strong{color:#17554a}
+.bt-stage>button.bt-seek{display:block;text-align:left;width:100%;font:inherit;background:#234c43;color:#fff4d3;border:1px solid #1a3a33;border-radius:4px;padding:9px 10px;margin-top:8px;min-height:44px;cursor:pointer}
+.bt-stage details{margin:5px 0}
+.bt-discovery,.bt-conclusion{border-left:3px solid #af752f;padding:7px 12px;background:linear-gradient(95deg,#cf9b4520,transparent)}
+.bt-discovery p,.bt-conclusion p{margin:3px 0}
+.bt-conclusion small{font-size:12px;color:#86512b;font-weight:bold;letter-spacing:.1em}
+.bt-panel summary,.bt-stage summary{cursor:pointer;font-weight:700;padding:7px 0;line-height:1.6}
+.bt-proof{margin-top:6px;border-bottom:1px dotted #83644477}
+.bt-album section{padding:8px 0 4px}
+.bt-join{display:grid;grid-template-columns:1fr 20px 1fr;align-items:center;margin:15px 2px 18px}
+.bt-join span{padding:12px 8px;text-align:center;font-weight:bold;font-family:"Gowun Batang",serif;background:linear-gradient(155deg,#fff4d6,#e8cfa2);border:1px solid #ac8253;box-shadow:0 3px 4px #40240740;transform:rotate(-2deg)}
+.bt-join span:last-child{transform:rotate(2deg)}
+.bt-join i{height:2px;background:#972c1d;position:relative}
+.bt-join i:before,.bt-join i:after{content:"";position:absolute;left:-5px;top:-3px;border-radius:50%;width:8px;height:8px;background:radial-gradient(at 34% 32%,#ffc5ad,#972c1d 45%);box-shadow:1px 2px 2px #32150866}
+.bt-join i:after{left:auto;right:-5px}
+.bt-chain{display:flex;flex-wrap:wrap;gap:5px}
+.bt-chain span{display:inline-block;padding:6px 10px;background:#25493f;color:#fff4de;font-size:15px;border:1px solid #122b28;border-radius:3px}
+.bt-chain small{display:block;color:#f0ce90;font-size:12px}
+#modal-actions .bt-correct{background:#17594a!important;border-color:#dba74d!important;box-shadow:inset 0 0 0 2px #1d443d,0 0 18px #dc9a3366;color:#ffecb9!important;opacity:1!important;display:flex;align-items:center;gap:12px;justify-content:center}
+.bt-notches{display:inline-flex;gap:2px}
+.bt-notches i{width:3px;height:14px;background:#f2c675;border-radius:1px}
+.st-pool,.st-spin,.st-branch>div,.st-lever>div{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+.fw-work .st-pool button,.fw-work .st-branch button,.fw-work .st-lever button{flex:1 1 74px;min-height:44px;font-size:14px}
+.st-plate,.st-wheel{max-width:180px;margin:auto}
+.st-plate svg,.st-wheel svg,.st-beam svg{display:block;width:100%}
+.st-plate{background:repeating-linear-gradient(0deg,#93775633 0 1px,transparent 1px 19px),#c4af88;box-shadow:inset 0 0 17px #49361888,0 2px 5px #37210f45;border:4px double #574328}
+.st-wheel{touch-action:none;cursor:grab;filter:drop-shadow(0 4px 3px #44271844)}
+.st-spin{margin:5px 0 9px;flex-wrap:nowrap}
+.fw-work .st-spin button{min-width:42px;font-size:18px}
+.fw-work .st-spin [data-etch]{flex:1;background:#264941;color:#fff1cf;font-size:14px}
+.st-statements{display:grid;gap:5px}
+.fw-work .st-statements button{position:relative;text-align:left;padding:8px 14px;min-height:46px;font-family:"Gowun Batang",serif}
+.st-statements button.struck{color:#775a45;background:#e8d8ba}
+.st-statements button.struck:after{content:"";position:absolute;left:3%;right:5%;top:48%;height:2px;transform:rotate(-2deg);background:#992b1c;box-shadow:4px 3px 0 #992b1c66;transform-origin:left}
+.st-beam{background:#133a37;border:4px ridge #b99158;margin:7px 0}
+.fw-eclipse label{display:block;margin:12px 0;font-size:15px}
+.fw-eclipse b{float:right;color:#1c594e}
+.fw-eclipse input{display:block;width:100%;height:42px;accent-color:#28473f}
+.st-street{display:flex;gap:4px;flex-wrap:wrap}
+.fw-work .st-street button{flex:1;min-height:58px;min-width:32px;padding:4px 0}
+.st-street small{display:block;min-height:16px}
+.fw-work .alley button{background:repeating-linear-gradient(90deg,#573b2e 0 2px,#684735 2px 9px);color:#ffefd1;font-size:12px;box-shadow:inset 0 0 0 4px #473023}
+.st-street.alley i{display:block;border:2px solid #302520;background:repeating-linear-gradient(90deg,#452e23 0 3px,#a38155 3px 10px);height:32px;margin:6px}
+.st-street.alley .ink i{background:#ffdc81;box-shadow:0 0 12px #ffd15d}
+.st-branch,.st-lever{position:relative;margin:7px 0;padding:7px;background:#4a30120c;border-bottom:1px solid #73593755}
+.st-branch{border-left:3px solid #2d5d54}
+.st-branch:before{content:"";width:9px;height:9px;border:2px solid #fbe7c2;border-radius:50%;position:absolute;left:-8px;top:12px;background:#2d5d54}
+.st-branch button:disabled{opacity:.44}
+.st-lever button{touch-action:none}
+.st-lever>div{background:linear-gradient(transparent 45%,#4d3725 45% 55%,transparent 55%)}
+.st-lever button:before{content:"";display:block;margin:2px auto 4px;width:13px;height:13px;background:radial-gradient(at 32% 22%,#e7d29c,#815432);border-radius:50%;box-shadow:0 2px 0 #372919}
+.st-lever button.ink:before{background:radial-gradient(at 30% 30%,#ffec9f,#e09833);box-shadow:0 0 6px #efc846}
+@media(prefers-reduced-motion:no-preference){
+  .bt-notches i,.bt-chain span{animation:btFit .16s calc(.027s * var(--i)) ease-out both}
+  .bt-join span,.bt-discovery{animation:btFit .26s ease-out both}
+  .bt-join span:last-child{animation-delay:.1s}
+  .bt-join i,.st-statements button.struck:after{animation:btLine .2s ease-out both}
+  .bt-join i{animation-delay:.28s}
+  .bt-conclusion{animation:btFit .22s .32s ease-out both}
+}
+@keyframes btLine{from{scale:0 1}}
+@keyframes btFit{from{opacity:.06;translate:0 -8px;scale:1.06}to{opacity:1;translate:0 0;scale:1}}
+
+.modal.story.light #modal-title{display:block}
+.fw-modal .lock-msg:empty,.fw-modal .lock-tries:empty{min-height:0;margin:0}
+.fw-modal .lock-msg.ok{color:#135346}
+.fw-faceprint .fw-tabs,.fw-cloth .fw-tabs{display:grid;grid-template-columns:1fr 1fr}
+.fw-faceprint .st-plate,.fw-cloth .st-plate{position:relative}
+.st-plate:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.21;background:repeating-linear-gradient(114deg,#492416 0 .5px,transparent .5px 3px);mix-blend-mode:multiply}
+.st-lever>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:none}
+.st-lever button:last-child:nth-child(odd){grid-column:1/-1}
+.fw-work .st-lever button{touch-action:pan-y}
+.st-branch>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.st-branch button:last-child:nth-child(odd){grid-column:1/-1}
+.bt-clear{padding:9px 14px;border-radius:4px;background:transparent;border:1px solid #876948;color:#553a20;font-size:14px;margin:5px 0 10px}
+.bt-clear[hidden]{display:none}
+@media(max-height:460px){.st-wheel,.st-plate{max-width:120px}.bt-panel,.bt-stage{font-size:14px}}

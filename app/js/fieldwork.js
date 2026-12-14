@@ -55,7 +55,7 @@ G.Fieldwork = (() => {
   "02.6.paper": "ledger",
   "05.6.loan": "ledger",
   "07.0.books": "ledger",
-  "10.0.log": "ledger",
+  "10.0.log": "eclipse",
   "11.6.shokai": "ledger",
   "13.4.dial": "ledger",
   "14.11.safe": "ledger",
@@ -65,87 +65,87 @@ G.Fieldwork = (() => {
   "11.4.drawer": "cipher",
   "17.6.first": "cipher",
   "17.9.jodan": "cipher",
-  "01.8.route8": "trail",
+  "01.8.route8": "tracks",
   "03.1.report": "trail",
-  "04.5.trail": "trail",
-  "05.3.route": "trail",
+  "04.5.trail": "tracks",
+  "05.3.route": "tracks",
   "06.2.door4": "trail",
-  "07.2.entry": "trail",
+  "07.2.entry": "tracks",
   "07.12.tide": "trail",
-  "08.2.walk": "trail",
-  "10.4.origin": "trail",
+  "08.2.walk": "tracks",
+  "10.4.origin": "tracks",
   "11.3.niwa": "trail",
   "12.2.climber": "trail",
-  "12.7.route": "trail",
-  "12.10.south": "trail",
-  "14.3.hide": "trail",
-  "14.7.hole": "trail",
+  "12.7.route": "tracks",
+  "12.10.south": "tracks",
+  "14.3.hide": "tracks",
+  "14.7.hole": "tracks",
   "14.15.swap": "trail",
   "14.18.drift": "trail",
-  "15.3.route": "trail",
+  "15.3.route": "tracks",
   "16.5.uraguchi": "trail",
-  "16.8.roji": "trail",
+  "16.8.roji": "tracks",
   "17.2.yado": "trail",
-  "18.9.path": "trail",
-  "19.2.corridor": "trail",
-  "02.1.gryce1": "file",
-  "02.5.telegram": "file",
-  "03.2.statement": "file",
-  "04.0.note": "file",
-  "04.7.pier": "file",
+  "18.9.path": "tracks",
+  "19.2.corridor": "tracks",
+  "02.1.gryce1": "strike",
+  "02.5.telegram": "wheel",
+  "03.2.statement": "strike",
+  "04.0.note": "faceprint",
+  "04.7.pier": "strike",
   "04.12.henso": "file",
-  "06.8.heard": "file",
-  "07.4.item": "file",
-  "08.0.note0": "file",
-  "08.7.gossip": "file",
-  "09.1.rebut": "file",
+  "06.8.heard": "strike",
+  "07.4.item": "wheel",
+  "08.0.note0": "wheel",
+  "08.7.gossip": "strike",
+  "09.1.rebut": "strike",
   "10.5.ledger": "file",
-  "11.8.memo8": "file",
-  "13.6.sounds": "file",
+  "11.8.memo8": "strike",
+  "13.6.sounds": "wheel",
   "14.1.clown": "file",
-  "14.4.face": "file",
-  "14.11.wire": "file",
+  "14.4.face": "faceprint",
+  "14.11.wire": "wheel",
   "14.12.photo": "file",
-  "14.19.final": "file",
+  "14.19.final": "strike",
   "15.8.match": "file",
-  "15.12.truth": "file",
-  "16.4.report": "file",
-  "16.9.memory": "file",
-  "17.6.msg": "file",
-  "17.7.henso": "file",
-  "18.1.guests": "file",
+  "15.12.truth": "strike",
+  "16.4.report": "strike",
+  "16.9.memory": "cloth",
+  "17.6.msg": "wheel",
+  "17.7.henso": "cloth",
+  "18.1.guests": "strike",
   "18.3.bell": "file",
   "18.8.scene": "file",
   "18.10.cup": "file",
-  "19.5.morning": "file",
+  "19.5.morning": "strike",
   "19.8.autopsy": "file",
-  "03.6.bait": "shutter",
+  "03.6.bait": "switches",
   "03.7.inside": "shutter",
   "04.6.plan": "shutter",
-  "05.5.exit": "shutter",
-  "06.3.shut": "shutter",
+  "05.5.exit": "switches",
+  "06.3.shut": "switches",
   "08.1.sabo": "shutter",
-  "08.3.knot3": "shutter",
-  "09.6.device": "shutter",
-  "10.6.tsurube": "shutter",
+  "08.3.knot3": "switches",
+  "09.6.device": "switches",
+  "10.6.tsurube": "switches",
   "11.2.okuzashiki": "shutter",
-  "12.0.placard": "shutter",
+  "12.0.placard": "wheel",
   "12.5.sample": "shutter",
-  "12.11.stopper": "shutter",
-  "13.4.doll": "shutter",
-  "13.7.clock": "shutter",
-  "13.8.arrow": "shutter",
+  "12.11.stopper": "switches",
+  "13.4.doll": "switches",
+  "13.7.clock": "switches",
+  "13.8.arrow": "switches",
   "14.8.trace": "shutter",
-  "14.9.drop": "shutter",
+  "14.9.drop": "switches",
   "14.13.eye": "shutter",
-  "15.4.days": "shutter",
+  "15.4.days": "weekday",
   "16.3.shoji": "shutter",
-  "16.8.doors": "shutter",
-  "17.4.count": "shutter",
-  "18.3.hide": "shutter",
-  "18.6.kazari": "shutter",
-  "19.4.room6": "shutter",
-  "19.7.statue": "shutter"
+  "16.8.doors": "doors",
+  "17.4.count": "wheel",
+  "18.3.hide": "switches",
+  "18.6.kazari": "wheel",
+  "19.4.room6": "switches",
+  "19.7.statue": "wheel"
 };
   const modeOf=(c,l)=>c && plan[c.themeId.slice(0,2)+'.'+c.n+'.'+l.id];
   const esc=x=>G.UI.esc(String(x??''));
@@ -206,7 +206,7 @@ G.Fieldwork = (() => {
   function bind(root,L,state,mode) {
     const N=L.labels.length, opt=i=>L.slotOptions?.[i]||L.options||[], labels=L.labels;
     const fixed=L.type==='choice';
-    const title=N===2&&L.id==='height'?'채광창 높이':({road:'역에서 해안까지',pack:'옷 더미',row:'거리 배치',genko:'원고 다섯 권',draw:'풍경 재구성',order:'소리의 순서',height:'신장 추정',sort:'두 시각의 흔적'})[L.id]||names[mode];
+    const title=N===2&&L.id==='height'?'채광창 높이':({road:'역에서 해안까지',pack:'옷 더미',row:'거리 배치',genko:'원고 다섯 권',draw:'풍경 재구성',order:'소리의 순서',height:'신장 추정',sort:'두 시각의 흔적'})[L.id]||names[mode]||G.Studio.names[mode];
     let v=Array.from({length:N},(_,i)=>{
       const x=state.hand?.[i]??state.draft?.[i];
       return x!=null&&(fixed?opt(i).includes(x):L.type==='digits'?/^\d$/.test(x):/^[A-Z]$/.test(x))?x:null;
@@ -457,13 +457,17 @@ G.Fieldwork = (() => {
       bindSlots();field.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{set(active,b.dataset.char);draw()});
     }
     const modes={route,timeline,stamp:board,link:board,place:board,cipher:trace,trail:trace,file:dossier,shutter:dossier,panel,clock:instrument,compass:instrument,calendar,scale,signal,ledger:keys,code:keys};
-    const draw=()=>{modes[mode]();progress();lines()};
+    const draw=()=>{
+      if(modes[mode])modes[mode]();
+      else G.Studio.render({mode,v,opt,labels,active,set,draw,tip,field,layout,tabs,bindSlots,btn,esc,seq,wire,state,save,id:L.id});
+      progress();lines()
+    };
     const obs=new ResizeObserver(()=>lines());obs.observe(field);
     foot.innerHTML=btn('비우기','data-clear')+btn('기존 입력으로','data-classic');
-    foot.querySelector('[data-clear]').onclick=()=>{v.fill(null);active=pressed=0;pendingSlot=pendingToken=null;tick();draw()};
+    foot.querySelector('[data-clear]').onclick=()=>{v.fill(null);delete state.cross;active=pressed=0;pendingSlot=pendingToken=null;tick();draw()};
     draw();
     return {read:()=>v.includes(null)?null:v.slice(),dispose:()=>obs.disconnect(),win:()=>{
-      obs.disconnect();root.classList.add('fw-win');root.inert=true;tip(({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
+      obs.disconnect();root.classList.add('fw-win');root.inert=true;delete state.cross;tip(({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
     }};
   }
 
