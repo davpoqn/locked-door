@@ -491,7 +491,7 @@ G.Library3D = (() => {
     if (t && spriteMat && spriteMat.map !== t) { spriteMat.map = t; spriteMat.needsUpdate = true; }
   }
   function heroSync(dt, t) {
-    if (G.Hero3D && G.Hero3D.ready && G.Hero3D.owner() !== heroBody && running) G.Hero3D.attach(heroBody);
+    if (G.Hero3D && G.Hero3D.ready && G.Hero3D.owner() !== heroBody && running && G.Hero3D.attach(heroBody) && G.Hero3D.fresh) G.Hero3D.fresh(renderer);   // 방이 그리던 모델: 빛을 서재 것으로 다시 건다
     use3D = !!(G.Hero3D && G.Hero3D.ready && G.Hero3D.owner() === heroBody);
     if (!use3D) {
       heroRoot.visible = false; heroLight.intensity = 0;
@@ -1522,7 +1522,7 @@ G.Library3D = (() => {
   function showIn(opts) {
     init();
     running = true; cancelAnimationFrame(raf); clock.getDelta();
-    if (G.Hero3D) { if (G.Hero3D.ready) G.Hero3D.attach(heroBody); else G.Hero3D.load(); }
+    if (G.Hero3D) { if (G.Hero3D.ready) { if (G.Hero3D.attach(heroBody) && G.Hero3D.fresh) G.Hero3D.fresh(renderer); } else G.Hero3D.load(); }
     frame();
     const id = ++run;
     resetWorld(); layout(); updateCount(false); refreshHero();

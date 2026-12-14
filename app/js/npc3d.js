@@ -189,7 +189,12 @@
         if (ghostMat) { const g = mt.name && mt.name.includes('(Outline)') ? hullOff : ghostMat; if (morph && g === ghostMat) { const gm = g.clone(); gm.morphTargets = true; return gm; } return g; }
         const nm = (mt.name || '').replace(/ \(Outline\)$/, '');
         if (!/^npc_/.test(nm) || !colors[nm]) return mt;
-        if (!matCache.has(mt)) { const c = mt.clone(); if (!mt.name.includes('(Outline)')) tint(c, colors[nm]); matCache.set(mt, c); }
+        if (!matCache.has(mt)) {
+          const c = mt.clone(); if (!mt.name.includes('(Outline)')) tint(c, colors[nm]);
+          // 재질 복제(cloneUniforms)는 그림(texture)까지 복제해 사람마다 같은 그림이 GPU 에 따로 올라갔다(방을 떠나도 남음, 12-14). 원래 그림을 같이 쓴다
+          if (mt.uniforms && c.uniforms) for (const k in c.uniforms) { const o = mt.uniforms[k]; if (o && o.value && o.value.isTexture) c.uniforms[k].value = o.value; }
+          matCache.set(mt, c);
+        }
         return matCache.get(mt);
       };
       m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material);
