@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { keep, trimEdition } from './edition.mjs';
 // A release-candidate branch can default to the smaller catalogue without changing signing or upload.
 const edition = process.argv.includes('--first11') ? 'first11' : process.argv.includes('--full19') ? 'full19'
-  : (process.env.LOCKED_DOOR_EDITION || 'full19');
+  : (process.env.LOCKED_DOOR_EDITION || 'first11');
 if(!['first11','full19'].includes(edition))throw Error('Unknown edition');
 const first11=edition==='first11';
 console.log('Locked Door edition',edition);
