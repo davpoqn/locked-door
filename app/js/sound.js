@@ -144,6 +144,15 @@ G.Sound = (() => {
         mode(at,pitch*ratio,t*decay*.55,amp*g*.52,pan);
       rub(at,.032,3200,990,amp*3.35,pan,.048,1.4);
     }
+    // The same two brass pieces strike at irregular intervals as the ring swings.
+    function jingle(at,level,pan,damping=1){
+      for(const [dt,f,v] of [[0,1,1],[.013,1.24,.72],[.036,.994,.45],[.059,1.246,.27]]){
+        const t=at+dt+.003*rand(),a=level*v;
+        rub(t,.019,6800,2850,a*2.6,pan,.035,1.3);
+        for(const [hz,g,tau] of [[1651,.33,.043],[2737,.55,.107],[3698,.75,.087],[4429,.64,.063],[6180,.52,.061],[8011,.29,.031]])
+          mode(t,hz*f,tau*damping,a*g,pan,.00023);
+      }
+    }
     if(name==='coat'){
       rub(0,.32,1120,540,.19,-.22,.42);rub(.11,.41,650,230,.27,.23,.37);
       rub(.07,.19,2450,1180,.057,.07,.46);
@@ -155,29 +164,33 @@ G.Sound = (() => {
       }
       rub(.084,.28,1000,410,.14,.22,.24);
     }else if(name==='brassDust'){
-      // Scattered grains travel across the stereo field. No ascending scale.
-      rub(0,.44,1800,490,.15,-.35,.13);rub(.04,.69,360,1150,.185,.23,.56);
-      for(let i=0;i<14;i++){
-        const u=i/14,at=.014+u*.65+.018*rand(),p=(u-.5)*1.1;
-        metal(at,1030+rand()*1190,.016+rand()*.018,p,.31+.48*rand());
-      }
+      rub(0,.48,1800,490,.12,-.35,.13);
+      rub(.04,.57,360,1150,.13,.23,.56);
+      jingle(.084,.028,-.44,.53);
+      jingle(.236,.047,.28,.69);
     }else if(name==='keyform'){
-      // Reversed brass tail, ending just before the fingers close.
-      rub(0,.79,220,1020,.21,-.17,.74);
-      rub(.13,.65,1960,610,.103,.23,.62);
-      for(const [hz,amp,p] of [[194,.048,.04],[391,.036,-.2],[589,.026,.22],[1151,.017,-.25],[1610,.012,.16]])
-        layer(0,.765,p,(t,u)=>Math.sin(2*Math.PI*hz*t)*amp*.52*u*u*Math.min(1,12*(1-u)));
-      for(const [at,hz,amp] of [[.38,655,.041],[.519,876,.048],[.612,490,.049],[.686,918,.04]])
-        metal(at,hz*1.72,amp*.67,(rand()-.5)*.62,.47);
+      rub(0,.69,260,1160,.18,-.17,.71);
+      jingle(.068,.056,-.33);
+      jingle(.217,.081,.24);
+      jingle(.297,.046,.16,.67);
+      jingle(.477,.092,-.13);
+      jingle(.573,.057,.09,.68);
+      // A short scrape as the last parts slide into place.
+      rub(.632,.121,980,3620,.19,-.04,.61);
     }else if(name==='grip'){
-      // First contact, metal ring settling against the shaft, then fingers muffling the resonance.
-      rub(0,.075,1370,280,.62,0,.048);
-      mode(0,191,.032,.17);mode(0,325,.019,.12);mode(.006,98,.057,.12);
-      metal(.004,1482,.115,-.045,.82);
-      metal(.071,2168,.1,.11,.84);
-      rub(.087,.145,1940,380,.155,.09,.14);
-      mode(.096,342,.018,.073);mode(.073,3817,.063,.024,.14);
-      rub(.012,.029,3170,1460,.35,-.06,.06);rub(.068,.044,4220,1960,.24,.1,.06);
+      // Two-stage catch. The ring hits first, then the heavier body seats in the palm.
+      rub(0,.043,4760,1140,.56,-.08,.04);
+      mode(0,887,.021,.16);mode(.002,1846,.031,.083);
+      jingle(.003,.075,-.08,.46);
+      rub(.019,.082,1380,3270,.22,.04,.63);
+      const hit=.084;
+      rub(hit,.043,3230,570,.84,0,.046);
+      rub(hit,.083,780,190,.88,0,.035);
+      for(const [hz,v,tau] of [[144,.21,.043],[247,.22,.031],[418,.14,.023],[706,.094,.017],[1288,.082,.028],[2591,.044,.023]])
+        mode(hit,hz,tau,v);
+      rub(hit+.018,.026,4050,1610,.28,.07,.045);
+      jingle(hit+.039,.054,.086,.83);
+      jingle(hit+.136,.019,.04,.42);
     }else if(name==='pass'){
       rub(0,.36,1500,460,.235,-.22,.4);metal(.025,939,.053,.18,.64);
     }
