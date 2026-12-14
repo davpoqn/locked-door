@@ -1505,8 +1505,8 @@ G.Play = (() => {
   // ---------- 공통: 해결, 나가기, 힌트, 시간 ----------
   function stars(st, stage) {
     const hints = stage.freeHints ? 0 : st.hints;
-    if (hints === 0) return 3;
-    if (hints <= 2) return 2;
+    if (st.wrong <= 3 && hints === 0) return 3;   // 별점은 다시 오답도 센다(찍어서 푼 것과 추리로 푼 것을 가른다)
+    if (st.wrong <= 10 && hints <= 2) return 2;
     return 1;
   }
 

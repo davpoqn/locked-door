@@ -183,7 +183,9 @@ G.Locks = (() => {
           const st = G.Play.cur.st;
           s.wrong++; s.total++; st.wrong++;
           if (G.FX) G.FX.wrong(lockEl || slotsEl);
-          let note = choice ? G.Inquiry.compare(picked, L.answer) : phys ? '덜컥. 열리지 않는다.' : '다시 생각해 보자.';
+          // 중간안(12-14 사용자 승인): 긴 대기는 없지만, 근접 알림은 이 자물쇠에서 세 번 틀린 뒤부터(보기를 돌려 찍어 맞히기 어렵게). 그때부터 힌트 단추도 함께
+          const stuck = s.total >= 3;
+          let note = choice && stuck ? G.Inquiry.compare(picked, L.answer) : phys ? '덜컥. 열리지 않는다.' : '다시 생각해 보자.';
           if (L.feedback === 'sb') {
             // 숫자야구식: S는 숫자와 자리가 모두 맞음, B는 숫자만 맞음
             const ans = String(L.answer);
@@ -193,6 +195,12 @@ G.Locks = (() => {
             note = `덜컥. ${S}S ${B}B`;
           }
           msg.className = 'lock-msg bad'; msg.textContent = note;
+          if (stuck && G.Play.hint) {
+            const hb = document.createElement('button');
+            hb.type = 'button'; hb.className = 'lock-hintbtn'; hb.textContent = '힌트 보기';
+            hb.onclick = () => G.Play.hint();
+            msg.append(' ', hb);
+          }
           G.Save.persist();
           if (!dial) inputs.forEach((x) => { x.value = ''; });
           render();

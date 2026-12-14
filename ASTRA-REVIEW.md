@@ -7,7 +7,7 @@
 1. 작업 중인 폴더를 그대로 두고 새 폴더에서 `git clone --branch codex/issue-1-astra-investigation --single-branch https://github.com/davpoqn/locked-door.git locked-door-astra`를 실행한다.
 2. 복제한 폴더에서 `node tools/check_inquiry.mjs`, `node tools/build_web.mjs --app`, `node tools/check_inquiry.mjs mobile/www`를 차례로 실행한다. 예상치는 공간 219개, 자물쇠 288개, 선택 조사 53개, 근거 조합 24개다.
 3. GitHub Actions에서 iOS 워크플로를 수동 실행할 때 Use workflow from에서 이 브랜치를 선택한다. 첫 실행은 TestFlight 옵션을 끈 채 서명 없는 빌드를 확인한다. 교차검증이 끝나면 같은 브랜치와 검토한 커밋을 확인하고 TestFlight 옵션을 켜서 올린다. release 설정은 비교할 기존 빌드와 맞춘다. main에 병합할 필요는 없다. 기존 워크플로의 자동 빌드는 main에만 적용된다.
-4. 비교판은 기존 앱과 저장 키를 공유한다. 기존 저장이 있는 기기라면 우선 게임 설정에서 내보내기를 해 둔다. 별점은 힌트 수에 따르며 기존 완료 기록을 다시 계산하지 않는다. 오답 횟수는 관찰용으로 남는다.
+4. 비교판은 기존 앱과 저장 키를 공유한다. 기존 저장이 있는 기기라면 우선 게임 설정에서 내보내기를 해 둔다. 별점은 힌트 수와 오답 수를 함께 본다(본편과 같은 기준, 12-14 중간안). 기존 완료 기록은 다시 계산하지 않는다. 오답 뒤 긴 대기는 없고, 선택형의 근접 알림과 힌트 단추는 그 자물쇠에서 세 번 틀린 뒤부터 나온다.
 
 ## 기기에서 확인할 항목
 

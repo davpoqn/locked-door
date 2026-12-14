@@ -1315,3 +1315,5 @@ body.mag-mode .mag-off { display: block; }
 .inq-row:has(input:checked) { background:#bb8e3c20; }
 .inq-msg { font-weight:700; }
 #lib-last-text summary, .lockbox summary { cursor:pointer; padding:12px 0; font-weight:700; }
+
+.lock-hintbtn { margin-left:6px; min-height:36px; padding:6px 14px; border-radius:8px; border:1px solid #96765088; background:#f3e6c8; color:#5a3a1c; font:inherit; font-weight:700; cursor:pointer; }
