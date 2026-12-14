@@ -258,6 +258,7 @@ function wear(v,no){
   if(no)tailor(v,e.k,no,e);
 }
 async function open(initial){
+  if(G.Themes.chosen().length<3)return G.UI.toast('책장에서 먼저 읽을 책 세 권을 골라 주세요.',2800);
   if(!unlocked())return G.UI.toast('본편 사건을 한 편 해결하면 의상실이 열려요.',2800);
   let gift=pending();
   syncDress();

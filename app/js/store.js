@@ -219,7 +219,7 @@ G.Store = (() => {
     setTimeout(() => {
       initIap();
       const all = G.Save && G.Save.bought && G.Save.bought('all');
-      if (!all) initAds();
+      if (!all && G.Themes?.chosen().length>=3) initAds();
     }, 2500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

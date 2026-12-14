@@ -5,6 +5,7 @@ G.Sampler = (() => {
   const inside=(id,n)=>G.Themes.locked(id)&&pass(id)&&G.Themes.chapterOf(id,n)===0;
   const canEnter=(id,n)=>!G.Themes.locked(id)||inside(id,n);
   function lockedBook(t){
+    if(G.Themes.chosen().length<3)return G.Screens.pickBooks(t.id);
     const id=t.id, free=G.Shop.adFree(id), owned=pass(id);
     const back=()=>lockedBook(t);
     const play=()=>{
@@ -28,8 +29,8 @@ G.Sampler = (() => {
       (owned?'열어 둔 1장은 언제든 다시 플레이할 수 있어요.':free?'광고 없이 1장을 체험할 수 있어요.':'광고 1회 시청을 완료하면 이 책의 1장만 열려요. 중간에 닫으면 열리지 않아요.')+
       ' 무료 선택권은 그대로 남습니다.</p>',actions:[
         {label:'삽화 미리보기',onClick:()=>art(t,back)},
-        ...(G.Themes.picksLeft()?[{label:'무료로 고르기',onClick:()=>G.Screens.pickBooks(id)}]:[]),
-        {label:owned?'1장 다시 열기':free?'1장 체험':'광고 보고 1장 체험',primary:true,onClick:play}
+        ...(G.Themes.picksLeft()?[{label:'책 고르기',primary:true,onClick:()=>G.Screens.pickBooks(id)}]:[]),
+        {label:owned?'1장 다시 열기':free?'1장 체험':'광고 보고 1장 체험',primary:owned||free,onClick:play}
       ]});
   }
   function art(t,back){

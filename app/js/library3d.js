@@ -667,7 +667,7 @@ G.Library3D = (() => {
       const canPick = G.Themes.picksLeft() > 0;
       $('lib-kick').textContent = '아직 고르지 않은 책';
       $('lib-name').textContent = t.title;
-      $('lib-sub').innerHTML = G.Honors.level(t)+' · '+(canPick ? '무료 선택 · 삽화 보기' : G.Sampler.pass(t.id) ? '1장 체험 열림' : '무료 삽화 · 1장 체험');
+      $('lib-sub').innerHTML = G.Honors.level(t)+' · '+(canPick ? '줄거리 · 삽화 보기' : G.Sampler.pass(t.id) ? '1장 체험 열림' : '무료 삽화 · 1장 체험');
       if (hint) hint.textContent = canPick ? '읽고 싶은 책을 골라 여세요' : '책을 눌러 미리 보세요';
       return;
     }
@@ -765,7 +765,7 @@ G.Library3D = (() => {
       firstTour=!data.studyEntered && data.studyHints===0;
       if(!data.studyEntered){data.studyEntered=true;G.Save.persist()}
     }
-    const reward=G.Atelier.pending()&&!data.coatGuideSeen;
+    const reward=G.Themes.chosen().length>=3&&G.Atelier.pending()&&!data.coatGuideSeen;
     const hints=reward?1:firstTour&&data.studyHints===0?0:3;
     if(reward){data.coatGuideSeen=true;G.Save.persist();snd('knock')}
     clearTimeout(moveTimer);
@@ -813,11 +813,11 @@ G.Library3D = (() => {
     if(destination&&!G.UI.isOpen()){
       const {point,action}=destination;
       const distance=hero.position.distanceTo(point);
-      const step=reduce?distance:Math.min(distance,dt*(wide?3.65:action?2.8:2.15));
+      const step=reduce?distance:Math.min(distance,dt*(wide?1.85:1.35));
       walking=distance>step;
       if(distance>0)hero.position.lerp(point,step/distance);
       const before=Math.floor(walkT/Math.PI);
-      walkT+=step*5.6;
+      walkT+=step*5.1;
       if(!reduce&&before!==Math.floor(walkT/Math.PI))snd('step');
       if(!walking){
         lastStop=action==='dress'||action==='shelf'?action:'';
@@ -1727,7 +1727,7 @@ G.Library3D = (() => {
     await loadHero(sex());
     heroView(heroSide);
   }
-  const api = { show, stop, screen, refreshHero, refreshLighting:()=>{if(running)G.Hero3D?.fresh(renderer)}, onPick: null, get phase() { return phase; } };
+  const api = { show, stop, screen, returnStudy, refreshHero, refreshLighting:()=>{if(running)G.Hero3D?.fresh(renderer)}, onPick: null, get phase() { return phase; } };
   // 점검용: 화면이 가려져 프레임이 느릴 때 시간을 흘린다
   api._advance = (s) => { for (let i = 0; i < s * 60; i++) update(1 / 60); if (renderer) renderer.render(scene, camera); return phase; };
   api._choose = (i) => choose(i);

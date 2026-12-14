@@ -62,7 +62,16 @@ async function check(root,subset) {
     G.Save.theme(id).cleared[b[0]]={at:1};
     assert(!G.Sampler.canEnter(id,b[0]));
     assert(!G.Sampler.canEnter(id,a[0]));
+    let preview=null;
+    G.Screens={pickBooks:book=>{preview=book}};
     G.Sampler.lockedBook(t);
+    assert.equal(preview,id);
+    assert.equal(ads.length,0);
+    assert.equal(G.Themes.picksLeft(),3);
+    const starters=books.filter(x=>x!==t).slice(0,3);
+    assert(G.Themes.choose(starters.map(x=>x.id)));
+    G.Sampler.lockedBook(t);
+    assert(!modal.actions.some(action=>action.primary&&action.label.includes('광고')));
     await click(/삽화/);
     assert.match(modal.html,/<svg\b/,id);
     assert.equal(ads.length,0);
@@ -77,7 +86,7 @@ async function check(root,subset) {
     assert.deepEqual(entered,[id,a[0]]);
     assert.deepEqual(ads,['hint','hint','hint','hint']);
     G.Save.load();
-    assert.equal(G.Themes.picksLeft(),3);
+    assert.equal(G.Themes.picksLeft(),0);
     assert(G.Themes.locked(id));
     for(const r of t.rooms){
       rooms++;
@@ -92,7 +101,9 @@ async function check(root,subset) {
     move(id,a.at(-1),{},true);
     assert.equal(entered,null);assert.equal(ads.length,4);
     hide();assert.equal(leaves,prevLeaves+1);
-    assert(G.Themes.choose([id,...books.filter(x=>x!==t).slice(0,2).map(x=>x.id)]));
+    for(const r of starters[0].rooms)G.Save.theme(starters[0].id).cleared[r.n]={at:3};
+    assert.equal(G.Themes.picksLeft(),1);
+    assert(G.Themes.choose([id]));
     assert(G.Sampler.canEnter(id,b[0]));
     // A failed interstitial still continues. Revisiting the boundary must not request another ad.
     outcome='fail';
@@ -133,6 +144,7 @@ async function check(root,subset) {
   }
   for(const sku of ['adfree','master']){
     ads=[];G.Save.addPurchase(sku,{});
+    assert(G.Themes.choose(books.slice(1,4).map(t=>t.id)));
     G.Sampler.lockedBook(books[0]);await click(/1장/);
     assert(G.Sampler.pass(c.themeId));
     G.Shop.betweenStages(c.themeId,0,1,()=>{});

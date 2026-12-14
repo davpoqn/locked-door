@@ -60,7 +60,7 @@ G.Intro3D = (() => {
     seam: ARR + 2.25, open: ARR + 2.55, enter: ENT, veil: ENT + ENTER_VEIL, end: ENT + ENTER_END,
   };
   const TL = Object.assign({}, TL_SOLO);   // 지금 쓰는 시간표(start 에서 고른다)
-  const IDLE_T = 9.85;   // title: 이 시각에 멈춰 서서 기다린다(열쇠는 손에, 몸은 카메라 쪽)
+  const IDLE_T = 9.85;   // 열쇠를 손에 쥐고 문으로 향하는 장면
   // 바 차오르기: 멈칫 없이 처음부터 끝까지 같은 빠르기(앞뒤만 살짝 부드럽게). 12-10 사용자: 버퍼링 걸린 것처럼 멈칫하지 않게,
   // 탐정도 그 끝을 따라 일정한 걸음으로 걷는다(바는 연출이라 실을 것이 없다. 탐정 모델은 장면이 보이기 전에 다 불러 둔다)
   function fillAt(t) { return trap(win(FILL0, TL.fill, t), 0.12); }
@@ -491,7 +491,7 @@ G.Intro3D = (() => {
   function sizeBar() {
     const a = camera.aspect, w = clamp((a - 0.5) / (1.5 - 0.5), 0, 1);
     camera.fov = lerp(50, 38, w); camera.updateProjectionMatrix();
-    const tan = Math.tan((camera.fov * Math.PI) / 360), chF = lerp(0.23, 0.3, w), barF = lerp(0.92, 0.62, w), yb = lerp(0.62, 0.72, w);
+    const tan = Math.tan((camera.fov * Math.PI) / 360), chF = lerp(0.23, 0.3, w), barF = lerp(0.82, 0.62, w), yb = lerp(0.62, 0.72, w);
     const d = 1.75 / (chF * 2 * tan);
     BAR_L = clamp(barF * 2 * tan * a * d, 2.2, 7);
     LAY = { d, yc: BAR_Y + (2 * yb - 1) * d * tan };   // 카메라는 수평으로 본다: 높이 y 는 화면에서 (y - yc) / (d·tan)
@@ -1378,18 +1378,14 @@ G.Intro3D = (() => {
     shots.K = { p: mix([0.9, 1.45, 1.1], [0.95, 1.45, 0.95]), l: V(-0.05, LOCK.y - 0.03, DZ) };
     shots.D = { p: mix([0.22, 1.8, 3.9], [0.25, 1.85, 3.6]), l: V(0, 1.55, -2) };
     shots.E = { p: V(0, 1.62, 0.15), l: V(0, 1.55, -4) };
-    shots.F = shots.F || { p: V(0, 0, 0), l: V(0, 0, 0) };   // 바 위의 탐정 상반신(매 장면 탐정을 따라 정한다)
-    // 두 사람 장면: 가운데서 하이파이브·열쇠(H), 두 얼굴(S), 바닥에 내려서 고르기(P)
-    const dH = Math.max(0.8 / (tan * a), 1.5 / tan), dS = Math.max(0.48 / (tan * a), 0.8 / tan), dP = Math.max(0.85 / (tan * a), 1.85 / tan);
-    shots.H = { p: V(0, BAR_Y + 1.3, BAR_Z + dH), l: V(0, BAR_Y + 1.2, BAR_Z) };
-    shots.S = { p: V(0, BAR_Y + 1.5, BAR_Z + dS), l: V(0, BAR_Y + 1.42, BAR_Z) };
+    const dP = Math.max(0.85 / (tan * a), 1.85 / tan);
     const pY = lerp(0.95, 0.72, w);   // 가로 화면은 탐정을 조금 위로(발밑 이름과 아래 '선택하세요'가 겹치지 않게)
     shots.P = { p: V(0, pY + 0.15, LAND_Z + dP), l: V(0, pY, LAND_Z) };   // 고르기: 두 탐정 발밑에 이름, 화면 아래에 '선택하세요'가 들어갈 자리를 남긴다
   }
-  const CAM = [[0, 'A'], [4.75, 'A'], [5.25, 'F'], [6.7, 'F'], [7.1, 'A'], [8.9, 'A'], [11.05, 'B'], [11.25, 'B'], [12.95, 'C'], [13.2, 'C'], [13.65, 'K'], [14.7, 'K'],
+  const CAM = [[0, 'A'], [8.9, 'A'], [11.05, 'B'], [11.25, 'B'], [12.95, 'C'], [13.2, 'C'], [13.65, 'K'], [14.7, 'K'],
     [TL_SOLO.enter - 0.2, 'D'], [TL_SOLO.enter + 0.05, 'D'], [TL_SOLO.end + 0.05, 'E']];
   const W2 = TL_PAIR.walk, P2 = TL_PAIR, A2 = TL_PAIR.arrive;
-  const CAM_PAIR = [[0, 'A'], [P2.fill - 0.15, 'A'], [P2.hi5 - 0.05, 'H'], [P2.key + 0.35, 'H'], [P2.vee + 0.6, 'S'], [P2.hop - 0.4, 'S'], [P2.land - 0.3, 'P'], [P2.gone - 0.3, 'P'],
+  const CAM_PAIR = [[0, 'A'], [P2.hop, 'A'], [P2.land + 0.2, 'P'], [P2.gone - 0.3, 'P'],
     [W2 + 0.7, 'B'], [W2 + 0.9, 'B'], [A2 + 0.5, 'C'], [A2 + 0.75, 'C'], [A2 + 1.2, 'K'], [A2 + 2.25, 'K'], [P2.enter - 0.2, 'D'], [P2.enter + 0.05, 'D'], [P2.end + 0.05, 'E']];
   const _cp = new THREE.Vector3(), _cl = new THREE.Vector3();
   let camOverride = null;   // 확인용(capture.view)
@@ -1401,9 +1397,6 @@ G.Intro3D = (() => {
     const [t0, s0] = cams[i], [t1, s1] = cams[i + 1], k = io(win(t0, t1, t));
     const A = shots[nm(s0)], B = shots[nm(s1)];
     _cp.lerpVectors(A.p, B.p, k); _cl.lerpVectors(A.l, B.l, k);
-    if (pair) _cp.z -= Math.min(t, TL.fill) * 0.05 * (1 - ss(win(TL.fill, TL.fill + 0.6, t)));   // 차오르는 동안 아주 조금 다가간다
-    else if (t < TL.lamp && mode === 'boot') _cp.z -= t * 0.05;
-    _cp.x += Math.sin(clock * 0.53) * 0.03; _cp.y += Math.sin(clock * 0.71) * 0.02;
     if (shake > 0) { _cp.x += Math.sin(clock * 90) * shake; _cp.y += Math.cos(clock * 77) * shake; }
     camera.position.copy(_cp); camera.lookAt(_cl);
   }
@@ -1514,8 +1507,7 @@ G.Intro3D = (() => {
       keyFlash.material.opacity = boot ? bump(fk) * 0.95 : 0; keyFlash.scale.setScalar(0.25 + fk * 0.9);
     }
     // 빛: 등불이 켜지면 문이 드러난다
-    const hold=pair?TL.walk-.02:IDLE_T;
-    const lightTime=boot?Math.max(t,reveal>0?hold+reveal:t):t;
+    const lightTime=t;
     const lit = boot ? ss(win(TL.lamp - 0.15, TL.lamp + 1.1, lightTime)) : 1;
     hemi.intensity = lerp(0.04, 0.42, lit);
     moon.intensity = lerp(0, 0.42, lit);
@@ -1555,11 +1547,7 @@ G.Intro3D = (() => {
       P.needsUpdate = true;
       motes.material.opacity = (0.35 * lit + 0.45 * open) * (1 - ss(win(TL.enter, TL.enter + 0.8, t)));   // 문 안으로 들어가면 먼지는 걷는다
     }
-    shots.A.p.x = shots.A.l.x = pair ? 0 : HP.x * 0.3;   // 바 위에서는 카메라가 탐정을 조금 따라간다(두 사람은 가운데)
-    const wF = clamp((camera.aspect - 0.5) / 1.0, 0, 1);
-    shots.F.l.set(HP.x + 0.05, HP.y + lerp(1.4, 1.5, wF), HP.z); shots.F.p.set(HP.x + 0.55, HP.y + 1.5, HP.z + lerp(1.6, 1.9, wF));
-    const close = !boot ? 0 : pair ? ss(win(TL.tip - 0.15, TL.tip + 0.15, t)) * (1 - ss(win(TL.land + 0.1, TL.land + 0.5, t))) : ss(win(4.75, 5.25, t)) * (1 - ss(win(6.7, 7.1, t)));   // 가까이 볼 때는 글자를 걷는다
-    placeCamera(reveal>0?Math.max(t,Math.min(lightTime,TL.walk+.7)):t);
+    placeCamera(t);
     // 안개: 불이 켜지기 전에는 탐정 바로 뒤부터 짙게(가까이 찍어도 문이 보이지 않게)
     const fogK = boot ? ss(win(TL.lamp - 0.3, TL.lamp + 1.4, lightTime)) : 1, dH = camera.position.distanceTo(HP);
     scene.fog.near = lerp(dH + 0.45, 14, fogK); scene.fog.far = lerp(dH + 1.6, 40, fogK);
@@ -1572,11 +1560,10 @@ G.Intro3D = (() => {
     // 첫 화면: 탐정 모델을 다 불러올 때까지는 어둠(빈 화면에 바만 잘려 보이지 않게) → 다 되면 제목·바·두 탐정이 한꺼번에 나타난다(12-10)
     const appear = !boot ? 1 : heroReady && readyAt >= 0 ? ss(clamp((clock - readyAt) / 0.35, 0, 1)) : 0;
     // 제목: 처음부터 보이고, 두 사람은 하이파이브 하러 다가갈 때 걷힌다(그 뒤 가까이 찍거나 고르는 장면에서 탐정과 겹치지 않게)
-    if (head) head.style.opacity = boot ? String((pair ? 1 - ss(win(TL.hi5 - 0.6, TL.hi5 - 0.15, t)) : 1 - ss(win(TL.walk + 0.4, TL.walk + 1.2, t))) * (1 - close)) : String(1 - ss(win(IDLE_T + 0.1, IDLE_T + 0.7, t)));
-    if(head&&boot&&pair&&t>=hold)head.style.opacity=String(ss(win(0,.45,reveal))*(1-ss(win(TL.walk+.1,TL.walk+.7,t))));
+    if (head) head.style.opacity = boot ? String((pair ? 1 - ss(win(TL.hi5 - 0.6, TL.hi5 - 0.15, t)) : 1 - ss(win(TL.walk + 0.4, TL.walk + 1.2, t)))) : String(1 - ss(win(IDLE_T + 0.1, IDLE_T + 0.7, t)));
     const ld = $('intro-load'), ph = $('intro-pick');
     if (ld) {
-      const a = boot ? (1 - ss(win(TL.fill + 0.4, TL.fill + 0.9, t))) * (1 - close) : 0;
+      const a = boot ? (1 - ss(win(TL.fill + 0.4, TL.fill + 0.9, t))) : 0;
       ld.style.opacity = String(a);
       if (a > 0) {
         _v.set(0, BAR_Y - BAR_H - 0.06, BAR_Z + 0.1).project(camera);
@@ -1598,7 +1585,7 @@ G.Intro3D = (() => {
       });
     }
     const sk = $('intro-skip');   // 고를 때는 눌러도 건너뛰지 않으니 '건너뜁니다'를 걷는다
-    if(sk)sk.style.visibility=doorReady||boot&&pair&&!going&&t>TL.hop?'hidden':'';
+    if(sk)sk.style.visibility=boot&&pair&&!going&&t>TL.hop?'hidden':'';
     const veil = $('intro-veil');
     if (veil && !finishing) veil.style.opacity = String(Math.max(1 - appear, ss(win(TL.veil, TL.end, t))));
   }
@@ -1637,11 +1624,7 @@ G.Intro3D = (() => {
     } else if (mode === 'boot' || going) {
       let nt = T + dt;
       if (pair && !pair.chosen && nt > TL.pick) nt = Math.max(T, TL.pick);   // 고를 때까지 그대로 기다린다(저절로 고르지 않는다, 12-10)
-      const hold=pair?TL.walk-.02:IDLE_T;
-      if(!going&&nt>=hold){
-        nt=hold;setDoorReady(true);
-        reveal=Math.min(reveal+dt,1.45);
-      }
+      if(!going && nt >= (pair ? TL.walk : IDLE_T)) go(G.Screens.afterDoor);
       T = nt;
     }
     cue(before, T);
@@ -1667,17 +1650,11 @@ G.Intro3D = (() => {
       requestAnimationFrame(fade);
     }
   }
-  // Pause at the door, but let the lights, camera and breathing settle.
-  let reveal=0,doorReady=false;
-  function setDoorReady(v){
-    if(doorReady===v)return;
-    doorReady=v;$('screen-intro').classList.toggle('door-ready',v);
-  }
   function enter(){
     if(failed){G.Screens.afterDoor();return}
     if(!running||finishing||askOpen||pair&&!pair.chosen)return;
     if(going){skip();return}
-    if(!doorReady){
+    if(mode==='boot'){
       if(!heroReady||pair||!G.Avatar.saved()||T<.25)return;
       G.Sound?.stopIntro?.();T=IDLE_T;
     }
@@ -1710,9 +1687,8 @@ G.Intro3D = (() => {
     try { if (!built) build(); } catch (e) { console.warn('인트로 3D 실패', e); failed = true; }
     mode = m || (booted ? 'title' : 'boot'); booted = true;
     going = false; finishing = false; after = null;
-    reveal=0;setDoorReady(mode==='title'||failed);
     $('intro-skip').hidden = !(mode === 'boot' && (G.Save?.data?.introSeen || G.Avatar?.saved()));
-    if (failed) { const h = $('intro-head'); if (h) h.style.opacity = '1'; $('intro-load').style.opacity = '0'; return; }
+    if (failed) { G.Screens.afterDoor(); return; }
     T = mode === 'title' ? IDLE_T : 0; keyStage = -1; walkT = 0; amp = 0; heroWait = 0;
     heroReady = false;
     clearPair(); pairWait = 0;
@@ -1731,11 +1707,12 @@ G.Intro3D = (() => {
     resize();
     heroPos(T, prevP);
     if (G.Sound && G.Sound.tryStart) G.Sound.tryStart().then((ok) => { if (ok && G.Music && G.Music.unlock) G.Music.unlock(); });
+    if(mode==='title')going=true;
     if (running) return;
     running = true; last = 0; requestAnimationFrame(frame);
   }
   function stop() {
-    setDoorReady(false);G.Sound?.stopIntro?.();
+    G.Sound?.stopIntro?.();
     running = false;
     // 탐정을 불러오는 동안(첫 화면 어둠) 다른 화면으로 넘어가면 어둠 막이 그대로 남아 화면이 새까맣다 → 끝내는 중이 아니면 걷는다
     const vl = $('intro-veil'); if (vl && !finishing) vl.style.opacity = '0';
@@ -1749,7 +1726,6 @@ G.Intro3D = (() => {
     if (failed || !running) { fn(); return; }
     if (going) return;
     after = fn; going = true;
-    setDoorReady(false);
     $('intro-skip').hidden = false;   // 화면을 누르면 건너뜁니다
   }
   // 영상 찍기: t 초로 바로 건너뛰지 않고 dt 만큼 진행해서 그린다(tools/record_intro.mjs)

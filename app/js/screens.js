@@ -7,7 +7,7 @@ window.G = window.G || {};
 // ---------- 공용 창 ----------
 G.UI = (() => {
   const $ = (id) => document.getElementById(id);
-  let onClose = null;
+  let onClose = null, onBack = null;
   const eng = () => (G.Play && G.Play.engine) || G.R3D;
 
   // 줄이 낱말 중간·짧은 말에서 끊기지 않게: "깨울 / 것.", "달걀 / 둘)", "콘스턴트 / 씨", "7시 / 15분" 처럼 앞말과 붙어 다녀야 하는 것은
@@ -89,7 +89,7 @@ G.UI = (() => {
     if (G.Sound) G.Sound.play('page');
   }
 
-  function modal({ title, html, say, actions = [], after, close, focus, cls }) {
+  function modal({ title, html, say, actions = [], after, close, back, focus, cls }) {
     liftVeil();
     if (cls === 'print-lab' || html?.includes?.('hon-result') || html?.includes?.('fw-work')) { clearTimeout(toastTimer); $('toast').hidden=true; }
     if (onClose) { const f = onClose; onClose = null; f(); }
@@ -138,6 +138,7 @@ G.UI = (() => {
       box.appendChild(b);
     });
     onClose = close || null;
+    onBack = back || null;
     $('modal').hidden = false;
     // 조사 기록 창에 버튼이 많아 다 안 들어가면(버튼 줄이 넘치거나 창이 넘침) body.obs-tall:
     // 버튼 줄 높이 제한을 풀고 창을 키운다(세로 화면은 위쪽 돋보기 원을 접는다). style.css 참고
@@ -149,7 +150,9 @@ G.UI = (() => {
     if (after) after($('modal-body'));
   }
 
+  function dismiss(){const back=onBack; hide(); if(back)back()}
   function hide() {
+    onBack=null;
     $('modal').hidden = true;
     $('modal').className = 'modal';
     document.body.classList.remove('obs-tall');
@@ -239,7 +242,7 @@ G.UI = (() => {
     veilT = setTimeout(() => { v.classList.add('fade'); v.style.opacity = 0; setTimeout(() => { if (v.style.opacity === '0') { v.hidden = true; v.classList.remove('dark'); } }, 700); }, ms);
   }
 
-  return { glue, modal, hide, isOpen, blocking, toast, esc, josa, liftVeil };
+  return { glue, modal, hide, dismiss, isOpen, blocking, toast, esc, josa, liftVeil };
 })();
 
 // ---------- 테마 공통 정보(원작 테마 + 연습 사건) ----------
@@ -685,7 +688,7 @@ G.Screens = (() => {
       grid();
     }
     function detail(t) {
-      G.UI.modal({ title:t.title, cls:'book-choice',
+      G.UI.modal({ title:t.title, cls:'book-choice',back:grid,
         html:'<p class="book-era">'+esc(t.era)+' · '+G.Honors.level(t)+'</p><p class="book-syn">'+esc(t.hook)+' '+esc(t.teaser||'')+'</p>',
         actions:[{label:'‹ 목록',onClick:grid},
           {label:'삽화로 보기', onClick:()=>G.Storybook.open(t.id,()=>detail(t),{again:true,preview:true})},
@@ -695,7 +698,7 @@ G.Screens = (() => {
       if(sel.size!==need)return;
       const names = [...sel].map(id=>esc(G.Themes.get(id).title));
       const more = list.length>need;
-      G.UI.modal({title:'이대로 확정할까요?', cls:'book-choice',
+      G.UI.modal({title:'이대로 확정할까요?', cls:'book-choice',back:grid,
         html:'<div class="book-slip">'+names.map(x=>'<b>✓　'+x+'</b>').join('')+'</div><p>확정한 책은 다른 책으로 바꿀 수 없어요.</p>'+
           (more?'<p>고른 사건을 <b>한 편 해결할 때마다</b> 새 책을 한 권 더 고를 수 있어요. 이미 연 책은 계속 읽을 수 있어요.</p>':'<p>이제 서재의 모든 책이 열려요.</p>'),
         actions:[{label:'다시 고르기',onClick:grid},{label:need+'권 확정하기',primary:true,onClick:()=>{
@@ -708,12 +711,13 @@ G.Screens = (() => {
         }}] });
     }
     function grid() {
-      G.UI.modal({title:'읽을 책 고르기　'+sel.size+' / '+need,cls:'book-choice',
+      const toStudy=()=>G.Library3D.returnStudy();
+      G.UI.modal({title:'읽을 책 고르기　'+sel.size+' / '+need,cls:'book-choice',back:toStudy,
         html:'<p class="book-note">표지를 누르면 줄거리가 열려요. 왼쪽 위를 눌러 바로 고를 수도 있어요.</p><div class="pick-books">'+
           list.map((t,i)=>'<div class="pick-card" style="--bg:'+t.cover.bg+';--ink:'+t.cover.ink+';--ac:'+t.cover.accent+'">'+
             '<button class="pb" type="button" data-read="'+i+'"><b>'+esc(t.title)+'</b><small>'+G.Honors.level(t)+'</small></button>'+
             '<button class="book-tick" data-pick="'+i+'" aria-label="'+esc(t.title)+' 선택" aria-pressed="'+sel.has(t.id)+'"></button></div>').join('')+'</div>',
-        actions:[{label:'나중에'},{label:sel.size===need?'선택하기':sel.size+' / '+need+'권 선택',primary:true,onClick:confirm}],
+        actions:[{label:'‹ 서재로',onClick:toStudy},{label:sel.size===need?'선택하기':sel.size+' / '+need+'권 선택',primary:true,onClick:confirm}],
         after:body=>{
           $('modal-actions').querySelector('.primary').disabled=sel.size!==need;
           body.scrollTop=scroll;
@@ -747,6 +751,7 @@ G.Screens = (() => {
   const PRIVACY_URL = 'https://detective.whatsurthoughtindepth.fyi/privacy';
   let setTab = 'sound';
   function settings() {
+    const picked=G.Themes.chosen().length>=3;
     const esc = G.UI.esc, d = G.Save.data || {};
     const inGame = !!($('screen-play') && $('screen-play').classList.contains('active') && G.Play && G.Play.cur);
     const TABS = [['sound', '소리'], ['screen', '화면'], ['hero', '탐정'], ['save', '진행'], ['info', '개인정보']];
@@ -775,7 +780,7 @@ G.Screens = (() => {
           ${inGame ? '' : link('post', '추리 연습 · 마지막 우편마차') + link('tutorial', '조작 연습 · 첫 출근')}
         </div></section>
         <section class="set-sec" data-tab="hero"><h4>탐정</h4><div class="set-card">
-          ${!inGame ? link('wardrobe','탐정의 옷장','전신거울에서 옷을 고르고 6시간 체험하세요.') : ''}
+          ${!inGame && picked ? link('wardrobe','탐정의 옷장','전신거울에서 옷을 고르고 6시간 체험하세요.') : ''}
           <div class="set-row"><div class="set-line"><b>탐정</b></div><div class="set-seg set-hero" role="group" aria-label="탐정">${[['m', '한결'], ['f', '윤설']].map(([s, n]) => { const on = (G.Avatar ? G.Avatar.sex() : 'm') === s; return `<button type="button" data-hero="${s}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${n}</button>`; }).join('')}</div></div>
           <div class="set-row">
           <label for="set-name" class="set-line"><b>탐정 이름</b></label>
@@ -783,15 +788,15 @@ G.Screens = (() => {
           <p class="set-note">사건을 해결하면 도장에 찍힙니다. 이미 찍힌 도장은 그대로입니다.</p>
         </div></div></section>
         <section class="set-sec" data-tab="save"><h4>진행</h4><div class="set-card">
-          ${G.KR19?.available() ? link('kr19', '서재 소장 안내', '한국 19편판 가격 미리보기') : ''}
+          ${picked && G.KR19?.available() ? link('kr19', '서재 소장 안내', '한국 19편판 가격 미리보기') : ''}
           ${link('transfer', '다른 기기로 옮기기', '저장 코드를 복사하거나 붙여 넣습니다.')}
-          ${G.Shop && G.Shop.restore ? link('restore', '구매 복원', '앱을 다시 깔았거나 기기를 바꿨을 때 산 것을 되살립니다.') : ''}
+          ${picked && G.Shop && G.Shop.restore ? link('restore', '구매 복원', '앱을 다시 깔았거나 기기를 바꿨을 때 산 것을 되살립니다.') : ''}
           ${link('reset', '모든 진행 지우기', '', 'danger')}
         </div></section>
         <section class="set-sec" data-tab="info"><h4>개인정보</h4><div class="set-card">
           <a class="set-row set-link" href="${PRIVACY_URL}" target="_blank" rel="noopener"><span class="set-txt"><b>개인정보처리방침</b><span class="set-note">어떤 정보를 누가 어디에 쓰는지 봅니다(웹 페이지가 열립니다).</span></span></a>
-          ${G.Store && G.Store.privacyRequired ? link('adprivacy', '광고 개인정보 설정', '맞춤 광고 동의를 바꿉니다.') : ''}
-          <div class="set-row"><span class="set-txt"><b>광고 추적</b><span class="set-note">아이폰은 설정 › 개인정보 보호 및 보안 › 추적에서, 안드로이드는 설정 › 개인정보 보호 › 광고에서 바꿉니다. 허용하지 않아도 광고는 나오고, 맞춤형이 아닐 뿐입니다.</span></span></div>
+          ${G.Store?.privacyRequired ? link('adprivacy', '광고 개인정보 설정', '맞춤 광고 동의를 바꿉니다.') : ''}
+          ${picked ? `<div class="set-row"><span class="set-txt"><b>광고 추적</b><span class="set-note">아이폰은 설정 › 개인정보 보호 및 보안 › 추적에서, 안드로이드는 설정 › 개인정보 보호 › 광고에서 바꿉니다. 허용하지 않아도 광고는 나오고, 맞춤형이 아닐 뿐입니다.</span></span></div>` : ''}
           <div class="set-row"><span class="set-txt"><b>저장되는 곳</b><span class="set-note">진행, 메모, 설정은 이 기기 안에만 저장됩니다. 회원가입이 없고 개발자에게 보내지 않습니다.</span></span></div>
         </div></section>
         <section class="set-sec" data-tab="info"><h4>도움말</h4><div class="set-card">

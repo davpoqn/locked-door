@@ -43,8 +43,8 @@
   document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => G.Screens.show(b.dataset.go); });
   $('btn-leave').onclick = () => G.Play.leave();
   $('play-phase').onclick = () => G.Play.cur && G.Play.cyclePhase();
-  $('modal-close').onclick = () => G.UI.hide();
-  $('modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal') G.UI.hide(); });
+  $('modal-close').onclick = () => G.UI.dismiss();
+  $('modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal') G.UI.dismiss(); });
   const pen = $('modal-pen'); if (pen) pen.onclick = () => G.Pen.toggle();
 
   // 도구 버튼
@@ -112,7 +112,7 @@
     if (G.Inspect.open) G.Inspect.close();
     else if (G.Pen.open) G.Pen.hide();
     else if (G.Memo.open) G.Memo.hide();
-    else if (G.UI.isOpen()) G.UI.hide();
+    else if (G.UI.isOpen()) G.UI.dismiss();
     else if (playing() && G.Space.magOn) G.Space.mag(false);   // 자유 탐색(시험): 돋보기 모드 끄기
     else if (playing() && G.Play.cur.metric) G.Space.back();   // 1인칭: 다가간 자리에서 물러난다
   });
