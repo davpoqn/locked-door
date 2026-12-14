@@ -100,7 +100,7 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     },
     {
       id: '03-koki', title: '봉인된 갱도', original: '坑鬼', author: '大阪圭吉', authorKo: '오사카 게이키치', year: 1937,
-      country: 'jp', script: 'jp', diff: 3, icon: 'lamp', cover: { bg: '#1d1d20', ink: '#e7c77a', accent: '#c4542f' },
+      country: 'jp', script: 'jp', diff: 2, icon: 'lamp', cover: { bg: '#1d1d20', ink: '#e7c77a', accent: '#c4542f' },
       era: '1937년, 바다 밑까지 뻗은 탄광', hook: '불이 난 갱도를 철문과 점토로 봉인했다. 그 안에 남은 사람이 있었다.',
       rooms: R(`1|기|권양장과 감시소
         2|기|일곱 번째 막장
@@ -133,7 +133,7 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     },
     {
       id: '05-trent', title: '화이트 게이블스', original: "Trent's Last Case", author: 'E. C. Bentley', authorKo: 'E. C. 벤틀리', year: 1913,
-      country: 'uk', script: 'latin', diff: 4, icon: 'watch', cover: { bg: '#24392c', ink: '#efe6cf', accent: '#c9a45a' },
+      country: 'uk', script: 'latin', diff: 5, icon: 'watch', cover: { bg: '#24392c', ink: '#efe6cf', accent: '#c9a45a' },
       era: '1910년대 초 여름, 잉글랜드 남부 해안', hook: '정원 헛간 옆에서 발견된 재벌. 구두끈은 엉뚱하게 묶였고, 틀니는 침실에 남아 있었다.',
       rooms: R(`0|기|신문사 사주실
         1|기|호텔 베란다
@@ -220,7 +220,7 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     },
     {
       id: '10-toudaiki', title: '등대의 귀신', original: '燈台鬼', author: '大阪圭吉', authorKo: '오사카 게이키치', year: 1936,
-      country: 'jp', script: 'jp', diff: 2, icon: 'lighthouse', cover: { bg: '#102033', ink: '#dfe9f2', accent: '#f0c85a' },
+      country: 'jp', script: 'jp', diff: 1, icon: 'lighthouse', cover: { bg: '#102033', ink: '#dfe9f2', accent: '#f0c85a' },
       era: '1930년대, 외딴 곶의 등대', hook: '한밤중 등대의 불빛이 멎었다. 그리고 바위 하나가 창을 깨고 들어왔다.',
       rooms: R(`0|기|시험소 연구실
         1|기|바닷길과 등대 구내
@@ -339,7 +339,7 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     },
     {
       id: '17-nisen-douka', title: '2전 동화', original: '二銭銅貨', author: '江戸川乱歩', authorKo: '에도가와 란포', year: 1923,
-      country: 'jp', script: 'jp', diff: 2, icon: 'coin', cover: { bg: '#3b2719', ink: '#f1dcc0', accent: '#d08a4a' },
+      country: 'jp', script: 'jp', diff: 3, icon: 'coin', cover: { bg: '#3b2719', ink: '#f1dcc0', accent: '#d08a4a' },
       era: '1922년 봄, 도쿄 변두리', hook: '담뱃가게 거스름돈으로 받은 2전짜리 동전. 무게가 조금 이상했다.',
       rooms: R(`0|기|공장 지배인실
         1|기|임시 계산실

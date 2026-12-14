@@ -1,0 +1,74 @@
+/* 조사표와 약장 보관함 */
+.hon-level{white-space:nowrap;font-variant-numeric:tabular-nums}
+.hon-level b{color:#efbb58;letter-spacing:1px}
+.lib-cell .hon-level{font-size:11px}
+.pick-books .hon-level{display:block;font-size:12px}
+.pick-books .hon-level b,.map-note .hon-level b{color:inherit}
+#lib-count{cursor:pointer;min-height:38px;pointer-events:auto}
+#lib-count span:last-child{color:#f6d494}
+.hon-hint,.hon-result{border-block:1px solid #93755080;padding:12px 0;margin:0 0 14px;line-height:1.5;overflow-wrap:anywhere}
+.hon-hint small,.hon-result small,.hon-case small{display:block;font-size:13px;line-height:1.55}
+.hon-result{display:grid;grid-template-columns:66px 1fr;align-items:center;gap:12px}
+.hon-result strong{font-size:16px}
+.hon-seal{border:4px double currentColor;color:#a7281b;transform:rotate(-13deg);width:64px;height:64px;display:grid;place-items:center;border-radius:50%;font:900 21px "Gowun Batang",serif;box-shadow:inset 0 0 0 2px #a7281b35}
+.hon-rail{height:6px;margin:7px 0;background:#57341633;border-radius:1px;overflow:hidden}
+.hon-rail i{display:block;height:100%;background:linear-gradient(90deg,#20635a,#34776a 90%,#db993f)}
+.hon-stars{white-space:nowrap;display:inline-flex;gap:1px;font-size:18px;line-height:1.3}
+.hon-stars i{font-style:normal;color:transparent;background:linear-gradient(to right,#d88919 var(--fill),#9488796b var(--fill));background-clip:text;-webkit-background-clip:text;-webkit-text-stroke:.45px #875b22}
+.hon-score b{white-space:nowrap}
+#lib-rec:not(.naming){max-height:86dvh;overflow-y:auto;overscroll-behavior:contain}
+#lib-rec .hon-score{font-size:13px}
+#lib-rec .hon-stars{font-size:15px}
+.hon-case{color:#392818;background:repeating-linear-gradient(0deg,#77492008 0 1px,transparent 1px 4px),#f3e7cf;width:min(94vw,480px);max-height:84dvh;padding:0 18px 18px;border:4px double #906a42;box-shadow:0 18px 65px #130900ab;overscroll-behavior:contain;touch-action:pan-y;font:15px/1.55 system-ui,sans-serif}
+.hon-case::backdrop{background:#100b08b8}
+.hon-case header{position:sticky;top:0;z-index:1;background:#36251c;color:#ffe7b5;display:flex;align-items:center;justify-content:space-between;margin:0 -18px;padding:12px 16px;font:700 22px/1.55 "Gowun Batang",serif}
+.hon-case header button{border:1px solid #e2c58b80;color:inherit;width:42px;height:42px;background:none;border-radius:50%}
+.hon-case details{font-size:14px;cursor:pointer;margin:0 0 12px}
+.hon-case .pin-row{display:grid;grid-template-columns:86px 1fr auto;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #86674752}
+.hon-case .hon-level b{color:#82531d}
+.hon-case .pin-row span:last-child{text-align:right;font-size:14px}
+.hon-case .awarded span:last-child{color:#952f20;font-weight:700}
+.hon-empty{font-size:11px;border:1px dashed #95774eaa;text-align:center;color:#826d52}
+@media(max-width:365px){.hon-case .pin-row{gap:6px}.hon-case .hon-level{font-size:11px}.hon-stars{font-size:15px}}
+@media(prefers-reduced-motion:no-preference){
+  .hon-seal{animation:honPrint .41s cubic-bezier(.16,.95,.4,1.2) both}
+  .hon-rail i{animation:honFill .65s ease-out both}
+  .hon-result .hon-stars i,.thud .hon-stars i{animation:honStar .31s calc(.16s + var(--n)*.085s) both}
+  .fw-win .fw-route polyline,.fw-win .fw-field line{animation:honInk .45s ease-out}
+}
+@keyframes honPrint{0%{opacity:0;transform:scale(2) rotate(-24deg)}70%{opacity:1;transform:scale(.92) rotate(-12deg)}}
+@keyframes honFill{from{width:var(--from)}}
+@keyframes honStar{from{opacity:0;transform:translateY(7px) scale(.5)}60%{transform:scale(1.22)}}
+@keyframes honInk{50%{stroke:#d49522;stroke-width:5px}}
+
+.hon-trace{margin:0 0 12px;padding:8px 10px;background:#8053140a;border-inline-start:3px solid #9b6834;font-size:15px}
+.hon-trace summary{cursor:pointer;font-weight:bold;line-height:1.65}
+.hon-trace div{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+.hon-trace span{padding:4px 9px;background:#25554c;color:#fff5df;border-radius:2px}
+.hon-trace small{display:block;color:#e7ce8b;font-size:11px}
+.hon-trace p{margin:.4em 0;line-height:1.6}
+@media(prefers-reduced-motion:no-preference){
+  .hon-trace[open] span{animation:honStar .24s both}
+  .hon-trace span:nth-child(2){animation-delay:.06s}
+  .hon-trace span:nth-child(3){animation-delay:.12s}
+  .hon-trace span:nth-child(n+4){animation-delay:.18s}
+}
+
+.pin-name{display:block;color:#68401b;font:700 16px "Gowun Batang",serif}
+.lib-rib svg,.pin-row svg{filter:drop-shadow(0 2px 1px #371c0c73)}
+.hon-case .pin-row{width:100%;text-align:left;color:#362518;font:inherit;border-radius:0;background:transparent;border:0;border-top:1px solid #95704450;box-shadow:none;padding:11px 0}
+.hon-case .pin-row:not(.awarded) svg{filter:grayscale(1) sepia(.55);opacity:.46}
+.hon-case .pin-row[aria-pressed=true]{background:linear-gradient(90deg,#94723224,transparent)}
+.hon-case .awarded{cursor:pointer}
+.hon-case header{z-index:5}
+.hon-case details{margin:12px 0}
+.pin-stage{position:relative;isolation:isolate;display:grid;justify-items:center;background:radial-gradient(ellipse at 50% 26%,#335048,#132b29 50%,#071616 100%);margin:0 -18px 10px;padding:16px 10px 20px;color:#fff1c1;border-block:1px solid #ac853a;overflow:hidden}
+.pin-stage:before{content:"";position:absolute;inset:6px;pointer-events:none;border:3px double #dbb55b5c;background:repeating-linear-gradient(45deg,#fff1b205 0 1px,transparent 1px 3px);z-index:-1}
+.pin-stage svg{width:min(82%,285px);filter:drop-shadow(0 8px 5px #040c0bdf)}
+.pin-stage b{font:700 21px "Gowun Batang",serif;letter-spacing:2px}
+.pin-stage small{color:#d7ceaf;margin:2px 0 9px}
+.pin-stage button{border:1px solid #f4ce80;color:#3b2817;background:#e2be7e;font-weight:bold;padding:10px 20px;border-radius:3px;cursor:pointer}
+.pin-stage button:disabled{color:#ffdf98;background:#0b1a16;border-color:#d9af5e6e;opacity:1;cursor:auto}
+@media(max-width:375px){.hon-case .pin-row{grid-template-columns:64px 1fr auto;font-size:13px}.pin-row svg{width:64px}.hon-case .pin-row span:last-child{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.pin-stage svg,.thud .lib-rib svg{animation:pinLight .78s ease-out both}}
+@keyframes pinLight{0%{transform:translateY(-10px) scale(1.13);opacity:0}46%{filter:brightness(1.65) drop-shadow(0 5px 4px #020b09aa)}}

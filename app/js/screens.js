@@ -90,7 +90,7 @@ G.UI = (() => {
 
   function modal({ title, html, say, actions = [], after, close, focus, cls }) {
     liftVeil();
-    if (cls === 'print-lab' || html?.includes?.('fw-work')) { clearTimeout(toastTimer); $('toast').hidden=true; }
+    if (cls === 'print-lab' || html?.includes?.('hon-result') || html?.includes?.('fw-work')) { clearTimeout(toastTimer); $('toast').hidden=true; }
     if (onClose) { const f = onClose; onClose = null; f(); }
     eng().unfocus();
     $('modal').className = 'modal' + (focus ? ' observe' : '') + (cls ? ' ' + cls : '');
@@ -518,7 +518,8 @@ G.Screens = (() => {
     const save = G.Save.theme(t.id), esc = G.UI.esc;
     const shown = t.rooms.map((r) => { const s = roomStatus(t, r); return s === 'cleared' || s === 'current' || s === 'demo' || !!save.states[r.n]; });
     if (!shown.includes(true)) return '';
-    const head = `<p class="map-note">${G.FREE ? '모든 공간을 오갈 수 있습니다.' : '지나온 곳은 언제든 다시 갈 수 있습니다.'} 누르면 그 공간으로 갑니다.</p>`;
+    const score=G.Honors.summary(t);
+    const head = `<p class="map-note">${G.Honors.level(t)} · 현재 ${score.score}점 · 힌트 ${score.hints}개<br>${G.FREE ? '모든 공간을 오갈 수 있습니다.' : '지나온 곳은 언제든 다시 갈 수 있습니다.'} 누르면 그 공간으로 갑니다.</p>`;
     const ch = G.Themes.stages(t.id);
     if (!ch) return `<div class="space-map">${head}${mapSvg(t, t.rooms.map((r, i) => i), shown)}</div>`;
     const groups = ch.map((c, k) => ({ k, c, idx: t.rooms.map((r, i) => ((c.rooms || []).includes(r.n) ? i : -1)).filter((i) => i >= 0) }))
@@ -682,7 +683,7 @@ G.Screens = (() => {
     G.UI.modal({
       title: '읽을 책 고르기',
       html: `<p>읽고 싶은 책을 <b>${need}권</b> 고르세요. 고른 책을 모두 해결하면 세 권을 더 고를 수 있습니다.</p>
-        <div class="pick-books">${list.map((t) => `<button type="button" class="pb${sel.has(t.id) ? ' on' : ''}" data-id="${t.id}" style="--bg:${t.cover.bg};--ink:${t.cover.ink};--ac:${t.cover.accent}"><b>${esc(t.title)}</b><small>${esc((G.COUNTRY && G.COUNTRY[t.country]) || '')} · ${'★'.repeat(t.diff)}</small></button>`).join('')}</div>
+        <div class="pick-books">${list.map((t) => `<button type="button" class="pb${sel.has(t.id) ? ' on' : ''}" data-id="${t.id}" style="--bg:${t.cover.bg};--ink:${t.cover.ink};--ac:${t.cover.accent}"><b>${esc(t.title)}</b><small>${esc((G.COUNTRY && G.COUNTRY[t.country]) || '')} · ${G.Honors.level(t)}</small></button>`).join('')}</div>
         <p class="pb-count"></p>`,
       actions: [{ label: '나중에' }, { label: '이 책들로 정하기', primary: true, keep: true, onClick: () => {
         if (sel.size !== need) return G.UI.toast(`${need}권을 골라 주세요. 지금 ${sel.size}권`);
@@ -1073,7 +1074,8 @@ G.Play = (() => {
     if (!cur || !cur.metric) return;
     if (G.Tutorial && cur.themeId === G.Tutorial.id) return;   // 연습 방은 연습 안내 카드가 맡는다
     const t = G.Save.theme(cur.themeId), view = G.Space.mode;
-    const live = () => cur && $('screen-play').classList.contains('active');
+    const entered=cur;
+    const live = () => cur===entered && !G.UI.isOpen() && $('screen-play').classList.contains('active');
     let at = 3600;   // 장소 이름이 사라진 뒤
     // 조작 안내는 게임 전체에서 시점마다 한 번만(테마마다 다시 띄우지 않는다). 화면을 누르면 바로 사라진다.
     const told = (G.Save.data.how2 = G.Save.data.how2 || {});
@@ -1529,6 +1531,9 @@ G.Play = (() => {
     cur.st.flags[`${p.lock.id}_open`] = true;
     apply(p.lock.then || {});
     examine(p, p.lock.then && p.lock.then.say, '자물쇠를 풀었다');
+    if(G.UI.isOpen() && p.lock.log && p.lock.log!==p.lock.then?.say){
+      $('modal-body').insertAdjacentHTML('beforeend',G.Honors.recap(p.lock));
+    }
   }
 
   const thumbHtml = (it) => (it && it.model ? `<img class="thumb-lg" src="${G.Thumb.url(itemModel(it))}" alt="">` : '');
@@ -1592,10 +1597,7 @@ G.Play = (() => {
 
   // ---------- 공통: 해결, 나가기, 힌트, 시간 ----------
   function stars(st, stage) {
-    const hints = stage.freeHints ? 0 : st.hints;
-    if (st.wrong <= 3 && hints === 0) return 3;   // 별점은 다시 오답도 센다(찍어서 푼 것과 추리로 푼 것을 가른다)
-    if (st.wrong <= 10 && hints <= 2) return 2;
-    return 1;
+    return G.Honors.points(stage.freeHints ? 0 : (st.hints||0));
   }
 
   // 결론 자물쇠를 풀면: 이야기 조각을 짧게 보여 주고 다음 공간으로 바로 넘어간다(장소 이름과 함께). 마지막 공간이면 엔딩.
@@ -1609,14 +1611,15 @@ G.Play = (() => {
     const save = G.Save.theme(themeId);
     const result = { stars: stars(st, stage), time: st.elapsed, wrong: st.wrong, hints: st.hints, at: Date.now() };
     const prev = save.cleared[n];
+    if(prev && typeof prev==='object' && Number.isFinite(prev.hints))prev.stars=G.Honors.points(prev.hints);
     if (!prev || result.stars > prev.stars || (result.stars === prev.stars && result.time < prev.time)) save.cleared[n] = result;
     if (obj && obj.lock) st.flags[`${obj.lock.id}_open`] = true;   // 다시 와도 풀린 채로
     if (cur.metric) {
       if (!prev && G.Casebook?.active(cur)) {
         const p=G.Casebook.progress(cur);
-        G.UI.toast('사건 진행 '+p.pct+'% · '+p.done+'/'+p.total+'곳 해결',2100);
+        if(!stage.fragment?.title&&!stage.fragment?.text)G.UI.toast(p.done+'/'+p.total+'곳 해결 · '+G.Honors.summary(G.Themes.get(themeId)).score+'점',2100);
       }
-      return moveOn(themeId, n, stage, !prev);
+      return moveOn(themeId, n, stage, !prev, obj?.lock);
     }
     delete save.states[n];
     G.Save.persist();
@@ -1631,7 +1634,7 @@ G.Play = (() => {
     const f = stage.fragment || { title: '', text: '' };
     G.UI.modal({
       title: '문이 열렸다',
-      html: `<p class="result-stars">${'★'.repeat(result.stars)}${'☆'.repeat(3 - result.stars)}</p>
+      html: `<p class="result-stars">${G.Honors.stars(result.stars)}</p>
         <p class="result-line">시간 ${G.Screens.fmtTime(result.time)} · 오답 ${result.wrong}회 · 힌트 ${result.hints}개</p>
         ${f.title ? `<div class="fragment"><h4>기록 ${n}. ${f.title}</h4><p>${f.text}</p></div>` : ''}
         ${next && !nextMade ? '<p style="color:var(--dim)">다음 방은 아직 만들고 있습니다.</p>' : ''}`,
@@ -1639,7 +1642,7 @@ G.Play = (() => {
     });
   }
 
-  function moveOn(themeId, n, stage, first) {
+  function moveOn(themeId, n, stage, first, finalLock) {
     G.Save.persist();
     const t = G.Themes.get(themeId);
     const idx = t.rooms.findIndex((r) => r.n === n);
@@ -1657,11 +1660,12 @@ G.Play = (() => {
     };
     // 장 끝(처음 풀었을 때): 이야기 조각 뒤에 그 장의 진상 페이지(그림책 빈 페이지 한 장)를 펼친다
     const after = !inside && first && from >= 0 && G.Storybook && G.Storybook.truth ? () => G.Storybook.truth(themeId, from, go, next ? '이어서 조사' : '사건의 끝으로') : go;
+    const mark = first ? G.Honors.result(t,n)+G.Honors.recap(finalLock) : "";
     const f = stage.fragment;
     if (first && f && (f.title || f.text) && inside) {
       G.UI.modal({
         title: '', cls: 'story light',
-        html: `<div class="fragment">${f.title ? `<h4>${f.title}</h4>` : ''}<p>${f.text || ''}</p></div>`,
+        html: `${mark}<div class="fragment">${f.title ? `<h4>${f.title}</h4>` : ''}<p>${f.text || ''}</p></div>`,
         actions: [{ label: '계속', primary: true }],
         after: (body) => { const x = body.querySelector('.fragment'); if (x) x.onclick = () => G.UI.hide(); },   // 카드 어디를 눌러도 다음으로
         close: go,
@@ -1669,7 +1673,7 @@ G.Play = (() => {
     } else if (first && f && (f.title || f.text)) {
       G.UI.modal({
         title: f.title || '', cls: 'story',
-        html: `<div class="fragment"><p>${f.text || ''}</p></div>`,
+        html: `${mark}<div class="fragment"><p>${f.text || ''}</p></div>`,
         actions: [{ label: !next ? '사건의 끝으로' : !made ? '서재로' : ch ? '다음 장으로' : '다음 공간으로', primary: true }],
         close: after,   // 버튼·닫기·바깥 누르기 모두 다음으로(장 끝이면 진상 페이지를 거쳐)
       });
@@ -1742,7 +1746,8 @@ G.Play = (() => {
       || `<p>아직 본 힌트가 없습니다.</p><p class="shop-note">힌트 1은 어디로 가서 무엇을 볼지, 2는 단서를 어떻게 엮을지, 3은 거의 답입니다.</p>`;
     const actions = [];
     if (st.hints >= 1 && shut.length === 1) { const nm = G.Space.nameOf(shut[0]); actions.push({ label: `🔒 ${G.UI.esc(nm)}${josa(nm, '으로', '로')} 가기`, quiet: true, onClick: () => G.Space.goTo(shut[0]) }); }
-    const open = () => { st.hints++; G.Save.persist(); hint(); };
+    html = G.Honors.hint(cur)+html;
+    const open = () => { if(cur?.st!==st)return; st.hints++; G.Save.persist(); hint(); };
     if (st.hints < hs.length) {
       const k = st.hints + 1, sku = `hint:${themeId}:${n}:${k}`;
       if (k <= FREE_HINTS || G.Shop.adFree(themeId) || G.Shop.has(sku)) {
@@ -1800,7 +1805,7 @@ G.Play = (() => {
     const book=document.querySelector('[data-tool="inquiry"] span');
     if(book){
       const p=G.Casebook?.active(cur) ? G.Casebook.progress(cur) : null;
-      const label=p ? '추리 수첩 · '+p.pct+'%' : '추리 수첩';
+      const label=p ? '추리 수첩 · '+p.done+'/'+p.total+'곳' : '추리 수첩';
       if(book.textContent!==label) book.textContent=label;
     }
     const el = $('todo');

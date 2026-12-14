@@ -643,7 +643,7 @@ G.Library3D = (() => {
       const cell = document.createElement('button');
       cell.className = 'lib-cell' + (locked ? ' locked' : '') + (i === front ? ' front' : '');
       const [cls, txt] = done ? ['done', '해결'] : p ? ['prog', `진행 중 · ${p.ch ? p.ch + '장' : '책갈피'}`] : locked ? ['lock', '🔒 잠김'] : ['', '새 책'];
-      cell.innerHTML = `${url ? `<img src="${url}" alt="">` : ''}<span class="nm">${G.UI.esc(t.title)}</span><span class="st ${cls}">${txt}</span>`;
+      cell.innerHTML = `${url ? `<img src="${url}" alt="">` : ''}<span class="nm">${G.UI.esc(t.title)}</span>${G.Honors.level(t)}<span class="st ${cls}">${txt}</span>`;
       cell.onclick = () => { closeList(); turnTo(i); };
       grid.appendChild(cell);
     });
@@ -666,13 +666,13 @@ G.Library3D = (() => {
       const canPick = G.Themes.picksLeft() > 0;
       $('lib-kick').textContent = '아직 고르지 않은 책';
       $('lib-name').textContent = t.title;
-      $('lib-sub').innerHTML = canPick ? '누르면 이 책을 고를 수 있습니다' : '고른 책을 모두 해결하면 세 권을 더 고를 수 있습니다';
+      $('lib-sub').innerHTML = G.Honors.level(t)+' · '+(canPick ? '누르면 이 책을 고를 수 있습니다' : '고른 책을 모두 해결하면 세 권을 더 고를 수 있습니다');
       if (hint) hint.textContent = canPick ? '읽고 싶은 책을 골라 여세요' : '고른 책부터 해결하세요';
       return;
     }
     $('lib-name').textContent = t.title;
     const stateHtml = info ? `<i>사건 해결 ${dstr(new Date(info.at))}</i>` : G.UI.esc(state);
-    $('lib-sub').innerHTML = `<b>${'★'.repeat(t.diff)}${'☆'.repeat(5 - t.diff)}</b> · ${ch ? `총 ${ch.length}장` : `방 ${t.rooms.length}`} · ${stateHtml}${G.Shop && G.Shop.owns(t.id) ? ' · <em>소장</em>' : ''}`;
+    $('lib-sub').innerHTML = `${G.Honors.level(t)} · ${ch ? `총 ${ch.length}장` : `방 ${t.rooms.length}`} · ${stateHtml}${G.Shop && G.Shop.owns(t.id) ? ' · <em>소장</em>' : ''}`;
   }
 
   // ───────── 연출 ─────────
@@ -920,7 +920,7 @@ G.Library3D = (() => {
     const st = G.Themes.stages(t.id), d = new Date(info.at), who = info.by || playerName();
     $('lib-rec-dl').innerHTML = `<dt>사건</dt><dd>${esc(t.title)} · ${st ? `총 ${st.length}장, ` : ''}공간 ${t.rooms.length}곳</dd>
       ${t.legacy ? '' : `<dt>원작</dt><dd lang="und">${esc(t.original)}</dd><dt>작가</dt><dd>${esc(t.authorKo)} (${esc(t.author)}), ${t.year}</dd>`}
-      <dt>해결</dt><dd>${dstr(d)} ${tstr(d)}</dd>${spentRow(t)}<dt>탐정</dt><dd>${esc(who)}</dd>${ribbonRow(t, drop)}`;
+      <dt>해결</dt><dd>${dstr(d)} ${tstr(d)}</dd>${spentRow(t)}<dt>탐정</dt><dd>${esc(who)}</dd>${G.Honors.record(t)}${ribbonRow(t, drop)}`;
     $('lib-rec-slot').innerHTML = `<div class="lib-stamp${drop ? ' drop' : ''}">${stampSvgHtml(d, who)}</div>`;
     $('lib-rec').hidden = false;
   }
@@ -931,8 +931,8 @@ G.Library3D = (() => {
   function ribbonRow(t, drop) {
     if (t.legacy || !G.Medal || !G.Medal.ribbon) return '';
     const m = medal(), all = m.total && m.count >= m.total;
-    const note = drop ? (all ? `+1 · 약장 ${m.total}개를 다 모았습니다` : '+1 · 코트 가슴에 달렸습니다') : '코트 가슴에 달려 있습니다';
-    return `<dt>약장</dt><dd><span class="lib-rib">${G.Medal.ribbon(Object.assign({}, t.cover, { diff: t.diff }), 'width="54" height="19" aria-hidden="true"')}</span>${note}</dd>`;
+    const note = drop ? (all ? `+1 · 약장 ${m.total}개를 다 모았습니다` : '+1 · 약장 보관함에 추가') : '약장 보관함에서 착용 가능';
+    return `<dt>약장</dt><dd><span class="lib-rib">${G.Medal.ribbon(Object.assign({}, t.cover, { diff: t.diff, id:t.id }), 'width="108" height="53" aria-hidden="true"')}</span><b class="pin-name">${G.Insignia.title(t)}</b>${note}</dd>`;
   }
   // 위쪽 "도장 n / 19"
   function updateCount(pop) {
@@ -940,7 +940,9 @@ G.Library3D = (() => {
     const m = medal();
     if (!m.total) { el.hidden = true; return; }
     el.hidden = false;
+    el.onclick=()=>{if(phase==='ring'&&$('lib-listsheet').hidden)G.Honors.collection()};
     el.innerHTML = m.season ? `<span class="medal-dot" aria-hidden="true"></span>명탐정 · 도장 <b>${m.count}</b> / ${m.total}` : `도장 <b>${m.count}</b> / ${m.total}`;
+    el.insertAdjacentHTML('beforeend','<span aria-hidden="true">약장 ›</span>');
     if (pop) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   }
   const needBadge = () => { const m = medal(); return m.total > 0 && m.count >= m.total && !m.season; };
@@ -1558,6 +1560,7 @@ G.Library3D = (() => {
   }
   async function refreshHero() {
     if (!built) return;
+    if(G.Hero3D?.ready)G.Honors.dress(G.Hero3D.model(),G.Hero3D.kind);
     await loadHero(sex());
     heroView(heroSide);
   }
