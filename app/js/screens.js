@@ -279,21 +279,30 @@ G.Themes = (() => {
     return { at: (s.solved && s.solved.at) || last || Date.now(), by: (s.solved && s.solved.by) || '' };
   };
   // 골라서 여는 서재: 처음에 읽고 싶은 책 세 권을 고른다. 고른 세 권을 모두 해결하면 세 권을 더 고른다(고른 순서로 세 권씩 묶는다).
-  // 고른 책·이미 시작한 책·산 책·연습 사건은 열려 있다. 시험용: 주소에 ?all=1, 또는 자유 탐색(G.FREE, 설정에서 켜고 끔)이 켜져 있으면 모든 책이 열린다.
+  // 시험 중 방문 기록과 구판 books는 진행 데이터로만 남긴다. 판본마다 직접 확정한 목록만 사용.
   const TIER = 3;
-  const order = () => G.CATALOG.filter((t) => !t.tutorial).map((t) => t.id);
-  const begun = (id) => { const s = G.Save.theme(id); return s.at !== undefined || Object.keys(s.cleared || {}).length > 0; };
-  // 고른 책 목록(저장). 예전 저장은 이미 시작한 책을 고른 것으로 본다.
-  const chosen = () => { const d = G.Save.data; if (!Array.isArray(d.books)) d.books = order().filter(begun); return d.books.filter(id=>order().includes(id)); };
-  // 지금까지 고를 수 있는 권수: 세 권 + (고른 순서로 세 권씩, 모두 해결한 묶음마다 세 권)
-  const picksAllowed = () => { const c = chosen(); let n = TIER; for (let k = 0; k + TIER <= c.length && c.slice(k, k + TIER).every((id) => solved(id)); k += TIER) n += TIER; return Math.min(n, order().length); };
-  const picksLeft = () => (G.FREE ? 0 : Math.max(0, picksAllowed() - chosen().length));
-  const choose = (ids) => { const c = chosen(); ids.forEach((id) => { if (!c.includes(id) && c.length < picksAllowed()) { c.push(id); G.Save.data.books.push(id); } }); G.Save.persist(); };
-  const locked = (id) => {
-    if (G.FREE || /[?&]all=1/.test(location.search)) return false;   // 시험 중에는 모든 책을 연다(2026-12-08)
-    if (!order().includes(id) || chosen().includes(id) || begun(id)) return false;
-    return !(G.Shop && G.Shop.owns && G.Shop.owns(id));
+  const order = () => all().map(t => t.id);
+  const shelfKey = () => order().sort().join('|');
+  const chosen = () => {
+    const ids = G.Save.data.shelvesV2?.[shelfKey()];
+    const valid = order();
+    return Array.isArray(ids) ? [...new Set(ids.filter(id => valid.includes(id)))] : [];
   };
+  const picksLeft = () => {
+    const c = chosen();
+    return c.every(solved) ? Math.min(TIER, order().length - c.length) : 0;
+  };
+  const choose = ids => {
+    const c = chosen(), valid = order();
+    if (!Array.isArray(ids) || !ids.length || ids.length !== picksLeft() ||
+        new Set(ids).size !== ids.length || ids.some(id => !valid.includes(id) || c.includes(id))) return false;
+    const d = G.Save.data;
+    d.shelvesV2 = d.shelvesV2 || {};
+    d.shelvesV2[shelfKey()] = c.concat(ids);
+    G.Save.persist();
+    return true;
+  };
+  const locked = id => !G.catalog(id)?.tutorial && !chosen().includes(id);
   // 더 고르려면 해결해야 할 책들: 고른 책 가운데 아직 못 푼 것
   const needFor = () => chosen().filter((x) => !solved(x));
   return { get, all, roomData, stages, chapterOf, chapterNow, solved, solvedInfo, locked, needFor, chosen, picksLeft, choose };
@@ -425,8 +434,9 @@ G.Screens = (() => {
     const walk = !returning && !open && !clear && !close && (api.walkNext || prev === 'intro');
     api.walkNext = false;
     const last = G.Save.data.last;
+    const focus = [themeId, last?.theme].find(id => id && !G.Themes.locked(id)) || G.Themes.chosen()[0];
     G.Library3D.onPick = enter;
-    G.Library3D.show({ walk, focus: clear || close || open || themeId || (last && last.theme) || null, open: !!open, clear, close });
+    G.Library3D.show({ walk, focus: clear || close || open || focus || null, open: !!open, clear, close });
     // 처음 서재에 들어오면 조작 연습을 한 번 권한다(건너뛸 수 있다)
     // 처음 서재에 들어오면 조작 연습을 한 번 권하고(건너뛸 수 있다), 그다음엔 읽을 책을 고르게 한다
     // 2026-12-10 시험: 새 기록인데 연습이 안 나왔다(한 번만 2.4초 뒤에 시도해, 그때 서재 연출 중이거나 창이 떠 있으면 영영 건너뜀).
@@ -683,19 +693,24 @@ G.Screens = (() => {
     const sel = new Set(pre && list.some((t) => t.id === pre) ? [pre] : []);
     G.UI.modal({
       title: '읽을 책 고르기',
-      html: `<p>읽고 싶은 책을 <b>${need}권</b> 고르세요. 고른 책을 모두 해결하면 세 권을 더 고를 수 있습니다.</p>
+      html: `<p><b>${need}권</b>을 고르면 그 책들만 열립니다. ${list.length > need ? "모두 해결하면 다음 책을 고를 수 있습니다." : "마지막 묶음입니다."}</p>
         <div class="pick-books">${list.map((t) => `<button type="button" class="pb${sel.has(t.id) ? ' on' : ''}" data-id="${t.id}" style="--bg:${t.cover.bg};--ink:${t.cover.ink};--ac:${t.cover.accent}"><b>${esc(t.title)}</b><small>${esc((G.COUNTRY && G.COUNTRY[t.country]) || '')} · ${G.Honors.level(t)}</small></button>`).join('')}</div>
-        <p class="pb-count"></p>`,
+        `,
       actions: [{ label: '나중에' }, { label: '이 책들로 정하기', primary: true, keep: true, onClick: () => {
         if (sel.size !== need) return G.UI.toast(`${need}권을 골라 주세요. 지금 ${sel.size}권`);
-        G.Themes.choose([...sel]);
+        if (!G.Themes.choose([...sel])) return show('library');
         G.UI.hide();
         if (G.FX) G.FX.noted(null);
         show('library');
         { const last = G.Themes.get([...sel].pop()).title; G.UI.toast(`${[...sel].map((id) => `〈${esc(G.Themes.get(id).title)}〉`).join(' ')}${G.UI.josa(last, '이', '가')} 열렸습니다.`, 3600); }
       } }],
       after: (body) => {
-        const count = () => { body.querySelector('.pb-count').textContent = `${sel.size} / ${need}권`; };
+        const count = () => {
+          const btn = $('modal-actions').querySelector('.primary');
+          btn.disabled = sel.size !== need;
+          btn.textContent = sel.size === need ? need+'권 확정하기' : '책 고르기 · '+sel.size+' / '+need;
+          body.querySelectorAll('.pb').forEach(b => b.setAttribute('aria-pressed', String(sel.has(b.dataset.id))));
+        };
         body.querySelectorAll('.pb').forEach((b) => { b.onclick = () => {
           const id = b.dataset.id;
           if (sel.has(id)) sel.delete(id);
@@ -752,7 +767,6 @@ G.Screens = (() => {
         <section class="set-sec" data-tab="screen"><h4>화면과 조작</h4><div class="set-card">
           <div class="set-row"><div class="set-line"><b>화면 방향</b></div><div class="set-seg" role="group" aria-label="화면 방향">${seg}</div></div>
           ${inGame ? '' : link('post', '추리 연습 · 마지막 우편마차') + link('tutorial', '조작 연습 · 첫 출근')}
-          ${G.RELEASE || inGame ? '' : sw('free', '자유 탐색', G.FREE, '모든 공간이 열리고 안내가 꺼집니다. 출시판에서는 숨깁니다.', '시험용')}
         </div></section>
         <section class="set-sec" data-tab="hero"><h4>탐정</h4><div class="set-card">
           <div class="set-row"><div class="set-line"><b>탐정</b></div><div class="set-seg set-hero" role="group" aria-label="탐정">${[['m', '한결'], ['f', '윤설']].map(([s, n]) => { const on = (G.Avatar ? G.Avatar.sex() : 'm') === s; return `<button type="button" data-hero="${s}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${n}</button>`; }).join('')}</div></div>
@@ -818,10 +832,6 @@ G.Screens = (() => {
             d.noHaptic = !d.noHaptic; G.Save.persist();
             b.classList.toggle('on', !d.noHaptic); b.setAttribute('aria-checked', String(!d.noHaptic));
             if (!d.noHaptic && G.FX) G.FX.tick();
-          } else if (k === 'free') {   // 자유 탐색(시험, design/14): 저장에 남기고 다시 불러온다(주소의 ?free= 는 지워 설정이 따르게)
-            G.Save.data.free = !G.FREE; G.Save.persist();
-            const q = location.search.replace(/([?&])free=[^&]*&?/, '$1').replace(/[?&]$/, '');
-            location.replace(location.pathname + q + location.hash);
           }
         }; });
         body.querySelectorAll('.set-seg button[data-o]').forEach((b) => { b.onclick = () => {
@@ -959,6 +969,7 @@ G.Play = (() => {
   }
 
   function start(themeId, n) {
+    if (G.Themes.locked(themeId)) { G.UI.toast('서재에서 고른 책만 열 수 있습니다.'); return; }
     let stage = G.Themes.roomData(themeId, n);
     if (!stage && G.catalog(themeId) && !start.tried) {
       // 방 파일을 아직 안 불러왔으면 불러와서 다시 시도(이어하기 등)
