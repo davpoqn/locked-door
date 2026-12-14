@@ -217,3 +217,9 @@
 .fitting.receiving :is(.dress-name,.dress-choices){justify-content:center}
 .fitting.receiving .keep{min-height:44px}
 @media(max-height:460px){.fitting .coat-seal{top:calc(var(--top,0px) + 5px);padding:6px 10px}}
+/* 문 앞에서 멈췄을 때: 화면을 누르면 문이 열린다는 것을 작게 알린다(버튼을 없앤 뒤 아무 안내가 없었다) */
+.intro-door{display:none;position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));margin:0;z-index:2;text-align:center;
+  color:rgba(236,222,190,.78);font-size:14px;letter-spacing:.12em;pointer-events:none;opacity:0;animation:door-hint 2.6s ease-in-out 1.2s infinite}
+#screen-intro.door-ready #intro-pick[hidden]~#intro-door{display:block}
+@keyframes door-hint{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.intro-door{animation:none;opacity:.85}}

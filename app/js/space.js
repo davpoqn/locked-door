@@ -1782,7 +1782,9 @@ G.Space = (() => {
   // 탐정을 바꾸면 sexOf() 가 바뀌어 그 탐정의 그림을 쓴다(없으면 그때 찍는다).
   const FPH = { F: 880, N: 5, shots: {}, wait: {} };
   function fpShots() {   // → 그림 묶음 | 'wait' | null(예전 2D 손)
-    const k = sexOf(), H3 = G.Hero3D;
+    const k = sexOf(), H3 = G.Hero3D, dress = G.Atelier && G.Atelier.worn ? G.Atelier.worn(k) : 0;
+    // 옷을 갈아입었으면(의상실·체험 만료) 소매가 달라졌으니 다시 찍는다
+    if (FPH.shots[k] && FPH.shots[k].dress !== dress) delete FPH.shots[k];
     let s = FPH.shots[k];
     if (s === false || !renderer || !H3 || !H3.fpShot) return null;
     if (!s) {
@@ -1792,7 +1794,7 @@ G.Space = (() => {
       }
       const l = H3.fpShot(k, renderer, 'l', 0, FPH.F), r = l && H3.fpShot(k, renderer, 'r', 0, FPH.F);
       if (!l || !r) { FPH.shots[k] = false; return null; }
-      s = FPH.shots[k] = { l, r: [r], want: FPH.N };
+      s = FPH.shots[k] = { l, r: [r], want: FPH.N, dress };
     } else if (s.r.length < s.want) {
       const sh = H3.fpShot(k, renderer, 'r', s.r.length / (FPH.N - 1), FPH.F);
       if (sh) s.r.push(sh); else s.want = s.r.length;

@@ -247,7 +247,9 @@ function prepare(v,k){
     anchor.set(bone,bone.matrixWorld.clone().invert());
   }
   models.set(v,{anchor,k,no:0,extra:[],materials:new Map(),positions:new Map()});
-  wear(v,selected(k));queueMicrotask(syncDress);
+  // 고른 옷은 hero3d setup(코트 자락 가중치 coatFollowsLegs) 뒤에 입힌다. 먼저 입히면 줄인·올린 자락 모양으로 가중치를 매겨
+  // 기본 옷으로 돌아왔을 때(체험 만료 등) 다리가 코트를 뚫고 나온다. 기준 뼈 자리(anchor)는 setup 이 모델을 돌리기 전 지금 잰다.
+  queueMicrotask(syncDress);
 }
 function wear(v,no){
   const e=models.get(v);if(!e||no===e.no||!styles[no])return;
@@ -256,6 +258,8 @@ function wear(v,no){
   for(const [o,m] of e.materials){for(const t of [].concat(o.material))t.dispose();o.material=m}
   e.extra=[];e.positions.clear();e.materials.clear();e.no=no;
   if(no)tailor(v,e.k,no,e);
+  // 바꾼(또는 되돌린) 재질의 빛 uniform 을 화면마다 다시 걸게 한다(hero3d fresh 참고: 안 하면 같은 방에서 검은 화면)
+  G.Hero3D?.freshAll?.();
 }
 async function open(initial){
   if(G.Themes.chosen().length<3)return G.UI.toast('책장에서 먼저 읽을 책 세 권을 골라 주세요.',2800);
@@ -273,6 +277,24 @@ async function open(initial){
     const l=new T.DirectionalLight(color,power);l.position.set(x,2,z);scene.add(l)
   }
   const stand=new T.Group();scene.add(stand);
+  // 거울 renderer 는 열 때마다 새로 만들고 닫을 때 버린다. 그런데 three 는 처음 그리는 재질·모양·그림에 'dispose' 듣개를 붙이고
+  // r.dispose() 로는 떼지 않는다 → 함께 쓰는 탐정 모델이 버린 renderer 를 계속 붙잡았다(열 때마다 136개씩). 그릴 때 붙은 것을 적어 두었다가 닫을 때 뗀다.
+  const stuck=[];
+  function rendered(){
+    const objs=new Set(),tex=x=>{if(x&&x.isTexture)objs.add(x)};
+    v.scene.traverse(o=>{
+      if(o.geometry)objs.add(o.geometry);
+      tex(o.skeleton?.boneTexture);
+      [].concat(o.material||[]).forEach(m=>{
+        if(!m)return;objs.add(m);
+        for(const key in m)tex(m[key]);
+        if(m.uniforms)for(const key in m.uniforms)tex(m.uniforms[key]?.value);
+      });
+    });
+    const before=new Map([...objs].map(o=>[o,(o._listeners?.dispose||[]).slice()]));
+    r.render(scene,cam);
+    before.forEach((old,o)=>(o._listeners?.dispose||[]).forEach(f=>{if(!old.includes(f))stuck.push([o,f])}));
+  }
   function draw(){
     wear(v,n);
     const obj=v.scene,parent=obj.parent,old=obj.matrix.clone();
@@ -280,7 +302,7 @@ async function open(initial){
     try{
       stand.add(obj);obj.position.set(0,0,0);obj.rotation.set(0,Math.PI,0);obj.scale.setScalar(1);
       stand.rotation.y=angle;cam.position.set(0,k==='f'?.84:.92,4);
-      H.fresh(r);r.render(scene,cam);
+      H.fresh(r);rendered();
     }finally{
       G.Library3D?.refreshLighting?.();
       stand.remove(obj);if(parent)parent.add(obj);
@@ -371,8 +393,14 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
       cv.onpointermove=e=>{if(last!==null){angle+=(e.clientX-last)*.016;last=e.clientX;draw()}};
       cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>{last=null};
       show(n);tick=setInterval(status,1000);
-    },close:()=>{clearInterval(tick);syncDress();r.dispose();r.forceContextLoss?.()}
+    },close:()=>{
+      clearInterval(tick);syncDress();
+      H.forget?.(r);r.dispose();r.forceContextLoss?.();
+      for(const [o,f] of stuck)o.removeEventListener('dispose',f);
+      stuck.length=0;
+    }
   });
 }
-return {prepare,wear,selected,styles,open,syncDress,awarded,pending,unlocked};
+const worn=k=>{const v=G.Hero3D?.modelOf(k);return (v&&models.get(v)?.no)||0};   // 지금 모델에 실제로 입혀 둔 옷(1인칭 손 그림 다시 찍기용)
+return {prepare,wear,selected,worn,styles,open,syncDress,awarded,pending,unlocked};
 })();

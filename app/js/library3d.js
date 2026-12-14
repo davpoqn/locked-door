@@ -776,7 +776,7 @@ G.Library3D = (() => {
     guide.hidden=(hints&3)===3;
     guide.dataset.at=(hints&1)?'dress':'shelf';
     if(reward)firstTour=false;
-    guide.querySelector('span').textContent=guide.hidden?'':(hints&1)?'의상실이 열렸어요! 문을 눌러 선물을 확인하세요.':'여길 클릭하세요';
+    guide.querySelector('span').textContent=guide.hidden?'':(hints&1)?'의상실이 열렸어요! 문을 눌러 선물을 확인하세요.':'여기를 눌러 보세요';
     heroYaw=heroYawT=0;
     if(walk&&!reduce){
       lastStop='';

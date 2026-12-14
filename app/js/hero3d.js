@@ -173,8 +173,14 @@ G.Hero3D = (() => {
   // 재질(MToon, ShaderMaterial)의 빛 uniform 은 마지막으로 프로그램을 고른 renderer 의 빛 배열을 가리킨다(아래 fpShot·intro3d.js freshMats).
   // 서재가 모델을 그린 뒤 방이 빛 구성이 같은 방(같은 방 이어하기)을 다시 그리면 three 가 다시 걸지 않아
   // 서재의 짧은 그림자 배열을 읽다 오류로 그리기가 멈췄다(12-14: 서재로 나갔다 이어하기 → 검은 화면). 반대로 서재 열기도 실패했다.
+  // 옷(atelier.js)을 화면 밖에서 갈아입히면(체험 6시간이 놀이 중에 끝남 등) 되돌린 원래 재질도 같은 문제가 생긴다 →
+  // fresh 를 부른 renderer 를 기억해 두고 freshAll 로 모두 다시 걸게 한다. 버린 renderer 는 forget 으로 뺀다.
+  const renderers = new Set();
+  function forget(renderer) { renderers.delete(renderer); }
+  function freshAll() { renderers.forEach(fresh); }
   function fresh(renderer) {
     if (!renderer || !renderer.properties) return;
+    renderers.add(renderer);
     Object.values(cache).forEach((c) => c.vrm.scene.traverse((o) => {
       if (o.material) [].concat(o.material).forEach((m) => { if (m) renderer.properties.get(m).lightsStateVersion = -1; });
     }));
@@ -322,5 +328,5 @@ G.Hero3D = (() => {
     }
     return out;
   }
-  return { load, attach, fresh, pose, hand, face, look, bone, owner, model, modelOf, withModel, fpShot, fpTune: FPT, get ready() { if (cache[kindNow()] && kind !== kindNow()) activate(kindNow()); return !!vrm && kind === kindNow(); }, get kind() { return kind; } };
+  return { load, attach, fresh, freshAll, forget, pose, hand, face, look, bone, owner, model, modelOf, withModel, fpShot, fpTune: FPT, get ready() { if (cache[kindNow()] && kind !== kindNow()) activate(kindNow()); return !!vrm && kind === kindNow(); }, get kind() { return kind; } };
 })();
