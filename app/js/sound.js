@@ -14,16 +14,20 @@ G.Sound = (() => {
 
   // 아이폰: 웹 소리도 무음 스위치를 따르게(ambient). 앱 쪽(AppDelegate)도 같은 설정이다(12-11)
   try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* 지원 안 함 */ }
+  function resume(){
+    if(!ctx||ctx.state==='running'||document.hidden)return;
+    try{ctx.resume()?.catch(()=>{})}catch{}
+  }
   function unlock() {
-    if (unlocked) return;
+    if (unlocked) return resume();
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {
       ctx = ctx || new AC();
-      if (ctx.state === 'suspended') ctx.resume();
+      resume();
       out = out || ctx.createGain(); out.gain.value = OUT_GAIN * scale(); out.connect(ctx.destination);
       ambOut = ambOut || ctx.createGain(); ambOut.gain.value = AMB_GAIN * scale(); ambOut.connect(ctx.destination);
-      unlocked = true;
+      unlocked = true;levels();
       Object.keys(SAMPLES).forEach(loadSample);   // 녹음 소리를 미리 풀어 둔다
       applyAmb();   // 입력 전에 들어온 방의 환경음을 이제 켠다
     } catch (e) { ctx = null; }
@@ -328,8 +332,8 @@ G.Sound = (() => {
   };
 
   function play(name) {
-    if (!unlocked || !ctx || muted() || !SOUNDS[name]) return;
-    try { if (ctx.state === 'suspended') ctx.resume(); SOUNDS[name](ctx.currentTime + 0.01); } catch (e) { /* 소리 장치 없음 */ }
+    if (document.hidden || !unlocked || !ctx || muted() || !SOUNDS[name]) return;
+    try { resume(); SOUNDS[name](ctx.currentTime + 0.01); } catch (e) { /* 소리 장치 없음 */ }
   }
   function setMute(m) {
     if (G.Save && G.Save.data) { G.Save.data.mute = !!m; if (!m && vol() === 0) G.Save.data.sfxVol = DEF_VOL; G.Save.persist(); }
@@ -344,7 +348,14 @@ G.Sound = (() => {
   }
   function levels() {
     if (!ctx || !out || !ambOut) return;
-    try { out.gain.setTargetAtTime(OUT_GAIN * scale(), ctx.currentTime, 0.04); ambOut.gain.setTargetAtTime(AMB_GAIN * scale(), ctx.currentTime, 0.08); } catch (e) { /* 무시 */ }
+    const now=ctx.currentTime, quiet=muted()||document.hidden;
+    if(quiet)stopIntro();
+    // 이미 재생 중인 소리와 페이드 중인 환경음도 함께 차단한다.
+    for(const [node,gain,attack] of [[out,OUT_GAIN,.04],[ambOut,AMB_GAIN,.08]]){
+      node.gain.cancelScheduledValues(now);
+      if(quiet)node.gain.setValueAtTime(0,now);
+      else node.gain.setTargetAtTime(gain*scale(),now,attack);
+    }
   }
 
   // ---------- 환경음 ----------
@@ -625,7 +636,7 @@ G.Sound = (() => {
     wanted = [...new Set((Array.isArray(list) ? list : []).filter((k) => AMB[k]))].slice(0, AMB_MAX);
     applyAmb();
   }
-  document.addEventListener('visibilitychange', applyAmb);   // 다른 앱·탭으로 가면 끄고, 돌아오면 서서히 켠다(휴대폰 전지)
+  document.addEventListener('visibilitychange', ()=>{levels();applyAmb();if(unlocked)resume()});   // 다른 앱·탭으로 가면 끄고, 돌아오면 서서히 켠다(휴대폰 전지)
 
   // 점검용: 소리 하나를 소리 없이 그려(OfflineAudioContext) 크기를 잰다. G.Sound.measure('rain', 20) → { rms, peak } (dBFS)
   async function measure(name, secs = 12) {

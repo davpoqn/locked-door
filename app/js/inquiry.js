@@ -227,14 +227,17 @@ G.Inquiry = (() => {
     catch{finish(false);}
   }
   // The album is a view of the player's journal, never of the room's answer list.
+  const boardPositions=new WeakMap();
   function board(body,rows,selected,target,esc){
+    const state=G.Play.cur.st;
     const sheet=body.querySelector('[data-sheet=notes]');
     const records=new Map(rows),order=[...records.keys()].reverse();
     const inputs=new Map([...sheet.querySelectorAll('.inq-row input')].map(el=>[el.value,el]));
     const album=sheet.querySelector('.inq-leaves'),heading=sheet.querySelector('.inq-heading');
     const size=target?.ids.split(' ').length||2;
-    let page=0;
     const pages=Math.ceil(order.length/6);
+    const last=boardPositions.get(state);
+    let page=last?.first===order[0]?Math.min(last.page,pages-1):0;
     sheet.classList.add('ev-board');
     album.hidden=true;
     const tray=document.createElement('div');tray.className='ev-tray';
@@ -252,9 +255,11 @@ G.Inquiry = (() => {
     }
     function card(id){
       const name=esc(records.get(id).name);
-      return '<button class="ev-print" type="button" data-print="'+esc(id)+'" aria-pressed="'+selected.has(id)+'" title="'+name+'">'+photo(id)+'<span>'+name+'</span></button>';
+      const wide=records.get(id).name.split(/\s+/).some(word=>word.length>6);
+      return '<button class="ev-print'+(wide?' ev-long':'')+'" type="button" data-print="'+esc(id)+'" aria-pressed="'+selected.has(id)+'" title="'+name+'">'+photo(id)+'<span>'+name+'</span></button>';
     }
     function render(){
+      boardPositions.set(state,{first:order[0],page});
       const picked=[...selected].filter(k=>records.has(k));
       tray.dataset.slots=Math.max(size,picked.length);
       tray.innerHTML=Array.from({length:+tray.dataset.slots},(_,i)=>picked[i]?card(picked[i]):'<div class="ev-blank">'+['Ⅰ','Ⅱ','Ⅲ'][i]+'</div>').join('');
@@ -272,7 +277,7 @@ G.Inquiry = (() => {
       dlg.innerHTML='<div class="ev-paper"><button type="button" class="ev-x" aria-label="닫기">×</button><small>현장 사진　'+String(order.indexOf(id)+1).padStart(2,'0')+'</small><h3>'+esc(item.name)+'</h3>'+photo(id)+'<p>'+esc(item.text)+'</p><div class="ev-actions"></div></div>';
       const action=(label,fn)=>{
         const b=document.createElement('button');b.type='button';b.textContent=label;
-        b.onclick=()=>{dlg.close();fn();render();};
+        b.onclick=()=>{dlg.close();fn();render();G.FX?.tick?.()};
         dlg.querySelector('.ev-actions').append(b);
       };
       if(chosen)action('고정 해제',()=>check(id));
@@ -286,6 +291,18 @@ G.Inquiry = (() => {
     }
     prev.onclick=()=>{if(page>0){page--;render();}};
     next.onclick=()=>{if(page+1<pages){page++;render();}};
+    let origin;
+    gallery.addEventListener('pointerdown',e=>{origin=e.isPrimary?{id:e.pointerId,x:e.clientX,y:e.clientY}:null});
+    gallery.addEventListener('pointercancel',()=>origin=null);
+    gallery.addEventListener('pointerup',e=>{
+      if(!origin||origin.id!==e.pointerId)return;
+      const dx=e.clientX-origin.x,dy=e.clientY-origin.y;origin=null;
+      if(Math.abs(dx)<43||Math.abs(dx)<Math.abs(dy)*1.7)return;
+      const suppress=ev=>{ev.preventDefault();ev.stopImmediatePropagation()};
+      gallery.addEventListener('click',suppress,{capture:true,once:true});
+      setTimeout(()=>gallery.removeEventListener('click',suppress,true),220);
+      (dx<0?next:prev).click();
+    });
     const clear=heading.querySelector('.bt-clear');
     if(clear)clear.addEventListener('click',render);
     render();
@@ -306,7 +323,8 @@ G.Inquiry = (() => {
       const row=rows.find(([key])=>key===id);
       if(row)row[1]={...row[1],name:target.alias[i]};
     }
-    const selected = new Set(st.pinned || []);
+    const present=new Set(rows.map(([id])=>id));
+    const selected = new Set((st.pinned||[]).filter(id=>present.has(id)));
     const done = t.rooms.filter((r) => save.cleared[r.n]).length;
     const esc = G.UI.esc;
     const practice = G.Post?.isCase(c);
@@ -326,7 +344,8 @@ G.Inquiry = (() => {
       .join('');
     const traces = Object.values(st.astra || {});
     const pending = list.filter(([id]) => !facts[id]);
-    const question = pending[0]?.[1];
+    const enough=!target||rows.length>=target.ids.split(' ').length;
+    const question = enough?pending[0]?.[1]:null;
     const notes = rows.slice().reverse()
       .sort(([a],[b]) => Number(selected.has(b)) - Number(selected.has(a)))
       .map(([id,e]) =>
@@ -369,7 +388,7 @@ G.Inquiry = (() => {
           (traces.length?'<p>흔적 '+traces.filter(o=>o.done).length+' / '+traces.length+'개 확인</p>':'')+
           '</details></div>' : '')+'</section>',
       actions: [
-        ...((practice||pending.length) && rows.length
+        ...((practice||pending.length) && enough && rows.length
           ? [{ label: '근거 연결', primary: true, keep: true, onClick: connect }]
           : []),
         { label: '계속 조사' },
@@ -436,7 +455,7 @@ G.Inquiry = (() => {
         actions:[...options.map(label=>({label,keep:true,onClick:()=>{
           if(G.Play.cur!==c)return;
           if(match(c,selected)?.[0]!==target.ids||label!==target.yes){
-            open(c,null,false,'선택한 근거로는 이 결론을 뒷받침할 수 없어요. 기록과 결론을 다시 대조하세요.');
+            open(c,null,false,'아직 설명되지 않는 부분이 있어요. 고정한 사진을 눌러 기록을 다시 읽거나 다른 사진과 바꿔 보세요.');
             return;
           }
           commit();

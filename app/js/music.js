@@ -90,6 +90,7 @@ G.Music = (() => {
   }
   function release(v) {
     if (!v) return;
+    v.playToken=null;
     if (v.fade) { clearInterval(v.fade); v.fade = null; }
     try { v.el.pause(); } catch (e) { /* 무시 */ }
     if (v.g && ctx) { try { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; } catch (e) { /* 무시 */ } }
@@ -101,12 +102,18 @@ G.Music = (() => {
     const v = voice();
     v.busy = true; v.key = key; v.handed = false; v.stopAt = 0;
     if (!v.el.src.endsWith(url(key))) v.el.src = url(key);
-    const seek = () => { try { v.el.currentTime = at || 0; } catch (e) { /* 무시 */ } };
+    const token=v.playToken={};
+    const seek = () => { if(v.playToken!==token)return;try { v.el.currentTime = at || 0; } catch (e) { /* 무시 */ } };
     if (at && v.el.readyState < 1) v.el.addEventListener('loadedmetadata', seek, { once: true }); else seek();
     if (v.g && ctx) { try { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; } catch (e) { /* 무시 */ } }
     else { v.vol = 0; try { v.el.volume = 0; } catch (e) { /* 무시 */ } }
-    const p = v.el.play();
-    if (p && p.catch) p.catch(() => {});
+    // 자동 재생이 거부되면 다음 사용자 입력 때 해당 곡만 다시 시작한다.
+    const failed=()=>{
+      if(v.playToken!==token)return;
+      if(lead===v&&v.key===want)paused={key:v.key,at:v.el.currentTime||at||0};
+      release(v);
+    };
+    try{v.el.play()?.catch(failed)}catch{Promise.resolve().then(failed)}
     ramp(v, 1, fadeIn);
     return v;
   }
@@ -135,8 +142,15 @@ G.Music = (() => {
 
   function apply() {
     if (!unlocked || !audio()) return;
-    if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) { /* 무시 */ } }
+    if (!document.hidden && ctx.state !== 'running') { try { ctx.resume()?.catch(()=>{}); } catch {} }
     const on = !isMuted() && want && !document.hidden;
+    if(isMuted()){
+      if(lead?.busy)paused={key:lead.key,at:lead.el.currentTime||0};
+      voices.forEach(v=>{if(v.busy)release(v)});
+      bus.gain.cancelScheduledValues(ctx.currentTime);
+      bus.gain.setValueAtTime(0,ctx.currentTime);
+      clearInterval(timer);timer=null;return;
+    }
     bus.gain.setTargetAtTime(gainNow(), ctx.currentTime, 0.08);
     if (!on) {
       voices.forEach((v) => { if (v.busy && !v.stopAt) fadeAway(v, 0.8); });
@@ -154,7 +168,7 @@ G.Music = (() => {
     if (document.hidden) {
       if (lead && lead.busy) paused = { key: lead.key, at: lead.el.currentTime || 0 };
       voices.forEach((v) => { if (v.busy) release(v); });
-      lead = null;
+      lead = null;clearInterval(timer);timer=null;
       return;
     }
     apply();
@@ -162,7 +176,10 @@ G.Music = (() => {
 
   // 첫 입력: 소리 장치를 잇고, 아이폰 사파리처럼 audio 마다 입력이 필요한 브라우저를 위해 한 번씩 소리 없이 틀었다 멈춘다
   function unlock() {
-    if (unlocked) { if (ctx && ctx.state !== 'running') try { ctx.resume(); } catch (e) { /* 무시 */ } return; }
+    if(unlocked){
+      if(!document.hidden && want && !isMuted() && (!lead||ctx?.state!=='running'))apply();
+      return;
+    }
     if (!G.Sound || !G.Sound.context || !G.Sound.context()) return;   // 소리 장치는 효과음 쪽이 먼저 잇는다
     unlocked = true;
     audio();
@@ -180,7 +197,7 @@ G.Music = (() => {
   function scene(name) { const k = name === null ? null : keyOf(name); if (k === want) return; want = k; apply(); }
   function sync(save) {
     if (save && G.Save && G.Save.persist) G.Save.persist();
-    if (!ctx) voices.forEach((x) => { try { x.el.volume = Math.max(0, Math.min(1, x.vol * gainNow())); } catch (e) { /* 무시 */ } });
+    voices.forEach((x) => { if(x.g)return;try { x.el.volume = Math.max(0, Math.min(1, x.vol * gainNow())); } catch (e) { /* 무시 */ } });
     apply();
   }
   // 줄을 끄는 동안에는 save=false 로 소리만 바꾸고, 손을 떼면 save=true 로 저장한다. 0 보다 크게 올리면 음소거가 풀린다.

@@ -16,7 +16,7 @@ G.FX = (() => {
   const VIB = { tick: 6, light: 12, medium: 24, heavy: 40, error: [30, 60, 30], long: [40, 50, 90] };
   let selOn = false;
   function haptic(kind) {
-    if (off()) return;
+    if (off()||document.hidden) return;
     const H = plugin();
     try {
       if (H) {

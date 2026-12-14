@@ -5,7 +5,12 @@ G.Rebuild = (() => {
   const title=c=>['찢긴 약도','지워진 기록','겹쳐진 도면'][mode(c)];
   const esc=s=>G.UI.esc(String(s||''));
   const plain=s=>String(s||'').replace(/<br\s*\/?>/ig,' ').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
-  const short=(s,n)=>s.length<=n?s:s.slice(0,n)+'…';
+  const short=(s,n)=>{
+    if(s.length<=n)return s;
+    const end=s.lastIndexOf('. ',n);
+    const cut=end>n/2?end+1:s.lastIndexOf(' ',n);
+    return cut>0?s.slice(0,cut)+'…':s;
+  };
   function drawing(c,ids) {
     const [w,d]=c.stage.size;
     const at=p=>[18+264*p.at[0]/w,16+128*p.at[1]/d];

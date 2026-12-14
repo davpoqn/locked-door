@@ -10,18 +10,30 @@ G.UI = (() => {
   let onClose = null, onBack = null;
   const eng = () => (G.Play && G.Play.engine) || G.R3D;
 
-  // 줄이 낱말 중간·짧은 말에서 끊기지 않게: "깨울 / 것.", "달걀 / 둘)", "콘스턴트 / 씨", "7시 / 15분" 처럼 앞말과 붙어 다녀야 하는 것은
-  // 사이 띄어쓰기를 줄바꿈 없는 띄어쓰기(U+00A0)로 바꾼다. 모든 테마의 수첩 글에 그대로 적용된다.
-  const NB = ' ';
-  const GLUE = [
-    [/ (?=[가-힣](?:[.,!?:;)]」』…·~'"’”]|s|$))/g, NB],   // 한 글자 낱말(것·둘·씨·수…)은 앞말에 붙인다
-    [/ (?=(?:것|수|때|줄|데|뿐|듯|만큼|씨|님|군|양|경|부인|영감|번지|호|층)(?:[^가-힣]|$))/g, NB],   // 기대어 쓰는 말
-    [/(d[가-힣]{1,2}) (?=d)/g, '$1' + NB],   // 7시 15분, 3층 5호
-  ];
+  // 한 줄에 들어가는 짧은 문장은 한 덩어리로 둔다. 긴 문장은 CSS에서 어절로 줄을 바꾼다.
   function glue(root) {
-    if (!root) return;
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest('input, textarea, script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
-    for (let n = w.nextNode(); n; n = w.nextNode()) { let v = n.nodeValue; if (!/ /.test(v)) continue; GLUE.forEach(([re, to]) => { v = v.replace(re, to); }); if (v !== n.nodeValue) n.nodeValue = v; }
+    if(!root?.querySelectorAll)return;
+    const prose='p,.say,.pcap,.cap,.paper,.lines,.return-place,blockquote';
+    const list=[...root.querySelectorAll(prose)];
+    if(root.matches?.(prose))list.push(root);
+    for(const el of list){
+      if(el.closest('button,pre,code,.lock-row,.fw-work,svg')||el.childElementCount)continue;
+      const text=el.textContent;
+      if(/[\r\n\t]/.test(text)||el.matches(".paper,.lines"))continue;
+      if(!/[가-힣]/.test(text))continue;
+      const parts=text.split(/([.!?。！？…]+[”’」』"]*)([ \t]+)/);
+      if(parts.length===1)continue;
+      const frag=document.createDocumentFragment();
+      for(let i=0;i<parts.length;i+=3){
+        const phrase=parts[i]+(parts[i+1]||'');
+        if(phrase){
+          const span=document.createElement('span');
+          span.className='ko-sentence';span.textContent=phrase;frag.append(span);
+        }
+        if(parts[i+2])frag.append(parts[i+2]);
+      }
+      el.replaceChildren(frag);
+    }
   }
 
   // ---------- 조사 기록 넘기기 ----------
@@ -356,54 +368,57 @@ G.Screens = (() => {
     const place = esc(t.title) + ' · ' + esc(r.title);
     const info = '<div class="return-place">' + place + '</div><small>공간 ' +
       t.rooms.length + '곳 중 ' + done + '곳 해결</small>';
-    const ready = new Promise(resolve => G.loadRooms(t.id, resolve));
+    const clip=text=>{
+      const plain=String(text||'').replace(/\s+/g,' ').trim();
+      if(plain.length<=98)return esc(plain);
+      const cut=plain.lastIndexOf(' ',96);
+      return esc(cut>0?plain.slice(0,cut)+'…':plain);
+    };
+    const roomEntries=(save.journal||[]).filter(e=>e.n===r.n&&e.name&&e.text);
+    const recent=roomEntries.at(-1);
+    const pins=save.states[r.n].pinned||[];
+    const marked=[...new Set(roomEntries.filter(e=>pins.includes(e.k?.split(':')[1])).map(e=>e.name))];
+    const block=(tag,text)=>'<p><small>'+tag+'</small><br>'+text+'</p>';
+    const recap=recent?block('이곳에서 마지막으로 기록한 것 · '+clip(recent.name),clip(recent.text)):
+      block('사건의 발단',clip(t.hook)||'주변을 살펴보고 물건을 누르면 조사 기록이 남아요.');
+    let button,extra;
     G.UI.modal({
-      cls: 'return-case', title: '지난번엔 여기까지 왔어요',
-      html: info + '<p>여기서부터 이어갈까요?</p>',
-      actions: [
-        {label: '다른 사건 보기', quiet: true},
-        {label: '이어하기', primary: true, keep: true, onClick: () => {
-          const button = $('modal-actions').querySelector('.primary');
-          button.disabled = true;
-          button.textContent = '기록 확인 중…';
-          ready.then(() => {
-            if (!button.isConnected || !G.UI.isOpen() || current !== 'library') return;
-            if (!G.Themes.roomData(t.id, r.n) || G.Themes.locked(t.id)) {
-              G.UI.hide();
-              G.UI.toast('이 공간을 열 수 없어요. 서재에서 다시 선택해 주세요.');
-              return;
-            }
-            const facts = [];
-            for (const room of t.rooms) {
-              const st = save.states[room.n];
-              if (!st) continue;
-              const stage = G.Themes.roomData(t.id, room.n);
-              if (!stage || (!st.deductions && !st.interview)) continue;
-              const ctx = {themeId:t.id, n:room.n, st, metric:true, stage};
-              for (const [key,,fact] of G.Inquiry.rules(ctx)) {
-                if (st.deductions?.[key] && fact && G.Inquiry.canRead(ctx,key)) facts.push({n:room.n, fact});
-              }
-              const voice = G.caseData?.[t.id.slice(0,2) + '.' + room.n]?.voice;
-              if (st.interview && voice?.[5]) facts.push({n:room.n,fact:voice[5]});
-            }
-            const fact = (facts.filter(x => x.n === r.n).pop() || facts.pop())?.fact;
-            const clip = text => {
-              const s = String(text || '').replace(/\s+/g, ' ').trim();
-              return esc(s.length > 95 ? s.slice(0,92) + '…' : s);
-            };
-            const recent = [...(save.journal || [])].reverse().filter(e => e.name && e.text && e.text !== fact).sort((a,b) => b.at-a.at)[0];
-            const block = (tag, text) => '<p><small>' + tag + '</small><br>' + text + '</p>';
-            let recap = info + block('사건의 발단',clip(t.hook));
-            if (fact) recap += block('밝혀낸 사실',clip(fact));
-            if (recent) recap += block('최근 조사 · ' + clip(recent.name), clip(recent.text));
-            if (!recent && !fact) recap += block('다음 조사', '주변을 살펴보고 눈에 띄는 물건을 눌러 보세요. 조사한 내용은 수첩에 남아요.');
-            G.UI.modal({cls:'return-case', title:'지난 수사 기록', html:recap, actions:[
-              {label:'서재로', quiet:true},
-              {label:'현장으로', primary:true, onClick:() => G.Play.start(t.id, r.n)}
-            ]});
-          });
-        }}
-      ]
+      cls:'return-case',title:'지난번엔 여기까지 왔어요',
+      html:info+recap+(marked.length?block('수첩에 고정한 기록',clip(marked.join(' · '))):'')+
+        '<details hidden><summary>사건 요약 다시 보기</summary><div></div></details>',
+      actions:[{label:'서재로',quiet:true},{label:'이어하기',primary:true,keep:true,onClick:()=>{
+        if(button.disabled)return;
+        G.UI.hide();G.Play.start(t.id,r.n);
+      }}],
+      after:body=>{
+        button=$('modal-actions').querySelector('.primary');
+        button.disabled=true;button.textContent='기록 확인 중…';
+        extra=body.querySelector('details');
+      }
+    });
+    G.loadRooms(t.id,()=>{
+      if(!button?.isConnected||!G.UI.isOpen()||current!=='library')return;
+      if(!G.Themes.roomData(t.id,r.n)||G.Themes.locked(t.id)){
+        G.UI.hide();G.UI.toast('이 공간을 열 수 없어요. 서재에서 다시 선택해 주세요.');return;
+      }
+      button.disabled=false;button.textContent='이어하기';
+      const facts = [];
+      for (const room of t.rooms) {
+        const st = save.states[room.n];
+        if (!st) continue;
+        const stage = G.Themes.roomData(t.id, room.n);
+        if (!stage || (!st.deductions && !st.interview)) continue;
+        const ctx = {themeId:t.id, n:room.n, st, metric:true, stage};
+        for (const [key,,fact] of G.Inquiry.rules(ctx)) {
+          if (st.deductions?.[key] && fact && G.Inquiry.canRead(ctx,key)) facts.push({n:room.n, fact});
+        }
+        const voice = G.caseData?.[t.id.slice(0,2) + '.' + room.n]?.voice;
+        if (st.interview && voice?.[5]) facts.push({n:room.n,fact:voice[5]});
+      }
+      const fact = (facts.filter(x => x.n === r.n).pop() || facts.pop())?.fact;
+      const detail=(recent&&t.hook?block('사건의 발단',clip(t.hook)):'')+
+        (fact&&fact!==recent?.text?block('밝혀낸 사실',clip(fact)):'');
+      if(detail){extra.querySelector('div').innerHTML=detail;extra.hidden=false;}
     });
   }
 
@@ -1028,10 +1043,6 @@ G.Play = (() => {
     const fp = viewUi(metric);
     const mb = $('btn-mag'); if (mb) mb.hidden = !(G.FREE && metric);   // 자유 탐색(시험)의 돋보기
     refresh();
-    if (!fp && !start.tipped && window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches) {
-      start.tipped = true;
-      setTimeout(() => $('modal').hidden && G.UI.toast('가로로 돌리면 방 전체가 한눈에 보입니다.'), 600);
-    }
     // 장의 첫 공간에 처음 들어왔으면(테마 첫 시작 포함) "제n장 · 제목" 카드를 장소 이름·소개 글보다 먼저 짧게
     const save = G.Save.theme(themeId), k = metric ? G.Themes.chapterOf(themeId, n) : -1;
     if (k >= 0 && k > (typeof save.chapter === 'number' ? save.chapter : -1)) {
@@ -1126,7 +1137,7 @@ G.Play = (() => {
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       const how = view === 'fp'
         ? (coarse ? '<b>바닥</b>을 누르면 걷고 <b>물건</b>을 누르면 다가가 조사해요. 화면을 끌면 둘러봐요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
-        : (coarse ? '바닥을 누르면 이동 · 물건을 누르면 조사<br>화면을 끌어 주변을 둘러보세요.' : '가고 싶은 곳을 클릭하면 걸어갑니다(WASD도 됩니다). 끌면 지도가 움직입니다. 물건을 클릭하거나 E로 조사합니다.');
+        : (coarse ? '바닥은 이동 · 물건은 조사<br>끌어서 둘러보고 두 손가락으로 확대해요.' : '가고 싶은 곳을 클릭하면 걸어갑니다(WASD도 됩니다). 끌면 지도가 움직입니다. 물건을 클릭하거나 E로 조사합니다.');
       setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, view === 'fp' ? 7000 : 4500); }, at);
       at += view === 'fp' ? 7300 : 4800;
     }
@@ -1153,6 +1164,11 @@ G.Play = (() => {
     if (!el || !cur || !$('screen-play').classList.contains('active')) return;
     const name = cur.stage.place || cur.stage.title || '';
     if (!name && !sub) return;
+    if(!sub&&G.Casebook?.active(cur)){
+      const chapter=G.Themes.chapterOf(cur.themeId,cur.n);
+      const p=G.Casebook.progress(cur);
+      sub=(chapter>=0?(chapter+1)+'장 · ':'')+p.done+'/'+p.total+'곳 해결';
+    }
     el.innerHTML = `<b>${G.UI.esc(name)}</b>${sub ? `<small>${G.UI.esc(sub)}</small>` : ''}`;
     el.hidden = false;
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
@@ -1218,12 +1234,13 @@ G.Play = (() => {
     const k = `${n}:${p._id}:${cur.st.phase || ''}`;
     const previous = save.journal.find(x => x.k === k);
     if (previous) {
+      if(previous.text?.endsWith('…') && plain(html).startsWith(previous.text.slice(0,-1)))previous.text=plain(html);
       if (p.id === 'bush' && themeId === '01-yellow-room' && n === 1 && cur.st.flags['bush.open']) previous.text = plain(html);
       return;
     }
     const text = plain(html);
     if (!text || text === '특별히 눈에 띄는 것은 없다.') return;
-    save.journal.push({ k, n, name: G.Space.nameOf(p) + (cur.st.phase && cur.stage.phases ? ` (${(cur.stage.phases.find((x) => x.id === cur.st.phase) || {}).label})` : ''), text: text.length > 220 ? text.slice(0, 218) + '…' : text, at: Date.now() });
+    save.journal.push({ k, n, name: G.Space.nameOf(p) + (cur.st.phase && cur.stage.phases ? ` (${(cur.stage.phases.find((x) => x.id === cur.st.phase) || {}).label})` : ''), text, at: Date.now() });
   }
 
   // say: 행동의 결과 글(있으면 조사 기록의 새 장으로), label: 그 행동 이름(새 장 맨 위에 적는다)
@@ -1270,6 +1287,7 @@ G.Play = (() => {
     if (isDoor(p)&&!(waiting&&p.lock.need.requireCards)) actions.push({ label: DOOR_LABEL, primary: !waiting && !actions.some((a) => a.primary), onClick: () => openDoor(p) });
     G.Casebook?.actions(cur,p,actions);
     actions.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
+    if(actions.length===1&&!G.Post.isCase(cur))actions.push({label:'계속 조사'});
     G.Save.persist(); refresh();
     if(waiting&&p.lock.need.requireCards){
       const cards=G.Cards.list(cur.themeId).filter(x=>p.lock.cards.includes(x.id));
@@ -1858,10 +1876,19 @@ G.Play = (() => {
     const k = `${cur.themeId}:${cur.n}:${t.p._id}:${t.text}`;
     if (el.dataset.k !== k) {
       el.dataset.k = k;
+      clearTimeout(el.foldTimer);
+      el.classList.remove('folded');
+      el.foldTimer=setTimeout(()=>{if(el.dataset.k===k)el.classList.add('folded')},4600);
       el.innerHTML = `<small>지금 할 일</small><span>${G.UI.esc(t.text)}</span><i>›</i>`;
       el.classList.remove('new'); void el.offsetWidth; el.classList.add('new');
     }
-    el.onclick = () => { if(todoOf()?.p===t.p) G.Space.goTo(t.p); };
+    el.onclick = () => {
+      if(todoOf()?.p!==t.p)return;
+      if(el.classList.contains('folded')){
+        el.classList.remove('folded');
+        el.foldTimer=setTimeout(()=>el.classList.add('folded'),4600);
+      }else G.Space.goTo(t.p);
+    };
     el.hidden = false;
   }
 

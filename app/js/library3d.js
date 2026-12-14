@@ -297,11 +297,17 @@ G.Library3D = (() => {
     const g = x.createLinearGradient(opts.left ? w : 0, 0, opts.left ? w - 60 : 60, 0); g.addColorStop(0, 'rgba(90,60,30,.28)'); g.addColorStop(1, 'rgba(90,60,30,0)');
     x.fillStyle = g; x.fillRect(opts.left ? w - 60 : 0, 0, 60, h);
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    const fit = (s, px) => { let t = s; while (t.length > 1 && x.measureText(t).width > w - px) t = t.slice(0, -1); return t === s ? s : t + '…'; };
+    const fit = (s,px)=>{
+      if(x.measureText(s).width<=w-px)return s;
+      const words=String(s).trim().split(/\s+/);
+      if(words.length===1)return words[0];
+      do{words.pop()}while(words.length>1&&x.measureText(words.join(' ')+'…').width>w-px);
+      return words.join(' ')+'…';
+    };
     const big = w >= 300;
-    if (head) { x.fillStyle = '#8a6a3a'; x.font = `400 ${big ? 18 : 16}px "Gowun Batang", serif`; x.fillText(fit(head, 60), w / 2, big ? 86 : 74); }
-    if (title) { x.fillStyle = '#2a2016'; x.font = `700 ${big ? 30 : 24}px "Gowun Batang", serif`; x.fillText(fit(title, 56), w / 2, big ? 132 : 112); }
-    if (opts.sub) { x.fillStyle = '#6b5536'; x.font = `400 ${big ? 19 : 16}px "Gowun Batang", serif`; x.fillText(fit(opts.sub, 60), w / 2, big ? 170 : 144); }
+    if (head) { x.fillStyle = '#8a6a3a'; x.font = `400 ${big ? 18 : 16}px "Gowun Batang", serif`; x.fillText(fit(head, 60), w / 2, big ? 86 : 74,w-60); }
+    if (title) { x.fillStyle = '#2a2016'; x.font = `700 ${big ? 30 : 24}px "Gowun Batang", serif`; x.fillText(fit(title, 56), w / 2, big ? 132 : 112,w-56); }
+    if (opts.sub) { x.fillStyle = '#6b5536'; x.font = `400 ${big ? 19 : 16}px "Gowun Batang", serif`; x.fillText(fit(opts.sub, 60), w / 2, big ? 170 : 144,w-60); }
     x.fillStyle = 'rgba(42,32,22,.22)';
     const top = (big ? 186 : 166) + (opts.sub ? 24 : 0), lh = big ? 22 : 20;
     const end = opts.fin ? h - 110 : h - 40;
@@ -343,6 +349,22 @@ G.Library3D = (() => {
     };
   }
   // 책갈피 카드(책 위로 삐죽 나온 부분이 보인다): 빨간 머리, 장 번호, 수첩 메모 앞부분
+  function bookmarkLines(x, source, maxWidth=108) {
+    const lines=[];
+    for(const paragraph of source.split('\n')){
+      const words=paragraph.replace(/^[\s·•*\-]+/,'').trim().split(/\s+/).filter(Boolean);
+      let line='';
+      for(const word of words){
+        const next=line?line+' '+word:word;
+        if(line&&x.measureText(next).width>maxWidth){lines.push(line);line=word}
+        else line=next;
+      }
+      if(line)lines.push(line);
+      if(lines.length>4)break;
+    }
+    if(lines.length>4)lines[3]+='…';
+    return lines.slice(0,4);
+  }
   function bookmarkCanvas(p) {
     return canvas(128, 320, (x, w, h) => {
       x.fillStyle = '#f6eedb'; x.fillRect(0, 0, w, h);
@@ -351,10 +373,9 @@ G.Library3D = (() => {
       x.fillStyle = '#f6eedb'; x.beginPath(); x.arc(w / 2, 28, 9, 0, TAU); x.fill();
       x.textAlign = 'center'; x.textBaseline = 'alphabetic';
       x.fillStyle = '#8a2c24'; x.font = `400 ${p.ch ? 40 : 30}px ${HAND}`;
-      x.fillText(p.ch ? `제${p.ch}장` : p.head, w / 2, 104);
-      const lines = (p.memo ? p.memo.split('\n') : [p.at]).map((s) => s.replace(/^[\s·•*\-[\]0-9.]+/, '').trim()).filter(Boolean).slice(0, 4);
+      x.fillText(p.ch ? `제${p.ch}장` : p.head, w / 2, 104, 110);
       x.fillStyle = 'rgba(34,48,63,.85)'; x.font = `400 26px ${HAND}`;
-      lines.forEach((ln, i) => { const c = [...ln]; x.fillText(c.length > 6 ? c.slice(0, 5).join('') + '…' : ln, w / 2, 150 + i * 36); });
+      bookmarkLines(x,p.memo||p.at||'').forEach((ln,i)=>x.fillText(ln,w/2,150+i*36,108));
     });
   }
   let markGeo = null;
@@ -756,7 +777,7 @@ G.Library3D = (() => {
     books.forEach(o=>o.visible=!active);
     shadow.visible=active;layout();
   }
-  let firstTour=false,moveTimer=0;
+  let firstTour=false,moveTimer=0,pendingDoor=null;
   function enterStudy(walk=false,fromShelf=false){
     phase='study';resetWorld();setStudy(true);studyLayout();
     const data=G.Save.data;
@@ -768,7 +789,8 @@ G.Library3D = (() => {
     const gift=G.Atelier.pending()&&!data.coatGuideSeen;
     const reward=gift||(!data.dressGuideSeen&&G.Atelier.chapterDone()&&!G.Atelier.awarded());
     const hints=reward?1:firstTour&&!(data.studyHints&1)?0:3;
-    if(reward){data.dressGuideSeen=true;if(gift)data.coatGuideSeen=true;G.Save.persist();snd('knock')}
+    // A resume dialog may cover the study. Consume the guide only when it can be seen.
+    pendingDoor=reward?{gift,after:performance.now()+350}:null;
     clearTimeout(moveTimer);
     const tip=$('study-move');
     tip.hidden=reward||!firstTour||fromShelf;
@@ -811,6 +833,12 @@ G.Library3D = (() => {
     goTo(clamp(u,.13,.87),clamp(v,wide?.739:.673,.915),null);
   }
   function studyStep(dt){
+    if(pendingDoor&&performance.now()>=pendingDoor.after&&phase==='study'&&!G.UI.isOpen()&&!$('study-guide').hidden){
+      const data=G.Save.data;
+      data.dressGuideSeen=true;
+      if(pendingDoor.gift)data.coatGuideSeen=true;
+      pendingDoor=null;G.Save.persist();snd('knock');
+    }
     if(destination&&!G.UI.isOpen()){
       const {point,action}=destination;
       const distance=hero.position.distanceTo(point);

@@ -15,9 +15,11 @@ G.Input = (() => {
   function emit(name, ...a) { if (handlers[name]) handlers[name](...a); }
 
   document.addEventListener('keydown', (e) => {
-    const typing = e.target.matches && e.target.matches('input, textarea');
+    if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
+    const typing = e.target.isContentEditable||e.target.matches?.('input, textarea, select');
+    if((e.code==='Enter'||e.code==='Space')&&e.target.closest?.('button,a[href]'))return;
     if (typing) { if (e.code === 'Escape') emit('escape'); return; }
-    if (DIRS[e.code]) { keys.add(DIRS[e.code]); e.preventDefault(); return; }
+    if (DIRS[e.code]) { if(G.UI?.blocking?.())return; keys.add(DIRS[e.code]); e.preventDefault(); return; }
     const s = SHORTCUTS[e.code];
     if (s && !e.repeat) {
       // 창이 열려 있을 때 엔터·스페이스는 버튼 동작에 맡긴다

@@ -1302,3 +1302,21 @@ body.mag-mode .mag-off { display: block; }
 
 .modal.return-case #modal-pen {display:none}
 .modal.return-case .modal-head span {flex-shrink:0}
+
+/* 공통 조판 규칙. 본문, 조작, 동적으로 생성되는 사진과 삽화에도 적용. */
+html[lang="ko"] body,html[lang="ko"] body *{
+  word-break:keep-all!important;overflow-wrap:normal!important;
+  line-break:strict!important;hyphens:none!important;-webkit-hyphens:none!important;
+}
+html[lang="ko"] :is(p,li,dd,blockquote,.say,.paper,.lines,.pcap,.cap,.ev-paper){text-wrap:pretty}
+html[lang="ko"] .ko-sentence{display:inline-block;max-width:100%;vertical-align:top;white-space:normal;text-wrap:pretty}
+html[lang="ko"] :is(.modal-body,.modal-actions,.modal-head,.menu-row,.modal-title,.modal-head h3){min-width:0}
+html[lang="ko"] :is(.lock-tag,.menu-row span,.lib-tool.primary){
+  height:auto;min-height:36px;white-space:normal;overflow:visible;text-overflow:clip;text-wrap:balance
+}
+html[lang="ko"] .lib-tool.primary{min-height:46px;line-height:1.25;padding:5px 9px}
+html[lang="ko"] .modal-body table:not(.iroha){max-width:100%;width:auto;table-layout:auto}
+html[lang="ko"] .modal-body{overscroll-behavior:contain}
+html[lang="ko"] #sb .turnhint{white-space:normal;max-width:100%;text-align:right;text-wrap:balance}
+html[lang="ko"] #sb .gos{width:max-content;max-width:96%;flex-wrap:wrap;justify-content:center;gap:6px}
+html[lang="ko"] #sb .gos .go{white-space:normal;line-height:1.35;padding:.55em .85em}

@@ -30,7 +30,7 @@ G.Post = (() => {
     baseYaw ??= yaw;
     turned ||= Math.abs(yaw - baseYaw) > 0.12 || Math.hypot(x - 2.4,z - 3.95) > 0.3;
     if (linked(c)) return [7, '<b>책상</b>을 다시 눌러 서랍을 여세요. 출발보다 10분 전이에요.'];
-    if (s.seen.ledger) return [6, '오른쪽 위 <b>☰ → 추리 수첩</b>에서 운행표와 장부를 체크하고 <b>근거 연결</b>을 누르세요.'];
+    if (s.seen.ledger) return [6, '오른쪽 위 <b>☰ → 추리 수첩</b>에서 운행표와 장부를 고르고 <b>근거 연결</b>을 누르세요.'];
     if (!turned || Math.hypot(x - 2.4,z - 1.55) > 1.55) return [4, '<b>바닥</b>을 누르면 걷고, 화면을 끌면 둘러봐요. <b>책상</b>을 누르면 다가가서 조사해요.'];
     return [5, '<b>책상 앞쪽 서랍</b>을 누르세요. 안 보이면 화면을 아래로 살짝 끌어 내려다보세요.'];
   }
@@ -39,7 +39,7 @@ G.Post = (() => {
     if (!card) {
       card = document.createElement('div');
       card.id = 'post-guide';
-      card.innerHTML = '<small></small><p aria-live="polite"></p><button type="button">건너뛰기</button>';
+      card.innerHTML = '<small></small><p aria-live="polite"></p><button type="button">서재로</button>';
       card.querySelector('button').textContent = '서재로';
       card.querySelector('button').onclick = () => G.Play.leave();
       document.getElementById('screen-play').appendChild(card);
@@ -49,7 +49,7 @@ G.Post = (() => {
     const [n, text] = guide(c);
     if (last !== text) {
       last = text;
-      card.querySelector('small').textContent = '연습 ' + n + '/7';
+      card.querySelector('small').textContent = '연습 ' + (n+2) + '/9';
       card.querySelector('p').innerHTML = text;
     }
   }

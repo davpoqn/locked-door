@@ -208,7 +208,7 @@ G.Fieldwork = (() => {
     const fixed=L.type==='choice';
     const title=N===2&&L.id==='height'?'채광창 높이':({road:'역에서 해안까지',pack:'옷 더미',row:'거리 배치',genko:'원고 다섯 권',draw:'풍경 재구성',order:'소리의 순서',height:'신장 추정',sort:'두 시각의 흔적'})[L.id]||names[mode]||G.Studio.names[mode];
     let v=Array.from({length:N},(_,i)=>{
-      const x=state.hand?.[i]??state.draft?.[i];
+      const x=Array.isArray(state.hand)?state.hand[i]:state.draft?.[i];
       return x!=null&&(fixed?opt(i).includes(x):L.type==='digits'?/^\d$/.test(x):/^[A-Z]$/.test(x))?x:null;
     });
     let active=0, tool=0, pressed=0, pendingToken=null, pendingSlot=null;
@@ -218,7 +218,18 @@ G.Fieldwork = (() => {
     const field=root.querySelector('.fw-field'), foot=root.querySelector('.fw-foot');
     const tip=t=>root.querySelector('.fw-tip').textContent=t;
     const progress=()=>{root.querySelector('.fw-top small').textContent=v.filter(x=>x!==null).length+' / '+N};
-    const save=()=>{
+    // A move can alter several slots or eliminate alternatives. Roll them back together.
+    const history=[];
+    const snapshot=()=>JSON.stringify([v,state.cross||null]);
+    let previous=snapshot();
+    const save=(restoring=false)=>{
+      const current=snapshot();
+      if(!restoring&&current!==previous){
+        history.push(previous);
+        if(history.length>40)history.shift();
+      }
+      previous=current;
+      undo.disabled=!history.length;
       const msg=root.closest('#modal-body')?.querySelector('.lock-msg');
       if(msg){msg.textContent='';msg.className='lock-msg'}
       state.hand=v.slice();if(fixed)state.draft=v.slice();progress();G.Save.persist()};
@@ -228,7 +239,9 @@ G.Fieldwork = (() => {
     const next=()=>{for(let j=1;j<=N;j++){const k=(active+j)%N;if(v[k]==null){active=k;return}}active=(active+1)%N};
     const set=(i,val)=>{
       if(L.distinct&&val!=null){const j=v.indexOf(val);if(j!==-1&&j!==i)v[j]=opt(j).includes(v[i])?v[i]:null}
-      v[i]=val;active=i;next();tick();
+      v[i]=val;active=i;next();
+      // The beam plot commits three digits in a single gesture.
+      if(mode!=='eclipse'||i===N-1)tick();
     };
     let lines=()=>{};
     const layout=(html)=>{field.innerHTML=html;field.className='fw-field fw-'+mode;field.onpointerdown=field.onpointermove=field.onpointerup=field.onpointercancel=field.onclick=null;lines=()=>{}};
@@ -463,9 +476,21 @@ G.Fieldwork = (() => {
       progress();lines()
     };
     const obs=new ResizeObserver(()=>lines());obs.observe(field);
-    foot.innerHTML=btn('비우기','data-clear')+btn('기존 입력으로','data-classic');
+    foot.innerHTML=btn('되돌리기','data-undo')+btn('비우기','data-clear')+btn('기존 입력으로','data-classic');
+    const undo=foot.querySelector('[data-undo]');
+    undo.disabled=true;
+    undo.onclick=()=>{
+      if(!history.length)return;
+      const [before,cross]=JSON.parse(history.pop());
+      const changed=v.findIndex((x,i)=>before[i]!==x);
+      v=before;
+      if(cross)state.cross=cross;else delete state.cross;
+      if(changed>=0)active=changed;else redo();
+      pendingSlot=pendingToken=null;pressed=0;
+      save(true);draw();previous=snapshot();cue();
+    };
     foot.querySelector('[data-clear]').onclick=()=>{v.fill(null);delete state.cross;active=pressed=0;pendingSlot=pendingToken=null;tick();draw()};
-    draw();
+    draw();previous=snapshot();
     return {read:()=>v.includes(null)?null:v.slice(),dispose:()=>obs.disconnect(),win:()=>{
       obs.disconnect();root.classList.add('fw-win');root.inert=true;delete state.cross;tip(({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
     }};

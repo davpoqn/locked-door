@@ -30,9 +30,10 @@ G.Casebook = (() => {
     if (!active(c)) return;
     const v=data(c)?.voice;
     if (v && v[0] === p.id) arr.push({label:c.st.interview?'진술 다시 듣기':'증거 제시', onClick:()=>interview(c)});
-    const need=G.Inquiry.rules(c).some(([ids])=>ids.split(' ').includes(p.id));
-    if (need && G.Inquiry.rules(c).some(([ids])=>ids.split(' ').every(id=>known(c,id))))
-      arr.push({label:'수첩에서 대조', onClick:()=>G.Inquiry.open(c)});
+    // Offer the same action on every journalled object; button presence must not identify the correct pair.
+    const rows=G.Inquiry.entries(c);
+    if(rows.length>=2&&rows.some(([id])=>id===p.id)&&G.Inquiry.rules(c).length)
+      arr.push({label:'추리 수첩', onClick:()=>G.Inquiry.open(c)});
   }
   function interview(c) {
     const v=data(c)?.voice;
@@ -84,13 +85,13 @@ G.Casebook = (() => {
     }
     const {done,total}=progress(c);
     const d=data(c), v=d?.voice, ids=(list.find(([k])=>!c.st.deductions?.[k])||list[0])[0].split(' ');
-    const seen=ids.filter(id=>known(c,id)).length;
+    const ready=G.Inquiry.entries(c).length>=ids.length;
     const linked=list.filter(([k])=>c.st.deductions?.[k]).length;
     const connected=linked>0;
     const complete=!!save(c).cleared[c.n];
     const next=complete?'이 공간의 추리를 마쳤습니다.':linked===list.length?'이곳의 의문을 모두 풀었습니다.':connected?'남은 의문은 선택 조사예요.':
-      seen===ids.length?'사진을 고정하고 근거 연결을 누르세요.':
-      '관찰한 기록에서 서로 맞물리는 부분을 찾아보세요.';
+      ready?'사진을 고정하고 근거 연결을 누르세요.':
+      '현장에서 조사한 사진이 더 필요해요.';
     const talk=v&&known(c,v[0])?'<button type="button" data-ask>'+esc(v[2])+' · '+(c.st.interview?'추가 진술':'증거 제시')+'</button>':'';
     const study=c.st.deductions?.[list[0][0]]?'<button type="button" data-study>'+(c.st.rebuilt?'✓ 다시 보기':'현장 복원')+' · '+G.Rebuild.title(c)+'</button>':'';
     const score=G.Honors.summary(G.Themes.get(c.themeId));

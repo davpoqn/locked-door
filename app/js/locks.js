@@ -30,20 +30,19 @@ G.Locks = (() => {
 
   // Give a direction to investigate without exposing the correct option.
   function contradiction(c,L,picked,mode,phys) {
-    if(!Array.isArray(L.answer)||!Array.isArray(picked)) {
-      return phys ? '걸쇠가 걸린다. 눈금의 시작점과 숫자를 읽는 방향을 확인해 보자.' : '기록의 글자 수와 읽는 순서를 다시 짚어 보자.';
-    }
-    const miss=picked.findIndex((x,i)=>x!==L.answer[i]);
-    if(c.themeId==='01-yellow-room' && c.n===1 && L.id==='route') {
-      return [
-        '첫 발을 떼기 전, 몸을 숨겨 기다릴 만한 곳에 눌린 흙이 있었다.',
-        '덤불에서 출발한 건 맞다. 그다음은 발자국이 찍히지 않는 단단한 바닥이다.',
-        '숨어 있던 곳과 길은 맞다. 장화 자국이 벽 앞에서 끊긴 곳을 살피자.',
-        '창까지 온 경로는 맞다. 창을 빠져나온 뒤 어디에 피가 떨어졌을까?',
-        '도랑까지 이어졌다. 미끄러진 자국이 향하는 쪽을 한 번 더 살피자.'
-      ][miss] || '흙의 자국을 다시 따라가 보자.';
-    }
+    // A failed attempt should suggest a method, never identify the first wrong slot.
     const cue={
+      route:'현장에 남은 흔적을 들어올 때와 나갈 때로 나눠 순서를 살펴보세요.',
+      file:'각 기록의 출처와 내용을 함께 읽고 다시 분류해 보세요.',
+      shutter:'창마다 보이는 범위가 같은지 다시 살펴보세요.',
+      switches:'각 장치가 바뀌기 전과 후의 상태를 비교해 보세요.',
+      weekday:'날짜를 셀 때 기준이 되는 요일을 확인해 보세요.',
+      doors:'문패를 세기 시작한 방향을 다시 확인해 보세요.',
+      signal:'한 묶음의 끝과 다음 소리의 시작을 구분해 보세요.',
+      code:'문자를 읽는 순서와 조판한 순서를 대조해 보세요.',
+      cipher:'경로가 지나는 칸의 순서와 글자를 대조해 보세요.',
+      calendar:'기준일을 포함해 셌는지 살펴보세요.',
+      panel:'기록에 나온 순서와 누른 순서를 다시 대조해 보세요.',
       tracks:'갈림길 바로 앞의 흔적과 그 뒤의 흔적은 이어지는가?',
       trail:'경로가 꺾이는 곳에서 시선을 반대로 돌려 보자.',
       timeline:'기록에 적힌 시각과 실제로 일어난 순서를 구별하자.',
@@ -59,10 +58,9 @@ G.Locks = (() => {
       stamp:'각 기록이 어느 분류에 속하는지 기준을 다시 세워 보자.',
       place:'서로 자리가 뒤바뀐 단서가 없는지 살펴보자.'
     }[mode];
-    const title=String(L.labels?.[miss]||'').trim();
-    const at=title&&title.length<25?'「'+title+'」':'기록';
-    if(picked.length<3)return cue||'기록과 추리가 어긋난다. 고정한 단서와 다시 대조해 보자.';
-    return (miss>0?'앞부분은 맞다. ':'')+at+'에서 모순이 생긴다. '+(cue||'이 부분이 적힌 기록을 다시 펼쳐 보자.');
+    if(cue)return cue;
+    if(phys)return '걸쇠가 걸렸어요. 눈금의 시작점과 읽는 방향을 확인해 보세요.';
+    return '기록과 추리가 어긋나요. 근거를 다시 읽고 가설을 점검해 보세요.';
   }
 
   function open(obj, classic = false) {
@@ -90,7 +88,7 @@ G.Locks = (() => {
     };
     const values = L.labels.map((_, i) => {
       if (!dial) return 0;
-      const saved = choice && s.draft ? optsOf(i).indexOf(s.draft[i]) : -1;
+      const saved = Array.isArray(s.draft) ? optsOf(i).indexOf(s.draft[i]) : -1;
       return saved >= 0 ? saved : startAt(i);
     });
     const slots = L.labels.map((lab, i) => {
@@ -106,7 +104,7 @@ G.Locks = (() => {
       title: obj.name,
       html: `<p>${prompt}</p>${cardStrip()}${G.Inquiry.pinned(G.Play.cur)}<div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
       actions: [{ label: mode ? '추리 확인' : phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => submit() }],
-      close: () => { desk?.dispose(); if (choice) G.Save.persist(); if (G.Cards) G.Cards.closeStrip(); },
+      close: () => { desk?.dispose(); G.Save.persist(); if (G.Cards) G.Cards.closeStrip(); },
       focus: obj, cls: mode ? 'lockbox fw-modal' : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
       after: (body) => {
         const lockEl = body.querySelector('.padlock'), slotsEl = body.querySelector('.lock-slots');
@@ -135,7 +133,7 @@ G.Locks = (() => {
           if (k !== values[i]) {
             values[i] = k;
             if (classic) {delete s.hand;delete s.cross;}
-            if (choice) s.draft = values.map((v,j) => optsOf(j)[v]);
+            s.draft = values.map((v,j) => optsOf(j)[v]);
           }
           showAt(i, k);
         };
@@ -144,14 +142,14 @@ G.Locks = (() => {
           showAt(i, values[i]);
           let drag = null;
           el.addEventListener('pointerdown', (e) => {
-            if (solved) return;
+            if (solved||drag) return;
             e.preventDefault(); el.focus({ preventScroll: true });
             try { el.setPointerCapture(e.pointerId); } catch (_) { /* 이미 놓음 */ }
-            drag = { y: e.clientY, v: values[i], moved: false, last: values[i] };
+            drag = { id:e.pointerId,y: e.clientY, v: values[i], moved: false, last: values[i] };
             el.classList.add('drag');
           });
           el.addEventListener('pointermove', (e) => {
-            if (!drag) return;
+            if (!drag||drag.id!==e.pointerId) return;
             const dy = e.clientY - drag.y;
             if (Math.abs(dy) > 5) drag.moved = true;
             if (!drag.moved) return;
@@ -161,7 +159,7 @@ G.Locks = (() => {
             if (r !== drag.last) { drag.last = r; if (G.FX) G.FX.tick(); }
           });
           const up = (e) => {
-            if (!drag) return;
+            if (!drag||drag.id!==e.pointerId) return;
             const d = drag; drag = null; el.classList.remove('drag');
             if (!d.moved) {   // 짧게 누르기: 위쪽 1/3 은 한 칸 위로, 나머지는 한 칸 아래로
               const r = el.querySelector('.dial-win').getBoundingClientRect();
@@ -171,7 +169,12 @@ G.Locks = (() => {
             setVal(i, d.v - (e.clientY - d.y) / ROW, true);
           };
           el.addEventListener('pointerup', up);
-          el.addEventListener('pointercancel', up);
+          const cancel=e=>{
+            if(!drag||drag.id!==e.pointerId)return;
+            drag=null;el.classList.remove('drag');showAt(i,values[i]);
+          };
+          el.addEventListener('pointercancel',cancel);
+          el.addEventListener('lostpointercapture',cancel);
           el.addEventListener('wheel', (e) => { e.preventDefault(); step(i, Math.sign(e.deltaY) || 1); }, { passive: false });
           el.addEventListener('contextmenu', (e) => e.preventDefault());
           el.addEventListener('keydown', (e) => {
@@ -185,7 +188,17 @@ G.Locks = (() => {
         });
         // ---------- 글자 입력칸 ----------
         else inputs.forEach((inp, i) => {
-          inp.addEventListener('input', () => { if (inp.value && inputs[i + 1]) inputs[i + 1].focus(); });
+          inp.value=String(s.letters?.[i]||'').slice(0,1);
+          const store=()=>{s.letters=inputs.map(x=>x.value)};
+          inp.addEventListener('focus',()=>inp.select());
+          inp.addEventListener('input', e=>{store();if(!e.isComposing&&inp.value)inputs[i+1]?.focus()});
+          inp.addEventListener('compositionend',()=>{store();if(inp.value)inputs[i+1]?.focus()});
+          inp.addEventListener('paste',e=>{
+            const letters=[...(e.clipboardData?.getData('text')||'').replace(/\s/g,'')];
+            if(letters.length<=1)return;
+            e.preventDefault();letters.slice(0,inputs.length-i).forEach((x,k)=>inputs[i+k].value=x);
+            store();inputs[Math.min(inputs.length-1,i+letters.length)].focus();
+          });
           inp.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') { e.preventDefault(); submit(); }
             if (e.key === 'Backspace' && !inp.value && inputs[i - 1]) inputs[i - 1].focus();
@@ -224,11 +237,16 @@ G.Locks = (() => {
           }
           const picked = placed || (dial ? values.map((v, i) => optsOf(i)[v]) : null);
           const val = placed ? placed.join(choice ? '·' : '') : choice ? picked.join('·') : dial ? picked.join('') : inputs.map((x) => x.value.trim()).join('');
-          if (!dial && val.length < L.labels.length) { msg.className = 'lock-msg bad'; msg.textContent = '칸을 모두 채우세요.'; return; }
-          if (L.distinct && new Set(choice ? picked : val).size < (choice ? picked.length : val.length)) { msg.className = 'lock-msg bad'; msg.textContent = '같은 것은 두 번 쓸 수 없습니다.'; return; }
+          if (!dial && val.length < L.labels.length) { msg.className = 'lock-msg bad'; msg.textContent = '빈칸을 먼저 채워 주세요.'; inputs.find(x=>!x.value.trim())?.focus(); return; }
+          if (L.distinct && new Set(choice ? picked : val).size < (choice ? picked.length : val.length)) { msg.className = 'lock-msg bad'; const items=choice?picked:[...val];
+            const again=items.findIndex((x,j)=>items.indexOf(x)!==j);
+            const first=items.indexOf(items[again]);
+            msg.textContent=(first+1)+'번째와 '+(again+1)+'번째 칸이 같아요. 서로 다른 값을 넣어 주세요.';
+            if(!desk)inputs[again]?.focus();
+            msg.scrollIntoView?.({block:'nearest'});return; }
           const right = choice ? JSON.stringify(picked) === JSON.stringify(L.answer) : val.toUpperCase() === String(L.answer).toUpperCase();
           if (right) {
-            solved = true; desk?.win(); delete s.hand; delete s.cross; delete s.draft;
+            solved = true; desk?.win(); delete s.hand; delete s.cross; delete s.draft; delete s.letters;
             inputs.forEach((x) => x.classList.add('off'));
             if(G.Breakthrough.valid(G.Play.cur))G.Breakthrough.impact(body,L,phys);
             msg.className = 'lock-msg ok cb-seal'; msg.textContent = phys ? '철컥. 잠금이 풀렸다.' : '✓ 추리를 기록했다.';
@@ -291,9 +309,9 @@ G.Locks = (() => {
           }
           if(desk)msg.scrollIntoView({block:'nearest'});
           G.Save.persist();
-          if (!dial) inputs.forEach((x) => { x.value = ''; });
+
           render();
-          if (!desk && !dial && !inputs[0].disabled) inputs[0].focus();
+          if (!desk && !dial && !inputs[0].disabled) inputs[0].select();
         }
         open.submit = submit;
       },

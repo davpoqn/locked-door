@@ -265,7 +265,7 @@ G.Storybook = (() => {
         backEl.classList.toggle('on', at > 0);
         fold.hidden=at>=pages.length-1;
         if(at>0)fadeHint();
-        if (G.UI && G.UI.glue) G.UI.glue(root.querySelector('.pcap'));
+        if (G.UI && G.UI.glue) {G.UI.glue(root.querySelector('.pcap'));G.UI.glue(root.querySelector('.pg.now .cap'));}
         clearTimeout(timer);
         if (at < pages.length - 1 && auto) timer = setTimeout(next, hold || 3000);
       };

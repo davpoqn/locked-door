@@ -20,7 +20,7 @@ G.registerRoom('10-toudaiki', 1, {
     { at: [20.2, 1.6, 6.4], color: '#ffd9a0', power: 0.6, range: 4 },
     { at: [13.2, 1.0, 16.4], color: '#ffd27a', power: 0.7, range: 3, if: 'got_candle' },
   ],
-  start: [13.0, 5.6],
+  start: [8.1, 6.9], zoom: 0.22,
   partitions: [
     { from: [0, 2.4], to: [9.8, 2.4], h: 1.0, color: '#8d8a82' },
     { from: [16.2, 2.4], to: [26, 2.4], h: 1.0, color: '#8d8a82' },

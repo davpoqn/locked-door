@@ -235,3 +235,17 @@ body:has(#post-guide:not([hidden])) #place-name{display:none}
 
 #screen-play #obj-label { pointer-events:auto;cursor:pointer;font-family:inherit;line-height:1.4;min-height:32px;touch-action:manipulation }
 #screen-play #obj-label:active {color:#fff6d4;background:#493717}
+
+/* A tap leaves a brief brass sight on the selected object. */
+#touch-focus{position:fixed;z-index:5;pointer-events:none;width:38px;height:38px;border-radius:50%;opacity:0;transform:translate(-50%,-50%);border:2px solid #ffe4a1;box-shadow:0 1px 5px #301605,inset 0 1px 5px #301605}
+#touch-focus.show{animation:focus-lock .42s ease-out}
+@keyframes focus-lock{0%{opacity:1;scale:1.2}55%{opacity:.95}100%{opacity:0;scale:.85}}
+#screen-play #obj-label.walking{pointer-events:none;min-height:0;font-size:13px;opacity:.9}
+#screen-play .todo.folded{top:calc(env(safe-area-inset-top,0px) + 12px);width:auto;max-width:44vw;min-height:42px;padding:6px 11px;gap:6px}
+#screen-play .todo.folded span{display:none}
+#screen-play .todo.folded small{background:none;color:#f4dfb9;font-size:13px;padding:0}
+#modal .modal-head .x{min-width:44px;min-height:44px}
+#modal .modal-head>span{display:flex;flex-shrink:0}
+#modal .ev-gallery,#modal .ev-gallery .ev-print{touch-action:pan-y}
+#modal .ev-detail .ev-x{min-width:44px;min-height:44px}
+@media(prefers-reduced-motion:reduce){#touch-focus.show{animation:focus-static .26s linear}@keyframes focus-static{from{opacity:1}to{opacity:0}}}

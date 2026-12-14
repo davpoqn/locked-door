@@ -53,7 +53,12 @@ default:throw Error(mode)
 if(JSON.stringify(ans)!==JSON.stringify(desk.read()))throw Error('values '+desk.read());
 desk.dispose();desk=G.Fieldwork.bind(box,l,s,mode);
 if(JSON.stringify(ans)!==JSON.stringify(desk.read()))throw Error('state');
-click('[data-clear]');if(desk.read())throw Error('clear');count++;
+click('[data-clear]');if(desk.read())throw Error('clear');
+click('[data-undo]');
+if(JSON.stringify(ans)!==JSON.stringify(desk.read()))throw Error('undo');
+desk.dispose();desk=G.Fieldwork.bind(box,l,s,mode);
+if(JSON.stringify(ans)!==JSON.stringify(desk.read()))throw Error('undo lost on reopen');
+count++;
 }catch(e){fail.push([l.key,mode,e.message])}finally{desk?.dispose()}}
 } finally {G.Save.persist=persist;box.remove()}
 const expected=G.CATALOG.filter(t=>!t.tutorial).length===11?76:144;
