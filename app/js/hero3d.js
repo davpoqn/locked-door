@@ -70,6 +70,7 @@ G.Hero3D = (() => {
     if (!c) return false;
     if (vrm && vrm !== c.vrm && vrm.scene.parent) { const par = vrm.scene.parent; par.remove(vrm.scene); par.add(c.vrm.scene); }
     vrm = c.vrm; B = c.B; kind = k;
+    G.Honors?.dress(vrm,kind);
     return true;
   }
   // load(k): 그 종류(기본은 지금 고른 탐정)를 불러 둔다. 지금 고른 탐정이면 바로 끼운다(다른 종류는 미리 불러 두기만)
@@ -105,6 +106,7 @@ G.Hero3D = (() => {
     if (!vrm || kind !== kindNow()) return false;
     Object.values(cache).forEach((c) => { if (c.vrm !== vrm && c.vrm.scene.parent === group) group.remove(c.vrm.scene); });   // 다른 탐정이 붙어 있던 자리
     if (vrm.scene.parent) vrm.scene.parent.remove(vrm.scene);
+    G.Honors?.dress(vrm,kind);
     group.add(vrm.scene);
     return true;
   }

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/style.css?v=72">
 <link rel="stylesheet" href="css/casebook.css?v=1">
 <link rel="stylesheet" href="css/fieldwork.css?v=1">
+<link rel="stylesheet" href="css/honors.css?v=2">
 </head>
 <body>
 
@@ -46,7 +47,7 @@
       <button id="btn-settings" class="icon-btn" title="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </span>
   </header>
-  <div id="lib-count" class="lib-count" aria-live="polite" hidden></div>
+  <button type="button" id="lib-count" class="lib-count" aria-live="polite" aria-label="탐정 약장 보관함 열기" hidden></button>
   <button id="lib-pick" class="lib-pick" hidden>책 고르기</button>
   <p id="lib-skip" class="lib-skip" hidden>화면을 누르면 건너뜁니다</p>
   <div id="lib-info" class="lib-info off" aria-live="polite">
@@ -238,7 +239,7 @@
 <script src="js/toon.js?v=7"></script>
 <script src="js/avatar.js?v=11"></script>
 <script src="js/detective.js?v=2"></script>
-<script src="js/hero3d.js?v=14"></script>
+<script src="js/hero3d.js?v=15"></script>
 <script src="js/npc3d.js?v=8"></script>
 <!-- 등장인물 사람별 차림표(원작 묘사에 맞춤) -->
 <script src="js/npclooks/02-leavenworth.js?v=1"></script>
@@ -257,7 +258,9 @@
 <script src="js/npclooks/16-d-zaka.js?v=1"></script>
 <script src="js/npclooks/17-nisen-douka.js?v=1"></script>
 <script src="js/npclooks/18-furenzoku.js?v=1"></script>
-<script src="js/medal.js?v=2"></script>
+<script src="js/insignia.js?v=1"></script>
+<script src="js/medal.js?v=4"></script>
+<script src="js/honors.js?v=2"></script>
 <script src="js/proplib.js?v=9"></script>
 <script src="js/props/common.js?v=9"></script>
 <script src="js/r3d.js?v=8"></script>
@@ -273,26 +276,26 @@
 <script src="js/cards.js?v=4"></script>
 <script src="js/fx.js?v=3"></script>
 <script src="js/case-data.js?v=1"></script>
-<script src="js/casebook.js?v=2"></script>
+<script src="js/casebook.js?v=3"></script>
 <script src="js/rebuild.js?v=2"></script>
 <script src="js/inquiry.js?v=4"></script>
 <script src="js/field-notes.js?v=2"></script>
 <script src="js/field-props.js?v=2"></script>
 <script src="js/field-set.js?v=3"></script>
 <script src="js/closing-notes.js?v=1"></script>
-<script src="js/fieldwork.js?v=1"></script>
-<script src="js/locks.js?v=17"></script>
+<script src="js/fieldwork.js?v=2"></script>
+<script src="js/locks.js?v=18"></script>
 <script src="js/store.js?v=3"></script>
 <script src="js/shop.js?v=10"></script>
 <script src="js/credits.js?v=8"></script>
-<script src="js/screens.js?v=77"></script>
+<script src="js/screens.js?v=78"></script>
 <script src="js/post.js?v=1"></script>
 <script src="js/tutorial.js?v=7"></script>
 <script src="js/orient.js?v=1"></script>
-<script src="js/library3d.js?v=18"></script>
+<script src="js/library3d.js?v=19"></script>
 <script src="js/storybook.js?v=10"></script>
 <script src="themes/index.js?v=7"></script>
-<script src="themes/catalog.js?v=25"></script>
+<script src="themes/catalog.js?v=26"></script>
 <script src="themes/apartment13/stage01.js?v=7"></script>
 <script src="themes/apartment13/stage02.js?v=7"></script>
 <script src="themes/apartment13/stage03.js?v=7"></script>

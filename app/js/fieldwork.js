@@ -211,14 +211,17 @@ G.Fieldwork = (() => {
       const x=state.hand?.[i]??state.draft?.[i];
       return x!=null&&(fixed?opt(i).includes(x):L.type==='digits'?/^\d$/.test(x):/^[A-Z]$/.test(x))?x:null;
     });
-    let active=0, tool=0, pressed=0;
+    let active=0, tool=0, pressed=0, pendingToken=null, pendingSlot=null;
     const redo=()=>{const j=v.indexOf(null);active=j<0?0:j};
     redo();
     root.innerHTML='<div class="fw-top"><b>'+esc(title)+'</b><small></small></div><p class="fw-tip"></p><div class="fw-field"></div><div class="fw-foot"></div>';
     const field=root.querySelector('.fw-field'), foot=root.querySelector('.fw-foot');
     const tip=t=>root.querySelector('.fw-tip').textContent=t;
     const progress=()=>{root.querySelector('.fw-top small').textContent=v.filter(x=>x!==null).length+' / '+N};
-    const save=()=>{state.hand=v.slice();if(fixed)state.draft=v.slice();progress();G.Save.persist()};
+    const save=()=>{
+      const msg=root.closest('#modal-body')?.querySelector('.lock-msg');
+      if(msg){msg.textContent='';msg.className='lock-msg'}
+      state.hand=v.slice();if(fixed)state.draft=v.slice();progress();G.Save.persist()};
     const tick=()=>{save();cue()};
     const chip=(i,name,attr='')=>btn('<small>'+esc(name??labels[i])+'</small>'+esc(v[i]??'—'),'data-slot="'+i+'" '+attr,(i===active?'now ':'')+(v[i]!=null?'ink':''));
     const tabs=()=>'<div class="fw-tabs">'+seq(N,i=>chip(i))+'</div>';
@@ -273,7 +276,7 @@ G.Fieldwork = (() => {
       const stamp=mode==='stamp',place=mode==='place',pool=opt(0);
       const reverse=place&&L.id!=='plan';
       tip(stamp?'도장을 고른 뒤 해당하는 기록을 모두 찍으세요. 같은 도장으로 다시 누르면 지워집니다.':
-        place?'배치할 쪽지를 고르고 도면에 놓으세요. 끌어서 옮겨도 됩니다.':'왼쪽 단서에서 오른쪽 근거까지 실을 이으세요. 양쪽을 차례로 눌러도 됩니다.');
+        place?(pendingToken!=null?'선택한 쪽지를 놓을 칸을 누르세요.':pendingSlot!=null?'이 칸에 놓을 쪽지를 고르세요.':reverse?'위쪽 쪽지와 도면의 자리를 한 쌍씩 누르세요.':'쪽지와 방을 한 쌍씩 누르거나 쪽지를 끌어 놓으세요.'):'왼쪽 단서에서 오른쪽 근거까지 실을 이으세요. 양쪽을 차례로 눌러도 됩니다.');
       const bank=pool.map((x,j)=>btn(esc(x),'data-token="'+j+'"',(stamp&&tool===j?'now ':'')+(L.distinct&&v.includes(x)?'spent':''))).join('');
       const slots=seq(N,i=>chip(i));
       let map='';
@@ -282,6 +285,9 @@ G.Fieldwork = (() => {
         else map='<div class="fw-bank">'+slots+'</div><div class="fw-plan '+(L.id==='glue'?'paper':'shelf')+'">'+pool.map((x,j)=>btn('<small>'+esc(x)+'</small>'+esc(labels[v.indexOf(x)]||'·'),'data-token="'+j+'"',v.includes(x)?'ink':'')).join('')+'</div>';
       }
       layout(map||(stamp?'<div class="fw-bank">'+bank+'</div><div class="fw-stamps">'+slots+'</div>':'<div class="fw-links"><div>'+slots+'</div><div>'+bank+'</div></div>'+threads));
+      if(place){
+        for(const el of field.querySelectorAll('[data-slot],[data-token]'))el.classList.toggle('now',el.dataset.slot!=null?+el.dataset.slot===pendingSlot:+el.dataset.token===pendingToken);
+      }
       if(mode==='link'){
         lines=()=>connect(field,v.map((x,i)=>x==null?[]:[field.querySelector('[data-slot="'+i+'"]'),field.querySelector('[data-token="'+pool.indexOf(x)+'"]')]));
         lines();
@@ -290,7 +296,14 @@ G.Fieldwork = (() => {
         if(a!=='tap'&&a!=='drop')return;
         const src=from?.dataset||{},dst=b.dataset;
         const slot=dst.slot??src.slot,token=dst.token??src.token;
-        if(slot!=null&&token!=null)set(+slot,pool[token]);
+        if(place){
+          if(slot!=null)pendingSlot=token==null&&pendingSlot===+slot?null:+slot;
+          if(token!=null)pendingToken=slot==null&&pendingToken===+token?null:+token;
+          if(pendingSlot!=null&&pendingToken!=null){
+            set(pendingSlot,pool[pendingToken]);pendingSlot=pendingToken=null;
+          }
+        }
+        else if(slot!=null&&token!=null)set(+slot,pool[token]);
         else if(stamp&&token!=null)tool=+token;
         else if(stamp&&slot!=null)set(+slot,v[slot]===pool[tool]?null:pool[tool]);
         else if(slot!=null)active=+slot;
@@ -422,6 +435,7 @@ G.Fieldwork = (() => {
       const input=field.querySelector('input');
       const sync=x=>{
         value=Math.max(min,Math.min(max,x));input.value=value;
+        if(!v.includes(null)&&Number(v.join(''))!==value){v.fill(null);save()}
         field.querySelector('.fw-rule div').innerHTML=seq(13,i=>'<span>'+(value+i-6>=min&&value+i-6<=max?value+i-6:'')+'</span>');
         field.querySelector('strong').textContent=String(value).padStart(N,'0')+(v.join('')===String(value).padStart(N,'0')?' ✓':'');
       };
@@ -446,10 +460,10 @@ G.Fieldwork = (() => {
     const draw=()=>{modes[mode]();progress();lines()};
     const obs=new ResizeObserver(()=>lines());obs.observe(field);
     foot.innerHTML=btn('비우기','data-clear')+btn('기존 입력으로','data-classic');
-    foot.querySelector('[data-clear]').onclick=()=>{v.fill(null);active=pressed=0;tick();draw()};
+    foot.querySelector('[data-clear]').onclick=()=>{v.fill(null);active=pressed=0;pendingSlot=pendingToken=null;tick();draw()};
     draw();
     return {read:()=>v.includes(null)?null:v.slice(),dispose:()=>obs.disconnect(),win:()=>{
-      obs.disconnect();root.classList.add('fw-win');root.inert=true;tip('기록이 맞물렸다.');delete state.hand;
+      obs.disconnect();root.classList.add('fw-win');root.inert=true;tip(({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
     }};
   }
 

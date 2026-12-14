@@ -142,6 +142,7 @@ G.Medal = (() => {
   let clipN = 0;
   function ribbonAt(x, y, b, earned) {
     if (!earned) return `<rect x="${x + 1}" y="${y + 1}" width="58" height="18" rx="2" fill="#000" fill-opacity=".12" stroke="#5a3a12" stroke-opacity=".5" stroke-dasharray="3 2"/>`;
+    if(b.id&&G.Insignia)return G.Insignia.svg(b,`x="${x}" y="${y-3}" width="60" height="26"`);
     const id = `${P}rc${clipN++}`;
     return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="60" height="20" rx="2"/></clipPath>
       <g clip-path="url(#${id})">${stripes(b === 'season' ? SEASON : bookStripes(b), x, y, 60, 20)}
@@ -151,7 +152,7 @@ G.Medal = (() => {
       <rect class="hl" x="${x}" y="${y}" width="60" height="20" rx="2" fill="none" stroke="${INK}" stroke-width="1.6"/>
       ${deviceFor(b, x, y)}`;
   }
-  const ribbon = (b, attrs = '') => { fresh(); return ribbonBody(b, attrs); };
+  const ribbon = (b, attrs = '') => { if(b.id&&G.Insignia)return G.Insignia.svg(b,attrs); fresh(); return ribbonBody(b, attrs); };
   const ribbonBody = (b, attrs) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 62 22" ${attrs}>${defs()}${ribbonAt(0, 0, b, true)}</svg>`;
   // books: 책 목록(표지 색·난이도), earned(i): 해결했는가, season: 시즌 훈장을 받았는가. 판 크기 280×150.
   function rack(books, earned, season) {
@@ -174,10 +175,10 @@ G.Medal = (() => {
 
   // 지금 진행으로 본 약장: 원작 19권(연습 사건은 빼고). 해결한 책마다 약장 하나, 다 모으면 시즌 1 명탐정 훈장.
   function progress() {
-    const list = (G.CATALOG || []).filter((t) => !t.legacy);
-    const books = list.map((t) => Object.assign({}, t.cover, { diff: t.diff }));
+    const list = (G.CATALOG || []).filter((t) => !t.legacy && !t.tutorial);
+    const books = list.map((t) => Object.assign({}, t.cover, { diff: t.diff, id:t.id }));
     const done = list.map((t) => !!(G.Themes && G.Themes.solved && G.Themes.solved(t.id)));
-    const season = !!(G.Save && G.Save.data && G.Save.data.medal && G.Save.data.medal.s1);
+    const season = list.length>0 && done.every(Boolean) && !!(G.Save && G.Save.data && G.Save.data.medal && G.Save.data.medal.s1);
     return { books, earned: (i) => done[i], season, count: done.filter(Boolean).length, total: list.length, key: done.map((d) => (d ? 1 : 0)).join('') + (season ? 'M' : '') };
   }
   // 탐정 앞모습에 지금 진행만큼 약장·훈장을 달아 준다

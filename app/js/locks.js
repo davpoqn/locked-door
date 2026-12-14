@@ -64,7 +64,7 @@ G.Locks = (() => {
         <div class="dial-win"><div class="dial-reel">${reel}</div></div></div>`;
     }).join('');
 
-    const prompt = mode ? L.prompt.replace(/칸을 누르면 보기가 바뀐다\.?/g,'') : L.prompt;
+    const prompt = mode ? L.prompt.replace(/칸을 누르면 (?:보기|시각|글자|그림 조각|이름)[이가] 바뀐다\.?\s*/g,'').replace(/<br\s*\/?>\s*<small>\s*<\/small>/g,'') : L.prompt;
     G.UI.modal({
       title: obj.name,
       html: `<p>${prompt}</p>${cardStrip()}${G.Inquiry.pinned(G.Play.cur)}<div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
@@ -203,7 +203,7 @@ G.Locks = (() => {
             return;
           }
           const st = G.Play.cur.st;
-          if (desk) msg.scrollIntoView({block:'nearest'});
+          msg.className = "lock-msg bad";
           s.wrong++; s.total++; st.wrong++;
           if (G.FX) G.FX.wrong(desk ? body.querySelector('.fw-work') : lockEl || slotsEl);
           // 중간안(12-14 사용자 승인): 긴 대기는 없지만, 근접 알림은 이 자물쇠에서 세 번 틀린 뒤부터(보기를 돌려 찍어 맞히기 어렵게). 그때부터 힌트 단추도 함께
@@ -227,6 +227,7 @@ G.Locks = (() => {
             hb.onclick = () => G.Play.hint();
             msg.append(' ', hb);
           }
+          if(desk)msg.scrollIntoView({block:'nearest'});
           G.Save.persist();
           if (!dial) inputs.forEach((x) => { x.value = ''; });
           render();
