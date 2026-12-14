@@ -135,12 +135,12 @@ G.Inquiry = (() => {
       [
         'empties waitress',
         '이미 마신 커피에 걸린 시간은?',
-        '빈 잔 셋과 한 잔에 십 분이라는 증언을 합치면 삼십 분이다. 막 받은 잔은 세지 않는다.',
+        '빈 잔의 수와 한 잔에 걸린다는 시간을 함께 놓아 보자. 막 받은 잔은 세지 않는다.',
       ],
       [
         'clock empties waitress',
         '아케치가 들어온 시각에서 첫 잔까지 거슬러 가려면?',
-        '여덟 시 반에서 다 마신 세 잔의 시간을 뺀다. 그때 보인 빛은 창가의 기억에서 확인하자.',
+        '아케치가 들어온 시각에서 다 마신 잔의 시간만큼 거슬러 가 보자. 그때 보인 빛은 창가의 기억에서 확인하자.',
       ],
     ],
     17: [
@@ -231,11 +231,11 @@ G.Inquiry = (() => {
     const first = G.ROOM_INDEX[c.themeId]?.[0];
     if (first !== c.n && save.states?.[first]?.deductions) {
       for (const [id, , fact] of links[c.themeId.slice(0, 2)] || []) {
-        if (save.states[first].deductions[id]) prior.push('<p>? ' + esc(fact) + '</p>');
+        if (save.states[first].deductions[id]) prior.push('<p>✓ ' + esc(fact) + '</p>');
       }
     }
     const history = prior.length
-      ? '<details><summary>?? ??? ?? ' + prior.length + '?</summary>' + prior.join('') + '</details>'
+      ? '<details><summary>첫 공간에서 이은 근거 ' + prior.length + '개</summary>' + prior.join('') + '</details>'
       : '';
     const summary = t.title + ' · ' + done + '/' + t.rooms.length + ' 공간 해결';
     G.UI.modal({

@@ -1,5 +1,7 @@
 // Local set dressing stays separate from collision and evidence geometry.
 G.dress = function (group, rm, W, D, H, fp) {
+  (G.dress.made || []).forEach((x) => x.dispose());   // 앞 방에서 만든 그림·재질(방을 옮겨도 GPU 메모리에 쌓이던 것)
+  const made = (G.dress.made = []);
   const T = THREE,
     k = parseInt(rm.theme) || 1,
     cur = G.Play.cur,
@@ -42,7 +44,8 @@ G.dress = function (group, rm, W, D, H, fp) {
   }
   let mats = {};
   function box(x, y, z, a, b, c, color) {
-    return mesh(new T.BoxGeometry(a, b, c), (mats[color] ||= new T.MeshLambertMaterial({ color })), x, y, z);
+    if (!mats[color]) made.push((mats[color] = new T.MeshLambertMaterial({ color })));
+    return mesh(new T.BoxGeometry(a, b, c), mats[color], x, y, z);
   }
   function matArt(draw) {
     let c = document.createElement('canvas');
@@ -50,7 +53,9 @@ G.dress = function (group, rm, W, D, H, fp) {
     draw(c.getContext('2d'));
     let map = new T.CanvasTexture(c);
     map.anisotropy = 4;
-    return new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: T.DoubleSide });
+    const m = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: T.DoubleSide });
+    made.push(map, m);
+    return m;
   }
   let pat = matArt((c) => {
     if (!outside) {
