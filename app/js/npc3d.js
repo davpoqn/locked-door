@@ -7,7 +7,7 @@
 //                                who: { theme, id, name } — 사건(나라·시대)과 이름으로 차림을 고른다. G.NpcLooks[theme][id|name] 이 있으면 그것이 먼저.
 //   G.Npc3D.tick(dt, time, eye) → 숨쉬기·눈 깜빡임·고개 돌려 쳐다보기(eye: 바라볼 월드 좌표, 없으면 먼 곳)
 (() => {
-  const URL = { m: 'models/npc_m.vrm?v=1', f: 'models/npc_f.vrm?v=2' };
+  const URL = { m: 'models/npc_m.vrm?v=2', f: 'models/npc_f.vrm?v=2' };
   const base = {}, loading = {};
   let failed = false;
   const live = new Set();

@@ -69,6 +69,174 @@
     "npc_trim": "#c8a24a"
    },
    "note": "선 깃 제복, 금단추 다섯(npc_trim), 가죽 허리띠·소맷부리(npc_top2), 가슴 주머니"
+  },
+  "coat": {
+   "meshes": [
+    "Top_coat"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm"
+   ],
+   "colors": {
+    "npc_top": "#3b3a38",
+    "npc_top2": "#2b2e35",
+    "npc_white": "#f2efe8",
+    "npc_trim": "#5a2328"
+   },
+   "note": "양복 위 긴 외투(무릎 아래, 겹여밈 단추 여섯=npc_trim, 넓은 라펠). V 안은 양복 윗도리(npc_top2)+셔츠+넥타이(npc_trim)"
+  },
+  "tailcoat": {
+   "meshes": [
+    "Top_tailcoat"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm"
+   ],
+   "colors": {
+    "npc_top": "#151417",
+    "npc_top2": "#1e1d22",
+    "npc_white": "#f4f2ec",
+    "npc_trim": "#1b1a1d"
+   },
+   "note": "연미복: 앞은 허리에서 끊기고 뒤로 두 갈래 꼬리. 조끼 npc_top2, 나비넥타이 npc_trim"
+  },
+  "shirt": {
+   "meshes": [
+    "Top_shirt"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm"
+   ],
+   "colors": {
+    "npc_top": "#4a3f35",
+    "npc_white": "#ebe6da",
+    "npc_trim": "#3b3633"
+   },
+   "note": "셔츠(npc_white) 바람 + 조끼(npc_top) + 넥타이·조끼 단추(npc_trim). 셔츠 자락은 바지 속"
+  },
+  "happi": {
+   "meshes": [
+    "Top_happi"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm"
+   ],
+   "colors": {
+    "npc_top": "#2c3e5c",
+    "npc_top2": "#1e2533",
+    "npc_white": "#e8e4da",
+    "npc_trim": "#4a3b2a"
+   },
+   "note": "핫피(npc_top, 엉덩이까지), 넓은 깃 띠 npc_top2, 안 셔츠 npc_white, 가는 띠 npc_trim. 짧고 넓은 소매라 아래팔이 보인다"
+  },
+  "gakuran": {
+   "meshes": [
+    "Top_gakuran"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm"
+   ],
+   "colors": {
+    "npc_top": "#16171b",
+    "npc_white": "#f0eee8",
+    "npc_trim": "#c8a24a"
+   },
+   "note": "일본 학생복: 선 깃(위에 흰 칼라 npc_white), 금단추 다섯"
+  },
+  "rail": {
+   "meshes": [
+    "Top_rail"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm"
+   ],
+   "colors": {
+    "npc_top": "#232838",
+    "npc_top2": "#232838",
+    "npc_white": "#eceae4",
+    "npc_trim": "#c8a24a"
+   },
+   "note": "철도·역무원 제복: 작은 라펠+셔츠·넥타이(npc_top2), 금단추 넷, 가슴 주머니, 소매 금줄 두 줄"
+  },
+  "miner": {
+   "meshes": [
+    "Top_miner"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm"
+   ],
+   "colors": {
+    "npc_top": "#5a4c3a",
+    "npc_top2": "#2a2119",
+    "npc_trim": "#8a2f26"
+   },
+   "note": "광부 작업복: 단추·허리띠 npc_top2, 목수건 npc_trim, 가슴 덧주머니"
+  },
+  "chef": {
+   "meshes": [
+    "Top_chef"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm"
+   ],
+   "colors": {
+    "npc_top": "#f2f0ea",
+    "npc_white": "#f6f4ef",
+    "npc_trim": "#2a2a2a"
+   },
+   "note": "요리사: 겹여밈 흰 윗옷(단추 npc_trim) + 흰 앞치마(npc_white)"
+  },
+  "hanbok_m": {
+   "meshes": [
+    "Top_hanbok_m"
+   ],
+   "bottom": false,
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "colors": {
+    "npc_top": "#e6e2d6",
+    "npc_top2": "#efece4",
+    "npc_white": "#fbfaf6",
+    "npc_trim": "#3a3f55"
+   },
+   "note": "두루마기(npc_top, 정강이까지, 둥근 배래 소매)+저고리 깃(npc_top2)+흰 동정+고름(npc_trim)+대님 묶은 바지(npc_top2). 아래옷을 겸한다"
+  },
+  "chinese": {
+   "meshes": [
+    "Top_chinese"
+   ],
+   "bottom": false,
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm",
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "colors": {
+    "npc_top": "#2f3a3a",
+    "npc_trim": "#1c1c1c"
+   },
+   "note": "장포: 선 깃, 오른쪽으로 비스듬히 여민 앞·매듭단추(npc_trim), 옆트임, 발목까지"
   }
  },
  "bottoms": {
@@ -121,6 +289,18 @@
     "npc_shoes": "#b59b72"
    },
    "note": "조리 바닥(npc_shoes)+흰 다비(npc_white)+끈(npc_trim)"
+  },
+  "geta": {
+   "meshes": [
+    "Shoes_geta"
+   ],
+   "hides": [
+    "Skin_foot"
+   ],
+   "colors": {
+    "npc_shoes": "#9a7a52"
+   },
+   "note": "나무 게다(굽 둘)+흰 다비+끈"
   }
  },
  "hair": {
@@ -153,6 +333,33 @@
    "colors": {
     "npc_hair": "#8c8781"
    }
+  },
+  "crop": {
+   "meshes": [
+    "Hair_crop"
+   ],
+   "top": 1.757,
+   "hatScale": 1.0,
+   "colors": {
+    "npc_hair": "#1c1814"
+   }
+  },
+  "long": {
+   "meshes": [
+    "Hair_long"
+   ],
+   "top": 1.763,
+   "hatScale": 1.0,
+   "colors": {
+    "npc_hair": "#3a2c22"
+   },
+   "note": "뒤로 넘겨 귀를 덮고 턱·목덜미까지"
+  },
+  "bald": {
+   "meshes": [],
+   "top": 1.75,
+   "hatScale": 1.0,
+   "colors": {}
   }
  },
  "beards": {
@@ -165,6 +372,22 @@
    "meshes": [
     "Beard_full",
     "Beard_moustache"
+   ]
+  },
+  "goatee": {
+   "meshes": [
+    "Beard_goatee",
+    "Beard_moustache"
+   ]
+  },
+  "sideburns": {
+   "meshes": [
+    "Beard_sideburns"
+   ]
+  },
+  "stubble": {
+   "meshes": [
+    "Beard_stubble"
    ]
   }
  },
@@ -196,6 +419,65 @@
     "npc_hat": "#1f2433"
    },
    "note": "챙·띠는 검정 고정(npc_black), 턱끈·모표 npc_trim"
+  },
+  "fedora": {
+   "meshes": [
+    "Hat_fedora"
+   ],
+   "hideHair": [],
+   "colors": {
+    "npc_hat": "#3b3530"
+   }
+  },
+  "cap": {
+   "meshes": [
+    "Hat_cap"
+   ],
+   "hideHair": [],
+   "colors": {
+    "npc_hat": "#4a4640"
+   },
+   "note": "납작 모자"
+  },
+  "boater": {
+   "meshes": [
+    "Hat_boater"
+   ],
+   "hideHair": [],
+   "colors": {
+    "npc_hat": "#d6bd85"
+   },
+   "note": "밀짚 보터, 띠 검정 고정"
+  },
+  "bobby": {
+   "meshes": [
+    "Hat_bobby"
+   ],
+   "hideHair": [],
+   "colors": {
+    "npc_hat": "#1a1c26"
+   },
+   "note": "영국 순경 헬멧, 꼭지·휘장 npc_trim"
+  },
+  "student": {
+   "meshes": [
+    "Hat_student"
+   ],
+   "hideHair": [],
+   "colors": {
+    "npc_hat": "#16171b"
+   },
+   "note": "학생모, 띠·챙 검정, 모표 npc_trim"
+  },
+  "miner": {
+   "meshes": [
+    "Hat_miner"
+   ],
+   "hideHair": [],
+   "colors": {
+    "npc_hat": "#3a3a30"
+   },
+   "note": "광부 헬멧, 등 npc_trim·유리 npc_white"
   }
  },
  "accs": {},
@@ -233,6 +515,9 @@
    "Face",
    "Beard_moustache",
    "Beard_full",
+   "Beard_goatee",
+   "Beard_sideburns",
+   "Beard_stubble",
    "Lines_old"
   ]
  },
@@ -342,14 +627,245 @@
     "npc_heavy": 0.2
    },
    "note": "순경"
+  },
+  "coat_gent": {
+   "top": "coat",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "slick",
+   "beard": "moustache",
+   "hat": "fedora",
+   "colors": {
+    "npc_top": "#4a4540",
+    "npc_hat": "#2e2a27"
+   },
+   "morph": {
+    "npc_heavy": 0.3,
+    "npc_square": 0.45,
+    "npc_long": 0.3,
+    "npc_old": 0.3
+   },
+   "note": "외투 신사"
+  },
+  "butler": {
+   "top": "tailcoat",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "receding",
+   "beard": "sideburns",
+   "hat": null,
+   "colors": {
+    "npc_hair": "#9a948c"
+   },
+   "morph": {
+    "npc_old": 0.7,
+    "npc_long": 0.6,
+    "npc_brow_thick": 0.6,
+    "npc_nose": 0.5,
+    "npc_thin": 0.4
+   },
+   "note": "집사"
+  },
+  "worker": {
+   "top": "shirt",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "crop",
+   "beard": "stubble",
+   "hat": "cap",
+   "colors": {
+    "npc_bottom": "#3d3a35"
+   },
+   "morph": {
+    "npc_square": 0.6,
+    "npc_broad": 0.5,
+    "npc_heavy": 0.25,
+    "npc_eye_narrow": 0.35
+   },
+   "note": "셔츠 바람 일꾼"
+  },
+  "happi_man": {
+   "top": "happi",
+   "bottom": "trousers",
+   "shoes": "geta",
+   "hair": "crop",
+   "beard": null,
+   "hat": null,
+   "colors": {
+    "npc_bottom": "#1f2633"
+   },
+   "morph": {
+    "npc_thin": 0.45,
+    "npc_eye_narrow": 0.6,
+    "npc_long": 0.2,
+    "npc_slim": 0.4
+   },
+   "note": "핫피 일꾼(게다)"
+  },
+  "miner": {
+   "top": "miner",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "short",
+   "beard": "stubble",
+   "hat": "miner",
+   "colors": {
+    "npc_bottom": "#3a352c"
+   },
+   "morph": {
+    "npc_broad": 0.6,
+    "npc_square": 0.5,
+    "npc_old": 0.3,
+    "npc_nose": 0.3
+   },
+   "note": "광부"
+  },
+  "station": {
+   "top": "rail",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "short",
+   "beard": "moustache",
+   "hat": "police",
+   "colors": {
+    "npc_bottom": "#232838",
+    "npc_hat": "#232838"
+   },
+   "morph": {
+    "npc_long": 0.45,
+    "npc_eye_narrow": 0.3,
+    "npc_brow_thick": 0.4
+   },
+   "note": "역무원(모자는 police 를 철도 색으로)"
+  },
+  "student": {
+   "top": "gakuran",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "crop",
+   "beard": null,
+   "hat": "student",
+   "colors": {
+    "npc_bottom": "#16171b"
+   },
+   "morph": {
+    "npc_soft": 0.6,
+    "npc_slim": 0.5,
+    "npc_eye_narrow": 0.2
+   },
+   "note": "일본 학생"
+  },
+  "chef": {
+   "top": "chef",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "short",
+   "beard": "moustache",
+   "hat": null,
+   "colors": {
+    "npc_bottom": "#3a3a3a"
+   },
+   "morph": {
+    "npc_heavy": 0.75,
+    "npc_belly": 0.8,
+    "npc_nose": 0.4
+   },
+   "note": "요리사"
+  },
+  "hanbok": {
+   "top": "hanbok_m",
+   "bottom": null,
+   "shoes": "zori",
+   "hair": "crop",
+   "beard": "goatee",
+   "hat": null,
+   "colors": {
+    "npc_hair": "#2a2420"
+   },
+   "morph": {
+    "npc_old": 0.55,
+    "npc_long": 0.45,
+    "npc_eye_narrow": 0.4,
+    "npc_thin": 0.3
+   },
+   "note": "조선 바지저고리+두루마기"
+  },
+  "chinese": {
+   "top": "chinese",
+   "bottom": null,
+   "shoes": "boots",
+   "hair": "long",
+   "beard": "moustache",
+   "hat": null,
+   "colors": {
+    "npc_hair": "#17130f",
+    "npc_shoes": "#1c1a18"
+   },
+   "morph": {
+    "npc_eye_narrow": 0.55,
+    "npc_heavy": 0.35,
+    "npc_square": 0.3
+   },
+   "note": "장포(긴 머리 보기)"
+  },
+  "bobby": {
+   "top": "police",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "short",
+   "beard": "sideburns",
+   "hat": "bobby",
+   "colors": {
+    "npc_top": "#1a1c26",
+    "npc_bottom": "#1a1c26",
+    "npc_trim": "#c9c9c9"
+   },
+   "morph": {
+    "npc_broad": 0.5,
+    "npc_long": 0.4,
+    "npc_nose": 0.5
+   },
+   "note": "영국 순경(헬멧)"
+  },
+  "boater": {
+   "top": "suit",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "slick",
+   "beard": null,
+   "hat": "boater",
+   "colors": {
+    "npc_top": "#8a8072",
+    "npc_bottom": "#8a8072",
+    "npc_top2": "#8a8072",
+    "npc_trim": "#2c4a3a"
+   },
+   "morph": {
+    "npc_soft": 0.35,
+    "npc_heavy": 0.2,
+    "npc_square": 0.2
+   },
+   "note": "보터 쓴 신사"
   }
  },
  "pose": "npc3d.js pose(): 위팔 (0.06, 0, ±1.28), 아래팔 (0, ∓0.12, 0) — 하오리 소매가 이 자세에 맞춰져 있다",
  "tris": {
   "clerk": 15124,
-  "gentleman": 17488,
+  "gentleman": 17020,
   "elder": 19749,
-  "kimono_gent": 20247,
-  "constable": 16356
+  "kimono_gent": 19779,
+  "constable": 16356,
+  "coat_gent": 18089,
+  "butler": 14455,
+  "worker": 16649,
+  "happi_man": 15670,
+  "miner": 16248,
+  "station": 16809,
+  "student": 15432,
+  "chef": 15760,
+  "hanbok": 16647,
+  "chinese": 14762,
+  "bobby": 16496,
+  "boater": 16664
  }
 }
