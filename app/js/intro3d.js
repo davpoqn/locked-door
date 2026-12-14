@@ -34,7 +34,7 @@ G.Intro3D = (() => {
   // 문을 연 뒤 들어가는 걸음: 갑자기 빨리 걸어 들어가지 않게, 평범하고 차분한 걸음으로 천천히(12-10). enter 부터 veil·end 까지
   const ENTER_VEIL = 3.0, ENTER_END = 3.9;
   const FILL0 = 0.35;   // 바가 차기 시작하는 시각(장면이 나타난 뒤 잠깐 숨을 고르고)
-  // 한 사람(TL_SOLO: 처음 화면(title)과, 두 탐정 중 하나라도 못 불러왔을 때의 boot)
+  // 한 사람(TL_SOLO: 이미 선택한 탐정의 재입장, 처음 화면(title)과, 두 탐정 중 하나라도 못 불러왔을 때의 boot)
   const TL_SOLO = {
     // 바가 다 차면(fill) 바 끝에서 모자 챙을 잡아 내리며 화면을 흘깃 보고 씨익(tip) → 몸을 돌려(turn) 모자 정수리를 누른 채 뛰어내린다(hop·land)
     // → 바가 금가루로 흩어져 손에서 열쇠가 되고(dis·key) → 등불이 켜지면(lamp) 문으로 걸어가(walk) 꽂으면(insert) 열쇠가 저절로 딸칵(twist), 문이 열린다(open)
@@ -907,7 +907,7 @@ G.Intro3D = (() => {
     body2.add(v.scene); body2.position.set(0, 0, 0);
     setTL(TL_PAIR); barU.uTwo.value = 1;
     const st = () => ({ walkT: 0, amp: 0, prev: new THREE.Vector3(), ph: 0 });
-    pair = { mainK, otherK, chosen: null, s: { m: st(), f: st() }, keyHost: 'mR', spin: { m: 0, f: 0 }, spin0: { m: 0, f: 0 }, chosenAt: 0, seen: !!(G.Save && G.Save.data && G.Save.data.introSeen),
+    pair = { mainK, otherK, chosen: null, s: { m: st(), f: st() }, keyHost: 'mR', spin: { m: 0, f: 0 }, spin0: { m: 0, f: 0 }, chosenAt: 0, seen: !!((G.Save?.data?.introSeen || G.Avatar?.saved())),
       holdWm: new THREE.Vector3(), holdQm: new THREE.Quaternion(), holdWf: new THREE.Vector3(), holdQf: new THREE.Quaternion(), gone: false,
       passW: new THREE.Vector3(), passQ: new THREE.Quaternion() };
     ['m', 'f'].forEach((k) => pairPos(k, 0, pair.s[k].prev));
@@ -1627,7 +1627,7 @@ G.Intro3D = (() => {
   function finish() {
     finishing = true; running = false;
     if (mode === 'boot' && G.Save && G.Save.data && !G.Save.data.introSeen) { G.Save.data.introSeen = true; G.Save.persist(); }
-    const fn = after || (() => { G.Screens.walkNext = true; G.Screens.show('library'); });
+    const fn = after || G.Screens.afterDoor;
     after = null;
     const veil = $('intro-veil');
     if (veil) veil.style.opacity = '1';
@@ -1640,7 +1640,7 @@ G.Intro3D = (() => {
   }
   function skip() {
     if (!running || finishing) return;
-    if (mode === 'boot' && G.Save && G.Save.data && G.Save.data.introSeen && T > 0.2 && T < TL.veil) {
+    if (mode === 'boot' && (G.Save?.data?.introSeen || G.Avatar?.saved()) && T > 0.2 && T < TL.veil) {
       if (pair && !pair.chosen) { if (T < TL.land + 0.35) T = TL.land + 0.35; return; }   // 고르기 전: 고르는 장면까지만 건너뛴다(대신 고르지 않는다)
       if (pair) { dropOther(); if (pair.keyHost !== 'main') { pair.keyHost = 'main'; keyStage = -1; } }   // 고른 탐정 혼자 건너뛴다
       T = Math.max(T, TL.end - 0.3);
@@ -1670,13 +1670,13 @@ G.Intro3D = (() => {
     going = false; finishing = false; after = null;
     const btns = $('intro-buttons');
     if (btns) btns.hidden = !(mode === 'title' || failed);
-    $('intro-skip').hidden = !(mode === 'boot' && G.Save && G.Save.data && G.Save.data.introSeen);
+    $('intro-skip').hidden = !(mode === 'boot' && (G.Save?.data?.introSeen || G.Avatar?.saved()));
     if (failed) { const h = $('intro-head'); if (h) h.style.opacity = '1'; $('intro-load').style.opacity = '0'; return; }
     T = mode === 'title' ? IDLE_T : 0; keyStage = -1; walkT = 0; amp = 0; heroWait = 0;
     heroReady = false;
     clearPair(); pairWait = 0;
     if (G.Hero3D && G.Hero3D.load) {
-      if (mode === 'boot' && G.Hero3D.modelOf && G.Hero3D.withModel) {   // 앱을 켤 때: 두 탐정을 함께 불러 둔 뒤 바 양 끝에 세운다
+      if (mode === 'boot' && !G.Avatar.saved() && G.Hero3D.modelOf && G.Hero3D.withModel) {   // 첫 선택 때만 두 탐정을 함께 불러 둔 뒤 바 양 끝에 세운다
         const cur = G.Avatar ? G.Avatar.sex() : 'm', oth = otherOf(cur), tok = pairToken = ++pairSeq;
         Promise.all([G.Hero3D.load(cur), G.Hero3D.load(oth)]).then(([a, b]) => {
           if (!running || pairToken !== tok || heroReady) return;

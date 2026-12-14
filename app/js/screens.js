@@ -319,10 +319,83 @@ G.Screens = (() => {
     G.UI.liftVeil(name === 'play' ? 120 : 0);   // 그림책 → 방 사이의 어두운 덮개는 다음 화면이 준비되어 바뀔 때 걷는다
   }
 
-  function renderIntro() {
+// 열쇠로 들어온 경우에만 제안한다. 플레이 중 서재로 나온 경우에는 띄우지 않는다.
+  let returning = false;
+  function lastCase() {
     const last = G.Save.data.last;
-    // 이어하기: 마지막에 있던 곳이 서재에 꽂힌 책일 때만(빠진 옛 연습 사건·조작 연습은 아니다)
-    $('btn-continue').hidden = !(last && G.Themes.all().some((t) => t.id === last.theme));
+    const t = last && G.Themes.all().find(x => x.id === last.theme);
+    if (!t || t.tutorial || G.Themes.locked(t.id) || G.Themes.solved(t.id)) return null;
+    const save = G.Save.theme(t.id);
+    const r = t.rooms.find(x => x.n === (save.at ?? last.stage));
+    if (!r || !save.states?.[r.n]) return null;
+    return {t, r, save};
+  }
+
+  function afterDoor() {
+    const last = lastCase();
+    returning = !!last;
+    api.walkNext = !last;
+    show('library');
+    returning = false;
+    if (!last) return;
+    const {t, r, save} = last, esc = G.UI.esc;
+    const done = t.rooms.filter(x => save.cleared[x.n]).length;
+    const place = esc(t.title) + ' · ' + esc(r.title);
+    const info = '<div class="return-place">' + place + '</div><small>공간 ' +
+      t.rooms.length + '곳 중 ' + done + '곳 해결</small>';
+    const ready = new Promise(resolve => G.loadRooms(t.id, resolve));
+    G.UI.modal({
+      cls: 'return-case', title: '지난번엔 여기까지 왔어요',
+      html: info + '<p>여기서부터 이어갈까요?</p>',
+      actions: [
+        {label: '다른 사건 보기', quiet: true},
+        {label: '이어하기', primary: true, keep: true, onClick: () => {
+          const button = $('modal-actions').querySelector('.primary');
+          button.disabled = true;
+          button.textContent = '기록 확인 중…';
+          ready.then(() => {
+            if (!button.isConnected || !G.UI.isOpen() || current !== 'library') return;
+            if (!G.Themes.roomData(t.id, r.n) || G.Themes.locked(t.id)) {
+              G.UI.hide();
+              G.UI.toast('이 공간을 열 수 없어요. 서재에서 다시 선택해 주세요.');
+              return;
+            }
+            const facts = [];
+            for (const room of t.rooms) {
+              const st = save.states[room.n];
+              if (!st) continue;
+              const stage = G.Themes.roomData(t.id, room.n);
+              if (!stage || (!st.deductions && !st.interview)) continue;
+              const ctx = {themeId:t.id, n:room.n, st, metric:true, stage};
+              for (const [key,,fact] of G.Inquiry.rules(ctx)) {
+                if (st.deductions?.[key] && fact) facts.push({n:room.n, fact});
+              }
+              const voice = G.caseData?.[t.id.slice(0,2) + '.' + room.n]?.voice;
+              if (st.interview && voice?.[5]) facts.push({n:room.n,fact:voice[5]});
+            }
+            const fact = (facts.filter(x => x.n === r.n).pop() || facts.pop())?.fact;
+            const clip = text => {
+              const s = String(text || '').replace(/\s+/g, ' ').trim();
+              return esc(s.length > 95 ? s.slice(0,92) + '…' : s);
+            };
+            const recent = [...(save.journal || [])].reverse().filter(e => e.name && e.text && e.text !== fact).sort((a,b) => b.at-a.at)[0];
+            const block = (tag, text) => '<p><small>' + tag + '</small><br>' + text + '</p>';
+            let recap = info + block('사건의 발단',clip(t.hook));
+            if (fact) recap += block('밝혀낸 사실',clip(fact));
+            if (recent) recap += block('최근 조사 · ' + clip(recent.name), clip(recent.text));
+            if (!recent && !fact) recap += block('다음 조사', '주변을 살펴보고 눈에 띄는 물건을 눌러 보세요. 조사한 내용은 수첩에 남아요.');
+            G.UI.modal({cls:'return-case', title:'지난 수사 기록', html:recap, actions:[
+              {label:'서재로', quiet:true},
+              {label:'현장으로', primary:true, onClick:() => G.Play.start(t.id, r.n)}
+            ]});
+          });
+        }}
+      ]
+    });
+  }
+
+  function renderIntro() {
+    $('btn-enter').textContent = lastCase() ? '서재 문 열기' : '서재로 들어가기';
   }
 
   // 이어하기 지점: 마지막으로 있던 공간(없으면 null)
@@ -347,7 +420,7 @@ G.Screens = (() => {
     const open = api.openNext; api.openNext = null;   // 처음 화면의 "이어하기": 그 책을 바로 펼친다
     const clear = api.clearNext; api.clearNext = null;   // 방금 해결한 사건: 책에서 튕겨 나오는 장면
     const close = api.closeNext; api.closeNext = null;   // 게임에서 나왔다: 펼친 책이 덮이며 둘러선다
-    const walk = !open && !clear && !close && (api.walkNext || prev === 'intro');
+    const walk = !returning && !open && !clear && !close && (api.walkNext || prev === 'intro');
     api.walkNext = false;
     const last = G.Save.data.last;
     G.Library3D.onPick = enter;
@@ -356,7 +429,7 @@ G.Screens = (() => {
     // 처음 서재에 들어오면 조작 연습을 한 번 권하고(건너뛸 수 있다), 그다음엔 읽을 책을 고르게 한다
     // 2026-12-10 시험: 새 기록인데 연습이 안 나왔다(한 번만 2.4초 뒤에 시도해, 그때 서재 연출 중이거나 창이 떠 있으면 영영 건너뜀).
     // → 책이 둘러설 때(ring)까지, 창이 닫힐 때까지 기다렸다 권한다(최대 40초).
-    if (!open && !clear) {
+    if (!returning && !open && !clear) {
       clearTimeout(renderLibrary.t);
       let tries = 0;
       const ask = () => {
@@ -757,7 +830,7 @@ G.Screens = (() => {
         // 탐정 고르기: 남·여 3D 모델을 바꿔 낀다(아직 못 불러온 쪽은 불러오는 동안 그림으로 보인다)
         body.querySelectorAll('.set-seg button[data-hero]').forEach((b) => { b.onclick = () => {
           const s = b.dataset.hero;
-          if (!G.Avatar || G.Avatar.sex() === s) return;
+          if (!G.Avatar || (G.Avatar.saved() && G.Avatar.sex() === s)) return;
           G.Avatar.save(s);
           body.querySelectorAll('.set-seg button[data-hero]').forEach((x) => { const on = x.dataset.hero === s; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
           const redraw = () => { if (G.R3D && G.R3D.refreshPlayer) G.R3D.refreshPlayer(); if (G.Space && G.Space.refreshPlayer) G.Space.refreshPlayer(); if (G.Intro3D && G.Intro3D.refreshHero) G.Intro3D.refreshHero(); if (G.Library3D && G.Library3D.refreshHero) G.Library3D.refreshHero(); };
@@ -807,7 +880,7 @@ G.Screens = (() => {
     return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
   }
 
-  const api = { show, pickBooks, showArchive, mapModal, fragmentsOf, leaveTo, spentOf, endingOf, finish, playerName, settings, fmtTime, stateLine, enter, walkNext: false, openNext: null, clearNext: null, closeNext: null, set themeId(v) { themeId = v; }, get themeId() { return themeId; } };
+  const api = { show, afterDoor, pickBooks, showArchive, mapModal, fragmentsOf, leaveTo, spentOf, endingOf, finish, playerName, settings, fmtTime, stateLine, enter, walkNext: false, openNext: null, clearNext: null, closeNext: null, set themeId(v) { themeId = v; }, get themeId() { return themeId; } };
   return api;
 })();
 
