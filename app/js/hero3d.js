@@ -166,6 +166,16 @@ G.Hero3D = (() => {
   function look(target) { if (vrm && vrm.lookAt) vrm.lookAt.target = target || null; }
   const bone = (n) => (vrm ? vrm.humanoid.getBoneNode(n) : null);
   const owner = () => (vrm ? vrm.scene.parent : null);
+  // fresh(renderer): 이 renderer 가 모델을 다시 그릴 때 빛 uniform 을 자기 장면 것으로 다시 걸게 한다.
+  // 재질(MToon, ShaderMaterial)의 빛 uniform 은 마지막으로 프로그램을 고른 renderer 의 빛 배열을 가리킨다(아래 fpShot·intro3d.js freshMats).
+  // 서재가 모델을 그린 뒤 방이 빛 구성이 같은 방(같은 방 이어하기)을 다시 그리면 three 가 다시 걸지 않아
+  // 서재의 짧은 그림자 배열을 읽다 오류로 그리기가 멈췄다(12-14: 서재로 나갔다 이어하기 → 검은 화면). 반대로 서재 열기도 실패했다.
+  function fresh(renderer) {
+    if (!renderer || !renderer.properties) return;
+    Object.values(cache).forEach((c) => c.vrm.scene.traverse((o) => {
+      if (o.material) [].concat(o.material).forEach((m) => { if (m) renderer.properties.get(m).lightsStateVersion = -1; });
+    }));
+  }
   const model = () => vrm;
   // 다른 종류 모델(불러 둔 것만): 인트로 첫 장면처럼 두 탐정을 함께 세울 때
   const modelOf = (k) => (cache[k] ? cache[k].vrm : null);
@@ -309,5 +319,5 @@ G.Hero3D = (() => {
     }
     return out;
   }
-  return { load, attach, pose, hand, face, look, bone, owner, model, modelOf, withModel, fpShot, fpTune: FPT, get ready() { if (cache[kindNow()] && kind !== kindNow()) activate(kindNow()); return !!vrm && kind === kindNow(); }, get kind() { return kind; } };
+  return { load, attach, fresh, pose, hand, face, look, bone, owner, model, modelOf, withModel, fpShot, fpTune: FPT, get ready() { if (cache[kindNow()] && kind !== kindNow()) activate(kindNow()); return !!vrm && kind === kindNow(); }, get kind() { return kind; } };
 })();
