@@ -770,7 +770,7 @@ G.Screens = (() => {
           ${inGame ? '' : link('post', '추리 연습 · 마지막 우편마차') + link('tutorial', '조작 연습 · 첫 출근')}
         </div></section>
         <section class="set-sec" data-tab="hero"><h4>탐정</h4><div class="set-card">
-          ${!inGame ? link('wardrobe','탐정의 옷장','여섯 벌을 입어 보고 좌우로 돌려 보세요.') : ''}
+          ${!inGame ? link('wardrobe','탐정의 옷장','전신거울에서 옷을 고르고 6시간 체험하세요.') : ''}
           <div class="set-row"><div class="set-line"><b>탐정</b></div><div class="set-seg set-hero" role="group" aria-label="탐정">${[['m', '한결'], ['f', '윤설']].map(([s, n]) => { const on = (G.Avatar ? G.Avatar.sex() : 'm') === s; return `<button type="button" data-hero="${s}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${n}</button>`; }).join('')}</div></div>
           <div class="set-row">
           <label for="set-name" class="set-line"><b>탐정 이름</b></label>

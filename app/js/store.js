@@ -127,6 +127,7 @@ G.Store = (() => {
   const CONSUMABLE = new Set(['answer', 'hint']);
   function pidOf(sku) {
     const [k, a] = String(sku).split(':');
+    if (/^outfit:[1-5]$/.test(sku)) return PREFIX+'outfit_'+a;
     if (k === 'theme' && a) return PREFIX + 'theme_' + safe(a);
     if (k === 'all') return PREFIX + 'theme_all';
     if (k === 'record' && a) return PREFIX + 'record_' + safe(a);
@@ -138,6 +139,7 @@ G.Store = (() => {
     const id = String(pid || '');
     if (!id.startsWith(PREFIX)) return null;
     const rest = id.slice(PREFIX.length);
+    if (/^outfit_[1-5]$/.test(rest)) return 'outfit:'+rest.slice(-1);
     if (rest === 'theme_all') return 'all';
     const m = /^(theme|record)_(.+)$/.exec(rest);
     if (!m) return null;
@@ -146,6 +148,7 @@ G.Store = (() => {
   }
   function allPids() {
     const ids = [PREFIX + 'answer', PREFIX + 'hint', PREFIX + 'theme_all'];
+    for(let i=1;i<=5;i++)ids.push(pidOf('outfit:'+i));
     (G.CATALOG || []).filter((t) => !t.tutorial).forEach((t) => ids.push(pidOf('theme:' + t.id), pidOf('record:' + t.id)));
     return ids;
   }

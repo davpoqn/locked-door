@@ -154,7 +154,38 @@ function tailor(v,k,no,entry) {
   }
 };
 
-function selected(k){const n=G.Save?.data?.detectiveDress?.[k];return Number.isInteger(n)&&styles[n]?n:0}
+const SIX_HOURS=6*60*60*1000;
+const sku=n=>'outfit:'+n;
+const owned=n=>n===0||G.Shop.has(sku(n));
+const remaining=n=>Math.max(0,(G.Save.data?.dressUntil?.[n]||0)-Date.now());
+function selected(k){
+  const n=G.Save?.data?.detectiveDress?.[k];
+  return Number.isInteger(n)&&styles[n]&&(owned(n)||remaining(n))?n:0;
+}
+let expiry;
+function syncDress(){
+  clearTimeout(expiry);
+  const data=G.Save?.data;
+  if(!data)return;
+  let next=Infinity,changed=false;
+  for(const k of ['m','f']){
+    const n=selected(k);
+    if(data.detectiveDress?.[k] && !n){data.detectiveDress[k]=0;changed=true}
+    const v=G.Hero3D?.modelOf(k);
+    if(v)wear(v,n);
+    if(n&&!owned(n))next=Math.min(next,remaining(n));
+  }
+  if(changed)G.Save.persist();
+  if(Number.isFinite(next))expiry=setTimeout(syncDress,Math.min(next+10,SIX_HOURS));
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncDress()});
+window.addEventListener('pageshow',syncDress);
+function equip(k,n){
+  if(!owned(n)&&!remaining(n))return;
+  (G.Save.data.detectiveDress||={})[k]=n;
+  G.Save.persist();syncDress();
+}
+
 function prepare(v,k){
   const anchor=new Map();
   v.scene.updateMatrixWorld(true);
@@ -164,7 +195,7 @@ function prepare(v,k){
     anchor.set(bone,bone.matrixWorld.clone().invert());
   }
   models.set(v,{anchor,k,no:0,extra:[],materials:new Map(),positions:new Map()});
-  wear(v,selected(k));
+  wear(v,selected(k));queueMicrotask(syncDress);
 }
 function wear(v,no){
   const e=models.get(v);if(!e||no===e.no||!styles[no])return;
@@ -174,13 +205,14 @@ function wear(v,no){
   e.extra=[];e.positions.clear();e.materials.clear();e.no=no;
   if(no)tailor(v,e.k,no,e);
 }
-async function open(){
+async function open(initial){
+  syncDress();
   const H=G.Hero3D,k=G.Avatar.sex();
   if(!await H.load(k))return G.UI.toast('탐정 모델을 불러오지 못했어요.');
-  const v=H.modelOf(k),T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-.69,.69,1.01,-1.01,.01,9);
-  let n=selected(k),angle=k==='f'?-.16:.16;
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(480,704,false);
-  scene.background=new T.Color('#213032');
+  const v=H.modelOf(k),T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-.35,.35,1.05,-1.05,.01,9);
+  let n=styles[initial]?initial:selected(k),angle=k==='f'?-.16:.16;
+  const r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setSize(320,960,false);
+  r.setClearColor(0,0);
   scene.add(new T.HemisphereLight(0xffeee2,0xd8c2b0,.64));
   for(const [color,power,x,z] of [[0xfff0d9,.86,-1,2],[0xffdeaf,.55,1,-2]]){
     const l=new T.DirectionalLight(color,power);l.position.set(x,2,z);scene.add(l)
@@ -199,25 +231,73 @@ async function open(){
       obj.position.copy(pos);obj.quaternion.copy(rot);obj.scale.copy(scale);obj.matrix.copy(old);obj.updateMatrixWorld(true);
     }
   }
-  const caption=['처음 받은 모자와 모래색 트렌치코트','차콜 스트라이프와 황동 장식','와인빛 외투와 겹쳐 두른 머플러','슬레이트 블루 코트와 둥근 안경','짙은 녹색 재킷과 금테 안경','금사 자수와 비취색 브로치'];
-  G.UI.modal({title:(k==='f'?'윤설':'한결')+'의 옷장',cls:'dress-room',
-    html:'<div class="try-on"><div class="mirror"></div><strong></strong><small></small><div class="fabrics">'+styles.map((s,i)=>'<button data-look="'+i+'">'+s+'</button>').join('')+'</div></div>',
-    actions:[{label:'취소'},{label:'이 옷 입기',primary:true,onClick:()=>{
-      (G.Save.data.detectiveDress||={})[k]=n;G.Save.persist();wear(v,n);G.UI.toast(styles[n]+' 착용');
-    }}],
+const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이프와 황동 장식','와인빛 외투와 겹쳐 두른 머플러','슬레이트 블루 코트와 둥근 안경','짙은 녹색 재킷과 금테 안경','금사 자수와 비취색 브로치'];
+  const name=k==='f'?'윤설':'한결';
+  let tick;
+  const positions=[7,18.4,25.2,32.1,39.4,46.5,53.6];
+  G.UI.modal({title:'탐정의 의상실',cls:'dress-room',
+    html:`<div class="fitting">
+      <div class="chamber">
+        <button class="leave" aria-label="의상실 나가기">‹ 돌아가기</button>
+        <span class="chamber-title">의 상 실</span>
+        <div class="glass" aria-label="전신거울"></div>
+        ${styles.map((s,i)=>`<button data-look="${i}" style="left:${positions[i]}%;width:${positions[i+1]-positions[i]}%"><i></i></button>`).join('')}
+        <span class="mirror-note">‹　좌우로 돌려 보기　›</span>
+      </div>
+      <section class="tailor-panel">
+        <div class="dress-status"></div>
+        <div class="dress-name"><button aria-label="이전 옷">‹</button><h2></h2><button aria-label="다음 옷">›</button></div>
+        <p></p><div class="dress-choices"><button class="loan">광고 보고 6시간 체험</button><button class="keep"></button></div>
+      </section>
+    </div>`,
     after:body=>{
-      const cv=r.domElement;body.querySelector('.mirror').appendChild(cv);
-      function show(){
-        body.querySelector('strong').textContent=styles[n];body.querySelector('small').textContent=caption[n];
-        body.querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.look)===n));draw()
+      const q=s=>body.querySelector(s),cv=r.domElement;
+      q('.glass').style.setProperty('--feet',k==='f'?'85.8%':'89.8%');q('.glass').appendChild(cv);
+      q('.leave').onclick=()=>G.UI.hide();
+      const loan=q('.loan'),keep=q('.keep');
+      function status(){
+        const left=remaining(n),mine=owned(n),active=selected(k)===n;
+        const time=new Date(Math.ceil(Math.min(left,SIX_HOURS)/1000)*1000).toISOString().slice(11,19);
+        q('.dress-status').textContent=name+'  ·  '+(mine?(n?'소장':'기본 의상'):left?'체험 중  '+time+' 남음':'미리보기')+(active?'  ·  착용 중':'');
+        loan.hidden=!!(mine||left);
+        keep.disabled=active&&mine;
+        keep.textContent=active?(mine?'착용 중':'영구 소장  '+G.Shop.priceText(sku(n))):mine||left?'이 옷 입기':'소장  '+G.Shop.priceText(sku(n));
+        if(left&&!mine&&!active){loan.hidden=false;loan.textContent='이 옷 입기';keep.textContent='소장  '+G.Shop.priceText(sku(n))}
+        else loan.textContent='광고 보고 6시간 체험';
+        body.querySelectorAll('[data-look]').forEach((b,i)=>{
+          const locked=!owned(i)&&!remaining(i);
+          b.classList.toggle('locked',locked);b.setAttribute('aria-pressed',i===n);
+          b.setAttribute('aria-label',styles[i]+(locked?' 잠김':''));
+        });
       }
-      body.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{n=Number(b.dataset.look);show()});
+      function show(i){
+        n=(i+styles.length)%styles.length;
+        q('.dress-name h2').textContent=styles[n];q('.tailor-panel p').textContent=caption[n];
+        status();draw();
+      }
+      function transact(trial){
+        const choice=n;
+        G.UI.hide();
+        const done=ok=>{
+          if(ok){
+            if(trial)(G.Save.data.dressUntil||={})[choice]=Date.now()+SIX_HOURS;
+            equip(k,choice);
+          }
+          open(choice);
+        };
+        if(trial)G.Shop.showAd('outfit',done);else G.Shop.buy(sku(choice),done);
+      }
+      loan.onclick=()=>{if(loan.textContent==='이 옷 입기'&&!remaining(n))return status();if(remaining(n)){equip(k,n);status()}else if(!owned(n))transact(true)};
+      keep.onclick=()=>{if(owned(n)){equip(k,n);status()}else transact(false)};
+      body.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>show(+b.dataset.look));
+      q('.dress-name button').onclick=()=>show(n-1);
+      q('.dress-name button:last-child').onclick=()=>show(n+1);
       let last=null;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);last=e.clientX};
       cv.onpointermove=e=>{if(last!==null){angle+=(e.clientX-last)*.016;last=e.clientX;draw()}};
       cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>{last=null};
-      show();
-    },close:()=>{wear(v,selected(k));r.dispose();r.forceContextLoss?.()}
+      show(n);tick=setInterval(status,1000);
+    },close:()=>{clearInterval(tick);syncDress();r.dispose();r.forceContextLoss?.()}
   });
 }
-return {prepare,wear,selected,styles,open};
+return {prepare,wear,selected,styles,open,syncDress};
 })();

@@ -1,10 +1,37 @@
 .trial-art svg{display:block;width:100%;height:auto;max-height:48vh}
-.try-on{text-align:center;line-height:1.45}
-.try-on .mirror{background:radial-gradient(#46504a,#213032);border:4px double #b59964}
-.try-on canvas{display:block;margin:auto;touch-action:none;height:min(39vh,355px);max-width:100%;object-fit:contain}
-.try-on strong,.try-on small{display:block}
-.try-on strong{margin-top:7px}
-.try-on small{font-size:12px}
-.fabrics{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:9px}
-.fabrics button{padding:9px 3px;border-radius:4px;border:1px solid #ac9369;color:#362719;background:#fbf2df;font-size:14px}
-.fabrics button[aria-pressed=true]{background:#153e36;color:#ffe2a2;border-color:#aa833d}
+#modal.dress-room{padding:0;background:#0e0b09;align-items:stretch;justify-content:center}
+#modal.dress-room .modal-box,#modal.dress-room .modal-body{padding:0;margin:0;border:0;max-width:none;width:100%;max-height:none;height:100%;background:#100c0a;box-shadow:none;border-radius:0;animation:none}
+#modal.dress-room .modal-body{overflow:auto}
+#modal.dress-room .modal-box:before,#modal.dress-room .modal-head,#modal.dress-room .modal-actions,#modal.dress-room .modal-pager{display:none}
+.fitting{--top:env(safe-area-inset-top,0px);--bt:env(safe-area-inset-bottom,0px);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:var(--top) 0 var(--bt);color:#fae8c6;line-height:1.35;background:radial-gradient(ellipse at 52% 45%,#483022,#100b09 77%);font-family:'Gowun Batang',serif;text-align:center}
+.fitting button{font:inherit;color:inherit;background:none;padding:0;margin:0;border:0;cursor:pointer}
+.fitting button[hidden]{display:none}
+.chamber{position:relative;width:min(100%,max(288px,calc((100dvh - var(--bt) - var(--top) - 157px)*.666667)));aspect-ratio:2/3;background:url(../img/dressing-room.webp) center/100% 100%;flex:none}
+.chamber:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#100b09,#100b0900 12%,transparent 81%,#130d09 100%)}
+.chamber .leave{position:absolute;z-index:2;left:2%;top:1%;font-size:15px;text-shadow:0 1px 3px black;padding:12px}
+.chamber .glass{position:absolute;top:21.5%;left:64.1%;width:24.2%;height:48.5%;overflow:hidden;border-radius:50% 50% 4% 4% / 12% 12% 3% 3%;background:radial-gradient(ellipse at 50% 95%,#17100dbb,transparent 33%)}
+.chamber-title{position:absolute;right:6%;top:3.1%;font-weight:bold;letter-spacing:.14em;z-index:2;color:#f1d4a3;font-size:16px;text-shadow:0 1px 5px black}
+.chamber .glass:before{content:"";position:absolute;top:var(--feet);left:11%;width:78%;height:5%;transform:translateY(-45%);background:radial-gradient(ellipse,#110a06d9,transparent 70%);pointer-events:none}
+.glass canvas{position:relative;width:100%;height:100%;display:block;touch-action:none;cursor:grab;filter:sepia(.12) brightness(.95)}
+.chamber .mirror-note{position:absolute;right:4%;bottom:12.6%;font-size:11px;color:#f7dfb6;text-shadow:0 1px 4px #000;z-index:1}
+.chamber [data-look]{position:absolute;top:29%;height:37%;border-radius:8px;transition:background .2s}
+.chamber [data-look][aria-pressed=true]{background:linear-gradient(#ffdb8500,#ffc36235,#ffcb6622);box-shadow:inset 0 -2px #f9cf73}
+.chamber [data-look] i{position:absolute;top:-8%;left:50%;transform:translateX(-50%);width:17px;height:19px;display:grid;place-items:center}
+.chamber [data-look].locked i:before{content:"";box-sizing:border-box;width:8px;height:8px;border:1.5px solid #f6d295;border-radius:5px;position:absolute;top:2px}
+.chamber [data-look].locked i:after{content:"";background:#ecc284;border-radius:2px;width:11px;height:8px;position:absolute;top:8px;box-shadow:0 1px 3px black}
+.chamber [data-look][aria-pressed=true] i{background:#56351c;outline:1px solid #fbd68f;border-radius:50%;box-shadow:0 0 10px #f5c46f}
+.chamber [data-look]:not(.locked) i:before{content:"◆";font-size:10px;color:#ffe2aa}
+.tailor-panel{width:min(100%,480px);padding:0 16px 14px;position:relative}
+.dress-status{color:#d4b483;font-size:13px;letter-spacing:.08em}
+.dress-name,.dress-choices{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dress-name h2{color:#ffebc4;font-size:24px;letter-spacing:.07em;font-weight:600;margin:0}
+.dress-name button{width:48px;height:44px;font:28px Georgia;color:#dbb77a}
+.tailor-panel p{font-size:14px;color:#ddcdb6;margin:0 0 16px}
+.dress-choices button{flex:1;height:48px;border:1px solid #a58050;border-radius:4px;background:#21362f;color:#ffe8bd;font:bold clamp(12px,3.6vw,15px) 'Gowun Batang',serif}
+.dress-choices .keep{background:linear-gradient(#f5d9a1,#d1a360);color:#2b1a0b}
+.dress-choices .keep:disabled{background:#241b13;color:#d1b083;border-color:#614b31}
+@media (orientation:landscape) and (min-width:500px){
+.fitting{flex-direction:row;padding-inline:max(10px,env(safe-area-inset-left),env(safe-area-inset-right))}
+.chamber{width:min(48%,calc((100dvh - var(--bt) - var(--top))*.666667))}
+.tailor-panel{width:min(50%,420px)}.dress-choices{flex-wrap:wrap}.dress-choices button{min-width:156px}
+}

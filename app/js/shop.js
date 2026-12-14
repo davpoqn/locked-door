@@ -17,7 +17,7 @@ G.Shop = (() => {
   //   hint:<테마>:<방>:<번호>       힌트 2 이상 낱개(가격 미정. 보상형 광고로도 연다)
   //   answer:<테마>:<방>:<자물쇠>   정답 보기 2,200원(보지 말라는 억지력 가격)
   //   record:<테마>                 탐정의 기록 1,100원(한 번 사면 그 테마 내내)
-  const PRICE = { theme: 3300, 'pack:5': 14900, 'pack:10': 27900, all: 49000, hint: 1100, answer: 2200, record: 1100 };
+  const PRICE = { outfit: 1100, theme: 3300, 'pack:5': 14900, 'pack:10': 27900, all: 49000, hint: 1100, answer: 2200, record: 1100 };
   const kindOf = (sku) => (PRICE[sku] !== undefined ? sku : String(sku).split(':')[0]);
   function price(sku) {
     const key = String(sku).startsWith('theme:') ? 'theme' : sku;
@@ -53,6 +53,7 @@ G.Shop = (() => {
     const [k, a, b, c] = String(sku).split(':');
     const tt = (id) => { const t = G.Themes && G.Themes.get(id); return t ? `〈${t.title}〉` : ''; };
     if (k === 'theme') return `${tt(a)} 테마 소장`;
+    if (k === 'outfit') return G.Atelier.styles[a]+' · 탐정 의상';
     if (k === 'master') return '마스터 에디션';
     if (k === 'adfree') return '광고 제거';
     if (k === 'pack') return `테마 ${a}개 묶음`;
@@ -89,7 +90,7 @@ G.Shop = (() => {
   //   'stage' → 전면 광고. 닫히면(보았든 건너뛰었든) done(true). 못 불러오면 그냥 지나간다.
   //   'hint'  → 보상형 광고. 보상을 받았을 때만 done(true), 중간에 닫거나 못 불러오면 안내 뒤 done(false).
   function showAd(kind, done) {
-    const reward = {hint:'힌트', trial:'이 책의 1장', demo:'조작 시범'}[kind];
+    const reward = {outfit:'선택한 탐정 의상 6시간 체험', hint:'힌트', trial:'이 책의 1장', demo:'조작 시범'}[kind];
     if(kind!=='stage' && !reward)return done(false);
     done = done || (() => {});
     if (G.Store && G.Store.ads) {
@@ -102,7 +103,7 @@ G.Shop = (() => {
         note('광고를 불러오지 못했습니다', '인터넷 연결을 확인하고 잠시 뒤 다시 해 보세요.', () => done(false));
       });
     }
-    if (!dev) return kind === 'stage' ? done(true) : notReady('광고 보고 힌트 열기', done);
+    if (!dev) return kind === 'stage' ? done(true) : notReady(reward+' 광고', done);
     if (kind === 'stage') {
       return ask({ title: '개발용 · 광고 자리', html: '<p>장과 장 사이 광고가 나올 자리입니다. 테마를 소장하면 나오지 않습니다.</p>', yes: '광고 시청 완료로 처리', no: false }, () => done(true));
     }

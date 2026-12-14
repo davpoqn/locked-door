@@ -120,6 +120,38 @@ async function check(root,subset) {
     assert.equal(ads.length,0);
     G.Save.data.purchases={};G.Save.reset();
   }
+// A preview cannot unlock a coat. Expiry must work across reloads and on both rigs.
+  env.addEventListener=()=>{};
+  env.document={readyState:'loading',addEventListener:()=>{}};
+  env.setTimeout=()=>0;env.clearTimeout=()=>{};
+  const fake=G.Store;
+  run('js/store.js');run('js/atelier.js');
+  assert(fs.statSync(path.join(root,'img/dressing-room.webp')).size>1000);
+  for(let i=1;i<=5;i++){
+    const sku='outfit:'+i;
+    assert.equal(G.Shop.price(sku),1100);
+    assert.equal(G.Store.skuOf(G.Store.pidOf(sku)),sku);
+    assert(G.Store.allPids().includes(G.Store.pidOf(sku)));
+  }
+  assert.equal(G.Store.pidOf('outfit:0'),null);
+  G.Store=fake;
+  for(outcome of [false,'fail',true]){
+    reward=null;
+    await G.Shop.showAd('outfit',ok=>{reward=ok});hide();
+    assert.equal(reward,outcome===true);
+  }
+  G.Save.data.detectiveDress={m:1,f:1};
+  assert.equal(G.Atelier.selected('m'),0);
+  G.Save.data.dressUntil={1:Date.now()+21600000};
+  G.Save.persist();G.Save.load();
+  assert.equal(G.Atelier.selected('f'),1);
+  G.Save.data.dressUntil[1]=Date.now()-1;
+  G.Atelier.syncDress();
+  assert.equal(G.Save.data.detectiveDress.f,0);
+  G.Save.addPurchase('outfit:1',{restored:true});
+  G.Save.data.detectiveDress.m=1;
+  assert.equal(G.Atelier.selected('m'),1);
+
   console.log('PASS '+root+(subset?' (filtered)':'')+' · '+books.length+' books, '+rooms+' rooms · previews, pass boundaries, rewards, interstitials');
 }
 (async()=>{
