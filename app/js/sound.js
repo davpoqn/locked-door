@@ -106,6 +106,109 @@ G.Sound = (() => {
     return o;
   }
 
+  // Intro Foley. Render short stereo clips once, with identical transients on every device.
+  // Individual animation cues trigger separate clips so a slow frame cannot advance the final catch.
+  const foleyCache = new Map(), activeFoley = new Set();
+  function makeFoley(name) {
+    const rate=44100, seconds={coat:.58,land:.57,brassDust:1.12,keyform:.93,grip:.78,pass:.54}[name];
+    const clip=ctx.createBuffer(2,Math.ceil(rate*seconds),rate);
+    const l=clip.getChannelData(0),r=clip.getChannelData(1);
+    let seed=4829;
+    function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+    function layer(start,dur,pan,draw){
+      const begin=Math.round(start*rate),n=Math.min(Math.round(dur*rate),l.length-begin);
+      const a=Math.sqrt(1-pan),b=Math.sqrt(1+pan);
+      for(let i=0;i<n;i++){
+        let x=draw(i/rate,i/n)*Math.min(1,(n-i)/110);
+        l[i+begin]+=a*x;r[i+begin]+=b*x;
+      }
+    }
+    // Short resonances of wood, metal and a leather-damped key ring. tau is the decay constant.
+    function mode(start,hz,tau,amp,pan=0,attack=.0007){
+      const w=2*Math.PI*hz/rate,loss=Math.exp(-1/(tau*rate));
+      const c=2*Math.cos(w)*loss,d=loss*loss;let x=0,y=-Math.sin(w)/loss;
+      layer(start,tau*6,pan,t=>{let v=c*x-d*y;y=x;x=v;return amp*v*Math.min(1,t/attack)});
+    }
+    // Filtered, textured movement with an independent attack, sweep and release.
+    function rub(at,dur,lo,hi,amp,pan,peak=.25,q=1){
+      let x=0,y=0;
+      layer(at,dur,pan,(t,u)=>{
+        const w=2*Math.sin(Math.PI*(lo+(hi-lo)*u)/rate);
+        x+=w*y;y+=w*((rand()*2-1)-x-y/q);
+        const env=u<peak?u/peak:Math.pow((1-u)/(1-peak),2.4);
+        return y*amp*env*(.91+.09*Math.cos(109*t));
+      });
+    }
+    function metal(at,pitch,amp,pan,decay){
+      for(const [ratio,g,t] of [[1,1,.091],[1.013,.35,.066],[1.91,.67,.105],[3.23,.41,.052],[4.41,.23,.041],[6.18,.13,.028]])
+        mode(at,pitch*ratio,t*decay*.55,amp*g*.52,pan);
+      rub(at,.032,3200,990,amp*3.35,pan,.048,1.4);
+    }
+    if(name==='coat'){
+      rub(0,.32,1120,540,.19,-.22,.42);rub(.11,.41,650,230,.27,.23,.37);
+      rub(.07,.19,2450,1180,.057,.07,.46);
+    }else if(name==='land'){
+      for(const [at,vel,p] of [[0,1,-.12],[.049,.64,.15]]){
+        rub(at,.055,2350,650,.59*vel,p,.05);rub(at,.16,485,125,.76*vel,p,.04);
+        for(const [f,a,t] of [[107,.24,.057],[166,.16,.052],[274,.104,.032],[413,.097,.017],[847,.068,.009]])
+          mode(at,f,t,a*vel,p,.0017);
+      }
+      rub(.084,.28,1000,410,.14,.22,.24);
+    }else if(name==='brassDust'){
+      // Scattered grains travel across the stereo field. No ascending scale.
+      rub(0,.44,1800,490,.15,-.35,.13);rub(.04,.69,360,1150,.185,.23,.56);
+      for(let i=0;i<14;i++){
+        const u=i/14,at=.014+u*.65+.018*rand(),p=(u-.5)*1.1;
+        metal(at,1030+rand()*1190,.016+rand()*.018,p,.31+.48*rand());
+      }
+    }else if(name==='keyform'){
+      // Reversed brass tail, ending just before the fingers close.
+      rub(0,.79,220,1020,.21,-.17,.74);
+      rub(.13,.65,1960,610,.103,.23,.62);
+      for(const [hz,amp,p] of [[194,.048,.04],[391,.036,-.2],[589,.026,.22],[1151,.017,-.25],[1610,.012,.16]])
+        layer(0,.765,p,(t,u)=>Math.sin(2*Math.PI*hz*t)*amp*.52*u*u*Math.min(1,12*(1-u)));
+      for(const [at,hz,amp] of [[.38,655,.041],[.519,876,.048],[.612,490,.049],[.686,918,.04]])
+        metal(at,hz*1.72,amp*.67,(rand()-.5)*.62,.47);
+    }else if(name==='grip'){
+      // First contact, metal ring settling against the shaft, then fingers muffling the resonance.
+      rub(0,.075,1370,280,.62,0,.048);
+      mode(0,191,.032,.17);mode(0,325,.019,.12);mode(.006,98,.057,.12);
+      metal(.004,1482,.115,-.045,.82);
+      metal(.071,2168,.1,.11,.84);
+      rub(.087,.145,1940,380,.155,.09,.14);
+      mode(.096,342,.018,.073);mode(.073,3817,.063,.024,.14);
+      rub(.012,.029,3170,1460,.35,-.06,.06);rub(.068,.044,4220,1960,.24,.1,.06);
+    }else if(name==='pass'){
+      rub(0,.36,1500,460,.235,-.22,.4);metal(.025,939,.053,.18,.64);
+    }
+    // Short, decorrelated early reflections, softened on each return. Keep headroom for the music.
+    for(const [ms,gain] of [[19,.14],[37,.102],[64,.077],[89,.052],[137,.038]]){
+      const n=Math.round(ms*.001*rate);let a=0,b=0;
+      for(let i=n+70;i<l.length;i++){
+        a+=.28*(r[i-n]-a);b+=.28*(l[i-n-70]-b);l[i]+=a*gain;r[i]+=b*gain;
+      }
+    }
+    for(const side of [l,r])for(let i=0;i<side.length;i++)side[i]=Math.tanh(side[i]*1.32)*Math.min(1,(side.length-i)/650);
+    return clip;
+  }
+  function introSound(name,t){
+    if(!foleyCache.has(name))foleyCache.set(name,makeFoley(name));
+    const src=ctx.createBufferSource(),bus=ctx.createGain();
+    src.buffer=foleyCache.get(name);src.connect(bus);bus.connect(out);
+    const voice={src,bus};activeFoley.add(voice);
+    src.onended=()=>{activeFoley.delete(voice);src.disconnect();bus.disconnect()};
+    src.start(Math.max(t,ctx.currentTime));
+  }
+  function stopIntro(){
+    if(!ctx)return;
+    const now=ctx.currentTime;
+    for(const {src,bus} of activeFoley){
+      bus.gain.setTargetAtTime(0,now,.007);
+      src.stop(now+.045);
+    }
+    activeFoley.clear();
+  }
+
   const SOUNDS = {
     knock: (t) => [0, 0.17].forEach((dt, i) => {   // 통, 통
       hiss(t + dt, 0.16, 'lowpass', 900, 1, 0.002, 0.11, i ? 0.55 : 0.7);
@@ -132,10 +235,11 @@ G.Sound = (() => {
       tone(t, 'sine', 230 * r, 120, 0.001, 0.05, 0.3);
       hiss(t + 0.07, 0.03, 'bandpass', 2300 * r, 2.2, 0.001, 0.022, 0.2);
     },
-    land: (t) => {   // 착지: 두 발이 한꺼번에 쿵
-      hiss(t, 0.12, 'lowpass', 700, 1, 0.001, 0.1, 0.6); tone(t, 'sine', 150, 60, 0.002, 0.16, 0.6);
-      hiss(t + 0.012, 0.04, 'bandpass', 2900, 2, 0.001, 0.03, 0.35);
-    },
+    land: t=>introSound('land',t),
+    coat: t=>introSound('coat',t),
+    brassDust: t=>introSound('brassDust',t),
+    grip: t=>introSound('grip',t),
+    pass: t=>introSound('pass',t),
     page: (t) => {   // 그림책 한 장 넘기기: 녹음(page.mp3)의 세 번 중 하나. 없으면 합성(종이가 휙 + 끝에 살짝 탁)
       if (playSample('page', PAGE_AT[(Math.random() * PAGE_AT.length) | 0], 1.25, 0.45, 0.03, 0.3)) return;
       hiss(t, 0.28, 'bandpass', 2400, 0.7, 0.03, 0.22, 0.22, 5200); hiss(t + 0.2, 0.06, 'lowpass', 900, 1, 0.002, 0.05, 0.18);
@@ -179,19 +283,7 @@ G.Sound = (() => {
     },
     pop: (t) => { tone(t, 'sine', 520, 1150, 0.004, 0.09, 0.22); hiss(t + 0.02, 0.08, 'bandpass', 2200, 0.9, 0.004, 0.06, 0.12); },
     // 처음 화면: 바가 흩어진 금가루가 모여 열쇠가 된다(12-10 사용자: '뽁' 대신 별가루·쇳가루가 하나로 붙는 소리).
-    // 0~0.85초 샤라라라(점점 촘촘하고 높아지는 반짝임 + 차오르는 쉿 소리) → 0.86초 챙(맑은 쇳소리, 배음이 어긋난 금속 울림)
-    keyform: (t) => {
-      hiss(t, 0.85, 'highpass', 4200, 0.7, 0.62, 0.22, 0.05, 9000);
-      const n = 30;
-      for (let i = 0; i < n; i++) {
-        const k = i / n, at = t + 0.84 * Math.pow(k, 0.72) + (Math.random() - 0.5) * 0.02;
-        tone(at, 'sine', 2300 + 2600 * k + Math.random() * 900, 0, 0.002, 0.07 + Math.random() * 0.08, 0.018 + 0.04 * k);
-      }
-      const c = t + 0.86;
-      hiss(c, 0.05, 'bandpass', 6500, 2, 0.001, 0.04, 0.22);
-      [[1318, 0.16, 1.1], [2306, 0.09, 0.85], [3532, 0.06, 0.6], [5047, 0.035, 0.4]].forEach(([f, pk, d]) => tone(c, 'sine', f, 0, 0.002, d, pk));
-      tone(c, 'triangle', 659, 0, 0.003, 0.35, 0.05);
-    },
+    keyform: t=>introSound('keyform',t),
     unlock: (t) => {   // 딸깍, 딸깍, 철컥
       [0, 0.08].forEach((dt) => { hiss(t + dt, 0.03, 'bandpass', 3000, 1.5, 0.001, 0.02, 0.3); tone(t + dt, 'square', 1700, 1400, 0.001, 0.015, 0.06); });
       tone(t + 0.2, 'triangle', 1900, 1150, 0.001, 0.09, 0.2); hiss(t + 0.2, 0.08, 'highpass', 2800, 0.8, 0.001, 0.06, 0.4); tone(t + 0.2, 'sine', 170, 90, 0.002, 0.14, 0.45);
@@ -534,7 +626,7 @@ G.Sound = (() => {
   }
 
   return {
-    play, setMute, setVolume, ambience, measure, KINDS: AMB_KINDS.slice(),
+    play, setMute, stopIntro, setVolume, ambience, measure, KINDS: AMB_KINDS.slice(),
     get volume() { return vol(); },
     context: () => (unlocked ? ctx : null), tryStart,   // 배경음악(G.Music)이 같은 소리 장치를 쓴다
     get muted() { return muted(); },

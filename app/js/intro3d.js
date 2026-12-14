@@ -694,6 +694,39 @@ G.Intro3D = (() => {
   const TH_FIST = [[0.45, -0.7, -0.55], [0.35, -0.35, 0.87], [0, -0.15, 1]], TH_PINCH = [[0.55, -0.25, -0.8], [0.85, -0.05, -0.5], [0.95, 0.05, -0.3]];
   const TH_FLAT = [[0.6, -0.1, -0.8], [0.8, 0, -0.6], [0.9, 0, -0.45]];
   const mixTh = (A, B, k) => A.map((a, i) => a.map((v, j) => lerp(v, B[i][j], k)));
+// One IK target travels around the brim to the crown. Head coordinates: +X right, -Z forward.
+  const hatW = new THREE.Vector3(), hatPole = new THREE.Vector3(), hatRest = new THREE.Vector3();
+  const hatFore = new THREE.Vector3(), hatDir = new THREE.Vector3(), hatAcross = new THREE.Vector3();
+  function steadyHat(head, upper, lower, wrist, fem, hold, slide, flex) {
+    head.getWorldQuaternion(_hw); head.getWorldPosition(_b);
+    const arc = 4 * slide * (1 - slide);
+    const sweep = 4 * hold * (1 - hold);
+    const height = fem ? 0.258 : 0.277;
+    hatW.set(lerp(0.155, 0.132, slide) + 0.049 * arc,
+      lerp(fem ? 0.103 : 0.113, height - 0.037, slide) + 0.018 * arc,
+      lerp(fem ? -0.130 : -0.151, -0.025, slide) - 0.025 * arc);
+    hatW.applyQuaternion(_hw).add(_b);
+    // Raise and lower to the outside of the cheek, away from the brim and the chest.
+    wrist.getWorldPosition(hatRest);
+    hatW.lerp(hatRest, 1 - hold).addScaledVector(heroSpace(0, 0, 1), 0.256 * sweep)
+      .addScaledVector(heroSpace(-1, 0, 0), (0.053 + 0.065 * slide) * sweep);
+    hatPole.set(1, -0.44 + 0.27 * slide, -0.13 + 0.15 * slide - 0.09 * flex)
+      .applyQuaternion(_hw).addScaledVector(heroSpace(0, -1, 0), sweep);
+    ikArm(upper, lower, wrist, hatW, hatPole, ss(win(0, 0.12, hold)));
+    // Ease the fingertips over the edge; do not force the palm perpendicular to the forearm.
+    wrist.getWorldPosition(hatFore); lower.getWorldPosition(hatRest);
+    hatFore.sub(hatRest).normalize();
+    hatDir.set(-0.78, lerp(0.59, 0.48, slide), lerp(-0.18, -0.12, slide)).normalize().applyQuaternion(_hw);
+    const limit = 0.58;   // 손등 방향과 팔뚝 사이 약 33도
+    const dot = hatFore.dot(hatDir);
+    if (dot < Math.cos(limit)) {
+      hatDir.addScaledVector(hatFore, -dot).normalize().multiplyScalar(Math.sin(limit))
+        .addScaledVector(hatFore, Math.cos(limit));
+    }
+    hatAcross.set(-0.14, -0.08, -1).applyQuaternion(_hw);
+    orientHand(wrist, hatDir, hatAcross, hold);
+  }
+
   const _x2 = new THREE.Vector3(), _z2 = new THREE.Vector3(), _hw = new THREE.Quaternion(), _F = new THREE.Vector3(), _U = new THREE.Vector3(), _L = new THREE.Vector3();
 
   function poseHero(t, dt) {
@@ -720,11 +753,13 @@ G.Intro3D = (() => {
     body.position.y = (1 - Math.abs(Math.sin(walkT))) * 0.025 * amp - bend * 0.24; body.position.z = 0;
     // 바 끝에서: 모자 챙을 잡아 살짝 내리고, 화면 쪽을 흘깃 보며 입꼬리를 올린다 → 그 손으로 모자 정수리를 누르고 뛴다
     const g0 = TL.tip;
-    const grab = boot ? ss(win(g0, g0 + 0.32, t)) * (1 - ss(win(g0 + 1.45, g0 + 1.75, t))) : 0;
+    const hatHold = boot ? ss(win(g0 - 0.10, g0 + 0.38, t)) * (1 - ss(win(TL.land + 0.19, TL.land + 0.80, t))) : 0;
+    const slide = ss(win(g0 + 1.23, g0 + 1.94, t));
+    const grab = hatHold * (1 - slide);
     const pull = boot ? ss(win(g0 + 0.3, g0 + 0.62, t)) * (1 - ss(win(g0 + 1.5, g0 + 1.85, t))) : 0;
     const glance = boot ? ss(win(g0 + 0.28, g0 + 0.66, t)) * (1 - ss(win(g0 + 1.6, g0 + 2.0, t))) : 0;
     const smirk = boot ? ss(win(g0 + 0.55, g0 + 0.85, t)) * (1 - ss(win(g0 + 1.55, g0 + 1.85, t))) : 0;
-    const press = boot ? ss(win(g0 + 1.45, g0 + 1.8, t)) * (1 - ss(win(TL.land + 0.35, TL.land + 0.75, t))) : 0;
+    const press = hatHold * slide;
     if (!vrm) { if (sprite) sprite.material.rotation = Math.sin(walkT) * 0.04 * amp; return; }
     const fem = G.Hero3D.kind === 'f';
     const ps = pair && pair.chosen ? 0.55 * ss(win(TL.catch + 0.05, TL.catch + 0.3, t)) * (1 - ss(win(TL.catch + 0.8, TL.catch + 1.1, t))) : 0;   // 두 사람: 받고 나서 씨익
@@ -750,9 +785,8 @@ G.Intro3D = (() => {
     const hold = ss(win(TL.key - 0.05, TL.key + 0.25, t)) * (1 - letGo);
     const pinchG = ss(win(TL.reach - 0.05, TL.reach + 0.35, t)), pinch = pinchG * (1 - letGo);
     setGrip(pinchG);
-    if (grab > 0 || press > 0) {   // 챙을 잡을 땐 반쯤, 정수리를 누를 땐 편 손
-      const g = Math.max(grab, press);
-      G.Hero3D.hand('r', lerp(0.35, grab > press ? 0.62 : 0.15, g), lerp(0.5, 0.5, g), press > grab ? { thumb: mixTh(TH_FIST, TH_FLAT, press) } : undefined);
+    if (hatHold > 0) {
+      G.Hero3D.hand('r', lerp(0.35, lerp(0.33, 0.145, slide), hatHold), lerp(0.5, 0.46, hatHold), { thumb: mixTh(TH_FIST, TH_FLAT, press) });
     } else {
       const fk = lerp(0.35, 1, hold), per = [lerp(fk, 0.72, pinch), lerp(fk, 0.95, pinch), lerp(fk, 1.0, pinch), lerp(fk, 1.05, pinch)];
       G.Hero3D.hand('r', fk, lerp(0.5, 0.9, hold), pinch > 0 ? { per, thumb: mixTh(TH_FIST, TH_PINCH, pinch) } : undefined);
@@ -765,25 +799,7 @@ G.Intro3D = (() => {
     if (glance > 0) aim(head, null, _v.copy(camera.position).sub(head.getWorldPosition(_b)), glance * 0.72);
     if (pull > 0) { head.rotateX(-0.14 * pull); head.updateMatrixWorld(true); }
     if (fem && smirk > 0) { head.rotateX(0.1 * smirk); head.rotateZ(0.06 * smirk); head.updateMatrixWorld(true); }   // 여자 탐정: 턱을 살짝 들고 고개를 갸웃(도도하게)
-    if (grab > 0) {   // 손목은 챙 앞 오른쪽, 손가락은 챙 위로 왼쪽을 향해, 엄지는 챙 밑
-      head.getWorldQuaternion(_hw); head.getWorldPosition(_b);
-      _F.set(0, 0, -1).applyQuaternion(_hw); _U.set(0, 1, 0).applyQuaternion(_hw); _L.set(-1, 0, 0).applyQuaternion(_hw);
-      _x2.copy(_L).multiplyScalar(0.85).addScaledVector(_F, 0.4).addScaledVector(_U, -0.2);
-      _z2.copy(_U).multiplyScalar(0.75).addScaledVector(_F, 0.35);
-      const brim = _b.addScaledVector(_F, 0.17).addScaledVector(_U, 0.15).addScaledVector(_L, -0.03);
-      const W = brim.addScaledVector(_x2.clone().normalize(), -0.075);
-      ikArm(uA, lA, hand, W, _a.copy(heroSpace(-0.9, -0.6, 0.2)), grab);
-      orientHand(hand, _x2, _z2, grab);
-    }
-    if (press > 0) {   // 모자 정수리를 손바닥으로 푹 누른다(뛰어내릴 때 날아가지 않게)
-      head.getWorldQuaternion(_hw); head.getWorldPosition(_b);
-      _F.set(0, 0, -1).applyQuaternion(_hw); _U.set(0, 1, 0).applyQuaternion(_hw);
-      const crown = _b.addScaledVector(_U, 0.27 - 0.02 * press).addScaledVector(_F, 0.02);
-      _x2.copy(_F); _z2.copy(_F).cross(_U);
-      const W = crown.addScaledVector(_F, -0.06).addScaledVector(_U, 0.035);
-      ikArm(uA, lA, hand, W, _a.copy(heroSpace(-1, -0.2, -0.3)), press);
-      orientHand(hand, _x2, _z2, press);
-    }
+    if (hatHold > 0) steadyHat(head,uA,lA,hand,fem,hatHold,slide,bend+tuck);
     // 열쇠를 들어 본다(날이 위로)
     const look = ss(win(TL.lookIn - 0.15, TL.lookIn + 0.3, t)) * (1 - ss(win(TL.lookEnd - 0.4, TL.lookEnd, t)));
     if (look > 0) {
@@ -1593,11 +1609,16 @@ G.Intro3D = (() => {
     checkSize();
     step(dt);
   }
-  // 소리: 착지 쿵, 열쇠가 생길 때 금가루가 모여 쇠가 되는 소리(샤라라 → 챙), 꽂을 때 스르륵, 저절로 딸깍딸깍 철컥, 자물쇠 고리 톱니, 문 삐걱. 문이 열리면 서재 곡을 튼다.
+  // 소리: 착지 쿵, 열쇠가 생길 때 금가루가 모여 쇠가 되는 소리(사락 → 찰칵), 꽂을 때 스르륵, 저절로 딸깍딸깍 철컥, 자물쇠 고리 톱니, 문 삐걱. 문이 열리면 서재 곡을 튼다.
   function cue(a, b) {
     const at = (x, fn) => { if (a < x && b >= x) fn(); }, play = (n) => () => { if (G.Sound) G.Sound.play(n); };
-    if (pair) { at(TL.hi5, play('tap')); at(TL.toss, play('flip')); at(TL.catch, play('click')); }   // 하이파이브 짝, 던질 때 휙, 받을 때 착(가장 비슷한 짧은 소리)
-    at(TL.land, play('land')); at(TL.key - 0.86, play('keyform')); at(TL.insert, play('keyin')); at(TL.twist - 0.11, play('keyturn'));   // 녹음의 첫 찰칵이 열쇠가 돌기 시작할 때
+    if (pair) { at(TL.hi5, play('tap')); at(TL.toss, play('pass')); at(TL.catch, play('grip')); }
+    at(TL.hop - 0.08, play('coat'));
+    at(TL.land, play('land'));
+    at(TL.dis, play('brassDust'));
+    at(TL.key - 0.77, play('keyform'));
+    at(TL.key + 0.025, play('grip'));
+    at(TL.insert, play('keyin')); at(TL.twist - 0.11, play('keyturn'));   // 녹음의 첫 찰칵이 열쇠가 돌기 시작할 때
     for (let i = 0; i < 8; i++) at(TL.ring + 0.05 + i * 0.085, play('tick'));
     at(TL.open, play('door'));
     at(TL.open + 0.35, () => { if (G.Music) G.Music.scene('library'); });
@@ -1640,12 +1661,14 @@ G.Intro3D = (() => {
   }
   function skip() {
     if (!running || finishing) return;
+    const priorTime = T;
     if (mode === 'boot' && (G.Save?.data?.introSeen || G.Avatar?.saved()) && T > 0.2 && T < TL.veil) {
       if (pair && !pair.chosen) { if (T < TL.land + 0.35) T = TL.land + 0.35; return; }   // 고르기 전: 고르는 장면까지만 건너뛴다(대신 고르지 않는다)
       if (pair) { dropOther(); if (pair.keyHost !== 'main') { pair.keyHost = 'main'; keyStage = -1; } }   // 고른 탐정 혼자 건너뛴다
       T = Math.max(T, TL.end - 0.3);
     }
     if (mode === 'title' && going && T > IDLE_T + 0.25 && T < TL.veil) T = Math.max(T, TL.end - 0.3);   // 처음 화면 버튼 뒤의 문 장면도
+    if (T > priorTime) G.Sound?.stopIntro?.();
   }
   // 크기: 캔버스가 실제로 화면에 놓인 크기로 맞춘다. 폰을 돌리면 innerWidth/innerHeight 가 늦게 바뀌어 옛 비율로 그린 그림이
   // 새 화면에 늘어나 탐정이 납작해졌다(12-10 사용자: 가로 화면) → 매 장면 크기를 확인해 달라졌으면 다시 맞춘다
@@ -1694,6 +1717,7 @@ G.Intro3D = (() => {
     running = true; last = 0; requestAnimationFrame(frame);
   }
   function stop() {
+    G.Sound?.stopIntro?.();
     running = false;
     // 탐정을 불러오는 동안(첫 화면 어둠) 다른 화면으로 넘어가면 어둠 막이 그대로 남아 화면이 새까맣다 → 끝내는 중이 아니면 걷는다
     const vl = $('intro-veil'); if (vl && !finishing) vl.style.opacity = '0';
