@@ -100,21 +100,48 @@ G.Tutorial = (() => {
       title: '연습 끝',
       html: '<p>잘했습니다! 걷기, 둘러보기, 조사, 손동작, 다이얼, 가방까지 모두 익혔습니다.</p>'
         + '<p>오른쪽 위 <b>메뉴</b>(가로줄 세 개)를 누르면 <b>공간 지도 · 인물 수첩 · 추리 노트 · 힌트</b>가 나옵니다. 돋보기로는 어디든 확대해 볼 수 있고, 추리 노트에는 본 것을 직접 적어 둘 수 있습니다.</p>'
-        + '<p>이제 서재에서 읽고 싶은 책 세 권을 고르세요. 고른 세 권을 모두 해결하면 세 권을 더 고를 수 있습니다.</p>',
+        + '<p>이제 서재에서 읽고 싶은 책 세 권을 고르세요. 한 편을 해결할 때마다 한 권을 더 고를 수 있습니다.</p>',
       actions: [{ label: '서재로', primary: true, onClick: () => G.Screens.show('library') }],
     });
   }
   // 처음 서재에 들어왔을 때 한 번 권한다
   // then: 건너뛰었을 때 이어서 할 일(책을 고른 뒤 권했으면 그 책으로 들어간다). 없으면 책 고르기
-  function offer(then) {
-    if (G.Save.data.postLesson) return false;
-    G.Save.data.postLesson = 'offered'; G.Save.persist();
-    G.UI.modal({
-      title: '연습 사건 · 마지막 우편마차',
-      html: '<p>오늘 밤 첫 무대에 설 소녀의 악보가 사라졌어요. 마당과 분류실을 조사해 <b>추리 수첩</b>으로 첫 사건을 풀어 볼까요?</p><p><small>건너뛰어도 설정에서 언제든 다시 할 수 있습니다.</small></p>',
-      actions: [{ label: '건너뛰기', onClick: () => { G.Save.data.postLesson = 'skipped'; G.Save.persist(); setTimeout(() => { if (then) then(); else if (G.Themes.picksLeft() > 0 && !G.UI.isOpen()) G.Screens.pickBooks(); }, 300); } }, { label: '연습 시작', primary: true, onClick: () => G.Post.start() }],
-    });
+function offer() {
+    const d=G.Save.data;
+    if (d.postLesson || G.Themes.chosen().length) return false;
+    // 두 연습 모두 실제로 맞혀야 다음 단계로 넘어간다.
+    const saveStep=n=>{d.mailStep=n;G.Save.persist()};
+    function puzzle(n) {
+      if(n===2){G.Post.start();return}
+      const order=n===1;
+      const items=order?['우체국','극장','광장']:['서쪽 · 6','동쪽 · 7','동쪽 · 6'];
+      const answer=order?[0,2,1]:[2];
+      const picked=[];
+      G.UI.modal({title:order?'두 번째 단서 · 배달 경로':'첫 번째 단서 · 찢어진 소인',cls:'mail-case',
+        html:'<p>'+(order?'마차는 우체국에서 출발해 광장을 지나 극장 앞에 섰어요. 정차한 순서대로 눌러 보세요.':'첫 공연을 앞둔 소녀의 악보가 사라졌어요. 봉투에 남은 <b>동쪽</b>과 <b>6</b>이 모두 맞는 소인을 찾으세요.')+'</p>'+
+          '<div class="mail-marks">'+items.map((x,i)=>'<button type="button" data-mail="'+i+'"><b>'+x+'</b><small>'+(order?'정거장':'우편국')+'</small></button>').join('')+'</div>'+
+          '<p class="mail-note" role="status">'+(order?'첫 정거장은 어디였나요?':'세 소인 중 하나를 눌러 보세요.')+'</p>',
+        actions:[{label:'서재로'},{label:order?'마당 조사하기':'다음 단서',primary:true,onClick:()=>puzzle(n+1)}],
+        after:body=>{
+          const next=document.querySelector('#modal-actions .primary'), msg=body.querySelector('.mail-note');
+          next.disabled=true;
+          body.querySelectorAll('[data-mail]').forEach((b,i)=>b.onclick=()=>{
+            if(i!==answer[picked.length]){
+              msg.textContent=order?'마차가 지나간 순서를 다시 읽어 보세요.':i===0?'번호는 맞지만 방향이 달라요.':'방향은 맞지만 번호가 달라요.';
+              return;
+            }
+            picked.push(i);b.disabled=true;b.querySelector('small').textContent=order?picked.length+'번째':'일치';
+            G.FX?.tick();
+            if(picked.length!==answer.length){msg.textContent=picked.map(k=>items[k]).join(' → ')+' → ?';return}
+            body.querySelectorAll('[data-mail]').forEach(el=>el.onclick=null);
+            next.disabled=false;saveStep(n+1);
+            msg.textContent=order?'우체국 → 광장 → 극장. 이제 마당에서 운행표를 찾아보세요.':'동쪽 6번 우편국에서 보낸 악보예요. 마차의 경로를 따라가 볼까요?';
+          });
+        }});
+    }
+    puzzle(d.mailStep||0);
     return true;
   }
+
   return { start, stop, skip, finish, offer, id: ID, get active() { return active; } };
 })();

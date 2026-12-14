@@ -173,8 +173,9 @@ G.Storybook = (() => {
 #sb .back { position: absolute; z-index: 6; left: max(4px, env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); width: 34px; height: 66px; display: grid; place-items: center;
   font-size: 34px; color: rgba(239,228,204,.6); background: rgba(20,14,10,.4); border-radius: 0 12px 12px 0; pointer-events: none; opacity: 0; transition: opacity .3s; }
 #sb .back.on { opacity: 1; }
-#sb .turnhint { position: absolute; z-index: 4; right: 2.2%; bottom: 2.6%; font-size: clamp(11px, 1.3vw, 15px); color: rgba(60,44,30,.5); letter-spacing: .04em; pointer-events: none; transition: opacity .4s; }
-#sb .turnhint.off { opacity: 0; }
+#sb .turnhint {position:absolute;z-index:100;right:3%;top:54%;transform:translateY(-50%);color:#fff4d8;background:#24190fe8;border:1px solid #d1af72;border-radius:4px;padding:8px 12px;font:600 clamp(13px,1.55vw,17px)/1.4 'Gowun Batang',serif;pointer-events:none;box-shadow:0 2px 8px #0006}
+#sb .turnhint::after{content:" ›";color:#f0c889;font-size:1.25em}
+#sb .turnhint[hidden]{display:none}
 #sb .tolib { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); border: 1px solid rgba(201,162,79,.6); background: rgba(20,14,10,.6); color: #efe4cc; border-radius: 999px; padding: 8px 16px; min-height: 40px; font: inherit; font-size: 14px; cursor: pointer; }
 #sb .pcap { display: none; }
 @media (orientation: portrait) {
@@ -229,23 +230,23 @@ G.Storybook = (() => {
         book.appendChild(el); dots.appendChild(document.createElement('i'));
         return el;
       });
-      // 넘기기: 누르면 다음 장, 화면 왼쪽을 누르면 앞 장(밀어도 된다). 저절로 넘어가지 않는다(2026-12-08): 책 오른쪽 아래에 연한 안내.
-      // 건너뛰기(마지막 장으로), 서재로(책을 잘못 골랐으면 서재로 돌아간다).
-      const touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
-      const tipEl = root.querySelector('.tip'), backEl = root.querySelector('.back');
-      let at = 0, timer = 0, tipT = 0, auto = false, closed = false, shownTip = false;
-      const hintEl = root.querySelector('.turnhint'); hintEl.textContent = (touch ? '터치하여 넘기기' : '클릭하여 넘기기') + ' ›';
-      const tip = () => {
-        tipEl.textContent = (touch ? '터치하여 넘기기' : '클릭하여 넘기기') + (shownTip ? '' : ' · 왼쪽을 누르면 앞 장');
-        shownTip = true; tipEl.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tipEl.classList.remove('on'), 2400);
-      };
+      const backEl = root.querySelector('.back'), hintEl = root.querySelector('.turnhint');
+      let at = 0, timer = 0, auto = false, closed = false;
+      // All previews and storybooks share one flag. A single picture cannot be turned.
+      hintEl.hidden=true;
+      if (pages.length>1 && !G.Save.data.storyTurnSeen) {
+        hintEl.textContent='터치해서 넘길 수 있어요!';
+        hintEl.hidden=false;
+        G.Save.data.storyTurnSeen=true;
+        G.Save.persist();
+      }
       const show = (hold) => {
         pages.forEach((p, i) => { p.classList.toggle('now', i === at); p.classList.toggle('turned', i < at); });
         [...dots.children].forEach((d, i) => d.classList.toggle('on', i === at));
         // 세로 화면: 그림 속 글 띠 대신 그림 아래에 크게(.pcap)
         { const pc = root.querySelector('.pcap'), sc = scenes[at]; if (pc) { pc.innerHTML = ((sc && sc.cap) || '') + (sc && sc.cast && sc.cast.length ? `<span class="pcast">${sc.cast.map((c) => `<span><b>${c.name}</b> ${c.line}</span>`).join('')}</span>` : ''); pc.classList.toggle('dark', !!(sc && sc.dark)); pc.classList.remove('on'); void pc.offsetWidth; pc.classList.add('on'); } }
         backEl.classList.toggle('on', at > 0);
-        hintEl.classList.toggle('off', at >= pages.length - 1);
+        if(at>0)hintEl.hidden=true;
         if (G.UI && G.UI.glue) G.UI.glue(root.querySelector('.pcap'));
         clearTimeout(timer);
         if (at < pages.length - 1 && auto) timer = setTimeout(next, hold || 3000);
@@ -254,7 +255,7 @@ G.Storybook = (() => {
       const next = () => { if (at >= pages.length - 1) return; turn(); sound(scenes[at + 1]); at++; show(); };
       const prev = () => { if (at > 0) { turn(); at--; show(6000); } };
       const finish = (choice) => {
-        if (closed) return; closed = true; clearTimeout(timer); clearTimeout(tipT);
+        if (closed) return; closed = true; clearTimeout(timer);
         if (choice === 'library') {   // 책을 잘못 골랐다: 들어가지 않고 서재로
           root.classList.remove('in');
           setTimeout(() => { root.remove(); removeEventListener('keydown', key); if (done) done('library'); }, 450);
@@ -293,6 +294,7 @@ G.Storybook = (() => {
         if (e.clientX < innerWidth * 0.3) prev(); else next();
       });
       root.querySelector('.skip').onclick = () => { at = pages.length - 1; show(); };
+      if(opts.preview)root.querySelector('.tolib').textContent='‹ 줄거리로';
       root.querySelector('.tolib').onclick = () => finish('library');
       requestAnimationFrame(() => root.classList.add('in'));
       show();

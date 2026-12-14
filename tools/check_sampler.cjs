@@ -101,6 +101,25 @@ async function check(root,subset) {
     move(id,a.at(-1),{},false);await settle();
     assert.deepEqual(ads.slice(4),['stage']);
   }
+  // Three initial choices, then one additional slot per distinct solved book.
+  G.Save.reset();
+  const ids=books.map(t=>t.id);
+  assert(books.every(t=>t.teaser?.length>10));
+  assert(!G.Themes.choose(ids.slice(0,2)));
+  assert(G.Themes.choose(ids.slice(0,3)));
+  for(let i=0;i<books.length;i++){
+    assert.equal(G.Themes.picksLeft(),0);
+    const t=books[i];
+    for(const r of t.rooms) G.Save.theme(t.id).cleared[r.n]={at:5};
+    G.Save.persist();G.Save.load();
+    if(i+3>=books.length)continue;
+    assert.equal(G.Themes.picksLeft(),1);
+    assert(!G.Themes.choose([t.id]));
+    if(i+4<books.length)assert(!G.Themes.choose(ids.slice(i+3,i+5)));
+    assert(G.Themes.choose([ids[i+3]]));
+  }
+  assert.equal(G.Themes.picksLeft(),0);
+  assert.equal(G.Themes.chosen().length,books.length);
   const c={themeId:books[0].id,st:{hints:1}}, gate={lock:{id:'example',type:'choice'}};
   G.Play.cur=c;ads=[];G.Save.reset();
   const demo=()=>G.Sampler.demo(c,gate,()=>{}).onClick();

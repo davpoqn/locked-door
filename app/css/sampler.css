@@ -189,3 +189,24 @@
  #study-guide[data-at=dress]{left:var(--door-x);top:37%;width:min(27vw,214px)}
 }
 @media(prefers-reduced-motion:reduce){#study-guide svg{animation:none}}
+
+.book-choice .modal-box{width:min(94vw,650px)}
+.book-choice .modal-body,.mail-case .modal-body{background-image:none;padding:12px 18px 16px;line-height:1.6}
+.book-choice .pick-books{gap:12px;margin:12px 0 0;grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+.book-choice .pick-card{position:relative}
+.book-choice .pick-card .pb{width:100%;height:100%;min-height:120px;padding:39px 8px 12px 13px;justify-content:center;align-items:center;text-align:center}
+.book-choice .book-tick{position:absolute;top:0;left:0;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0}
+.book-choice .book-tick::after{content:"";width:23px;height:23px;border-radius:50%;border:1px solid #e6d2a6;background:#20140888;box-shadow:0 1px 4px #0005}
+.book-choice .book-tick[aria-pressed=true]::after{content:"✓";background:#137344;color:white;border-color:#b1ffd0;font:bold 18px/23px sans-serif}
+.book-choice .pick-card:has([aria-pressed=true]) .pb{outline:3px solid #20734d}
+.book-choice .book-note,.book-choice .book-era{font-size:14px;color:#654925}
+.book-choice .book-syn{font:17px/1.8 'Gowun Batang',serif;padding:12px 0}
+.book-slip{display:grid;gap:5px;color:#155438;border-bottom:1px solid #b6996e;padding-bottom:12px;margin-bottom:12px!important}
+.mail-marks{display:flex;justify-content:space-evenly;gap:6px;padding:16px 0}
+.mail-marks button{display:grid;place-content:center;gap:4px;background:#f4e8cd;color:#843e30;border:4px double currentColor;border-radius:50%;width:clamp(72px,21vw,102px);aspect-ratio:1;padding:0;font:15px 'Gowun Batang',serif;transform:rotate(-6deg)}
+.mail-marks button:nth-child(2){transform:rotate(6deg)}
+.mail-marks small{font-size:12px;border-top:1px solid;padding-top:2px}
+.mail-marks button:disabled{background:#15543e;color:white;opacity:1}
+.mail-note{color:#17543f;font-weight:bold;font-size:14px;text-align:center}
+@media(max-height:460px){.mail-marks{padding:6px 0}.mail-marks button{width:74px}.mail-case .modal-body,.book-choice .modal-body{padding-block:6px;line-height:1.4}.book-choice .pick-card .pb{min-height:104px}}
+@media(max-width:430px){.book-choice .modal-actions .btn{padding-inline:7px;font-size:14px}.book-choice .pick-books{grid-template-columns:1fr 1fr}}

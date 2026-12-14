@@ -631,6 +631,7 @@ G.Library3D = (() => {
   // 책 목록: 19권을 표지 격자로 한눈에(해결·진행 중·잠김 표시). 누르면 그 책으로 고리가 돈다.
   function openList() {
     if (phase !== 'ring') return;
+    if(!G.Themes.chosen().length && G.Themes.picksLeft())return G.Screens.pickBooks();
     const grid = $('lib-grid'); grid.innerHTML = '';
     const front = frontIndex();
     let nDone = 0, nProg = 0;
@@ -644,7 +645,7 @@ G.Library3D = (() => {
       cell.className = 'lib-cell' + (locked ? ' locked' : '') + (i === front ? ' front' : '');
       const [cls, txt] = done ? ['done', '해결'] : p ? ['prog', `진행 중 · ${p.ch ? p.ch + '장' : '책갈피'}`] : locked ? ['lock', '🔒 잠김'] : ['', '새 책'];
       cell.innerHTML = `${url ? `<img src="${url}" alt="">` : ''}<span class="nm">${G.UI.esc(t.title)}</span>${G.Honors.level(t)}<span class="st ${cls}">${txt}</span>`;
-      cell.onclick = () => { closeList(); turnTo(i); };
+      cell.onclick = () => { closeList(); if(locked && G.Themes.picksLeft())return G.Screens.pickBooks(t.id); turnTo(i); };
       grid.appendChild(cell);
     });
     $('lib-list-sum').textContent = `해결 ${nDone} · 진행 중 ${nProg} · 모두 ${list.length}권`;
@@ -755,12 +756,13 @@ G.Library3D = (() => {
     books.forEach(o=>o.visible=!active);
     shadow.visible=active;layout();
   }
-  let firstTour=false,moveTimer=0;
+  let firstTour=false,continueTour=false,moveTimer=0;
   function enterStudy(walk=false,fromShelf=false){
     phase='study';resetWorld();setStudy(true);studyLayout();
     const data=G.Save.data;
     // Only returning from the shelf continues the first visit.
     if(!fromShelf){
+      continueTour=false;
       firstTour=!data.studyEntered && data.studyHints===0;
       if(!data.studyEntered){data.studyEntered=true;G.Save.persist()}
     }
@@ -821,7 +823,7 @@ G.Library3D = (() => {
         destination=null;hero.position.y=0;heroMat.rotation=0;heroView('front');
         $('study-mark').hidden=true;$('study-actions').dataset.target='';
         if(action==='dress'){heroAmp=0;G.Hero3D?.pose(0,0,0,0);G.Atelier.open()}
-        if(action==='shelf')revealShelf(run);
+        if(action==='shelf'){continueTour=firstTour;if(!G.Tutorial?.offer())revealShelf(run)}
       }
     }
     shadow.position.copy(hero.position);shadow.position.y=.006;
@@ -1705,7 +1707,11 @@ G.Library3D = (() => {
     } else if (!opts.open && !opts.browse) enterStudy(opts.walk);
     else {
       phase = 'idle';
-      ringNow(id, focusIdx).then(() => { if (opts.open && alive(id) && phase === 'ring') choose(focusIdx); });
+      if(opts.afterPractice)firstTour=!!continueTour;
+      continueTour=false;
+      ringNow(id, focusIdx).then(() => {
+        if(opts.afterPractice && alive(id) && phase==='ring')api.onBrowse?.();
+        if (opts.open && alive(id) && phase === 'ring') choose(focusIdx); });
     }
     frame();
   }

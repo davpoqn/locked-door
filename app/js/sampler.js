@@ -24,7 +24,7 @@ G.Sampler = (() => {
         if(owned||free)begin(true);else G.Shop.showAd('trial',begin);
       });
     };
-    G.UI.modal({title:t.title,html:'<p>'+G.UI.esc(t.hook)+'</p><p class="shop-note">삽화는 무료입니다. '+
+    G.UI.modal({title:t.title,html:'<p>'+G.UI.esc(t.hook+' '+(t.teaser||''))+'</p><p class="shop-note">삽화는 무료입니다. '+
       (owned?'열어 둔 1장은 언제든 다시 플레이할 수 있어요.':free?'광고 없이 1장을 체험할 수 있어요.':'광고 1회 시청을 완료하면 이 책의 1장만 열려요. 중간에 닫으면 열리지 않아요.')+
       ' 무료 선택권은 그대로 남습니다.</p>',actions:[
         {label:'삽화 미리보기',onClick:()=>art(t,back)},

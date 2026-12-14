@@ -7,7 +7,7 @@ G.Post = (() => {
   const touch = () => window.matchMedia('(pointer: coarse)').matches;
   let card, last, walked, turned, baseYaw;
   function start() {
-    G.Save.data.postLesson ||= 'started';
+    if(!G.Save.data.mailStep)G.Save.data.postLesson ||= 'started';
     G.Save.resetTheme(id);
     walked = turned = false;
     baseYaw = null;
@@ -36,6 +36,7 @@ G.Post = (() => {
       card = document.createElement('div');
       card.id = 'post-guide';
       card.innerHTML = '<small></small><p aria-live="polite"></p><button type="button">건너뛰기</button>';
+      card.querySelector('button').textContent = '서재로';
       card.querySelector('button').onclick = () => G.Play.leave();
       document.getElementById('screen-play').appendChild(card);
     }
@@ -55,13 +56,14 @@ G.Post = (() => {
   }
   function exit(done) {
     if (card) card.hidden = true;
-    if (done || G.Save.data.postLesson !== 'done') G.Save.data.postLesson = done ? 'done' : 'skipped';
+    if (done) G.Save.data.postLesson='done';
+    G.Save.persist();
     G.Save.resetTheme(id);
     if (!done) return G.Screens.show('library');
     G.FX?.solve();
     G.UI.modal({ title: '첫 사건 해결 · 마지막 우편마차',
       html: '<p>철컥. 악보 첫 장에 이렇게 적혀 있다.</p><div class="paper">첫 무대에 서는 딸에게.\n떨리면 맨 앞줄을 보렴. 아빠가 앉아 있을게.</div><p>그날 밤, 첫 음이 울리기 전 소녀는 맨 앞줄을 보고 웃었다.</p><p>운행표의 <b>7시 20분</b>과 장부의 <b>10분 전</b>을 연결해 서랍을 잠근 시각을 알아냈어요. 본편에서는 수첩에 기록을 세 개까지 고정할 수 있어요. 의문이 보일 때만 근거를 연결해 보세요.</p>',
-      close: () => G.Screens.show('library'), actions: [{ label: '서재로', primary: true }] });
+      close: () => { G.Screens.afterPractice=true; G.Screens.show('library'); }, actions: [{ label: G.Themes.picksLeft()?'책 고르기':'서재로', primary: true }] });
   }
   return { isCase, linked, start, tick, help, exit };
 })();
