@@ -19,6 +19,8 @@ export function trimEdition(dir) {
     const match=line.match(/src="(js\/npclooks\/[^"?]+)/);
     return !match || keep(match[1]);
   }).join('\n').replace(/19(?=권|편|개)/g,'11'));
+  edit('js/fieldwork.js',s=>s.replace(/const plan = (\{[\s\S]*?\});/,(_,literal)=>
+    'const plan = '+JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(literal)).filter(([key])=>include(key))),null,2)+';'));
   edit('themes/catalog.js',s=>{
     const context={G:{}};context.window=context;
     vm.runInNewContext(s,context,{timeout:1500});

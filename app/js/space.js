@@ -69,7 +69,7 @@ G.Space = (() => {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x05060a);
     camera = new THREE.PerspectiveCamera(34, 1, 0.05, 300);
@@ -230,14 +230,13 @@ G.Space = (() => {
     if (mt.uniforms) for (const k in mt.uniforms) { const v = mt.uniforms[k] && mt.uniforms[k].value; if (v && v.isTexture) out.add(v); }
   };
   function disposeTree(o) {
-    o.userData.fieldMaterials?.forEach(m=>m.dispose());
     const texs = new Set();
     o.traverse((m) => {
       // NPC: 모양·그림은 같이 쓰지만 뼈대(skeleton)는 사람마다 복제한 것 → 뼈 행렬 텍스처(4·8·16칸)를 내린다(안 하면 방마다 수십 개씩 쌓였다)
       if (m.isSkinnedMesh && m.skeleton && m.userData.npcShared) m.skeleton.dispose();
       if (m.userData.npcShared || m.userData.hull) return;
       if (m.geometry) m.geometry.dispose();
-      [].concat(m.material || []).forEach((mt) => { if (mt) texOf(mt, texs); });
+      [].concat(m.material || []).forEach((mt) => { if (mt) { texOf(mt, texs); if(mt.userData?.fieldwork || mt.map?.userData?.fieldwork) mt.dispose(); } });
     });
     texs.forEach((t) => t.dispose());
   }
@@ -302,13 +301,13 @@ G.Space = (() => {
     voidBoxes = voidsOf(rm);
     roomG.add(outer = outerGround(rm, style));
 
-    const ft = (style === 'tile' ? T.floorTex(rm.floor || '#5b4a38') : groundTex(style, rm.floor || '#3d3227')).clone();
-    ft.needsUpdate = true; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(W / (rm.floorTile || 1), D / (rm.floorTile || 1));
+    const baseFloor = (style === 'tile' ? T.floorTex(rm.floor || '#5b4a38') : groundTex(style, rm.floor || '#3d3227'));
+    const ft = voidBoxes.length ? baseFloor.clone() : baseFloor;
     if (voidBoxes.length) {   // 구멍 난 바닥: 결 좌표를 미터로 직접 준다(구멍 없는 바닥과 같은 무늬)
-      ft.repeat.set(1, 1);
+      ft.needsUpdate=true; ft.wrapS=ft.wrapT=THREE.RepeatWrapping; ft.repeat.set(1, 1);
       floorMesh = new THREE.Mesh(holedGround(0, 0, W, D, rm.floorTile || 1), T.mat(0xffffff, { map: ft }));
     } else {
-      floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(W, D), T.mat(0xffffff, { map: ft }));
+      floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(W, D), G.Patina.ground(rm, style, ft));
       floorMesh.rotation.x = -Math.PI / 2; floorMesh.position.set(W / 2, 0, D / 2);
     }
     floorMesh.receiveShadow = true; floorMesh.userData.floor = true;
@@ -328,8 +327,8 @@ G.Space = (() => {
 
     const R = Math.max(W, D);
     // 1인칭 실내는 해를 거의 머리 위에 두어 네 벽이 고르게 밝고 그림자가 짧다
-    if (fp) keyLight.position.set(R * 0.08, R * 1.2 + 5, R * 0.14);
-    else keyLight.position.set(-R * 0.6, R * 1.3 + 4, R * 0.5 + 2);
+    if (fp && !rm.outdoor) keyLight.position.set(-R * 0.48, R * 1.2 + 4, R * 0.51);
+    else keyLight.position.set(-R * 0.87, R * 1.04 + 3, R * 0.72 + 2);
     keyLight.target.position.set(0, 0, 0);
     const sc = keyLight.shadow.camera, s = R * 0.9 + 1;
     sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 0.5; sc.far = R * 4 + 20;
@@ -573,8 +572,7 @@ G.Space = (() => {
     const T = G.Toon;
     const color = (side) => (rm.walls && rm.walls[side]) || rm.wall || '#8d8a82';
     const mat = (side, len, h) => {
-      const t = T.wallTex(color(side)).clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 1.2, h / 1.2);
-      return T.mat(0xffffff, { map: t });
+      return new THREE.MeshLambertMaterial({map:G.Patina.wall(color(side),len,h,rm.title+side)});
     };
     const lip = 0.22;
     const spec = {
@@ -656,38 +654,42 @@ G.Space = (() => {
   // 바깥 공간의 건물(겉모습만): { rect: [x1, z1, x2, z2], h: 처마 높이, roof: 'gable'|'hip'|'flat'|'shed', roofH, axis: 'x'|'z',
   //   wall: '#hex', roofColor: '#hex', plinth: '#hex', overhang, chimneys: [[x, z], …] }
   // 벽과 지붕이 막혀 있어 안이 보이지 않고, 몸도 지나가지 못한다. 문·창은 벽 선에 벽 소품으로 붙인다(바깥을 보게 회전).
-  function roofTex(color) {
-    return G.Toon.canvasTex('roof-' + color, 128, 128, (x, w, h) => {
-      x.fillStyle = color; x.fillRect(0, 0, w, h);
-      x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = 2;
-      for (let y = 8; y < h; y += 16) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
-      x.strokeStyle = 'rgba(0,0,0,.14)';
-      for (let y = 0; y < h; y += 16) for (let i = 0; i < 6; i++) { const xx = ((y / 16) % 2 ? 11 : 0) + i * 22; x.beginPath(); x.moveTo(xx, y); x.lineTo(xx, y + 8); x.stroke(); }
-    });
-  }
   function buildBuildings(rm) {
     const T = G.Toon;
     (rm.buildings || []).forEach((b) => {
       const [x1, z1, x2, z2] = b.rect, w = x2 - x1, d = z2 - z1, h = b.h || 3, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
       const ov = b.overhang !== undefined ? b.overhang : 0.35, rH = b.roofH !== undefined ? b.roofH : Math.min(w, d) * 0.45;
       const grp = new THREE.Group();
-      const wt = T.wallTex(b.wall || '#d9d2c2').clone(); wt.needsUpdate = true; wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(Math.max(w, d) / 1.5, h / 1.5);
-      grp.add(T.box(w, h, d, 0, cx, h / 2, cz, { mat: T.mat(0xffffff, { map: wt }) }));
+      const wt = G.Patina.wall(b.wall || '#d9d2c2',Math.max(w,d),h,rm.title+cx,true);
+      grp.add(T.box(w, h, d, 0, cx, h / 2, cz, { mat: new THREE.MeshLambertMaterial({map:wt,color:0xd6d2c6}) }));
       grp.add(T.box(w + 0.08, 0.45, d + 0.08, b.plinth || '#8c8476', cx, 0.225, cz, { edges: false }));
       grp.add(T.box(w + 0.14, 0.12, d + 0.14, b.trim || '#bdb3a0', cx, h - 0.06, cz, { edges: false }));
       const rc = b.roofColor || '#5b4d47';
-      const rt = roofTex(rc);
-      const roofMat = T.mat(0xffffff, { map: rt });
+      const rt = G.Patina.roof(rc);
+      const roofMat = new THREE.MeshPhongMaterial({map:rt,color:0xa1a5aa,specular:0x161a24,shininess:18});
       const kind = b.roof || 'gable';
       if (kind === 'flat') {
         grp.add(T.box(w + ov * 2, 0.2, d + ov * 2, rc, cx, h + 0.1, cz));
       } else if (kind === 'hip') {
-        const geo = new THREE.CylinderGeometry(0.02, 1, rH, 4, 1);
-        const m = new THREE.Mesh(geo, roofMat);
-        m.rotation.y = Math.PI / 4; m.scale.set((w + ov * 2) / Math.SQRT2, 1, (d + ov * 2) / Math.SQRT2);
-        const hold = new THREE.Group(); hold.add(m); hold.position.set(cx, h + rH / 2, cz);
-        hold.scale.set(1, 1, 1);
-        m.castShadow = true; T.ink(m, 0.03, true); grp.add(hold);
+        // 네 처마는 벽에서 같은 거리만큼 내밀고 마룻대는 긴 축과 평행하게 놓는다.
+        const a=w/2+ov, c=d/2+ov, dx=Math.max(0,a-c), dz=Math.max(0,c-a);
+        const corners=[[-a,0,c],[a,0,c],[a,0,-c],[-a,0,-c]];
+        const ridge=corners.map(([x,,z])=>[Math.sign(x)*dx,rH,Math.sign(z)*dz]);
+        const xyz=[],uv=[];
+        for(let i=0;i<4;i++){
+          const j=(i+1)%4, axis=i%2?2:0, sign=i===1||i===2?-1:1;
+          const vertex=p=>{xyz.push(...p);uv.push(.5+sign*p[axis]/8,p[1]/rH)};
+          vertex(corners[i]);vertex(corners[j]);vertex(ridge[j]);
+          if(ridge[j][axis]!==ridge[i][axis]){vertex(corners[i]);vertex(ridge[j]);vertex(ridge[i])}
+        }
+        const geo=new THREE.BufferGeometry();
+        geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+        geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+        geo.computeVertexNormals();
+        const m=new THREE.Mesh(geo,roofMat); m.position.set(cx,h,cz);
+        m.castShadow=true; T.ink(m,.025,true); grp.add(m);
+        grp.add(T.box(2*a,.1,2*c,0x343438,cx,h-.05,cz,{edges:false}));
+        if(dx+dz>.01)grp.add(T.box(2*dx+.12,.105,2*dz+.12,0x49464a,cx,h+rH,cz,{edges:false}));
       } else {
         // 박공(gable) 또는 외쪽(shed): 단면 삼각형을 길이 방향으로 민다
         const along = b.axis || (w >= d ? 'x' : 'z');
@@ -698,6 +700,8 @@ G.Space = (() => {
         sh.closePath();
         const geo = new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false });
         geo.translate(0, 0, -len / 2);
+        const {uv,position}=geo.attributes;
+        for(let i=0;i<uv.count;i++)uv.setXY(i,position.getZ(i)/Math.max(1,len),position.getY(i)/Math.max(.1,rH));
         const m = new THREE.Mesh(geo, roofMat);
         m.castShadow = true; T.ink(m, 0.03, true);
         const hold = new THREE.Group(); hold.add(m);
@@ -715,6 +719,7 @@ G.Space = (() => {
           grp.add(gh);
         }
       }
+      G.Patina.architecture(grp,b,T);
       (b.chimneys || []).forEach(([x, z]) => grp.add(T.box(0.6, rH + 1.0, 0.5, b.chimney || '#7a4a3a', x, h + (rH + 1.0) / 2, z)));
       grp.traverse((m) => { if (m.isMesh && !m.userData.hull) { m.castShadow = true; m.receiveShadow = true; } });
       grp.userData.wall = true;
@@ -729,7 +734,7 @@ G.Space = (() => {
 
   function buildLights(rm) {
     (rm.lights || []).forEach((L) => {
-      const l = new THREE.PointLight(new THREE.Color(L.color || '#ffcf8a'), L.power || 1, L.range || 6, 2);
+      const l = new THREE.PointLight(new THREE.Color(L.color || '#ffcf8a'), (L.power || 1) * .82, L.range || 6, 2);
       l.position.set(L.at[0] - W / 2, L.at[1], L.at[2] - D / 2);
       l.userData.def = L;
       pivot.add(l); lightObjs.push(l);
@@ -809,6 +814,11 @@ G.Space = (() => {
     hemi.color.setHex(m.hemi[0]); hemi.groundColor.setHex(m.hemi[1]); hemi.intensity = m.hemi[2];
     amb.color.setHex(m.amb[0]); amb.intensity = m.amb[1];
     keyLight.color.setHex(m.key[0]); keyLight.intensity = m.key[1];
+    if (name === "day") {
+      hemi.color.setHex(0xb4c6dd); hemi.intensity = room.outdoor ? .67 : .55;
+      keyLight.color.setHex(0xffe5bf); keyLight.intensity = room.outdoor ? .77 : .66;
+      amb.intensity = .23;
+    }
     if (heroLight) heroLight.intensity = m.hero || 0;
     if (sky && sky.visible) {   // 하늘과 방 밖 땅을 시각에 맞춘다
       const k = MOOD[name] ? name : 'night';
@@ -909,6 +919,7 @@ G.Space = (() => {
       if (e.visible && e.solid) solids.push(e);
     });
     lightObjs.forEach((l) => { const d = l.userData.def; l.visible = !d.if || cond(d.if); });
+    if (!voidBoxes.length) G.Patina.contacts(floorMesh,roomG,entries,room);
     lamps.forEach(placeLamp);
     syncFires();
     if (hiE && !hiE.visible) { setHighlight(hiE, false); hiE = null; }
@@ -1576,7 +1587,7 @@ G.Space = (() => {
       const lk = lockLive(e);   // 안 푼 자물쇠는 한 번 보았어도 풀 때까지 더 크게 반짝인다
       e.sparkle.visible = !G.FREE && e.visible && (!st.seen[e.id] || lk) && !(fp && FP.ap && FP.ap.e === e);
       e.sparkle.position.set(e.center.x, e.top + (fp ? 0.1 : 0.22) + Math.sin(time / 300 + e.center.x) * 0.03, e.center.z);
-      const sz = ((fp ? 0.11 : 0.2) + Math.sin(time / 180 + e.center.z) * (fp ? 0.02 : 0.035)) * (lk ? 1.6 : 1); e.sparkle.scale.set(sz, sz, 1);
+      const sz = ((fp ? 0.075 : 0.15) + Math.sin(time / 180 + e.center.z) * (fp ? 0.02 : 0.035)) * (lk ? 1.6 : 1); e.sparkle.scale.set(sz, sz, 1);
     }
     G.Casebook?.frame(G.Play.cur,roomG,camera,time,fp);
     if (heroLight && heroLight.intensity > 0) {   // 손등불: 조감에선 탐정 머리 위, 1인칭에선 눈높이
@@ -1665,14 +1676,14 @@ G.Space = (() => {
     if (u.sp) { u.sp.scale.set(u.H / 2 * k * u.flip, u.H * k, 1); u.sp.material.rotation = Math.sin(walkT) * 0.04 * walkAmp; } else token.scale.setScalar(k);
     lastX = st.px; lastZ = st.py;
 
-    ELEV = (TOP.elev * Math.PI) / 180;
+    ELEV = ((room.buildings?.length && camera.aspect < 1 ? 34 : TOP.elev) * Math.PI) / 180;
     const tanV = Math.tan((camera.fov * Math.PI) / 360), asp = camera.aspect, se = Math.sin(ELEV), ce = Math.cos(ELEV);
     const c = Math.abs(Math.cos(viewAng)), s = Math.abs(Math.sin(viewAng));
     const ew = c * W + s * D, ed = s * W + c * D;
     // 가까이 볼 때의 거리: 짧은 변이 약 (half×2) m. 세로로 좁은 화면은 너비를 다 맞추면 너무 멀어져 탐정이 콩알만 해지므로 너비는 0.75 비율까지만 맞춘다
     const close = (asp < 1 ? TOP.halfPortrait : TOP.half) / Math.min(tanV * Math.max(asp, 0.75), tanV / se);
     const fit = Math.max((ew / 2 + 0.8) / (tanV * asp), ((ed / 2 + 0.8) * se) / tanV);    // 방 전체가 보이는 거리
-    const want = lerp(close, Math.max(close, fit), zoom);
+    const want = lerp(close, Math.max(close, fit), room.buildings?.length && asp<1 ? zoom + .14*(1-zoom) : zoom);
     camD = first ? want : camD + (want - camD) * (1 - Math.exp(-dt * 6));
     const hw = camD * tanV * asp, hd = (camD * tanV) / se;
     const pw = roomG.localToWorld(new V(st.px, 0, st.py));

@@ -1111,18 +1111,8 @@
         x.strokeStyle = 'rgba(40,25,18,.7)'; x.lineWidth = 3; for (let i = 0; i < 14; i++) { const a = r() * w, b = r() * h; x.beginPath(); x.moveTo(a, b); x.lineTo(a + 8, b + 14); x.stroke(); }
         return;
       }
-      x.fillStyle = '#c99a35'; x.fillRect(0, 0, w, h);
-      x.fillStyle = 'rgba(170,120,40,.18)'; for (let xx = 0; xx < w; xx += 20) x.fillRect(xx, 0, 8, h);
-      for (let yy = 0, k = 0; yy < h + 64; yy += 128, k++) for (let xx = (k % 2) * 80; xx < w + 80; xx += 160) {
-        x.save(); x.translate(xx, yy);
-        x.fillStyle = 'rgba(140,92,24,.55)';
-        for (let i = 0; i < 4; i++) { x.save(); x.rotate(i * H); x.beginPath(); x.ellipse(0, -22, 9, 20, 0, 0, 7); x.fill(); x.restore(); }
-        x.fillStyle = 'rgba(232,196,106,.45)'; x.beginPath(); x.arc(0, 0, 7, 0, 7); x.fill();
-        x.strokeStyle = 'rgba(140,92,24,.4)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-40, 40); x.quadraticCurveTo(0, 20, 40, 40); x.stroke();
-        x.restore();
-      }
-      x.fillStyle = 'rgba(90,60,20,.25)'; x.fillRect(w * 0.47, 0, 2, h);
-      const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,240,200,.08)'); gr.addColorStop(0.8, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(60,40,20,.25)'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      if (G.Patina) G.Patina.paper(x,w,h);
+      else { x.fillStyle = "#c99a35"; x.fillRect(0,0,w,h); }
     });
   }
   function holeTex() {
@@ -1279,6 +1269,7 @@
     desc: '7장 « était recouvert d’une natte jaune, d’un seul morceau » — 방을 거의 다 덮고 침대·화장대 밑까지. 바닥은 이 방만 나무 마루. 상태: o.blood 면 관자놀이에서 흐른 피 웅덩이와 범인의 핏방울, o.shifted 면 바닥 구멍을 찾느라 밀린 상태(모서리 접힘).',
     build: (o = {}) => {
       const nt = tex('natte', 512, 512, (x, w, h) => {
+        if (G.Patina) return G.Patina.straw(x,w,h);
         x.fillStyle = '#c4a35e'; x.fillRect(0, 0, w, h);
         for (let yy = 0; yy < h; yy += 8) for (let xx = 0; xx < w; xx += 16) { x.fillStyle = ((xx / 16 + yy / 8) % 2) ? 'rgba(150,115,50,.35)' : 'rgba(230,205,140,.25)'; x.fillRect(xx + ((yy / 8) % 2) * 8, yy, 12, 6); }
         x.strokeStyle = '#8a6a32'; x.lineWidth = 14; x.strokeRect(7, 7, w - 14, h - 14);
@@ -1288,7 +1279,11 @@
         const bt = tex('matblood', 512, 512, (x, w, h) => {
           x.clearRect(0, 0, w, h); const r = rng(33);
           x.fillStyle = 'rgba(95,16,10,.92)'; x.beginPath(); x.ellipse(170, 400, 70, 46, 0.3, 0, 7); x.fill(); x.beginPath(); x.ellipse(220, 380, 40, 30, -0.4, 0, 7); x.fill();
-          x.fillStyle = 'rgba(110,22,14,.85)'; for (let i = 0; i < 26; i++) { x.beginPath(); x.arc(150 + i * 12 + (r() - 0.5) * 20, 330 - i * 9 + (r() - 0.5) * 20, 3 + r() * 4, 0, 7); x.fill(); }
+          for (let i=0;i<26;i++) {
+            const u=150+i*12+(r()-.5)*19, v=330-i*9+(r()-.5)*18, s=1.7+r()**2*5;
+            x.fillStyle='rgba(79,21,13,.88)';x.beginPath();x.ellipse(u,v,s*1.3,s,-.63,0,7);x.fill();
+            x.fillStyle='rgba(83,19,12,.65)';for(let j=0;j<4;j++){x.beginPath();x.arc(u+r()*9,v-r()*10,.5+r(),0,7);x.fill()}
+          }
         });
         g.add(decal(3.2, 3.1, bt, 0, 0.0095, 0));
       }
