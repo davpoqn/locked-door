@@ -776,6 +776,7 @@ G.Screens = (() => {
           <p class="set-note">사건을 해결하면 도장에 찍힙니다. 이미 찍힌 도장은 그대로입니다.</p>
         </div></div></section>
         <section class="set-sec" data-tab="save"><h4>진행</h4><div class="set-card">
+          ${G.KR19?.available() ? link('kr19', '서재 소장 안내', '한국 19편판 가격 미리보기') : ''}
           ${link('transfer', '다른 기기로 옮기기', '저장 코드를 복사하거나 붙여 넣습니다.')}
           ${G.Shop && G.Shop.restore ? link('restore', '구매 복원', '앱을 다시 깔았거나 기기를 바꿨을 때 산 것을 되살립니다.') : ''}
           ${link('reset', '모든 진행 지우기', '', 'danger')}
@@ -854,6 +855,7 @@ G.Screens = (() => {
         const go = {
           post: () => { G.UI.hide(); G.Post.start(); },
           tutorial: () => { G.UI.hide(); if (G.Tutorial) G.Tutorial.start(); },
+          kr19: () => G.KR19.preview(),
           transfer: () => transfer(),
           restore: () => G.Shop.restore(() => settings()),
           adprivacy: () => { G.UI.hide(); G.Store.privacyForm(); },

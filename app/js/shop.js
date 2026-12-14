@@ -13,13 +13,20 @@ window.G = window.G || {};
 G.Shop = (() => {
   // 상품(sku)
   //   theme:<테마>                 테마 1개 소장 3,300원
-  //   pack:5 · pack:10 · all        5개 14,900원 · 10개 27,900원 · 19개 전부 49,000원(묶음은 상점 화면을 만들 때 고른 테마마다 theme:<테마>를 함께 남긴다)
+  // 한국 19편판은 pricing-kr.js 기준. 스토어 권한 연동 전에는 가격 미리보기만 제공.
   //   hint:<테마>:<방>:<번호>       힌트 3 이상 낱개(가격 미정. 보상형 광고로도 연다)
   //   answer:<테마>:<방>:<자물쇠>   정답 보기 2,200원(보지 말라는 억지력 가격)
   //   record:<테마>                 탐정의 기록 1,100원(한 번 사면 그 테마 내내)
   const PRICE = { theme: 3300, 'pack:5': 14900, 'pack:10': 27900, all: 49000, hint: 1100, answer: 2200, record: 1100 };
   const kindOf = (sku) => (PRICE[sku] !== undefined ? sku : String(sku).split(':')[0]);
-  const price = (sku) => PRICE[kindOf(sku)];
+  function price(sku) {
+    const key = String(sku).startsWith('theme:') ? 'theme' : sku;
+    if (G.KR19 && G.CATALOG?.filter(t => !t.tutorial).length === 19) {
+      if (Object.hasOwn(G.KR19.prices, key)) return G.KR19.prices[key];
+      if (String(key).startsWith('pack:')) return undefined;
+    }
+    return PRICE[kindOf(sku)];
+  }
   const won = (v) => (v == null ? '가격 미정' : `${v.toLocaleString('ko-KR')}원`);
 
   // 출시 빌드: G.RELEASE = true 를 index.html 에서 먼저 정하면 개발 모드는 절대 켜지지 않는다.
@@ -46,6 +53,8 @@ G.Shop = (() => {
     const [k, a, b, c] = String(sku).split(':');
     const tt = (id) => { const t = G.Themes && G.Themes.get(id); return t ? `〈${t.title}〉` : ''; };
     if (k === 'theme') return `${tt(a)} 테마 소장`;
+    if (k === 'master') return '마스터 에디션';
+    if (k === 'adfree') return '광고 제거';
     if (k === 'pack') return `테마 ${a}개 묶음`;
     if (k === 'all') return '테마 '+G.CATALOG.length+'개 전부';
     if (k === 'hint') return `${tt(a)} 공간 ${b} · 힌트 ${c}`;

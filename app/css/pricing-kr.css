@@ -1,0 +1,15 @@
+.kr-preview .kr-sheet{font-size:14px;line-height:1.5;color:#372518;word-break:keep-all}
+.kr-preview .kr-special{padding:14px 17px;background:linear-gradient(120deg,#102e2a,#1c453b);color:#fff4d5;border:4px double #c4a065;box-shadow:0 3px 6px #37221430}
+.kr-special .kr-cap{font-size:12px;letter-spacing:2px;color:#ebcb92}
+.kr-preview .kr-special strong{display:block;font-size:22px;margin:5px 0;color:#ffeac0}
+.kr-preview .kr-special b{color:#ffe3a8}
+.kr-total,.kr-offer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.kr-total{margin:9px 0 6px;border-top:1px solid #efd19d60;padding-top:7px}
+.kr-total b{font-size:24px}
+.kr-total span{background:#f5d59c;color:#402818;font-weight:800;padding:2px 7px}
+.kr-offer{padding:9px 2px;border-bottom:1px solid #75492150}
+.kr-offer small{display:block;font-size:12px;color:#614a32}
+.kr-offer div:last-child{margin-left:auto;text-align:right}
+.kr-offer div:last-child small{color:#8a3523;font-weight:bold}
+.kr-note,.kr-foot{font-size:12px;padding-top:9px}
+.kr-foot{text-align:center;color:#674727;font-weight:700}
