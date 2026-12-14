@@ -491,7 +491,7 @@ G.Library3D = (() => {
     if (t && spriteMat && spriteMat.map !== t) { spriteMat.map = t; spriteMat.needsUpdate = true; }
   }
   function heroSync(dt, t) {
-    if (G.Hero3D && G.Hero3D.ready && G.Hero3D.owner() !== heroBody && running) G.Hero3D.attach(heroBody);
+    if (G.Hero3D && G.Hero3D.ready && G.Hero3D.owner() !== heroBody && running && G.Hero3D.attach(heroBody) && G.Hero3D.fresh) G.Hero3D.fresh(renderer);   // 방이 그리던 모델: 빛을 서재 것으로 다시 건다
     use3D = !!(G.Hero3D && G.Hero3D.ready && G.Hero3D.owner() === heroBody);
     if (!use3D) {
       heroRoot.visible = false; heroLight.intensity = 0;
@@ -989,6 +989,16 @@ G.Library3D = (() => {
         const txt = String((e && e.text) || '');
         const paras = txt.split(/(?:<br\s*\/?>\s*){2,}|\n\s*\n/).map((x) => x.trim()).filter(Boolean);
         $('lib-last-text').innerHTML = paras.map((x) => `<p>${x}</p>`).join('');
+        const notes = G.closingNotes[t.id.slice(0, 2)];
+        if (notes && G.Themes.solved(t.id)) {
+          const block = document.createElement('details');
+          block.innerHTML = '<summary>진상 다시 짚기</summary>' + notes.map((text,i) => '<h4>'+['관찰','반전','마지막 장'][i]+'</h4><p>'+G.UI.esc(text)+'</p>').join('');
+          $('lib-last-text').append(block);
+        }
+        if (G.Themes.solved(t.id)) {
+          const host=$('lib-last-text');host.dataset.caseId=t.id;
+          G.loadRooms(t.id,()=>{ if(host.isConnected && host.dataset.caseId===t.id && !host.querySelector('.cb-replay')) G.Rebuild?.replay(t,host); });
+        }
         $('lib-last-text').scrollTop = 0;
         $('lib-last-close').textContent = again ? '덮기' : '책을 덮는다';
         $('lib-last').hidden = false;
@@ -1522,7 +1532,7 @@ G.Library3D = (() => {
   function showIn(opts) {
     init();
     running = true; cancelAnimationFrame(raf); clock.getDelta();
-    if (G.Hero3D) { if (G.Hero3D.ready) G.Hero3D.attach(heroBody); else G.Hero3D.load(); }
+    if (G.Hero3D) { if (G.Hero3D.ready) { if (G.Hero3D.attach(heroBody) && G.Hero3D.fresh) G.Hero3D.fresh(renderer); } else G.Hero3D.load(); }
     frame();
     const id = ++run;
     resetWorld(); layout(); updateCount(false); refreshHero();

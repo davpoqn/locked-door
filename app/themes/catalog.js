@@ -3,7 +3,7 @@
 // act: 기·승·전·결. 실제로 들어갈 수 있는 방은 G.ROOMS(새 방 데이터) 또는 G.STAGES(연습 사건)에 등록된 것이다.
 window.G = window.G || {};
 G.ROOMS = {};
-G.registerRoom = (themeId, n, data) => { (G.ROOMS[themeId] = G.ROOMS[themeId] || {})[n] = data; };
+G.registerRoom = (themeId, n, data) => { G.attachFieldNotes?.(themeId, n, data); (G.ROOMS[themeId] = G.ROOMS[themeId] || {})[n] = data; };
 
 // 테마마다 themes/<테마>/index.js 가 만들어 둔 방 번호를 알린다: G.roomIndex('01-yellow-room', [1, 2, 3]).
 // 방 파일(themes/<테마>/roomNN.js)은 사건 파일을 열 때 불러온다.
@@ -24,12 +24,12 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     run(() => { loaded[key] = 'done'; waiting[key].forEach((f) => f && f()); waiting[key] = []; });
   };
   const pad = (n) => String(n).padStart(2, '0');
-  G.loadRoomIndex = (id, done) => once('i:' + id, (fin) => script(`themes/${id}/index.js?v=9`, fin), done);
+  G.loadRoomIndex = (id, done) => once('i:' + id, (fin) => script(`themes/${id}/index.js?v=10`, fin), done);
   G.loadRooms = (id, done) => once('r:' + id, (fin) => G.loadRoomIndex(id, () => {
     const list = G.ROOM_INDEX[id] || [];
     let left = list.length;
     if (!left) return fin();
-    list.forEach((n) => script(`themes/${id}/room${pad(n)}.js?v=22`, () => { if (--left === 0) fin(); }));
+    list.forEach((n) => script(`themes/${id}/room${pad(n)}.js?v=24`, () => { if (--left === 0) fin(); }));
   }), done);
   G.loadAllRoomIndexes = (done) => {
     const ids = (G.CATALOG || []).map((t) => t.id);
@@ -393,7 +393,7 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
   G.TUTORIAL = {
     id: '00-tutorial', title: '첫 출근', tutorial: true, original: '첫 출근', author: '연습', authorKo: '연습', year: 2026, country: 'kr', script: 'kr', diff: 1,
     icon: 'key', cover: { bg: '#2c3a2e', ink: '#f0e6cc', accent: '#e6b04a' }, era: '탐정 사무소', hook: '조작 연습',
-    rooms: [{ n: 1, act: '기', title: '사무소' }],
+    rooms: [{ n: 1, act: '기', title: '사무소' }, { n: 2, act: '기', title: '우체국 앞마당' }, { n: 3, act: '결', title: '분류실' }],
   };
   G.catalog = (id) => G.CATALOG.find((t) => t.id === id) || (id === G.TUTORIAL.id ? G.TUTORIAL : null);
 })();

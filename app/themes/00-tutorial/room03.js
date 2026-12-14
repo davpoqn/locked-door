@@ -1,0 +1,21 @@
+G.registerRoom('00-tutorial', 3, {
+  title: '마지막 우편마차 · 분류실',
+  intro: '아까 본 높은음자리표가 책상 서랍에도 새겨져 있다. 서랍을 잠근 시각이 번호라는데…<br>실내에서는 탐정의 눈으로 봅니다. 화면을 끌어 둘러보고, 책상 가까이 걸어가서 서랍을 누르세요.',
+  size: [4.8, 4.6], start: [2.4, 3.95], stand: [2.4, 3.95], face: 'n', height: 3,
+  floor: '#6b4a2e', floorTile: 0.5, floorStyle: 'boards', wall: '#53625a', skirting: 0x2a2016,
+  mood: 'day', ambience: ['clock'],
+  lights: [{ at: [2.5, 2.2, 1.8], color: '#ffd9a0', power: 1.15, range: 4.5 }],
+  props: [
+    { model: '12-crystal-stopper:study-carpet', at: [2.4, 2.45], deco: true },
+    { model: '12-crystal-stopper:study-bookcase', at: [1, 0], deco: true },
+    { model: '12-crystal-stopper:desk-armchair', at: [2.4, 0.68], deco: true },
+    { id: 'clock', model: '01-yellow-room:cuckoo-clock', at: [3.5, 0], opts: { time: '08:00' }, name: '벽시계',
+      look: '지금은 저녁 8시다. 마차는 이미 떠났다. 필요한 건 지금 시각이 아니라 서랍을 잠근 시각이다.' },
+    { id: 'ledger', model: '12-crystal-stopper:daubrecq-desk', at: [2.4, 1.55], rot: 180, name: '책상의 보관 장부',
+      look: '“주소가 번진 악보 한 부. 마지막 마차 <b>출발 10분 전</b>에 서랍에 넣고 잠금.”',
+      lock: { id: 'score', type: 'digits', labels: ['시', '분', '분'], answer: '710', button: '서랍 자물쇠 풀기',
+        need: { seen: ['ledger'], say: '기록을 닫고 오른쪽 위 메뉴에서 <b>추리 수첩</b>을 여세요. 운행표와 장부를 체크한 뒤 <b>근거 연결</b>을 누르세요.' },
+        prompt: '서랍을 잠근 시각은? <b>고정한 조사 기록</b>을 펼쳐 두 단서를 다시 보세요. 숫자를 위아래로 굴리고 <b>당겨 본다</b>를 누르세요.<details><summary>계산이 어렵다면</summary>7시 20분에서 10분을 빼면 7시 10분. 왼쪽부터 7 · 1 · 0입니다.</details>',
+        log: '마차 출발 10분 전인 7시 10분에 보관한 악보를 찾았다.' } },
+  ],
+});

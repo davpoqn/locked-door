@@ -1,0 +1,50 @@
+// Build-time content selection. Only the output directory is edited.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+export const first11 = new Set('01 02 04 06 07 08 09 11 12 16 17'.split(' '));
+const include = id => first11.has(String(id).slice(0,2));
+export function keep(rel) {
+  const m=rel.match(/^(?:themes|js\/(?:props|npclooks)|music)\/(\d\d)(?:-|\.|$)/);
+  return !m || m[1]==='00' || include(m[1]);
+}
+export function trimEdition(dir) {
+  function edit(file,fn){
+    const f=path.join(dir,file);
+    const s=fn(fs.readFileSync(f,'utf8').replace(/\r\n/g,'\n'));
+    if(file.endsWith('.js'))new vm.Script(s,{filename:file});
+    fs.writeFileSync(f,s);
+  }
+  edit('index.html',s=>s.split('\n').filter(line=>{
+    const match=line.match(/src="(js\/npclooks\/[^"?]+)/);
+    return !match || keep(match[1]);
+  }).join('\n').replace(/19(?=권|편|개)/g,'11'));
+  edit('themes/catalog.js',s=>{
+    const context={G:{}};context.window=context;
+    vm.runInNewContext(s,context,{timeout:1500});
+    const subset=context.G.CATALOG.filter(t=>include(t.id));
+    if(subset.length!==11)throw Error('Unexpected catalogue');
+    return s.replace(/G\.CATALOG = \[[\s\S]*?\n  \];/,()=> 'G.CATALOG = '+JSON.stringify(subset,null,2)+';');
+  });
+  for(const [file,name] of [['case-data','caseData'],['closing-notes','closingNotes'],['field-notes','fieldNotes']]){
+    edit('js/'+file+'.js',s=>{
+      const context={G:{}};
+      vm.runInNewContext(s,context,{timeout:1500});
+      const obj=Object.fromEntries(Object.entries(context.G[name]).filter(([k])=>include(k)));
+      return s.replace(/G\.\w+ = \{[\s\S]*?\n\};/,()=> 'G.'+name+' = '+JSON.stringify(obj,null,2)+';');
+    });
+  }
+  edit('js/inquiry.js',s=>s.replace(/const links = (\{[\s\S]*?\n  \});/,(_,literal)=>{
+    const obj=vm.runInNewContext('('+literal+')',{}, {timeout:1500});
+    return 'const links = '+JSON.stringify(Object.fromEntries(Object.entries(obj).filter(([k])=>include(k))))+';';
+  }));
+  edit('js/credits.js',s=>s.split('\n').filter(line=>{
+    const match=line.match(/^\s+'(\d\d)-/)||line.match(/^\s+\['(\d\d)',/); return !match||include(match[1]);   // 둘째: 음악 출처 줄 ['03', …]
+  }).join('\n').replace(/19편/g,'11편'));
+  edit('js/proplib.js',s=>s.replace(/G\.PROP_THEMES = (\[[\s\S]*?\]);/,(_,literal)=>
+    'G.PROP_THEMES = '+JSON.stringify(vm.runInNewContext(literal,{}, {timeout:1500}).filter(include))+';'));
+  const check={G:{}};check.window=check;
+  for(const rel of ['themes/catalog.js','js/case-data.js','js/closing-notes.js','js/field-notes.js'])
+    vm.runInNewContext(fs.readFileSync(path.join(dir,rel),'utf8'),check,{timeout:1500});
+  if(check.G.CATALOG.length!==11||[check.G.caseData,check.G.closingNotes,check.G.fieldNotes].some(o=>Object.keys(o).some(k=>!include(k))))throw Error('Edition check failed');
+}

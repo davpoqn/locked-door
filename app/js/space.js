@@ -120,6 +120,7 @@ G.Space = (() => {
   function buildToken() {
     const g = new THREE.Group(), body = new THREE.Group();
     if (use3D() && G.Hero3D.attach(body)) {   // 애니풍 탐정(VRM): 걷는 쪽으로 몸을 돌린다
+      if (G.Hero3D.fresh) G.Hero3D.fresh(renderer);   // 서재·처음 화면이 그리던 모델: 빛 uniform 을 이 방 것으로 다시 건다
       g.add(body);
       g.userData = { body, vrm: true, yaw: 0, yawT: 0, key: tokenKey() };
       return g;
@@ -221,9 +222,29 @@ G.Space = (() => {
   function zoomBy(d) { if (!fpMode()) zoom = clamp(zoom + d, 0, 1); }
 
   // ---------- 방 만들기 ----------
-  function disposeTree(o) { o.traverse((m) => { if (m.geometry && !m.userData.npcShared && !m.userData.hull) m.geometry.dispose(); }); }   // NPC 모델 모양은 여러 사람이 같이 쓴다
+  // 떼어 낸 물건의 모양(geometry)과 그림(texture)을 GPU 에서 내린다. NPC 모델 모양·그림은 여러 사람이 같이 쓴다.
+  // 그림도 내린다(12-14): 벽·칸막이·바닥·소품 그림이 방마다 새로 복제돼 올라가고 내리지 않아, 책 11권 첫 공간을 두 번 돌면
+  // 텍스처가 47 → 950개로 늘었다(iOS 에서 오래 하면 메모리로 앱이 꺼질 수 있다). three 는 내린 그림을 다시 쓰면 저절로 다시 올린다.
+  const texOf = (mt, out) => {
+    for (const k in mt) { const v = mt[k]; if (v && v.isTexture) out.add(v); }
+    if (mt.uniforms) for (const k in mt.uniforms) { const v = mt.uniforms[k] && mt.uniforms[k].value; if (v && v.isTexture) out.add(v); }
+  };
+  function disposeTree(o) {
+    o.userData.fieldMaterials?.forEach(m=>m.dispose());
+    const texs = new Set();
+    o.traverse((m) => {
+      // NPC: 모양·그림은 같이 쓰지만 뼈대(skeleton)는 사람마다 복제한 것 → 뼈 행렬 텍스처(4·8·16칸)를 내린다(안 하면 방마다 수십 개씩 쌓였다)
+      if (m.isSkinnedMesh && m.skeleton && m.userData.npcShared) m.skeleton.dispose();
+      if (m.userData.npcShared || m.userData.hull) return;
+      if (m.geometry) m.geometry.dispose();
+      [].concat(m.material || []).forEach((mt) => { if (mt) texOf(mt, texs); });
+    });
+    texs.forEach((t) => t.dispose());
+  }
 
   function clear() {
+    G.Casebook?.clear();
+    if (G.dress?.made) { G.dress.made.forEach(m=>m.dispose()); G.dress.made=[]; }
     if (MAG.press) magEnd(false);
     [...roomG.children].forEach((c) => { if (c !== token) { roomG.remove(c); disposeTree(c); } });
     lightObjs.forEach((l) => { if (l.parent) l.parent.remove(l); }); lightObjs = [];   // 방 조명은 pivot 에 붙어 있다(scene.remove 로는 안 빠져 방을 옮길수록 쌓였다)
@@ -292,6 +313,7 @@ G.Space = (() => {
     }
     floorMesh.receiveShadow = true; floorMesh.userData.floor = true;
     roomG.add(floorMesh);
+    if (G.Casebook?.active(G.Play.cur) || G.fieldNotes[rm.theme + "@" + G.Play.cur?.n]) G.dress(roomG, rm, W, D, H, fp);
     buildVoidBeds();
 
     if (!rm.outdoor) buildWalls(rm, H, fp);
@@ -299,6 +321,7 @@ G.Space = (() => {
     buildPartitions(rm, H);
     buildBuildings(rm);
     (rm.props || []).forEach((p, i) => addEntry(p, i));
+    G.Casebook?.setup(G.Play.cur,roomG,entries);
     buildLights(rm);
     makeLamps();
     if (fp && rm.outdoor) { buildSky(); sky.visible = true; }
@@ -1555,6 +1578,7 @@ G.Space = (() => {
       e.sparkle.position.set(e.center.x, e.top + (fp ? 0.1 : 0.22) + Math.sin(time / 300 + e.center.x) * 0.03, e.center.z);
       const sz = ((fp ? 0.11 : 0.2) + Math.sin(time / 180 + e.center.z) * (fp ? 0.02 : 0.035)) * (lk ? 1.6 : 1); e.sparkle.scale.set(sz, sz, 1);
     }
+    G.Casebook?.frame(G.Play.cur,roomG,camera,time,fp);
     if (heroLight && heroLight.intensity > 0) {   // 손등불: 조감에선 탐정 머리 위, 1인칭에선 눈높이
       if (fp) heroLight.position.copy(camera.position);
       else { heroLight.position.set(token.position.x, token.position.y + 2.4, token.position.z); roomG.localToWorld(heroLight.position); }
