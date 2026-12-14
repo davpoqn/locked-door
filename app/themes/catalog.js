@@ -3,7 +3,7 @@
 // act: 기·승·전·결. 실제로 들어갈 수 있는 방은 G.ROOMS(새 방 데이터) 또는 G.STAGES(연습 사건)에 등록된 것이다.
 window.G = window.G || {};
 G.ROOMS = {};
-G.registerRoom = (themeId, n, data) => { (G.ROOMS[themeId] = G.ROOMS[themeId] || {})[n] = data; };
+G.registerRoom = (themeId, n, data) => { G.attachFieldNotes?.(themeId, n, data); (G.ROOMS[themeId] = G.ROOMS[themeId] || {})[n] = data; };
 
 // 테마마다 themes/<테마>/index.js 가 만들어 둔 방 번호를 알린다: G.roomIndex('01-yellow-room', [1, 2, 3]).
 // 방 파일(themes/<테마>/roomNN.js)은 사건 파일을 열 때 불러온다.

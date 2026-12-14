@@ -1111,7 +1111,11 @@ G.Play = (() => {
     const save = G.Save.theme(themeId);
     save.journal = save.journal || [];
     const k = `${n}:${p._id}:${cur.st.phase || ''}`;
-    if (save.journal.some((x) => x.k === k)) return;
+    const previous = save.journal.find(x => x.k === k);
+    if (previous) {
+      if (p.id === 'bush' && themeId === '01-yellow-room' && n === 1 && cur.st.flags['bush.open']) previous.text = plain(html);
+      return;
+    }
     const text = plain(html);
     if (!text || text === '특별히 눈에 띄는 것은 없다.') return;
     save.journal.push({ k, n, name: G.Space.nameOf(p) + (cur.st.phase && cur.stage.phases ? ` (${(cur.stage.phases.find((x) => x.id === cur.st.phase) || {}).label})` : ''), text: text.length > 220 ? text.slice(0, 218) + '…' : text, at: Date.now() });
@@ -1120,6 +1124,7 @@ G.Play = (() => {
   // say: 행동의 결과 글(있으면 조사 기록의 새 장으로), label: 그 행동 이름(새 장 맨 위에 적는다)
   function examine(o, say, label, extra) {
     if (!cur.metric) return examineLegacy(o);
+    if (o.trace) return G.traceExamine(cur, o, refresh);
     const p = o, { st } = cur;
     const sayPage = (got) => (say ? `${label ? `<h4 class="page-act">${G.UI.esc(plain(label))}</h4>` : ''}<div class="say">${asHtml(say)}</div>${extra || ''}${got}` : null);
     if (st.held && !say && st.inv.includes(st.held) && useItem(p)) return;   // 맞지 않으면 든 채로 보통 조사
@@ -1500,8 +1505,8 @@ G.Play = (() => {
   // ---------- 공통: 해결, 나가기, 힌트, 시간 ----------
   function stars(st, stage) {
     const hints = stage.freeHints ? 0 : st.hints;
-    if (st.wrong <= 3 && hints === 0) return 3;
-    if (st.wrong <= 10 && hints <= 2) return 2;
+    if (hints === 0) return 3;
+    if (hints <= 2) return 2;
     return 1;
   }
 

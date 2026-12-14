@@ -1308,3 +1308,10 @@ body.mag-mode .mag-off { display: block; }
 .set-tabs button:focus-visible { outline: 2px solid #b5761c; outline-offset: 1px; }
 .set-sec[hidden], .set-ver[hidden] { display: none !important; }
 @media (max-width: 352px) { .set-tabs button { font-size: 13px; } }
+
+/* 추리 수첩 */
+.inq-row { display:flex; gap:12px; align-items:flex-start; padding:14px 4px; border-top:1px solid #96765066; cursor:pointer; line-height:1.55; }
+.inq-row input { flex:0 0 auto; width:22px; height:22px; margin:3px 0; accent-color:#78542e; }
+.inq-row:has(input:checked) { background:#bb8e3c20; }
+.inq-msg { font-weight:700; }
+#lib-last-text summary, .lockbox summary { cursor:pointer; padding:12px 0; font-weight:700; }

@@ -989,6 +989,12 @@ G.Library3D = (() => {
         const txt = String((e && e.text) || '');
         const paras = txt.split(/(?:<br\s*\/?>\s*){2,}|\n\s*\n/).map((x) => x.trim()).filter(Boolean);
         $('lib-last-text').innerHTML = paras.map((x) => `<p>${x}</p>`).join('');
+        const notes = G.closingNotes[t.id.slice(0, 2)];
+        if (notes && G.Themes.solved(t.id)) {
+          const block = document.createElement('details');
+          block.innerHTML = '<summary>진상 다시 짚기</summary>' + notes.map((text,i) => '<h4>'+['관찰','반전','마지막 장'][i]+'</h4><p>'+G.UI.esc(text)+'</p>').join('');
+          $('lib-last-text').append(block);
+        }
         $('lib-last-text').scrollTop = 0;
         $('lib-last-close').textContent = again ? '덮기' : '책을 덮는다';
         $('lib-last').hidden = false;

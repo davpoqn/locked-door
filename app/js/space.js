@@ -292,6 +292,7 @@ G.Space = (() => {
     }
     floorMesh.receiveShadow = true; floorMesh.userData.floor = true;
     roomG.add(floorMesh);
+    if (G.fieldNotes[rm.theme + "@" + G.Play.cur?.n]) G.dress(roomG, rm, W, D, H, fp);
     buildVoidBeds();
 
     if (!rm.outdoor) buildWalls(rm, H, fp);
