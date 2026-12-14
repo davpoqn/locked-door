@@ -7,6 +7,13 @@
 // 앱(--app)에서는 광고 플러그인이 있으면 흉내 창 대신 진짜(시험) 광고가 나온다(store.js).
 // 개발용 파일(props.html, js/gallery.js)은 넣지 않는다.
 import fs from 'node:fs';
+import { keep, trimEdition } from './edition.mjs';
+// A release-candidate branch can default to the smaller catalogue without changing signing or upload.
+const edition = process.argv.includes('--first11') ? 'first11' : process.argv.includes('--full19') ? 'full19'
+  : (process.env.LOCKED_DOOR_EDITION || 'full19');
+if(!['first11','full19'].includes(edition))throw Error('Unknown edition');
+const first11=edition==='first11';
+console.log('Locked Door edition',edition);
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,7 +32,7 @@ const files = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const abs = path.join(dir, e.name);
     const rel = path.relative(src, abs).split(path.sep).join('/');
-    if (SKIP.has(rel)) continue;
+    if ((first11 && !keep(rel)) || SKIP.has(rel)) continue;
     if (!appBuild && APP_ONLY(rel)) continue;
     if (e.isDirectory()) walk(abs);
     else files.push(rel);
@@ -35,6 +42,7 @@ const files = [];
 // 설정 화면 맨 아래 버전 줄(G.BUILD): 앱 버전(iOS 프로젝트의 MARKETING_VERSION), 빌드 번호(GitHub Actions 의 실행 번호), 만든 날(한국 시각)
 const pbx = path.join(root, 'mobile', 'ios', 'App', 'App.xcodeproj', 'project.pbxproj');
 const buildInfo = JSON.stringify({
+  edition,
   ver: appBuild && fs.existsSync(pbx) ? ((fs.readFileSync(pbx, 'utf8').match(/MARKETING_VERSION = ([^;]+);/) || [])[1] || '').trim() : '',
   run: process.env.GITHUB_RUN_NUMBER || '',
   date: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10),
@@ -96,4 +104,5 @@ for (const rel of files) {
     fs.copyFileSync(from, to);
   }
 }
+if(first11) trimEdition(out);
 console.log(`${files.length}개 파일 → ${path.relative(root, out)}`);

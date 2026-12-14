@@ -171,7 +171,7 @@ G.Locks = (() => {
           if (right) {
             solved = true; delete s.draft;
             inputs.forEach((x) => x.classList.add('off'));
-            msg.className = 'lock-msg ok'; msg.textContent = phys ? '철컥.' : '수첩에 적었다.';
+            msg.className = 'lock-msg ok cb-seal'; msg.textContent = phys ? '철컥. 잠금이 풀렸다.' : '✓ 추리를 기록했다.';
             if (G.FX) { if (phys) G.FX.unlock(lockEl); else G.FX.noted(slotsEl); }
             // 방을 끝내는 자물쇠가 아니라 서랍·상자를 여는 자물쇠면(then) 효과만 적용한다
             if (G.Cards) G.Cards.closeStrip();

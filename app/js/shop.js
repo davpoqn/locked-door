@@ -47,7 +47,7 @@ G.Shop = (() => {
     const tt = (id) => { const t = G.Themes && G.Themes.get(id); return t ? `〈${t.title}〉` : ''; };
     if (k === 'theme') return `${tt(a)} 테마 소장`;
     if (k === 'pack') return `테마 ${a}개 묶음`;
-    if (k === 'all') return '테마 19개 전부';
+    if (k === 'all') return '테마 '+G.CATALOG.length+'개 전부';
     if (k === 'hint') return `${tt(a)} 공간 ${b} · 힌트 ${c}`;
     if (k === 'answer') return `${tt(a)} 공간 ${b} · 정답 보기`;
     if (k === 'record') return `${tt(a)} 탐정의 기록`;

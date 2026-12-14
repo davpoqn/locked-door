@@ -221,9 +221,11 @@ G.Space = (() => {
   function zoomBy(d) { if (!fpMode()) zoom = clamp(zoom + d, 0, 1); }
 
   // ---------- 방 만들기 ----------
-  function disposeTree(o) { o.traverse((m) => { if (m.geometry && !m.userData.npcShared && !m.userData.hull) m.geometry.dispose(); }); }   // NPC 모델 모양은 여러 사람이 같이 쓴다
+  function disposeTree(o) { o.userData.fieldMaterials?.forEach(m=>m.dispose()); o.traverse((m) => { if (m.geometry && !m.userData.npcShared && !m.userData.hull) m.geometry.dispose(); }); }   // NPC 모델 모양은 여러 사람이 같이 쓴다
 
   function clear() {
+    G.Casebook?.clear();
+    if (G.dress?.made) { G.dress.made.forEach(m=>m.dispose()); G.dress.made=[]; }
     if (MAG.press) magEnd(false);
     [...roomG.children].forEach((c) => { if (c !== token) { roomG.remove(c); disposeTree(c); } });
     lightObjs.forEach((l) => { if (l.parent) l.parent.remove(l); }); lightObjs = [];   // 방 조명은 pivot 에 붙어 있다(scene.remove 로는 안 빠져 방을 옮길수록 쌓였다)
@@ -292,7 +294,7 @@ G.Space = (() => {
     }
     floorMesh.receiveShadow = true; floorMesh.userData.floor = true;
     roomG.add(floorMesh);
-    if (G.fieldNotes[rm.theme + "@" + G.Play.cur?.n]) G.dress(roomG, rm, W, D, H, fp);
+    if (G.Casebook?.active(G.Play.cur) || G.fieldNotes[rm.theme + "@" + G.Play.cur?.n]) G.dress(roomG, rm, W, D, H, fp);
     buildVoidBeds();
 
     if (!rm.outdoor) buildWalls(rm, H, fp);
@@ -300,6 +302,7 @@ G.Space = (() => {
     buildPartitions(rm, H);
     buildBuildings(rm);
     (rm.props || []).forEach((p, i) => addEntry(p, i));
+    G.Casebook?.setup(G.Play.cur,roomG,entries);
     buildLights(rm);
     makeLamps();
     if (fp && rm.outdoor) { buildSky(); sky.visible = true; }
@@ -1556,6 +1559,7 @@ G.Space = (() => {
       e.sparkle.position.set(e.center.x, e.top + (fp ? 0.1 : 0.22) + Math.sin(time / 300 + e.center.x) * 0.03, e.center.z);
       const sz = ((fp ? 0.11 : 0.2) + Math.sin(time / 180 + e.center.z) * (fp ? 0.02 : 0.035)) * (lk ? 1.6 : 1); e.sparkle.scale.set(sz, sz, 1);
     }
+    G.Casebook?.frame(G.Play.cur,roomG,camera,time,fp);
     if (heroLight && heroLight.intensity > 0) {   // 손등불: 조감에선 탐정 머리 위, 1인칭에선 눈높이
       if (fp) heroLight.position.copy(camera.position);
       else { heroLight.position.set(token.position.x, token.position.y + 2.4, token.position.z); roomG.localToWorld(heroLight.position); }

@@ -130,6 +130,7 @@
       cyl(0.31, 0.84, -0.13, 0.055, 0.075, 0.135, iron);
       cyl(0.31, 0.98, -0.13, 0.008, 0.016, 0.3, wood, 0.27);
     } else crate();
+    g.userData.fieldMaterials=Object.values(colors);
     return g;
   }
   for (let k of ['cart', 'bench', 'chair', 'can', 'crate', 'pot', 'lamp', 'desk', 'jar', 'screen'])
@@ -169,6 +170,7 @@
             primary: true,
             onClick: () => {
               o.exam = true;
+              G.Casebook?.react(p);
               show();
             },
           });
@@ -202,7 +204,7 @@
       });
       acts.push({ label: '돌아가기', quiet: true });
       G.UI.modal({
-        title: name,
+        title: name, focus: p,
         html:
           '<p>' +
           first +

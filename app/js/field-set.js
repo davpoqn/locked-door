@@ -191,7 +191,8 @@ G.dress = function (group, rm, W, D, H, fp) {
     }
   }
   if (
-    !outside &&
+    !outside && !rm.voids?.length && !rm.holes?.length &&
+    /객실|서재|거실|침실|응접|홀|사주실|사무실|베란다|저택|다실|호텔|식당|하숙|사무소|하인 방|교수실|진료소|도서실|필기실|서양관|큰 방|탐정/.test(rm.title||"") &&
     W > 2.7 &&
     D > 2.4 &&
     !/동굴|갱도|천장 위|미로|열차|철길|골목|바위|지붕|화장터|덤프장|마당|권양장|펌프장|버스 정류장|커브 현장|발착소|터널/.test(
@@ -238,7 +239,8 @@ G.dress = function (group, rm, W, D, H, fp) {
     }
   }
 
-  if (!outside && W > 3 && D > 3) {
+  if (!outside && W > 3 && D > 3 && !rm.voids?.length && !rm.holes?.length &&
+      !/갱도|갱내|펌프장|수직갱|권양장|막장|천장 위|미로|바위|종유동|채광창|우물|묘소|열차|계단|자동차|축사|기관고/.test(rm.title||'')) {
     let glow = matArt((c) => {
       let grad = c.createRadialGradient(256, 256, 4, 256, 256, 254);
       grad.addColorStop(0, '#ffc98255');
@@ -249,13 +251,15 @@ G.dress = function (group, rm, W, D, H, fp) {
     glow.blending = T.AdditiveBlending;
     let beam = mesh(new T.PlaneGeometry(W * 0.78, D * 0.82), glow, W * 0.32, 0.014, D * 0.5);
     beam.rotation.x = -Math.PI / 2;
-    if (fp) {
+    if (fp && /객실|서재|거실|침실|응접|홀|저택|호텔|식당|제임스|서양관/.test(rm.title||"")) {
       for (let x of [W * 0.17, W * 0.83]) {
         if (!free(x, 0.1)) continue;
         box(x, H * 0.69, 0.08, 0.13, 0.55, 0.13, '#704224');
-        let shade = mesh(
+        const shadeMaterial=new T.MeshBasicMaterial({color:0xffd38c});
+        made.push(shadeMaterial);
+        mesh(
           new T.CylinderGeometry(0.105, 0.17, 0.27, 8),
-          new T.MeshBasicMaterial({ color: 0xffd38c }),
+          shadeMaterial,
           x,
           H * 0.69,
           0.2,

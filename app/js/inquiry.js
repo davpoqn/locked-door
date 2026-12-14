@@ -168,7 +168,7 @@ G.Inquiry = (() => {
   function rules(c) {
     if (G.Post?.isCase(c) && c.n === 3) return [['slip ledger', '악보를 서랍에 넣고 잠근 시각은?', '출발은 7시 20분. 장부에 적힌 10분 전으로 거슬러 가세요. 수첩을 닫고 책상을 다시 누르면 두 기록을 보며 번호를 맞출 수 있어요.']];
     const first = G.ROOM_INDEX[c.themeId]?.[0];
-    return first === c.n ? links[c.themeId.slice(0, 2)] || [] : [];
+    return first === c.n ? links[c.themeId.slice(0, 2)] || [] : (G.Casebook?.rules(c) || []);
   }
   function available(st, condition) {
     if (!condition) return true;
@@ -231,7 +231,7 @@ G.Inquiry = (() => {
       .join('');
     const prior = [];
     const first = G.ROOM_INDEX[c.themeId]?.[0];
-    if (first !== c.n && save.states?.[first]?.deductions) {
+    if (!G.Casebook && first !== c.n && save.states?.[first]?.deductions) {
       for (const [id, , fact] of links[c.themeId.slice(0, 2)] || []) {
         if (save.states[first].deductions[id]) prior.push('<p>✓ ' + esc(fact) + '</p>');
       }
@@ -248,14 +248,14 @@ G.Inquiry = (() => {
         '</small><h4>' +
         esc(c.stage.title) +
         '</h4>' +
-        history +
+        history + (G.Casebook?.prior(c) || '') + (G.Casebook?.seal(c) || '') + (G.Casebook?.panel(c,list) || '') +
         (G.Post?.isCase(c) && c.n === 3 && !G.Post.linked(c) ? '<p>운행표와 보관 장부만 체크하고 <b>근거 연결</b>을 누르세요. 빠진 기록은 현장에서 조사하면 생겨요.</p>' : '') +
         (goals || '<p>다시 볼 기록을 골라 두면 답을 입력할 때 함께 볼 수 있다.</p>') +
         (traces.length
           ? '<p>살펴본 흔적 ' + traces.length + '개 중 ' + traces.filter((o) => o.done).length + '개 확인</p>'
           : '') +
         (rows.length
-          ? '<p>기록을 골라 답안에 고정하세요.' +
+          ? '<p>기록을 골라 답안에 고정하세요.' + (G.Casebook?.active(c) ? ' 현장에서는 금색 고리로, 연결에 성공하면 옥색 고리로 표시됩니다.' : '') +
             (list.length ? ' 의문에 맞는 두세 개를 골라 연결해 보세요.' : '') +
             '</p>'
           : '<p>현장에서 물건과 사람을 조사하면 기록이 쌓입니다.</p>') +
@@ -268,6 +268,7 @@ G.Inquiry = (() => {
         { label: '계속 조사' },
       ],
       after(body) {
+        G.Casebook?.bind(c,body,list);
         message = body.querySelector('.inq-msg');
         for (const input of body.querySelectorAll('.inq-row input'))
           input.onchange = () => {
@@ -297,6 +298,7 @@ G.Inquiry = (() => {
         return tell('두 기록은 관련이 있다. 현장으로 돌아가 물건을 한 번 더 조작해 보자.');
       if (!facts[ids]) {
         facts[ids] = true;
+        G.Casebook?.celebrate(c,ids);
         G.Save.persist();
         G.FX?.found?.();
       }
@@ -314,5 +316,5 @@ G.Inquiry = (() => {
       '</details>'
     );
   }
-  return { open, compare, pinned, rules, match, available };
+  return { open, compare, pinned, entries, rules, match, available };
 })();

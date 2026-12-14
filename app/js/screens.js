@@ -282,11 +282,11 @@ G.Themes = (() => {
   const order = () => G.CATALOG.filter((t) => !t.tutorial).map((t) => t.id);
   const begun = (id) => { const s = G.Save.theme(id); return s.at !== undefined || Object.keys(s.cleared || {}).length > 0; };
   // 고른 책 목록(저장). 예전 저장은 이미 시작한 책을 고른 것으로 본다.
-  const chosen = () => { const d = G.Save.data; if (!Array.isArray(d.books)) d.books = order().filter(begun); return d.books; };
+  const chosen = () => { const d = G.Save.data; if (!Array.isArray(d.books)) d.books = order().filter(begun); return d.books.filter(id=>order().includes(id)); };
   // 지금까지 고를 수 있는 권수: 세 권 + (고른 순서로 세 권씩, 모두 해결한 묶음마다 세 권)
   const picksAllowed = () => { const c = chosen(); let n = TIER; for (let k = 0; k + TIER <= c.length && c.slice(k, k + TIER).every((id) => solved(id)); k += TIER) n += TIER; return Math.min(n, order().length); };
   const picksLeft = () => (G.FREE ? 0 : Math.max(0, picksAllowed() - chosen().length));
-  const choose = (ids) => { const c = chosen(); ids.forEach((id) => { if (!c.includes(id) && c.length < picksAllowed()) c.push(id); }); G.Save.persist(); };
+  const choose = (ids) => { const c = chosen(); ids.forEach((id) => { if (!c.includes(id) && c.length < picksAllowed()) { c.push(id); G.Save.data.books.push(id); } }); G.Save.persist(); };
   const locked = (id) => {
     if (G.FREE || /[?&]all=1/.test(location.search)) return false;   // 시험 중에는 모든 책을 연다(2026-12-08)
     if (!order().includes(id) || chosen().includes(id) || begun(id)) return false;
@@ -1146,6 +1146,7 @@ G.Play = (() => {
       const acts = [{ label: p.lock.button || '자물쇠 풀기', primary: true, onClick: openLock }];
       (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => acts.push({ label: a.label, onClick: () => act(p, a) }));
       if (isDoor(p)) acts.push({ label: DOOR_LABEL, onClick: () => openDoor(p) });
+      G.Casebook?.actions(cur,p,acts);
       acts.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
       G.Save.persist(); refresh();
       G.UI.modal({ title: G.Space.nameOf(p), html: look + (say ? '' : got), say: sayPage(got), actions: acts, focus: p });
@@ -1165,6 +1166,7 @@ G.Play = (() => {
     (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => actions.push({ label: a.label, primary: !!a.primary, onClick: () => act(p, a) }));
     // 자유 탐색(시험)은 모든 문이 열려 있다. 다만 단서를 더 보고 오라는 문 앞에서는 앞세우지 않는다
     if (isDoor(p)) actions.push({ label: DOOR_LABEL, primary: !waiting && !actions.some((a) => a.primary), onClick: () => openDoor(p) });
+    G.Casebook?.actions(cur,p,actions);
     actions.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
     G.Save.persist(); refresh();
     const wait = waiting && p.lock.need.say ? `<div class="say">${asHtml(p.lock.need.say)}</div>` : '';
@@ -1530,7 +1532,13 @@ G.Play = (() => {
     const prev = save.cleared[n];
     if (!prev || result.stars > prev.stars || (result.stars === prev.stars && result.time < prev.time)) save.cleared[n] = result;
     if (obj && obj.lock) st.flags[`${obj.lock.id}_open`] = true;   // 다시 와도 풀린 채로
-    if (cur.metric) return moveOn(themeId, n, stage, !prev);
+    if (cur.metric) {
+      if (!prev && G.Casebook?.active(cur)) {
+        const p=G.Casebook.progress(cur);
+        G.UI.toast('사건 진행 '+p.pct+'% · '+p.done+'/'+p.total+'곳 해결',2100);
+      }
+      return moveOn(themeId, n, stage, !prev);
+    }
     delete save.states[n];
     G.Save.persist();
     const t = G.Themes.get(themeId);
@@ -1710,6 +1718,12 @@ G.Play = (() => {
     return null;
   }
   function drawTodo() {
+    const book=document.querySelector('[data-tool="inquiry"] span');
+    if(book){
+      const p=G.Casebook?.active(cur) ? G.Casebook.progress(cur) : null;
+      const label=p ? '추리 수첩 · '+p.pct+'%' : '추리 수첩';
+      if(book.textContent!==label) book.textContent=label;
+    }
     const el = $('todo');
     if (!el) return;
     const t = todoOf();

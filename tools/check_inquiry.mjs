@@ -14,10 +14,11 @@ function run(file) { vm.runInNewContext(read(file),ctx,{filename:file}); }
 const page = read('index.html');
 for(const [,file] of page.matchAll(/<script src="([^"?]+)/g)) new vm.Script(read(file),{filename:file});
 assert(page.includes('data-tool="inquiry"'));
-for (const f of ['vendor/three.min.js','js/proplib.js','js/field-props.js','js/field-notes.js','js/field-set.js','js/inquiry.js','js/closing-notes.js','js/locks.js','themes/catalog.js']) run(f);
+for (const f of ['vendor/three.min.js','js/proplib.js','js/field-props.js','js/field-notes.js','js/field-set.js','js/case-data.js','js/casebook.js','js/rebuild.js','js/inquiry.js','js/closing-notes.js','js/locks.js','themes/catalog.js']) run(f);
 G.Save = {theme:()=>storage,persist(){}};
 G.UI = {modal:opt=>{modal=opt;},esc:String};
-let current;
+let current, voices=0;
+const modes=new Set(); G.Themes={get:G.catalog};
 for (const t of G.CATALOG) {
   const prefix='themes/'+t.id+'/';
   run(prefix+'index.js');
@@ -38,12 +39,56 @@ for (const t of G.CATALOG) {
     for(const link of G.Inquiry.rules(c)){
       const keys=link[0].split(' ');
       for(const id of keys) assert(ids.has(id),t.id+' '+id);
-      assert.equal(G.Inquiry.match(c,keys.reverse()),link);
+      assert.equal(G.Inquiry.match(c,keys.reverse())[0],link[0]);
       if(link[3]) assert(!G.Inquiry.available(c.st,link[3]));
       earned++;
     }
     room.theme=t.id;
-    if(room.props.some(p=>p.trace)) for(const fp of [true,false]){
+    assert(G.Inquiry.rules(c).length,t.id+' '+n);
+    const d=G.Casebook.data(c);
+    if(d?.voice){
+      const [speaker,proof]=d.voice;
+      assert(ids.has(speaker)&&ids.has(proof)&&speaker!==proof);
+
+      const wrong=room.props.find(p=>p.id&&p.id!==speaker&&p.id!==proof&&p.look);
+      const idsWitness=[speaker,...(wrong?[wrong.id]:[]),proof];
+      const original=G.FX;
+      G.FX={noted(){},tick(){}};
+      storage.journal=idsWitness.map(id=>({n,name:id,k:n+':'+id+':',text:'관찰'}));
+      for(const id of idsWitness)c.st.seen[id]=true;
+      G.Casebook.interview(c);
+      const btn=idsWitness.slice(1).map(()=>({}));
+      modal.after({querySelectorAll:()=>btn,querySelector:()=>({scrollIntoView(){}})});
+      if(wrong){btn[0].onclick();assert(!c.st.interview)}
+      btn.at(-1).onclick();assert(c.st.interview);assert(modal.html.includes(d.voice[5]));
+      G.FX=original;
+      c.st.seen={};storage.journal=[];delete c.st.interview;
+      voices++;
+    }
+    if(d?.pair)for(const k of d.pair)assert(room.props.some(p=>p.id===k&&p.look&&!p.deco),t.id+' '+k);
+    modes.add(G.Rebuild.mode(c));
+    const firstPair=G.Inquiry.rules(c)[0][0].split(' ');
+    for(const link of G.Inquiry.rules(c)){
+      const vals=link[0].split(' ');
+      storage.journal=vals.map(id=>({n,name:id,k:n+':'+id+':',text:'관찰'}));
+      for(const id of vals)c.st.seen[id]=true;
+      const choices=vals.map(value=>({value,checked:true}));
+      G.Inquiry.open();modal.after({querySelector:sel=>sel==='.inq-msg'?{scrollIntoView(){}}:null,querySelectorAll:()=>choices});
+      choices.forEach(b=>b.onchange());modal.actions[0].onClick();
+      if(link[3]){
+        assert(!c.st.deductions[link[0]]);
+        if(link[3].startsWith('@'))c.st.astra={[link[3].slice(1)]:{done:true}};else c.st.flags[link[3]]=true;
+        modal.actions[0].onClick();
+      }
+      assert(c.st.deductions[link[0]],t.id+' '+n+' '+link[0]);
+      assert(G.Inquiry.pinned(c).includes('관찰'));
+      c.st.seen={};storage.journal=[];c.st.flags={};delete c.st.deductions;delete c.st.astra;delete c.st.pinned;delete c.st.lastPair;
+    }
+    const svg=G.Rebuild.drawing(c,firstPair);
+    assert(!/NaN|undefined/.test(svg));
+    assert(G.Casebook.panel(c,G.Inquiry.rules(c)).includes('본편'));
+    if(room.props.some(p=>p.trace)) assert(room.props.filter(p=>p.trace).every(p=>!p.trace.join('').includes('???')));
+    for(const fp of [true,false]){
       const group=new ctx.THREE.Group();
       G.dress(group,room,...room.size,room.height||2.8,fp);
       group.updateMatrixWorld();
@@ -68,8 +113,19 @@ for (const t of G.CATALOG) {
     }
   }
 }
-assert.equal(G.CATALOG.length,19);
-assert.equal(rooms,219);assert.equal(locks,288);assert.equal(traces,53);
+const compact=G.CATALOG.length===11;
+assert.equal(G.CATALOG.length,compact?11:19);
+assert.equal(voices,G.CATALOG.length);
+assert.equal(modes.size,3);
+assert.equal(rooms,compact?118:219);assert.equal(locks,compact?152:288);
+assert.equal(earned,rooms+5);if(!compact)assert.equal(traces,53);
+if(compact)for(const num of ['03','05','10','13','14','15','18','19']){
+  assert(!G.CATALOG.some(t=>t.id.startsWith(num)));
+  assert(!fs.readdirSync(path.join(root,'themes')).some(p=>p.startsWith(num)));
+  assert(!fs.existsSync(path.join(root,'music',num+'.m4a')));
+  assert(!Object.keys(G.caseData).some(id=>id.startsWith(num)));
+}
+console.log({voices,modes:modes.size});
 G.Play.cur=current;
 G.Themes={get:G.catalog};
 storage={states:{},cleared:{},journal:['pin','pout','steps','wall'].map(id=>({n:1,k:'1:'+id+':',name:id,text:'fact '+id}))};

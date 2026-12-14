@@ -19,7 +19,31 @@ G.People = (() => {
     ],
   };
   const COLORS = ['#a3202a', '#5b4a7a', '#4a6a5a', '#2f3b5a', '#7a4a2a', '#6b6b6b', '#8a6a3a', '#3f6a7a'];
-  const cast = (id) => CAST[id] || null;
+  // Build a roster only from encounters actually recorded in the save.
+  function cast(id) {
+    const t=G.catalog(id);
+    if(!t || t.tutorial)return null;
+    const list=(CAST[id]||[]).map(p=>({...p}));
+    const save=G.Save.theme(id);
+    const seen=new Map();
+    for(const e of save.journal||[]){
+      if(!e.k || !e.name)continue;
+      const k=e.k.split(':')[1], room=G.ROOMS[id]?.[e.n];
+      const v=G.caseData?.[id.slice(0,2)+'.'+e.n]?.voice;
+      const speaker=v?.[0]===k;
+      const p=room?.props.find(p=>p.id===k);
+      if(!room || (!speaker && p?.model!=='common:person'))continue;
+      const name=speaker?v[2]:(p.name||e.name);
+      if(typeof name!=='string')continue;
+      let record=list.find(person=>person.name===name) || seen.get(name);
+      if(!record){
+        record={name,keys:[name],line:'만난 곳 · '+room.title,from:0};
+        list.push(record);seen.set(name,record);
+      }
+      if(speaker && save.states?.[e.n]?.interview)record.line='추가 진술 · '+v[5];
+    }
+    return list.length?list:null;
+  }
   const curId = () => G.Play.cur && G.Play.cur.themeId;
 
   function clueCount(save, p) {

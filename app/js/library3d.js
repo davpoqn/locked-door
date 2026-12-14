@@ -995,6 +995,10 @@ G.Library3D = (() => {
           block.innerHTML = '<summary>진상 다시 짚기</summary>' + notes.map((text,i) => '<h4>'+['관찰','반전','마지막 장'][i]+'</h4><p>'+G.UI.esc(text)+'</p>').join('');
           $('lib-last-text').append(block);
         }
+        if (G.Themes.solved(t.id)) {
+          const host=$('lib-last-text');host.dataset.caseId=t.id;
+          G.loadRooms(t.id,()=>{ if(host.isConnected && host.dataset.caseId===t.id && !host.querySelector('.cb-replay')) G.Rebuild?.replay(t,host); });
+        }
         $('lib-last-text').scrollTop = 0;
         $('lib-last-close').textContent = again ? '덮기' : '책을 덮는다';
         $('lib-last').hidden = false;
