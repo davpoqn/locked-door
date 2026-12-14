@@ -156,9 +156,19 @@ G.Space = (() => {
   function bindPointer() {
     const pts = new Map();
     let pinch0 = 0, zoom0 = 0, downAt = null;
+    // 두 번째 탭이 막 떠오른 선택지를 대신 눌러 버리지 않도록 같은 자리만 보호한다.
+    let opened = null;
+    document.addEventListener('click', ev => {
+      if (!opened || !ev.detail || ev.target === canvas) return;
+      const tap = opened; opened = null;
+      if (tap.owner === room && performance.now()-tap.time < 285 && G.UI.blocking() &&
+          Math.hypot(ev.clientX-tap.x,ev.clientY-tap.y) < 28) {
+        ev.preventDefault(); ev.stopImmediatePropagation();
+      }
+    },true);
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (!fpMode()) zoom = clamp(zoom + e.deltaY * 0.0011, 0, 1); }, { passive: false });
     canvas.addEventListener('pointerdown', (e) => {
-      if(!room||G.UI.blocking())return;
+      if(!room||G.UI.blocking()||e.button!==0)return;
       try{canvas.setPointerCapture(e.pointerId)}catch{}
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       // 자유 탐색(시험)의 돋보기 모드: 한 손가락은 렌즈, 두 손가락이 되면 렌즈를 접고 확대로
@@ -169,7 +179,7 @@ G.Space = (() => {
       if (pts.size === 1) {
         // Bind the tap to what was under the finger before the camera or actor moved.
         stopApproach();
-        downAt = { owner:room,fp:fpMode(),hit:pickAt(e.clientX,e.clientY),x: e.clientX, y: e.clientY, t: performance.now(), yaw: FP.yaw, pitch: FP.pitch, cx: camT.x, cz: camT.z, moved: false };
+        downAt = { owner:room,fp:fpMode(),hit:pickAt(e.clientX,e.clientY),slop:e.pointerType==='touch'?12:6,x: e.clientX, y: e.clientY, yaw: FP.yaw, pitch: FP.pitch, cx: camT.x, cz: camT.z, moved: false };
       }
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; downAt = null; FP.drag = null; PAN.drag = false; }
     });
@@ -181,7 +191,7 @@ G.Space = (() => {
       if (pts.size === 2 && pinch0) { if (!fpMode()) { const [a, b] = [...pts.values()]; zoom = clamp(zoom0 - (Math.hypot(a.x - b.x, a.y - b.y) - pinch0) / 400, 0, 1); } return; }
       if (!downAt || !room || G.UI.blocking()) return;
       const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y;
-      if (!downAt.moved && Math.hypot(dx, dy) < 8) return;
+      if (!downAt.moved && Math.hypot(dx, dy) < downAt.slop) return;
       downAt.moved = true;
       // 조감: 끌면 지도가 손가락을 따라 상하좌우로만 밀린다. 돌리거나 기울이지 않는다.
       // 2026-12-08 사용자 요청: 끌 때 탐정 둘레로 빙글 돌고 기울기까지 바뀌어 화면 움직임이 너무 컸다.
@@ -209,9 +219,10 @@ G.Space = (() => {
         return;
       }
       if (downAt && downAt.owner===room && downAt.fp===fpMode() && pts.has(e.pointerId) && pts.size === 1) {
-        const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y, dt = performance.now() - downAt.t;
-        if (!downAt.moved && Math.hypot(dx, dy) < 10 && dt < 850) {
+        const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y;
+        if (!downAt.moved && Math.hypot(dx, dy) < downAt.slop && !G.UI.blocking()) {
           onTapAt(downAt.x,downAt.y,downAt.hit);
+          if (G.UI.blocking()) opened={owner:room,x:e.clientX,y:e.clientY,time:performance.now()};
         }
       }
       FP.drag = null; PAN.drag = false;
@@ -268,6 +279,7 @@ G.Space = (() => {
     if(mark)mark.visible=false;
   }
   function clear() {
+    G.Macro?.clear();
     G.Direction?.clear();
     stopApproach();
     walkT=walkAmp=FP.walkT=lastT=0;
@@ -1466,14 +1478,17 @@ G.Space = (() => {
       const m = h.object;
       if (!m.visible) continue;
       const e = entryOf(m);
+      if(e && (!e.visible || !e.group.visible || (e.faded && e.fade < .5 && (!e.canopy || m.userData.canopy))))continue;
+      // Raycaster also intersects meshes below a closed/hidden group.
+      let parent=m.parent;
+      while(parent && parent!==roomG && parent.visible)parent=parent.parent;
+      if(parent && !parent.visible)continue;
       if (found) {
         if (h.distance > found.d + 0.12) break;
         if (e && e.visible && e.interactive && e !== found.e) return { e, point: h.point };
         continue;
       }
       if (e) {
-        if (!e.visible || !e.group.visible) continue;
-        if (e.faded && e.fade < 0.5 && (!e.canopy || m.userData.canopy)) continue;   // 비쳐 보이는 잎·장롱 너머를 누른다
         if (e.interactive) return { e, point: h.point };
         found = { e, d: h.distance, point: h.point };
         continue;
@@ -1485,9 +1500,34 @@ G.Space = (() => {
   }
   // 아직 안 푼 자물쇠(문·답하는 사람)인가: 보이고, lock.if 가 참이고, 열리지 않았다
   const lockLive = (e) => !!(e && e.p.lock && e.visible && e.interactive && (!e.p.lock.if || cond(e.p.lock.if)) && !(st && st.flags && st.flags[`${e.p.lock.id}_open`]));
-  // A direct hit wins. Only assist near misses on bare ground, never pull taps toward doors.
+  // 작은 쪽지나 열쇠는 실제로 보이는 중심을 확인한 뒤 손끝 오차만큼만 넓힌다.
+  // 가려진 단서, 자물쇠, 캐릭터는 주변을 탭해도 대신 선택하지 않는다.
+  function smallTarget(x,y,c) {
+    const r=canvas.getBoundingClientRect();
+    const focal=.5*r.height*camera.projectionMatrix.elements[5];
+    let best=19,chosen=null;
+    for(const e of entries){
+      if(!e.visible||!e.interactive||!e.group.visible||e.p.lock||e===c.e)continue;
+      const center=roomG.localToWorld(e.center.clone()).applyMatrix4(camera.matrixWorldInverse);
+      const scale=focal/-center.z;
+      if(-center.z<=camera.near||e.box.getSize(new V()).length()*scale>39)continue;
+      center.applyMatrix4(camera.projectionMatrix);
+      if(Math.abs(center.x)>1||Math.abs(center.y)>1||Math.abs(center.z)>1)continue;
+      const u=r.left+(1+center.x)*r.width*.5,v=r.top+(1-center.y)*r.height*.5;
+      const d=Math.hypot(x-u,y-v);
+      if(d>=best)continue;
+      const h=pickAt(u,v);
+      if(h.e!==e)continue;
+      // Never select a different object beyond the surface that was actually touched.
+      if(c.point&&h.point.distanceTo(c.point)>.13+19/scale)continue;
+      best=d;chosen=h;
+    }
+    return chosen;
+  }
   function pickTap(x,y,c=pickAt(x,y)){
     if(c.e?.interactive)return c;
+    const small=smallTarget(x,y,c);
+    if(small)return small;
     // Prefer the largest share of a ring of hits instead of always choosing its right edge.
     for(const r of [6,11,16]){
       const counts=new Map();let best=null,score=0;
@@ -1496,7 +1536,8 @@ G.Space = (() => {
         const h=pickAt(x+Math.cos(a)*r,y+Math.sin(a)*r);
         if(!h.e?.interactive||!h.e.visible)continue;
         const trace=h.e.p.model?.endsWith('boot-prints');
-        if(r>11&&!trace||r>6&&lockLive(h.e))continue;
+        if(r>6&&!trace||h.e.p.lock)continue;
+        if(c.point&&c.point.distanceTo(h.point)>.32)continue;
         const votes=(counts.get(h.e)||0)+1;
         counts.set(h.e,votes);
         if(votes>score){best=h;score=votes}
@@ -1505,10 +1546,22 @@ G.Space = (() => {
     }
     return c;
   }
+  // A tap uses the same accessible space as walking, without moving the camera,
+  // queuing a second interaction or teleporting through a wall.
+  function inspectHere(e){
+    const fp=fpMode(), x=fp?FP.stand.x:st.px,z=fp?FP.stand.z:st.py;
+    if(!canReach(e,x,z,fp?FP_REACH:REACH) && !findPath({e,x:e.center.x,z:e.center.z},x,z)){
+      G.UI.toast('여기서는 닿지 않아요. 다른 쪽을 살펴보세요.',1600);
+      return;
+    }
+    stopApproach();aimE=e;
+    if(fp)FP.reachT=0;
+    onExamine(e.p);
+  }
   function onTapAt(x, y, first) {
     if (!room || G.UI.blocking()) return;
     const hit = pickTap(x,y,first);
-    if(hit.e && (!hit.e.visible||!entries.includes(hit.e)))return;
+    if(hit.e && (!hit.e.visible||!hit.e.group.visible||!entries.includes(hit.e)))return;
     if(hit.e?.interactive){
       const ring=$('touch-focus');
       if(ring){
@@ -1533,29 +1586,26 @@ G.Space = (() => {
         FP.target=t; showMark(t.x,t.z);
       };
       if (!hit.e) { if (hit.x !== undefined) walk(hit.x, hit.z); return; }
-      // 발밑 높이를 누른 것: 조사할 것이 아니면 땅처럼 걷고, 넓은 것(전차대·마당)은 손 닿는 거리 밖이면 그 자리로 걷는다
-      const lp = hit.point ? roomG.worldToLocal(hit.point.clone()) : null, b = hit.e.box;
+      if(hit.e.interactive)return inspectHere(hit.e);
+      const lp = hit.point ? roomG.worldToLocal(hit.point.clone()) : null;
       const base = (room.eye || 1.6) - 1.6;   // 걷는 면 높이(눈높이를 올린 방은 그만큼 높은 면을 걷는다)
-      const low = !!lp && Math.abs(lp.y - base) < 0.2, wide = (b.max.x - b.min.x) * (b.max.z - b.min.z) > 6;
-      const far = !!lp && Math.hypot(lp.x - FP.stand.x, lp.z - FP.stand.z) > 1.2;
-      if (low && (!hit.e.interactive || (wide && far))) walk(lp.x, lp.z);
+      if (lp && Math.abs(lp.y-base)<.2) walk(lp.x, lp.z);
       else fpUse(hit.e);
       return;
     }
     target=null; stuck=0; if(mark)mark.visible=false;
     const inRoom = (x, z, e) => ({ x: clamp(x, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp(z, RADIUS + 0.05, D - RADIUS - 0.05), e });
     if (hit.e) {
+      if(hit.e.interactive)return inspectHere(hit.e);
+      if(flat(hit.e)&&hit.point){
+        const pt=roomG.worldToLocal(hit.point.clone());
+        walkTo(inRoom(pt.x,pt.z,null));return;
+      }
       if (canReach(hit.e,st.px,st.py,REACH)) { onExamine(hit.e.p); return; }
       // 단서가 아닌 장식(깔개·자갈·나무·담장 등)을 멀리서 누르면 그 물건 한가운데가 아니라 누른 자리의 땅으로 걷는다.
       // 2026-12-10 시험: 덤불 오른쪽 땅을 눌렀는데 장식의 한가운데(별채 벽 쪽)로 갔다.
-      if (!hit.e.interactive) {
-        const g = groundAt(x, y) || (hit.point && roomG.worldToLocal(hit.point.clone()));
-        if (g) walkTo(inRoom(g.x, g.z, null));
-        return;
-      }
-      const b = hit.e.box;
-      // 물건 앞쪽(방 안쪽)으로 걸어가게 목표를 방 안으로 당긴다
-      walkTo(inRoom((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, hit.e));
+      const g = groundAt(x, y) || (hit.point && roomG.worldToLocal(hit.point.clone()));
+      if (g) walkTo(inRoom(g.x, g.z, null));
     } else if (hit.x !== undefined) walkTo(inRoom(hit.x, hit.z, null));
     else if (room.outdoor) {   // 건물 벽·지붕을 누른 것: 누른 자리 밑의 땅(막혔으면 가장 가까운 빈 칸)으로 걷는다. 예전에는 아무 일도 없어 "터치가 먹혔다"
       const g = groundAt(x, y);
@@ -2184,6 +2234,7 @@ G.Space = (() => {
     if (MAG.press) magEnd(false);
     if (lensRenderer.domElement.parentNode !== $('lens')) $('lens').appendChild(lensRenderer.domElement);   // 돋보기 렌즈에 빌려 줬던 캔버스를 되찾는다
     focusE = e;
+    G.Macro?.apply(e.group,e.p.model);
     $('lens').hidden = false; $('lens-line').hidden = false;
     const lc0 = $('lens-canvas'); if (lc0) lc0.style.display = 'none';
     lensRenderer.domElement.style.display = 'block';
@@ -2199,10 +2250,20 @@ G.Space = (() => {
       const n = new V(0, 0, 1).applyAxisAngle(UP, ((e.p.rot || 0) * Math.PI) / 180).applyAxisAngle(UP, viewAng);
       dirW = n.add(new V(0.06, 0.28, 0)).normalize();
     } else dirW = new V(0.15, 1.0, 0.9).normalize();
+    // Frame the surface described in the case notes, using prop-local coordinates.
+    if (e.p.model === "library-table" || e.p.model === "shaft-cage") {
+      const table = e.p.model === "library-table";
+      const target = e.group.localToWorld(table ? new V(1.08,.766,.08) : new V(0,3.405,1.97));
+      const eye = e.group.localToWorld(table ? new V(1.15,2.24,.50) : new V(.06,3.28,5.22));
+      lensCam.position.copy(eye); lensCam.lookAt(target);
+      lensCam.userData.aim = target; return;
+    }
+    lensCam.userData.aim = null;
     lensCam.position.copy(cw).addScaledVector(dirW, d);
     lensCam.lookAt(cw);
   }
   function unfocus() {
+    G.Macro?.clear();
     focusE = null;
     if ($('lens')) { $('lens').hidden = true; $('lens-line').hidden = true; }
     if (lensRenderer && !(MAG.el && lensRenderer.domElement.parentNode === MAG.el)) lensRenderer.domElement.style.display = 'none';
@@ -2213,7 +2274,7 @@ G.Space = (() => {
     const tv = token.visible; token.visible = false;
     const hid = [];
     if (focusE.center) {
-      const cw = roomG.localToWorld(focusE.center.clone()), dir = cw.clone().sub(lensCam.position), len = dir.length();
+      const cw = lensCam.userData.aim || roomG.localToWorld(focusE.center.clone()), dir = cw.clone().sub(lensCam.position), len = dir.length();
       occRay.set(lensCam.position, dir.normalize());
       const hp = new V();
       for (const o of entries.concat(bldgs)) {

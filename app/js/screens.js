@@ -13,7 +13,7 @@ G.UI = (() => {
   // 한 줄에 들어가는 짧은 문장은 한 덩어리로 둔다. 긴 문장은 CSS에서 어절로 줄을 바꾼다.
   function glue(root) {
     if(!root?.querySelectorAll)return;
-    const prose='p,.say,.pcap,.cap,.paper,.lines,.return-place,blockquote';
+    const prose='#insp-body,p,.say,.pcap,.cap,.paper,.lines,.return-place,blockquote';
     const list=[...root.querySelectorAll(prose)];
     if(root.matches?.(prose))list.push(root);
     for(const el of list){
@@ -34,6 +34,7 @@ G.UI = (() => {
       }
       el.replaceChildren(frag);
     }
+    G.Typeset?.apply(root);
   }
 
   // ---------- 조사 기록 넘기기 ----------
@@ -59,7 +60,7 @@ G.UI = (() => {
       // 기록 칸을 좌우로 밀어 넘기기(세로로 미는 것은 글 스크롤)
       let sx = 0, sy = 0, on = false;
       const body = $('modal-body');
-      body.addEventListener('pointerdown', (e) => { on = !!book && book.pages.length > 1; sx = e.clientX; sy = e.clientY; });
+      body.addEventListener('pointerdown', (e) => { on = !!book && book.pages.length > 1 && !e.target.closest?.('.ko-strip'); sx = e.clientX; sy = e.clientY; });
       body.addEventListener('pointerup', (e) => {
         if (!on) return; on = false;
         const dx = e.clientX - sx, dy = e.clientY - sy;
@@ -733,11 +734,11 @@ G.Screens = (() => {
     function grid() {
       const toStudy=()=>G.Library3D.returnStudy();
       G.UI.modal({title:'읽을 책 고르기　'+sel.size+' / '+need,cls:'book-choice',back:toStudy,
-        html:'<p class="book-note">표지를 누르면 줄거리가 열려요. 왼쪽 위를 눌러 바로 고를 수도 있어요.</p><div class="pick-books">'+
+        html:'<p class="book-note">표지를 눌러 줄거리를 읽고, 왼쪽 위 원으로 골라요. 별이 적을수록 쉬워요.</p><div class="pick-books">'+
           list.map((t,i)=>'<div class="pick-card" style="--bg:'+t.cover.bg+';--ink:'+t.cover.ink+';--ac:'+t.cover.accent+'">'+
             '<button class="pb" type="button" data-read="'+i+'"><b>'+esc(t.title)+'</b><small>'+G.Honors.level(t)+'</small></button>'+
             '<button class="book-tick" data-pick="'+i+'" aria-label="'+esc(t.title)+' 선택" aria-pressed="'+sel.has(t.id)+'"></button></div>').join('')+'</div>',
-        actions:[{label:'‹ 서재로',onClick:toStudy},{label:sel.size===need?'선택하기':sel.size+' / '+need+'권 선택',primary:true,onClick:confirm}],
+        actions:[{label:'‹ 서재로',onClick:toStudy},{label:sel.size===need?'선택 확인':(need-sel.size)+'권 더 고르기',primary:true,onClick:confirm}],
         after:body=>{
           $('modal-actions').querySelector('.primary').disabled=sel.size!==need;
           body.scrollTop=scroll;
@@ -1047,23 +1048,26 @@ G.Play = (() => {
     const save = G.Save.theme(themeId), k = metric ? G.Themes.chapterOf(themeId, n) : -1;
     if (k >= 0 && k > (typeof save.chapter === 'number' ? save.chapter : -1)) {
       save.chapter = k; G.Save.persist();
-      chapterCard(themeId, k, () => { if (cur && cur.st === st) begin(); });
+      // 첫 장은 삽화 직후 별도 장막을 띄우지 않고 도입부에 장 제목을 함께 싣는다.
+      const first = k===0 && !st.introShown && themeId!==G.Tutorial.id && G.Themes.stages(themeId)?.[0];
+      if (first) begin(first.title);
+      else chapterCard(themeId, k, () => { if (cur && cur.st === st) begin(); });
     } else begin();
-    function begin() {
+    function begin(chapter) {
     if (!st.introShown) {
       st.introShown = true; G.Save.persist();
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       const how = metric ? '' : fp
         ? (coarse
-          ? '좌우로 밀어 방향을 바꾸고, 물건을 누르면 다가갑니다. 다가간 물건을 한 번 더 누르면 조사합니다. <b>뒤로</b>를 누르면 제자리로 돌아옵니다.'
-          : '<b>← →</b>(또는 A·D)를 누르거나 좌우로 끌어 방향을 바꾸고, 물건을 클릭하면 다가갑니다. 다가간 물건을 한 번 더 클릭하면(또는 <b>E</b>) 조사합니다. <b>↓</b>·Esc로 물러납니다.<br>가방 <b>I</b> · 수첩 <b>M</b> · 펜 <b>P</b>')
+          ? '좌우로 밀어 방향을 바꾸고, 물건을 누르면 바로 조사합니다.'
+          : '<b>← →</b>(또는 A·D)를 누르거나 좌우로 끌어 방향을 바꾸고, 물건을 클릭하면 바로 조사합니다.<br>가방 <b>I</b> · 수첩 <b>M</b> · 펜 <b>P</b>')
         : (coarse
-          ? '<b>바닥</b>을 누르면 걷고, <b>물건</b>을 누르면 다가가 조사해요. 화면을 끌어 둘러보세요.'
+          ? '<b>바닥</b>을 누르면 걷고, <b>물건</b>을 누르면 바로 조사해요. 화면을 끌어 둘러보세요.'
           : '<b>WASD</b> 또는 방향키로 움직이고, 물건 가까이에서 <b>E</b>(또는 스페이스)로 조사합니다. 물건을 클릭해도 되고, 휠로 확대합니다.<br>가방 <b>I</b> · 수첩 <b>M</b> · 펜 <b>P</b>');
       G.UI.modal({
         title: metric ? (stage.place || stage.title || '') : `${n}. ${stage.title || ''}`,
-        html: `${stage.intro ? `<p>${stage.intro}</p>` : ''}${stage.demo ? '<p class="demo-note">시범 방입니다. 퍼즐 없이 물건을 마음껏 조사해 볼 수 있습니다.</p>' : ''}${how ? `<p style="color:var(--dim);font-size:14px">${how}</p>` : ''}`,
-        actions: [{ label: '시작', primary: true }],
+        html: `${chapter ? `<small>제1장 · ${G.UI.esc(chapter)}</small>` : ""}${stage.intro ? `<p>${stage.intro}</p>` : ''}${stage.demo ? '<p class="demo-note">시범 방입니다. 퍼즐 없이 물건을 마음껏 조사해 볼 수 있습니다.</p>' : ''}${how ? `<p style="color:var(--dim);font-size:14px">${how}</p>` : ''}`,
+        actions: [{ label: metric ? '조사 시작' : '시작', primary: true }],
         close: metric ? () => entered() : null,
       });
     } else if (metric) setTimeout(entered, 300);
@@ -1093,7 +1097,7 @@ G.Play = (() => {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     if (fp && !told.fp) {   // 1인칭을 처음 만나면 조작 안내(들어올 때 띄우는 것과 같은 글)
       told.fp = true; G.Save.persist();
-      G.UI.toast(`<small>${coarse ? '<b>바닥</b>을 누르면 걷고 <b>물건</b>을 누르면 다가가 조사해요. 화면을 끌면 둘러봐요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.'}</small>`, 6000);
+      G.UI.toast(`<small>${coarse ? '<b>바닥</b>을 누르면 걷고 <b>물건</b>을 누르면 바로 조사해요. 화면을 끌면 둘러봐요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.'}</small>`, 6000);
     } else G.UI.toast(`<small>${fp ? '1인칭으로 봅니다' : '위에서 내려다봅니다'}${coarse ? '' : ' · V'}</small>`, 1400);
   }
 
@@ -1121,33 +1125,31 @@ G.Play = (() => {
     if (G.Tutorial && cur.themeId === G.Tutorial.id) return;   // 연습 방은 연습 안내 카드가 맡는다
     const view = G.Space.mode;
     const entered=cur;
-    const live = () => cur===entered && !G.UI.isOpen() && $('screen-play').classList.contains('active');
+    const live = () => cur===entered && !entered.beganSearch && !G.UI.blocking() && !G.Menu?.isOpen && $('screen-play').classList.contains('active');
     let at = 3600;   // 장소 이름이 사라진 뒤
     // 조작 안내는 게임 전체에서 시점마다 한 번만(테마마다 다시 띄우지 않는다). 화면을 누르면 바로 사라진다.
     const told = (G.Save.data.how2 = G.Save.data.how2 || {});
     if (G.FREE && !told.free) {
-      told.free = true; G.Save.persist();
-      setTimeout(() => { if (live()) G.UI.toast('<small>문은 모두 열려 있습니다. 오른쪽 위 메뉴의 돋보기로 어디든 확대해 볼 수 있어요.</small>', 4500); }, at);
+      setTimeout(() => { if (!live()) return; told.free=true; G.Save.persist(); G.UI.toast('<small>문은 모두 열려 있습니다. 오른쪽 위 메뉴의 돋보기로 어디든 확대해 볼 수 있어요.</small>', 4500); }, at);
       at += 4800;
     }
     // 조감 안내는 2026-12-08 조작이 바뀌어(끌면 지도 밀기, 토글 없음) 이름표를 top2 로 바꿔 한 번 더 알려 준다
     const tk = view === 'fp' ? 'fp' : 'top2';
     if (!told[tk]) {
-      told[tk] = true; G.Save.persist();
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       const how = view === 'fp'
-        ? (coarse ? '<b>바닥</b>을 누르면 걷고 <b>물건</b>을 누르면 다가가 조사해요. 화면을 끌면 둘러봐요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
+        ? (coarse ? '<b>바닥</b>을 누르면 걷고 <b>물건</b>을 누르면 바로 조사해요. 화면을 끌면 둘러봐요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
         : (coarse ? '바닥은 이동 · 물건은 조사<br>끌어서 둘러보고 두 손가락으로 확대해요.' : '가고 싶은 곳을 클릭하면 걸어갑니다(WASD도 됩니다). 끌면 지도가 움직입니다. 물건을 클릭하거나 E로 조사합니다.');
-      setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, view === 'fp' ? 7000 : 4500); }, at);
-      at += view === 'fp' ? 7300 : 4800;
+      setTimeout(() => { if (!live() || told[tk] || G.Space.mode!==view) return; told[tk]=true; G.Save.persist(); G.UI.toast(`<small>${how}</small>`, 3500); }, at);
+      at += 3800;
     }
-    // 조감이 기본인 실내: 방마다 처음 들어왔을 때 한 번, 1인칭으로도 볼 수 있다고 알려 주고 시점 단추를 반짝인다
+    // 조감이 기본인 실내: 게임 전체에서 한 번, 1인칭으로도 볼 수 있다고 알려 주고 시점 단추를 반짝인다
     const cs = cur.st;
-    if (G.Space.canSwitch && !cs.viewTold) {
-      cs.viewTold = true; G.Save.persist();
+    if (G.Space.canSwitch && !told.switchView) {
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       setTimeout(() => {
-        if (!live() || cur.st !== cs || !G.Space.canSwitch) return;
+        if (!live() || cur.st !== cs || !G.Space.canSwitch || told.switchView) return;
+        told.switchView=true; G.Save.persist();
         G.UI.toast(`<small>이 방은 ${G.Space.mode === 'fp' ? '위에서 내려다볼 수도' : '1인칭으로도 볼 수'} 있어요 · 오른쪽 위 <b>메뉴</b>의 시점 바꾸기${coarse ? '' : '(V)'}</small>`, 3200);
         const b = $('btn-view');
         if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); setTimeout(() => b.classList.remove('blink'), 2600); }
@@ -1246,6 +1248,11 @@ G.Play = (() => {
   // say: 행동의 결과 글(있으면 조사 기록의 새 장으로), label: 그 행동 이름(새 장 맨 위에 적는다)
   function examine(o, say, label, extra) {
     if (!cur.metric) return examineLegacy(o);
+    if (!cur.beganSearch) {
+      cur.beganSearch=true;
+      const hints=G.Save.data.how2;
+      if (hints && cur.themeId!==G.Tutorial.id) hints[G.Space.mode==='fp'?'fp':'top2']=true;
+    }
     if (!say&&!cur.st.held) G.Direction?.inspect(cur,o);
     if (o.trace) return G.traceExamine(cur, o, refresh);
     const p = o, { st } = cur;

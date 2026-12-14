@@ -1,0 +1,22 @@
+/* Short lines should share their width. Multi-sentence notes still break at sentence ends. */
+html[lang="ko"] body :is(.ko-sentence,p,.pcap,.cap,.say,.lines,.paper,.inq-msg,.ev-paper,blockquote,.hint-text,.lock-msg,#post-guide p) {
+  text-wrap: balance;
+}
+html[lang="ko"] body .ko-group {
+  display:inline-block;
+  max-width:100%;
+  vertical-align:baseline;
+  white-space:normal;
+  text-wrap:balance;
+  line-height:inherit;
+}
+
+/* Deliberately unspaced ciphertext remains a single line, without inserting clues. */
+html[lang="ko"] body .ko-strip {
+  display:block; width:100%; min-width:0; max-width:100%;
+  white-space:nowrap; overflow-x:auto; overflow-y:hidden;
+  overscroll-behavior-x:contain; touch-action:pan-x pan-y;
+  scrollbar-color:#967448 transparent;
+  box-shadow:inset -10px 0 7px -10px #7554217a;
+}
+html[lang="ko"] body .ko-strip:focus-visible { outline:2px solid #946922; }

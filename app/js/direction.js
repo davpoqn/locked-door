@@ -5,7 +5,7 @@ G.Direction=(()=>{
     [1,3,.27,1.1],[0,4,.38,1.9],[2,4,.28,1.6],[10,3,.27,1.5],[7,3,.39,2],
     [4,3,.26,1.4],[0,4,.23,1],[0,3,.31,1.7],[3,4,.18,1],[0,3,.21,1.3],
     [2,4,.2,.8],[8,4,.16,.83],[2,4,.25,1.2],[10,3,.4,2.4]];
-  let cur,debug,active=[],rest=0,base=1,curve,solved,group,until=0,lastClue=-Infinity;
+  let cur,debug,active=[],rest=0,base=1,curve,solved,group,until=0,lastClue=-Infinity,lastPuzzle=-Infinity;
   const live=()=>cur&&cur===G.Play.cur&&!document.hidden;
   function quiet(){
     curve=null;until=0;rest=0;
@@ -49,7 +49,7 @@ G.Direction=(()=>{
     if(!s||s.key!==c.themeId.slice(0,2))return;
     const {ctx,bus}=s,now=ctx.currentTime;
     if(event==='puzzle'){
-      if(now<until)return;
+      if(now<until||now-lastPuzzle<14)return;lastPuzzle=now;
       const rooms=G.Themes.get(c.themeId)?.rooms;
       const last=rooms?.every(r=>r.n===c.n||G.Save.theme(c.themeId).cleared[r.n]);
       event=last?'last':'think';
@@ -57,8 +57,8 @@ G.Direction=(()=>{
     if(event==='clue'){if(now-lastClue<6||now<until)return;lastClue=now}
     const win=event==='win'||event==='ending';
     if(!win&&now<until&&event!=='deduce')return;
-    if(!group||win){
-      if(group)quiet();
+    if(!group||win||event==='deduce'){
+      if(group){const old=group;old.gain.setTargetAtTime(0,now,.045);setTimeout(()=>old.disconnect(),240)}
       group=ctx.createGain();group.connect(bus);
     }
     const pause=event==='ending'?4:win?2.15:event==='last'?3:1.45;
@@ -68,7 +68,7 @@ G.Direction=(()=>{
   }
   function clear(){
     for(const m of active)try{m.clear()}catch(e){console.error('Room cleanup',e)}
-    active=[];cur=debug=solved=null;lastClue=-Infinity;quiet();
+    active=[];cur=debug=solved=null;lastPuzzle=lastClue=-Infinity;quiet();
   }
   function start(c,d){
     if(cur)clear();
@@ -108,7 +108,9 @@ G.Direction=(()=>{
     if(solved&&solved===p)return active.includes(G.Foley);
     return solve(c,p,false);
   }
-  const inspect=(c,p)=>{if(c===cur&&live()&&active.includes(G.Foley))G.Foley.inspect(c,p)};
+  const inspect=(c,p)=>{if(c!==cur||!live())return;
+    if(active.includes(G.Living))G.Living.inspect?.(p);
+    if(active.includes(G.Foley))G.Foley.inspect(c,p)};
   const act=(c,p,a)=>{if(c===cur&&live()&&active.includes(G.Foley))G.Foley.act(c,p,a)};
   document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();base=1}});
   return {start,frame,clear,cue,inspect,act,solve,conclude,quiet,phrase};

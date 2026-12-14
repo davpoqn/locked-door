@@ -72,7 +72,7 @@ G.Locks = (() => {
     s.until = 0; s.heats = 0;
     const choice = L.type === 'choice';
     const dial = choice || L.type === 'digits';   // 굴리는 다이얼(글자 칸은 입력칸)
-    const phys = /자물쇠|금고|다이얼|번호/.test(`${obj.name || ''} ${L.button || ''}`) && !/수첩|적는|말한|답한|셈/.test(L.button || '');
+    const phys = /자물쇠|금고|다이얼/.test(`${obj.name || ''} ${L.button || ''}`) && !/수첩|적는|말한|답한|셈/.test(L.button || '');
     // 선택형(choice): 칸마다 정해진 보기(방향, 별자리, 이름 등). 숫자형은 0~9.
     const optsOf = (i) => (choice ? (L.slotOptions && L.slotOptions[i]) || L.options || [] : DIGITS);
     // 칸마다 처음 보이는 보기: 자물쇠 id 로 정해지는 자리(매번 같다). 정답이면 한 칸 옆으로 옮긴다.
@@ -250,7 +250,7 @@ G.Locks = (() => {
             solved = true; desk?.win(); delete s.hand; delete s.cross; delete s.draft; delete s.letters;
             inputs.forEach((x) => x.classList.add('off'));
             const scored=G.Direction?.solve(G.Play.cur,obj,phys);
-            if(G.Breakthrough.valid(G.Play.cur))G.Breakthrough.impact(body,L,phys,scored);
+            const beat=G.Breakthrough.valid(G.Play.cur)&&G.Breakthrough.impact(body,L,phys,scored,obj);
             msg.className = 'lock-msg ok cb-seal'; msg.textContent = phys ? '철컥. 잠금이 풀렸다.' : '✓ 추리를 기록했다.';
             if (G.FX) { if (phys) G.FX.unlock(lockEl,scored); else G.FX.noted(desk ? body.querySelector('.fw-work') : slotsEl,scored); }
             // 방을 끝내는 자물쇠가 아니라 서랍·상자를 여는 자물쇠면(then) 효과만 적용한다
@@ -267,7 +267,7 @@ G.Locks = (() => {
               };
               if(G.Cards?.reconstruct)G.Cards.reconstruct(owner,L,finish);
               else finish();
-            },phys?750:550);
+            },beat||(phys?750:550));
             return;
           }
           const st = G.Play.cur.st;

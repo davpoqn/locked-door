@@ -77,6 +77,27 @@ G.Foley=(()=>{
         ring(.008,570,.014,.062);rasp(.009,.026,960,6900,.2);
         rasp(toe,.045,740,3900,.149);
       }
+    }else if(kind==='bell'){
+      // Hammer reaches the lip on the outbound swing, then a much lighter return.
+      for(const [t,l] of [[.146,1],[.331,.31]]){
+        rasp(t,.029,1100,5100,.14*l);
+        for(const [hz,tau,w] of [[566,.19,.116],[1120,.127,.081],[1740,.104,.048],[2892,.056,.023]])ring(t,hz,tau,l*w);
+      }
+    }else if(kind==='screen'){
+      wood(.094,.36);
+      for(let j=0;j<5;j++)rasp(.118+j*.043,.146,260,1340,.22,.45);
+      wood(.355,.74);wood(.424,.24);
+    }else if(kind==='bolt'||kind==='wheel'){
+      if(kind==='bolt')for(let j=0;j<4;j++)metal(.05+.08*j,.28+j*.052);
+      else for(let j=0;j<7;j++)metal(.018+.0038*j*j+.022*j,.26);
+      rasp(.314,.196,290,1800,.31,.33);metal(.515,.93);wood(.522,.68);
+    }else if(kind==='watch'||kind==='compass'){
+      for(let j=0;j<5;j++)metal(.021+j*.041+j*j*.002,.21);
+      wood(.251,.4);metal(.272,.52);
+    }else if(kind==='trace'||kind==='strips'){
+      const path=kind==='trace';
+      for(let i=0;i<(path?7:4);i++)rasp(.052*i,.112,path?860:410,path?3650:2700,.20,.19);
+      wood(.351,.71);rasp(.36,.065,340,1850,.19);
     }else if(kind==='birds'){
       for(let wing=0;wing<3;wing++)for(let i=0;i<6;i++){
         const t=wing*.08+i*(.1+wing*.014),g=(1-i/7)*.21;
@@ -122,9 +143,10 @@ G.Foley=(()=>{
     for(let i=0;i<data.length;i++)data[i]=Math.tanh(data[i])*Math.min(1,(data.length-i)/340);
     return data;
   }
-  let owner,space,lastX,lastZ,phase=0,sequence=0,lastMode,acted=-1,lastStep=-1;
-  const bank=new Map(),playing=new Set(),rugs=[];
-  function play(kind,gain,pan=0){
+  let owner,space,lastX,lastZ,phase=0,sequence=0,lastMode,lastStep=-1;
+  let lastTouch,atTouch=-Infinity,quietUntil=-Infinity;
+  const bank=new Map(),playing=new Map(),rugs=[];
+  function play(kind,gain,pan=0,delay=0){
     const bus=G.Sound?.foleyBus?.();
     if(!bus||!owner)return;
     const {ctx,out,buffers}=bus;
@@ -146,14 +168,21 @@ G.Foley=(()=>{
     if(stereo){stereo.pan.value=pan;gainNode.connect(stereo);stereo.connect(out)}
     else gainNode.connect(out);
     source.onended=()=>{playing.delete(source);source.disconnect();gainNode.disconnect();stereo?.disconnect()};
-    playing.add(source);source.start();
+    playing.set(source,gainNode);source.start(ctx.currentTime+delay);
   }
   function stop(){
-    for(const s of playing){try{s.stop()}catch{}}
+    for(const [s,g] of playing){
+      try{
+        const t=g.context?.currentTime;
+        if(t!=null&&g.context.state==='running'){
+          g.gain.setTargetAtTime(0,t,.006);s.stop(t+.035);
+        }else s.stop();
+      }catch{}
+    }
     playing.clear();
   }
   function clear(){
-    stop();rugs.length=0;owner=lastX=lastZ=lastMode=null;phase=0;acted=lastStep=-1;
+    stop();lastTouch=null;atTouch=quietUntil=-Infinity;rugs.length=0;owner=lastX=lastZ=lastMode=null;phase=0;lastStep=-1;
   }
   function start(c,d){
     clear();owner=c;
@@ -193,9 +222,9 @@ G.Foley=(()=>{
     if(phase<Math.PI*.5)return;
     phase-=Math.PI;
     const now=G.Sound?.context?.()?.currentTime;
-    if(now==null||now-lastStep<.185)return;
+    if(now==null||now-lastStep<.232)return;
     const floor=ground(c,d,x,z);
-    play('step:'+floor,(floor==='carpet'?.39:.58)*Math.min(1,.62+.21*dist/dt),sequence%2?.085:-.085);
+    play('step:'+floor,(floor==='carpet'?.31:.46)*Math.min(1,.62+.21*dist/dt),sequence%2?.085:-.085);
     lastStep=now;
   }
   function material(p,a){
@@ -210,18 +239,25 @@ G.Foley=(()=>{
     return /wood|table|bench|desk|chair|box|shelf|의자|탁자|나무|상자|책상/.test(s)?'wood':'';
   }
   function inspect(c,p){
-    if(owner!==c||p?._clue===false||performance.now()-acted<240)return;
+    if(owner!==c||p?._clue===false||performance.now()<quietUntil)return;
+    const now=performance.now();
+    if(p===lastTouch&&now-atTouch<1150)return;
+    lastTouch=p;atTouch=now;
     const kind=material(p);
-    if(kind)play(kind==='drawer'||kind==='door'?'wood':kind,.46);
+    if(kind)play(kind==='drawer'||kind==='door'?'wood':kind,.39);
   }
   function act(c,p,a){
     if(owner!==c)return;
-    acted=performance.now();
+    quietUntil=performance.now()+300;
     const kind=material(p,a);if(kind)play(kind,.84);
   }
   function solve(c,p,phys){
     if(owner!==c)return;
-    play(phys||material(p)==='door'?'unlock':'verdict',1.02);
+    const type=p?.lock&&G.Mechanism?.type?.(c,p,G.Fieldwork?.modeOf?.(c,p.lock));
+    const kind=['bell','screen','bolt','drawer','wheel','watch','compass','trace','strips'].includes(type)
+      ?type:phys||material(p)==='door'?'unlock':'verdict';
+    quietUntil=performance.now()+730;
+    play(kind,kind==='bell'?.72:.93,0,kind==='drawer'?.37:0);
   }
   function event(name){if(name==='birds')play('birds',.85,-.22)}
   return {start,clear,frame,inspect,act,solve,event,stop,render};

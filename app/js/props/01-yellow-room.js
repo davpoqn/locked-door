@@ -409,11 +409,51 @@
     desc: '6장 « où l’on accédait par quelques marches » (영역 3단). 석회암 디딤돌 3단과 옆의 쇠 진흙털이(décrottoir). 뒤(-z)가 현관문 쪽.',
     build: () => {
       const g = grp();
-      [[0.17, 0.95, 0], [0.34, 0.65, -0.15], [0.51, 0.35, -0.3]].forEach(([h, d, z]) => g.add(bx(1.6, h, d, C.stone, -0.22, h / 2, z)));
+      // 계단의 결은 쌓은 돌마다 다르고, 가장자리에 자갈과 흙이 남는다.
+      function surface(k,w,h,base){
+        return tmat(tex('steps-'+k,w,h,(x,w,h)=>{
+          let seed=745+k;
+          const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+          x.fillStyle=base;x.fillRect(0,0,w,h);
+          const gravel=k===4, iron=k===3;
+          for(let j=0;j<80;j++){
+            const u=r()*w,v=r()*h,s=3+r()*w*.16;
+            const wash=x.createRadialGradient(u,v,0,u,v,s);
+            wash.addColorStop(0,iron?'#b3512070':j%2?'#54442b2c':'#fff1c333');
+            wash.addColorStop(1,'#68493000');
+            x.fillStyle=wash;x.fillRect(u-s,v-s,s*2,s*2);
+          }
+          if(!gravel){
+            const edge=x.createLinearGradient(0,0,0,h);
+            [[0,'#21190fb5'],[.11,'#59462d29'],[.53,'#cfba9100'],[.965,'#f7e3ba47'],[1,'#33221366']].forEach(([a,c])=>edge.addColorStop(a,c));
+            x.fillStyle=edge;x.fillRect(0,0,w,h);
+          }
+          for(let i=0;i<w*h/20;i++){
+            x.fillStyle=iron?(r()<.36?'#dc743678':'#160e0970'):r()<.68?'#362c2145':'#fff5d575';
+            x.fillRect(r()*w,r()*h,r()*2+.7,r()*2+.4);
+          }
+          if(iron)return;
+          for(let i=0;i<(gravel?1750:155);i++){
+            const u=gravel?w*r():(r()>.5?w:0)+(r()-.5)*w*.34*r(),v=h*r();
+            const s=gravel?1+r()**2*8:1+r()**3*5;
+            x.save();x.translate(u,v);x.rotate(r()*3);
+            x.fillStyle='#211e16a1';x.beginPath();x.ellipse(0,1,s*1.22,s*.84,0,0,PI*2);x.fill();
+            x.fillStyle=['#af9c7d','#726653','#95866e','#665444','#c9b393'][Math.floor(r()*5)];
+            x.beginPath();x.moveTo(-s,0);x.lineTo(-s*.55,-s*.68);x.lineTo(.4*s,-s*.81);
+            x.lineTo(s,0);x.lineTo(.16*s,.5*s);x.lineTo(-.63*s,.42*s);x.closePath();x.fill();
+            x.fillStyle='#fff2d756';x.fillRect(-s*.48,-.49*s,s*.84,s*.22);x.restore();
+          }
+        }));
+      }
+      [[0.17, 0.95, 0], [0.34, 0.65, -0.15], [0.51, 0.35, -0.3]].forEach(([h,d,z],i)=>{
+        g.add(bx(1.6,h,d,C.stone,-.22,h/2,z,{mat:surface(i,640,Math.round(d*400),'#b7ab93')}));
+      });
       g.add(bx(1.6, 0.02, 0.06, C.stoneDk, -0.22, 0.17, 0.45, { ink: false }));
-      [-0.09, 0.09].forEach((dz) => g.add(bx(0.03, 0.22, 0.03, C.iron, 0.78, 0.11, 0.2 + dz)));
-      g.add(bx(0.03, 0.2, 0.22, C.iron, 0.78, 0.1, 0.2));
-      g.add(bx(0.2, 0.03, 0.24, C.iron, 0.78, 0.015, 0.2));
+      const oxide={mat:surface(3,128,128,'#342e2b')};
+      [-0.09, 0.09].forEach((dz) => g.add(bx(0.03, 0.22, 0.03, C.iron, 0.78, 0.11, 0.2 + dz,oxide)));
+      g.add(bx(0.03, 0.2, 0.22, C.iron, 0.78, 0.1, 0.2,oxide));
+      g.add(bx(0.2, 0.03, 0.24, C.iron, 0.78, 0.015, 0.2,oxide));
+      g.add(bx(.30,.012,.94,C.gravel,.73,.006,0,{ink:false,mat:surface(4,136,420,'#6e5f4d')}));
       return g;
     },
   });

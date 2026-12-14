@@ -121,12 +121,15 @@ window.G.Living=(()=>{
         birds.setAttribute('position',new T.Float32BufferAttribute([0,0,.085,-.14,0,0,-.29,.02,.095,0,0,.085,-.29,.02,.095,-.11,0,.136,0,0,.085,.29,.02,.095,.14,0,0,0,0,.085,.11,0,.136,.29,.02,.095,-.032,0,.045,.032,0,.045,0,0,.23],3));
         let launch=-1;
         const windowProp=find(/vestibule-window/);
+        // A remote inspection no longer walks the detective past the tree.
+        // Delay flight until the notebook closes, so the player can actually see it.
+        s.inspect=p=>{if(p&&(p===windowProp?.p||p===tree.p))s.startled=true};
         const takeX=windowProp?windowProp.center.x-2.35:x;
         const takeZ=windowProp?windowProp.center.z+2.45:z;
         run.push(t=>{
-          if(launch!==-1||t<.35)return;
+          if(launch!==-1||t<.35||G.UI?.blocking?.())return;
           const pos=windowProp?.center||tree.center;
-          if(Math.hypot(c.st.px-pos.x,c.st.py-pos.z)<2.56){
+          if(s.startled||Math.hypot(c.st.px-pos.x,c.st.py-pos.z)<2.56){
             launch=t;G.Foley?.event?.('birds');
           }
         });
@@ -284,10 +287,10 @@ window.G.Living=(()=>{
   }
   function solve(c,d,p){
     const s=active;if(!s||s.room!==d.room)return;
-    const e=d.entries.find(x=>x.p===p||x.p.lock===p||(p?.id&&(x.id===p.id||x.p.lock?.id===p.id)));
+    const e=p&&d.entries.find(x=>x.p===p||x.p.lock===p||(p?.id&&(x.id===p.id||x.p.lock?.id===p.id)));
     const x=e?.center.x??c.st.fpx??c.st.px,z=e?.center.z??c.st.fpz??c.st.py;
     if(!Number.isFinite(x+z))return;
     s.burst=s.t;s.flash.position.set(x,.042,z);
   }
-  return {start,frame,clear,solve};
+  return {start,frame,clear,solve,inspect:p=>active?.inspect?.(p)};
 })();

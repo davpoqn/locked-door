@@ -7,6 +7,15 @@ G.Inspect = (() => {
   let renderer, scene, camera, holder, obj = null, spot, spotTgt, back, hemi, amb;
   let theta = 0.6, phi = 1.05, radius = 3.0, vel = 0, raf = 0, open = false, cur = null;
   let torch = true, backOn = false, fitK = 1;
+  let undress, resetTouch, zoom=1, cropX=0, cropY=0;
+  function project(){
+    camera.clearViewOffset();
+    const r=renderer.domElement.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    const f=1/zoom;
+    cropX=Math.min(1-f,Math.max(0,cropX));cropY=Math.min(1-f,Math.max(0,cropY));
+    camera.setViewOffset(r.width,r.height,cropX*r.width,cropY*r.height,r.width*f,r.height*f);
+  }
   const ndc = new THREE.Vector2(), ray = new THREE.Raycaster();
   const plane = new THREE.Plane();
 
@@ -33,14 +42,25 @@ G.Inspect = (() => {
     spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024);
 
     const pts = new Map();
-    let last = null, pinch0 = 0, r0 = 0;
+    let last = null, pinch0 = 0, r0 = 0, px=0, py=0;
+    const uv=(x,y)=>{
+      const r=cv.getBoundingClientRect();
+      return [(x-r.left)/Math.max(1,r.width),(y-r.top)/Math.max(1,r.height)];
+    };
     // 손동작: 물건을 잡고(물건 위에서 누르고) 하는 일. 빈 곳을 끌면 예전처럼 돌린다.
     //   좌우로 끌기 = 밀기, 위로 끌기 = 들기(밑 보기), 빠르게 좌우 흔들기 = 흔들기, 꾹 누르기 = 두드리기,
     //   작게 여러 번 문지르기 = 만지기(문지르기), 휙 넘기기 = 뒤집기(책장은 훑기), 톡톡 두 번 = 열기·뒤지기·켜기
     let H = null, lastTap = 0;
+    resetTouch=()=>{if(H)clearTimeout(H.long);H=last=null;lastTap=pinch0=0;pts.clear();release()};
     cv.addEventListener('pointerdown', (e) => {
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch (_) { /* 이미 뗀 손가락 */ } last = { x: e.clientX, y: e.clientY };
-      if (pts.size === 2) { if (H) { clearTimeout(H.long); H = null; } const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); r0 = radius; return; }
+      if (pts.size >= 2) {
+        if (H) { clearTimeout(H.long); H = null; }
+        release(); last=null; vel=lastTap=0;
+        const [a,b]=[...pts.values()], [u,v]=uv((a.x+b.x)/2,(a.y+b.y)/2);
+        pinch0=Math.max(12,Math.hypot(a.x-b.x,a.y-b.y));r0=zoom;
+        px=cropX+u/zoom;py=cropY+v/zoom;return;
+      }
       if (pts.size === 1 && onObj(e.clientX, e.clientY)) {
         last = null;
         H = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: false, fired: false, rev: 0, dir: 0, ax: e.clientX, amp: 0 };
@@ -51,7 +71,11 @@ G.Inspect = (() => {
       aim(e.clientX, e.clientY);
       if (!pts.has(e.pointerId)) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pts.size === 2 && pinch0) { const [a, b] = [...pts.values()]; radius = clampR(r0 * pinch0 / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y))); return; }
+      if (pts.size === 2 && pinch0) {
+        const [a,b]=[...pts.values()], [u,v]=uv((a.x+b.x)/2,(a.y+b.y)/2);
+        zoom=Math.min(3.5,Math.max(1,r0*Math.hypot(a.x-b.x,a.y-b.y)/pinch0));
+        cropX=px-u/zoom;cropY=py-v/zoom;project();aim((a.x+b.x)/2,(a.y+b.y)/2);return;
+      }
       if (H && e.pointerId === H.id) {
         const dx = e.clientX - H.x0, dy = e.clientY - H.y0;
         if (!H.moved && Math.hypot(dx, dy) > 9) { H.moved = true; clearTimeout(H.long); }
@@ -82,12 +106,15 @@ G.Inspect = (() => {
       pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; if (!pts.size) last = null;
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    cv.addEventListener('wheel', (e) => { e.preventDefault(); radius = clampR(radius * (1 + e.deltaY * 0.0012)); }, { passive: false });
+    cv.addEventListener('wheel', (e) => {
+      e.preventDefault();const [u,v]=uv(e.clientX,e.clientY),old=zoom;
+      zoom=Math.min(3.5,Math.max(1,old*Math.exp(-e.deltaY*.0015)));
+      cropX+=u*(1/old-1/zoom);cropY+=v*(1/old-1/zoom);project();aim(e.clientX,e.clientY);
+    }, { passive: false });
     $('insp-close').onclick = close;
     $('inspect').addEventListener('pointerdown', (e) => { if (e.target.id === 'inspect') close(); });
     window.addEventListener('resize', () => open && resize());
   }
-  const clampR = (r) => Math.max(0.9, Math.min(5, r));
 
   // ---------- 손동작 ----------
   const A = { off: new V(), want: new V(), held: false, wob: 0, bump: 0, flip: 0, t: 0 };   // 끌림·흔들림·통 튐·뒤집기
@@ -103,7 +130,7 @@ G.Inspect = (() => {
   }
   // 화면에서 끈 만큼(px)을 물건이 따라오게: 카메라의 오른쪽·위 방향으로, 끈 거리의 절반쯤, 최대 0.45
   function grab(dx, dy) {
-    const h = (2 * radius * fitK * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, renderer.domElement.clientHeight);
+    const h = (2 * radius * fitK * Math.tan((camera.fov * Math.PI) / 360)) / (zoom*Math.max(1, renderer.domElement.clientHeight));
     const right = new V().setFromMatrixColumn(camera.matrixWorld, 0), upv = new V().setFromMatrixColumn(camera.matrixWorld, 1);
     A.want.copy(right.multiplyScalar(dx * h * 0.5)).add(upv.multiplyScalar(-dy * h * 0.5));
     if (A.want.length() > 0.45) A.want.setLength(0.45);
@@ -155,6 +182,7 @@ G.Inspect = (() => {
     renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false);
     camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix();
     fitK = camera.aspect < 1 ? 1 / Math.max(0.5, camera.aspect) : 1;
+    project();
   }
 
   // 물건을 원점에 놓고 가장 긴 변이 1.1이 되게 맞춘다
@@ -174,18 +202,32 @@ G.Inspect = (() => {
   // { model: '<테마>:<키>', opts, title, html, actions:[{label, primary, onClick}] }
   function show(o) {
     if (!renderer) setup();
+    resetTouch();undress?.();undress=null;
+    if(!open||o.model!==show.lastModel){zoom=1;cropX=cropY=0;backOn=false;show.lastModel=null}
     cur = o;
     if (obj) { holder.remove(obj); obj.traverse((m) => m.geometry && m.geometry.dispose()); obj = null; }
     // 뒤에서 비추면 달라지는 물건(def.backlit: 종이 속 워터마크 등)만 그 단추를 보이고, 비추면 그 모습으로 만든다
     const def = G.PropLib.get(o.model), canBack = !!(def && def.backlit);
     if (!canBack) backOn = false;
     const g = G.PropLib.build(o.model, Object.assign({}, o.opts || {}, backOn ? { backlit: true } : {}));
-    if (g) { obj = normalize(g); holder.add(obj); }
+    if (g) { undress=G.Macro?.dress(g,o.model);obj = normalize(g); holder.add(obj); }
     // 같은 물건을 다시 띄울 때(조명 바꾸기)는 보던 각도를 그대로 둔다
     if (o.model !== show.lastModel) { theta = o.kind === "wall" ? 0.25 : 0.6; phi = o.kind === "hand" ? 0.75 : 1.1; radius = 3.0; vel = 0; A.off.set(0, 0, 0); A.want.set(0, 0, 0); A.wob = A.bump = A.flip = 0; }
     show.lastModel = o.model;
     $('insp-title').textContent = o.title || '';
+    const tip = document.querySelector?.('.insp-tip');
+    if(tip){
+      const available=[...(o.gestures||[]),...(o.actions||[])].map(a=>a.gesture);
+      const instructions = {
+        dbl:'두 번 톡톡 누르기', lift:'위로 들어 보기', flick:'옆으로 휙 넘기기',
+        shake:'좌우로 흔들기', push:'옆으로 밀기', knock:'꾹 눌러 두드리기', rub:'문지르기'
+      };
+      const moves=Object.keys(instructions).filter(k=>G2K[k].some(v=>available.includes(v)));
+      const zoomTip=window.matchMedia?.('(pointer: coarse)').matches?'두 손가락으로 확대':'휠로 확대';
+      tip.textContent=[...moves.slice(0,2).map(k=>instructions[k]),zoomTip,'빈 곳을 끌어 회전'].join(' · ');
+    }
     $('insp-body').innerHTML = o.html || '';
+    G.UI?.glue?.($('insp-body'));
     const box = $('insp-actions'); box.innerHTML = '';
     const tools = [canBack && { label: backOn ? '뒤 조명 끄기' : '뒤에서 비추기', onClick: () => { backOn = !backOn; show(cur); } }].filter(Boolean);
     [...tools, ...(o.actions || [])].forEach((a) => {
@@ -228,6 +270,7 @@ G.Inspect = (() => {
   function close() {
     if (!open) return;
     open = false; cancelAnimationFrame(raf);
+    resetTouch();undress?.();undress=null;
     $('inspect').hidden = true;
     $('inspect').classList.remove('peek');
     if (cur && cur.onClose) { const f = cur.onClose; cur = null; f(); }
@@ -238,6 +281,7 @@ G.Inspect = (() => {
     if (!open) return;
     const b = $('insp-body');
     b.innerHTML = html || '';
+    G.UI?.glue?.(b);
     b.classList.remove('insp-new'); void b.offsetWidth; b.classList.add('insp-new');
     if (cur) cur.html = html;
   }

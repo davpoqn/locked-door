@@ -697,7 +697,19 @@
       }) }));
       g.add(B(W, 0.25, 0.18, K.ironD, 0, H - 0.125, D - 0.09));
       [-1, 1].forEach((s) => g.add(B(0.18, H - 0.25, 0.18, K.ironD, s * (W / 2 - 0.09), (H - 0.25) / 2, D - 0.09)));
-      g.add(S(0.8, 0.2, signTex('shaft1', '갱직수1제', { fs: 46, w: 256, h: 90, bg: '#d8d2c2', fg: '#1d1d1d' }), 0, H - 0.125, D + 0.002));
+      // 보를 감싼 철판에 오른쪽부터 쓴 역순 표기. 검은 외곽선과 겹치지 않게 앞면을 띄운다.
+      const plate = S(1.56,0.37,signTex('shaft1','갱직수1제',{
+        fs:126,w:740,h:176,bg:'#e2d9be',fg:'#1d1914',
+        after(x,w,h){
+          for(const a of [19,w-19])for(const b of [18,h-18]){
+            x.fillStyle='#89492e';x.beginPath();x.arc(a,b,7,0,PI*2);x.fill();
+            x.fillStyle='#39332a';x.beginPath();x.arc(a,b-1,5,0,PI*2);x.fill();
+          }
+        }
+      }),0,H-.195,D+.020);
+      plate.material.emissiveMap=plate.material.map;
+      plate.material.emissive.setHex(0x403d37);
+      g.add(plate);
       [-1, 1].forEach((s) => g.add(B(0.12, H, 0.16, K.pineD, s * 0.92, H / 2, 0.95)));
       if (o.cage !== false) {
         const c = new THREE.Group(); c.position.set(0, 0, 0.95); g.add(c);

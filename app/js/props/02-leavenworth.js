@@ -286,6 +286,35 @@
       const g = new THREE.Group(), W = 3.2, D = 1.1, top = 0.76;
       g.add(B(W, 0.04, D, C.walnut, 0, top - 0.02, 0));
       g.add(B(W - 0.12, 0.004, D - 0.12, C.baize, 0, top + 0.002, 0, { edges: false }));
+      // 동쪽 천 위, 원고·잉크스탠드·술잔 사이. 1px = 1mm. 네모 속은 원래 바이즈 표면이다.
+      const blot = tex('baize-east', 720, 500, (x,w,h) => {
+        let seed = 219;
+        const r = () => (seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+        x.save(); x.translate(w/2,h/2);
+        x.fillStyle = '#481312';
+        for(let i=0;i<290;i++){
+          const a=r()*2*PI, rad=Math.sqrt(r()), d=i<125?12+r()*37:1+r()**3*9;
+          x.globalAlpha=i<125 ? .32 : .72;
+          x.beginPath();x.ellipse(Math.cos(a)*rad*(i<125?151:318),Math.sin(a)*rad*(i<125?90:220),
+            d*(1+r()*.6),d*.84,a,0,PI*2);x.fill();
+        }
+        x.globalAlpha=1;
+        const wet=x.createRadialGradient(0,0,0,0,0,125);
+        wet.addColorStop(0,'#260808');wet.addColorStop(.8,'#38100efb');wet.addColorStop(1,'#38100e00');
+        x.fillStyle=wet;x.fillRect(-125,-125,250,250);
+        x.globalCompositeOperation='source-atop';
+        for(let i=0;i<3400;i++){
+          x.fillStyle=i%2?'#db905231':'#1605045e';
+          x.fillRect(r()*380-190,r()*260-130,1+r()*5,1);
+        }
+        x.clearRect(-80,-45,160,90);
+        x.restore();
+      });
+      const stain=T.sheet(.72,.50,blot,1.08,top+.006,.08,{ink:false,rx:-PI/2});
+      stain.material.transparent=true;stain.material.depthWrite=false;stain.material.alphaTest=.01;
+      stain.material.polygonOffset=true;stain.material.polygonOffsetFactor=-1;
+      stain.castShadow=false;
+      g.add(stain);
       g.add(B(W + 0.02, 0.018, D + 0.02, C.walnutD, 0, top - 0.048, 0, { edges: false }));
       [1, -1].forEach((s) => g.add(B(W - 0.2, 0.12, 0.03, C.walnut, 0, top - 0.11, s * (D / 2 - 0.07))));
       [1, -1].forEach((s) => g.add(B(0.03, 0.12, D - 0.17, C.walnut, s * (W / 2 - 0.1), top - 0.11, 0)));
