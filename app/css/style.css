@@ -1324,3 +1324,11 @@ body.mag-mode .mag-off { display: block; }
 #post-guide p { margin:0; flex:1; word-break:keep-all; }
 #post-guide button { pointer-events:auto; font-size:12px; padding:10px 5px; color:#f1e3ca; border:0; background:none; }
 @media (max-height:500px) { #post-guide { top: max(6px,env(safe-area-inset-top)); width: min(58%,470px); font-size:13px; padding:4px 8px; } }
+
+.return-case .return-place {font-size:1.15em;font-weight:700;line-height:1.5;word-break:keep-all}
+.return-case .modal-body small {color:var(--dim);font-size:0.9em}
+.return-case .modal-body p {margin:0.85em 0;line-height:1.6;overflow-wrap:anywhere}
+.return-case .modal-actions .primary {flex:1}
+
+.modal.return-case #modal-pen {display:none}
+.modal.return-case .modal-head span {flex-shrink:0}
