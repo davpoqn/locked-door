@@ -15,18 +15,19 @@ G.Cards = (() => {
   const box = (themeId) => { const t = G.Save.theme(themeId); return (t.cards = t.cards || []); };
   let pending = [], pendTimer = null;
 
-  // 테마의 모든 방 데이터에서 카드 정의 찾기(아직 못 모은 카드도 보여 줄 때: 답 맞힌 뒤 맞붙기)
-  function defOf(themeId, id) {
-    const got = box(themeId).find((c) => c.id === id);
-    if (got) return got;
-    const rooms = (G.ROOMS && G.ROOMS[themeId]) || {};
-    for (const [n, r] of Object.entries(rooms)) {
-      const c = (r.cards || []).find((x) => x.id === id);
-      if (c) return { id: c.id, title: c.title, text: plain(c.text), n: +n, place: r.place || r.title || '' };
-    }
-    return null;
+  // Replayed rooms can still have old theme cards. Require evidence from this investigation.
+  function collected(themeId) {
+    const list=box(themeId);
+    if(themeId!=='01-yellow-room')return list;
+    const st=G.Save.theme(themeId).states?.[1];
+    const room=G.ROOMS?.[themeId]?.[1];
+    if(!room||!st)return list;
+    return list.filter(c=>{
+      const src=room.cards.find(x=>x.id===c.id);
+      return !src||!!(st.seen?.[src.at]&&(!src.if||st.flags?.[src.if]));
+    });
   }
-
+  const defOf=(themeId,id)=>collected(themeId).find(c=>c.id===id);
   function add(cur, c) {
     const list = box(cur.themeId);
     if (list.some((x) => x.id === c.id)) return false;
@@ -78,7 +79,7 @@ G.Cards = (() => {
 
   // 모은 카드: 지금 방 것 먼저, 그다음 최근 것부터
   function ordered(themeId, n) {
-    const list = box(themeId).slice();
+    const list = collected(themeId).slice();
     return list.sort((a, b) => ((b.n === n) - (a.n === n)) || (b.at || 0) - (a.at || 0));
   }
 
@@ -97,7 +98,7 @@ G.Cards = (() => {
   // 답 넣는 화면: "단서 카드 꺼내기"를 누르면 화면 위쪽(돋보기 그림 자리)에 카드 띠가 펼쳐진다.
   // 아래 자물쇠 창은 그대로 보여 넣던 칸을 보며 카드를 옆으로 넘겨 볼 수 있다. 다시 누르거나 창을 닫으면 접힌다.
   function stripHtml(themeId, n) {
-    const list = ordered(themeId, n);
+    const list = ordered(themeId, n).filter(c=>themeId!=='01-yellow-room'||n!==1||c.n===1);
     if (!list.length) return '';
     return `<div class="lock-cards"><button class="lock-cards-tab" type="button">단서 카드 꺼내기 <em>${list.length}</em></button><template class="lock-cards-src">${list.map((c) => cardHtml(c)).join('')}</template></div>`;
   }
@@ -355,5 +356,5 @@ G.Cards = (() => {
     }catch(err){console.warn('Scene replay skipped',err);end()}
   }
 
-  return { reconstruct, seen, acted, used, got, takeHtml, bagHtml, detail, stripHtml, bindStrip, closeStrip, reveal, defOf, list: box };
+  return { reconstruct, seen, acted, used, got, takeHtml, bagHtml, detail, stripHtml, bindStrip, closeStrip, reveal, defOf, list: collected };
 })();

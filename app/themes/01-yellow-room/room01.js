@@ -16,7 +16,7 @@ G.registerRoom('01-yellow-room', 1, {
   floor: '#3d3227', floorTile: 1.2, floorStyle: 'earth',
   mood: 'day',
   ambience: ['wind', 'bell'],
-  start: [9.2, 11.6],
+  start: [6.85, 12.1],
   startItems: ['matin', 'paper'],
   // 별채 겉모습: 바깥 벽면 x 6.325(정원 쪽, 현관 창), z 10.475(현관문). 흰 석회 회벽에 슬레이트 모임지붕, 다락이 있는 높이.
   buildings: [
@@ -61,15 +61,14 @@ G.registerRoom('01-yellow-room', 1, {
     { id: 'pdoor', model: 'pavilion-door', at: [7.85, 10.48], rot: 0, name: '별채 현관문',
       look: '열쇠로만 열리는 현관문. 다르작이 자크 영감의 열쇠를 쥐고 기다린다.',
       lock: {
-        id: 'route', button: '다르작에게 말한다', todo: '다르작이 현관문 앞에서 기다린다. 읽은 자국을 말해 주자.', log:'별채 밖의 자국을 이어 읽었다. 범인은 덤불에서 기다리다 자국이 남지 않는 자갈길로 현관 창 밑까지 와서 창으로 들어갔고, 다친 채 같은 창으로 뛰어내려 산울타리를 넘어 연못 쪽 숲으로 달아났다.', type: 'choice', labels: ['첫째', '둘째', '셋째', '넷째', '다섯째'],
+        id: 'route', button: '다르작에게 말한다', todo: '정원 조사를 마쳤다. 다르작에게 이야기할 수 있다.', log:'별채 밖의 자국을 이어 읽었다. 범인은 덤불에서 기다리다 자국이 남지 않는 자갈길로 현관 창 밑까지 와서 창으로 들어갔고, 다친 채 같은 창으로 뛰어내려 산울타리를 넘어 연못 쪽 숲으로 달아났다.', type: 'choice', labels: ['첫째', '둘째', '셋째', '넷째', '다섯째'],
         options: ['덤불', '떡갈나무', '자갈길', '현관문', '현관 창', '노란방 창', '산울타리', '정문 쪽', '연못 쪽'],
         answer: ['덤불', '자갈길', '현관 창', '산울타리', '연못 쪽'], distinct: true, maxTries: 3,
-        cards: ['r1-bush', 'r1-gravel', 'r1-pin', 'r1-hedge'],
+        cards: ['r1-bush', 'r1-gravel', 'r1-pin', 'r1-pout', 'r1-hedge'],
         aha: '덤불에서 기다리다 자국 없는 자갈길로 창 밑에 왔다. 창으로 들고 났고, 울타리를 뚫고 연못 쪽으로 갔다.',
-        // 바깥 자국을 세 군데 이상 살펴보기 전에는 문제를 내지 않고 돌려보낸다(아무것도 안 보고 문부터 누르면 퀴즈가 떠서 "왜 안 열리지?" 했다)
         need: {
-          seen: ['pin', 'pout', 'bush', 'hedge', 'steps', 'vwin'], n: 3,
-          say: '다르작이 열쇠를 쥔 손을 내리지 않는다. "안은 도망가지 않소. 그 전에 밖부터 보시오. 범인이 어디서 와서 어디로 갔는지는 이 정원 땅바닥이 알고 있소. 자국을 읽고 와서 내게 말해 주시오."',
+          requireCards: true,
+          say: '다르작이 정원을 돌아본다. “아직 발길이 끊긴 곳이 있군요. 천천히 살펴보시죠.”',
         },
         prompt: '다르작이 열쇠를 든 채 묻는다. "안을 보기 전에, 밖에서 읽은 것을 말해 주시오."<br>수첩에 <b>범인이 지나간 자리를 차례대로</b> 적는다. (칸을 누르면 보기가 바뀐다. 같은 자리는 한 번만.)',
       } },
@@ -77,19 +76,19 @@ G.registerRoom('01-yellow-room', 1, {
       look: '자갈길 갈래 하나가 벽을 따라 현관 창 밑까지 간다. 성과 별채를 잇는 가장 짧은 길이라 날마다 밟혀 다져졌다. 자갈 위에는 어떤 발자국도 남지 않는다.' },
 
     // ── 바닥의 자국 ──
-    { id: 'pin', model: 'boot-prints', at: [6.0, 8.7], rot: 0, name: '벽을 따라 난 장화 자국',
+    { id: 'pin', opts: { garden: true }, model: 'boot-prints', at: [5.83, 8.7], rot: 0, name: '벽을 따라 난 장화 자국',
       look: '자갈 갈래가 끝나는 자리에서 별채 벽을 따라 나란히 몇 걸음, 그리고 현관 창 바로 밑에서 끊긴다. 마지막 두 자국은 발끝이 깊고 벽 쪽을 향한다.',
       use: {
         paper: { give: 'tpl_boot', say: '종이를 자국에 대고 가위로 오렸다. 징 자리도 연필로 찍어 두었다.' },
         tpl_boot: { say: '본을 대 보니 꼭 맞는다. 본을 뜬 바로 그 장화다.' },
       } },
-    { id: 'pout', model: 'boot-prints', at: [4.65, 5.35], rot: 40, opts: { blood: true }, name: '피가 떨어진 장화 자국',
+    { id: 'pout', model: 'boot-prints', at: [4.65, 5.35], rot: 40, opts: { garden: true, blood: true }, name: '피가 떨어진 장화 자국',
       look: '현관 창 밑 돌바닥의 핏자국에서 시작해 담 쪽(위)으로 비스듬히 멀어지는 장화 자국. 보폭이 넓다. 옆으로 핏방울이 점점이 떨어져 있다.',
       use: {
         paper: { give: 'tpl_boot', say: '종이를 자국에 대고 가위로 오렸다. 징 자리도 연필로 찍어 두었다.' },
         tpl_boot: { say: '본이 꼭 맞는다. 오른쪽 뒤꿈치 징 하나가 빠진 자리까지 같다.' },
       } },
-    { id: 'pmess', model: 'boot-prints', at: [9.6, 12.4], rot: 75, name: '계단 앞의 어지러운 구두 자국',
+    { id: 'pmess', opts: { garden: true, scuffed: true }, model: 'boot-prints', at: [9.6, 12.4], rot: 75, name: '계단 앞의 어지러운 구두 자국',
       look: '어제 헌병들이 드나든 자국이 겹쳐 짓이겨졌다. 누구 자국인지 가릴 수 없다.',
       use: { tpl_boot: { say: '맞는 자국을 하나도 찾지 못했다. 어제의 발길에 다 짓밟혔다.' } } },
     { id: 'bush', model: 'laurel-bush', at: [11.0, 13.4], rot: 180, state: { trampled: 'bush.open' }, name: '월계수·푸크시아 덤불',

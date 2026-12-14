@@ -762,12 +762,13 @@ G.Library3D = (() => {
     const data=G.Save.data;
     // Only returning from the shelf continues the first visit.
     if(!fromShelf){
-      firstTour=!data.studyEntered && data.studyHints===0;
+      firstTour=!data.studyEntered && !(data.studyHints&1);
       if(!data.studyEntered){data.studyEntered=true;G.Save.persist()}
     }
-    const reward=G.Themes.chosen().length>=3&&G.Atelier.pending()&&!data.coatGuideSeen;
-    const hints=reward?1:firstTour&&data.studyHints===0?0:3;
-    if(reward){data.coatGuideSeen=true;G.Save.persist();snd('knock')}
+    const gift=G.Atelier.pending()&&!data.coatGuideSeen;
+    const reward=gift||(!data.dressGuideSeen&&G.Atelier.chapterDone()&&!G.Atelier.awarded());
+    const hints=reward?1:firstTour&&!(data.studyHints&1)?0:3;
+    if(reward){data.dressGuideSeen=true;if(gift)data.coatGuideSeen=true;G.Save.persist();snd('knock')}
     clearTimeout(moveTimer);
     const tip=$('study-move');
     tip.hidden=reward||!firstTour||fromShelf;
@@ -776,7 +777,7 @@ G.Library3D = (() => {
     guide.hidden=(hints&3)===3;
     guide.dataset.at=(hints&1)?'dress':'shelf';
     if(reward)firstTour=false;
-    guide.querySelector('span').textContent=guide.hidden?'':(hints&1)?'의상실이 열렸어요! 문을 눌러 선물을 확인하세요.':'여기를 눌러 보세요';
+    guide.querySelector('span').textContent=guide.hidden?'':(hints&1)?(gift?'첫 사건 해결 선물이 도착했어요. 의상실 문을 눌러 보세요.':'의상실이 열렸어요. 문을 눌러 보세요.'):'책장을 눌러 추리 연습을 시작하세요.';
     heroYaw=heroYawT=0;
     if(walk&&!reduce){
       lastStop='';

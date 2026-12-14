@@ -1452,26 +1452,21 @@ G.Space = (() => {
   }
   // 아직 안 푼 자물쇠(문·답하는 사람)인가: 보이고, lock.if 가 참이고, 열리지 않았다
   const lockLive = (e) => !!(e && e.p.lock && e.visible && e.interactive && (!e.p.lock.if || cond(e.p.lock.if)) && !(st && st.flags && st.flags[`${e.p.lock.id}_open`]));
-  // 누른 자리 고르기(2026-12-10 매니아 시험: 현관문을 눌렀는데 앞의 계단이, 벤치를 눌렀는데 맞은편 벽이 잡혔다).
-  // 손가락 끝은 넓다. 누른 점과 둘레 16점(반지름 약 10·17 px)을 찔러 보고, 누른 점에 맞은 단서 소품을 먼저 고른다.
-  // 다만 둘레에 아직 안 푼 자물쇠가 걸려 있으면 그것을 앞세우고, 누른 점이 땅·벽이면 가까이(약 10 px) 걸린 단서 소품을 고른다.
-  const TAP_R = 17;
-  function pickTap(x, y) {
-    const c = pickAt(x, y);
-    const centerClue = c.e && c.e.interactive && c.e.visible;
-    let best = centerClue ? { e: c.e, point: c.point, s: lockLive(c.e) ? -26 : 0 } : null;
-    for (const r of [TAP_R * 0.6, TAP_R]) {
-      for (let k = 0; k < 8; k++) {
-        const a = (k * Math.PI) / 4 + (r < TAP_R ? Math.PI / 8 : 0);
-        const h = pickAt(x + Math.cos(a) * r, y + Math.sin(a) * r);
-        if (!h.e || !h.e.interactive || !h.e.visible) continue;
-        const live = lockLive(h.e);
-        if (!centerClue && !live && r > TAP_R * 0.7) continue;   // 땅을 눌렀는데 멀찍이 걸린 보통 소품은 고르지 않는다(그냥 걷는다)
-        const s = r - (live ? 26 : 0);
-        if (!best || s < best.s) best = { e: h.e, point: h.point, s };
+  // A direct hit wins. Only assist near misses on bare ground, never pull taps toward doors.
+  function pickTap(x,y){
+    const c=pickAt(x,y);
+    if(c.e?.interactive)return c;
+    for(const r of [6,11,16]){
+      for(let k=0;k<8;k++){
+        const a=k*Math.PI/4;
+        const h=pickAt(x+Math.cos(a)*r,y+Math.sin(a)*r);
+        if(!h.e?.interactive||!h.e.visible)continue;
+        const trace=h.e.p.model?.endsWith('boot-prints');
+        if(r>11&&!trace||r>6&&lockLive(h.e))continue;
+        return h;
       }
     }
-    return best ? { e: best.e, point: best.point } : c;
+    return c;
   }
   function onTapAt(x, y) {
     if (!room || G.UI.blocking()) return;
@@ -1502,6 +1497,7 @@ G.Space = (() => {
       else fpUse(hit.e);
       return;
     }
+    target=null; stuck=0; if(mark)mark.visible=false;
     const inRoom = (x, z, e) => ({ x: clamp(x, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp(z, RADIUS + 0.05, D - RADIUS - 0.05), e });
     if (hit.e) {
       if (canReach(hit.e,st.px,st.py,REACH)) { onExamine(hit.e.p); return; }
@@ -1704,7 +1700,8 @@ G.Space = (() => {
     const lab = $('obj-label');
     if (lab) {
       const moving=(fp?FP.target:target)?.e;
-      const shown=moving?.visible?moving:near;
+      const shown=moving?.visible?moving:
+        (!fp&&near?.p.model?.endsWith('boot-prints')&&!st.seen[near.id]?null:near);
       if(lab._entry!==shown){
         lab._entry=shown;
         lab.onclick=shown?()=>{if(entries.includes(shown)&&shown.visible)goToEntity(shown);}:null;
@@ -1750,7 +1747,7 @@ G.Space = (() => {
     entries.forEach((e) => {
       if (!e.p.lock) return;
       let el = lockTags.get(e);
-      const live = show && (G.Play.cur?.themeId === '00-tutorial' || st.seen[e.id]) && lockLive(e) && e !== near && e !== (fp?FP.target:target)?.e;
+      const live = show && (G.Play.cur?.themeId === '00-tutorial' || st.seen[e.id]) && lockLive(e) && (!e.p.lock.need?.requireCards||G.Play.lockReady(e.p)) && e !== near && e !== (fp?FP.target:target)?.e;
       if (!live) { if (el) el.hidden = true; return; }
       if (fp && Math.hypot(e.center.x - FP.stand.x, e.center.z - FP.stand.z) > 8) { if (el) el.hidden = true; return; }
       const sp = project(roomG.localToWorld(new V(e.center.x, e.top + (fp ? 0.08 : 0.5), e.center.z)));

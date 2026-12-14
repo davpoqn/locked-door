@@ -207,8 +207,22 @@ function awarded(){
 const pending=()=>awarded()&&!G.Save.data.coatShown;
 const owned=n=>n===GIFT?awarded():n===0||G.Shop.has(sku(n));
 const remaining=n=>n===GIFT?0:Math.max(0,(G.Save.data?.dressUntil?.[n]||0)-Date.now());
+function chapterDone(){
+  const d=G.Save.data;
+  if(d.dressChapter)return true;
+  for(const t of G.Themes.all()){
+    if(t.legacy||t.tutorial)continue;
+    const cleared=d.themes?.[t.id]?.cleared;
+    if(!cleared)continue;
+    const chapters=G.Themes.stages(t.id);
+    if(chapters?.some(ch=>ch.rooms?.length&&ch.rooms.every(n=>cleared[n]))){
+      d.dressChapter=true;G.Save.persist();return true;
+    }
+  }
+  return false;
+}
 function unlocked(){
-  return awarded()||[1,2,3,4,5].some(i=>owned(i)||remaining(i));
+  return awarded()||chapterDone()||[1,2,3,4,5].some(i=>owned(i)||remaining(i));
 }
 function selected(k){
   const n=G.Save?.data?.detectiveDress?.[k];
@@ -263,7 +277,7 @@ function wear(v,no){
 }
 async function open(initial){
   if(G.Themes.chosen().length<3)return G.UI.toast('책장에서 먼저 읽을 책 세 권을 골라 주세요.',2800);
-  if(!unlocked())return G.UI.toast('본편 사건을 한 편 해결하면 의상실이 열려요.',2800);
+  if(!unlocked())return G.UI.toast('본편 한 장을 마치면 의상실이 열려요.',2800);
   let gift=pending();
   syncDress();
   const H=G.Hero3D,k=G.Avatar.sex();
@@ -402,5 +416,5 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
   });
 }
 const worn=k=>{const v=G.Hero3D?.modelOf(k);return (v&&models.get(v)?.no)||0};   // 지금 모델에 실제로 입혀 둔 옷(1인칭 손 그림 다시 찍기용)
-return {prepare,wear,selected,worn,styles,open,syncDress,awarded,pending,unlocked};
+return {prepare,wear,selected,worn,styles,open,syncDress,awarded,pending,unlocked,chapterDone};
 })();

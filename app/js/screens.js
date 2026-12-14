@@ -90,7 +90,7 @@ G.UI = (() => {
 
   function modal({ title, html, say, actions = [], after, close, back, focus, cls }) {
     liftVeil();
-    if (cls === 'print-lab' || html?.includes?.('hon-result') || html?.includes?.('fw-work')) { clearTimeout(toastTimer); $('toast').hidden=true; }
+    if (focus || cls === 'print-lab' || html?.includes?.('hon-result') || html?.includes?.('fw-work')) { clearTimeout(toastTimer); $('toast').hidden=true; }
     if (onClose) { const f = onClose; onClose = null; f(); }
     eng().unfocus();
     $('modal').className = 'modal' + (focus ? ' observe' : '') + (cls ? ' ' + cls : '');
@@ -949,6 +949,10 @@ G.Play = (() => {
     if (G.Post.isCase(cur) && p.lock.id === 'score') return G.Post.linked(cur);
     const nd = p.lock && p.lock.need;
     if (!nd) return true;
+    if(nd.requireCards){
+      const found=new Set(G.Cards.list(cur.themeId).map(x=>x.id));
+      return p.lock.cards.every(id=>found.has(id));
+    }
     const { st } = cur;
     if (st.flags[`${p.lock.id}_open`] || (st.locks && st.locks[p.lock.id])) return true;
     const ids = nd.seen || [];
@@ -1104,7 +1108,7 @@ G.Play = (() => {
     showPlace();
     if (!cur || !cur.metric) return;
     if (G.Tutorial && cur.themeId === G.Tutorial.id) return;   // 연습 방은 연습 안내 카드가 맡는다
-    const t = G.Save.theme(cur.themeId), view = G.Space.mode;
+    const view = G.Space.mode;
     const entered=cur;
     const live = () => cur===entered && !G.UI.isOpen() && $('screen-play').classList.contains('active');
     let at = 3600;   // 장소 이름이 사라진 뒤
@@ -1122,7 +1126,7 @@ G.Play = (() => {
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       const how = view === 'fp'
         ? (coarse ? '<b>바닥</b>을 누르면 걷고 <b>물건</b>을 누르면 다가가 조사해요. 화면을 끌면 둘러봐요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
-        : (coarse ? '가고 싶은 곳을 누르면 걸어갑니다. 화면을 끌면 지도가 움직입니다. 물건을 누르면 가서 조사합니다.' : '가고 싶은 곳을 클릭하면 걸어갑니다(WASD도 됩니다). 끌면 지도가 움직입니다. 물건을 클릭하거나 E로 조사합니다.');
+        : (coarse ? '바닥을 누르면 이동 · 물건을 누르면 조사<br>화면을 끌어 주변을 둘러보세요.' : '가고 싶은 곳을 클릭하면 걸어갑니다(WASD도 됩니다). 끌면 지도가 움직입니다. 물건을 클릭하거나 E로 조사합니다.');
       setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, view === 'fp' ? 7000 : 4500); }, at);
       at += view === 'fp' ? 7300 : 4800;
     }
@@ -1140,15 +1144,6 @@ G.Play = (() => {
       }, at);
       at += 3500;
     }
-    if (t.told) return;
-    t.told = true; G.Save.persist();
-    setTimeout(() => {
-      if (!live()) return;
-      G.UI.toast('추리 노트부터 펴 두자(오른쪽 위 메뉴). 본 것은 내 손으로 적어 두어야 내 것이 된다.', 5200);
-      const b = document.querySelector('[data-tool=memo]');
-      if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); setTimeout(() => b.classList.remove('blink'), 2600); }
-      if (G.Menu) G.Menu.blink();
-    }, at);
   }
 
   // ---------- 장소 이름: 들어올 때 화면 가운데 위에 떴다가 사라진다. 시각이 바뀌면 아래 줄에 작게. ----------
@@ -1272,10 +1267,15 @@ G.Play = (() => {
     if (p.take && !st.flags['got_' + p.take]) actions.push({ label: '가져가기', primary: true, onClick: () => take(p) });
     (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => actions.push({ label: a.label, primary: !!a.primary, onClick: () => act(p, a) }));
     // 자유 탐색(시험)은 모든 문이 열려 있다. 다만 단서를 더 보고 오라는 문 앞에서는 앞세우지 않는다
-    if (isDoor(p)) actions.push({ label: DOOR_LABEL, primary: !waiting && !actions.some((a) => a.primary), onClick: () => openDoor(p) });
+    if (isDoor(p)&&!(waiting&&p.lock.need.requireCards)) actions.push({ label: DOOR_LABEL, primary: !waiting && !actions.some((a) => a.primary), onClick: () => openDoor(p) });
     G.Casebook?.actions(cur,p,actions);
     actions.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
     G.Save.persist(); refresh();
+    if(waiting&&p.lock.need.requireCards){
+      const cards=G.Cards.list(cur.themeId).filter(x=>p.lock.cards.includes(x.id));
+      const found=cards.length?'<p>확인한 단서 · '+cards.map(x=>G.UI.esc(x.title)).join(' / ')+'</p>':'';
+      return G.UI.modal({title:G.Space.nameOf(p),html:look+'<div class="say">'+asHtml(p.lock.need.say)+'</div>'+found,actions,focus:p});
+    }
     const wait = waiting && p.lock.need.say ? `<div class="say">${asHtml(p.lock.need.say)}</div>` : '';
     G.UI.modal({ title: G.Space.nameOf(p), html: look + wait + (say ? '' : got), say: sayPage(got), actions, focus: p });
     found();
@@ -1643,6 +1643,7 @@ G.Play = (() => {
     const prev = save.cleared[n];
     if(prev && typeof prev==='object' && Number.isFinite(prev.hints))prev.stars=G.Honors.points(prev.hints);
     if (!prev || result.stars > prev.stars || (result.stars === prev.stars && result.time < prev.time)) save.cleared[n] = result;
+    if(cur.metric)G.Atelier?.chapterDone?.();
     if (obj && obj.lock) st.flags[`${obj.lock.id}_open`] = true;   // 다시 와도 풀린 채로
     if(obj?.lock)G.Breakthrough.record(cur,obj.lock);
     if (cur.metric) {
@@ -1860,7 +1861,7 @@ G.Play = (() => {
       el.innerHTML = `<small>지금 할 일</small><span>${G.UI.esc(t.text)}</span><i>›</i>`;
       el.classList.remove('new'); void el.offsetWidth; el.classList.add('new');
     }
-    el.onclick = () => G.Space.goTo(t.p);
+    el.onclick = () => { if(todoOf()?.p===t.p) G.Space.goTo(t.p); };
     el.hidden = false;
   }
 

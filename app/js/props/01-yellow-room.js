@@ -197,18 +197,22 @@
         const L = s.L * 512, Wd = s.W * 512, cx = w / 2 + s.dx * 512, cyy = h - (s.z * 512);
         x.save();
         solePath(x, cx, cyy, L, Wd, s.kind !== 'boot', s.ang || 0);
+        if(opt.garden){
+          x.lineWidth=24;x.strokeStyle='rgba(111,74,41,.53)';x.stroke();
+          x.lineWidth=11;x.strokeStyle='rgba(239,204,150,.93)';x.stroke();
+        }
         x.fillStyle = opt.fill; x.fill();
         if (opt.rim) { x.lineWidth = 4; x.strokeStyle = opt.rim; x.stroke(); }
         x.restore();
         if (s.kind === 'boot') { // 징 자국
           x.save(); x.translate(cx, cyy); x.rotate(s.ang || 0); x.fillStyle = opt.nail;
           for (let k = 0; k < 14; k++) { const t = k / 13, yy = -L * 0.42 + t * L * 0.55, xx = (Wd * 0.38) * (k % 2 ? 1 : -1) * (0.75 + 0.25 * Math.sin(t * 3)); x.beginPath(); x.arc(xx, yy, 3, 0, 7); x.fill(); }
-          for (let k = 0; k < 5; k++) { x.beginPath(); x.arc((k - 2) * Wd * 0.14, L * 0.36, 3, 0, 7); x.fill(); }
+          for (let k = 0; k < 5; k++) { if(opt.garden&&!opt.scuffed&&s.dx>0&&k===3)continue; x.beginPath(); x.arc((k - 2) * Wd * 0.14, L * 0.36, 3, 0, 7); x.fill(); }
           x.restore();
         } else { // 뒷굽
           x.save(); x.translate(cx, cyy); x.rotate(s.ang || 0); x.fillStyle = opt.nail; x.fillRect(-Wd * 0.3, L * 0.28, Wd * 0.6, L * 0.2); x.restore();
         }
-        if (opt.blood && i % 2 === 0) { x.fillStyle = 'rgba(110,20,14,.85)'; for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(cx + (r() - 0.5) * 90, cyy - 60 - r() * 90, 3 + r() * 4, 0, 7); x.fill(); } }
+        if (opt.blood && i % 2 === 0) { x.fillStyle = opt.garden?'#ad3020':'rgba(110,20,14,.85)'; for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(cx + (r() - 0.5) * 90, cyy - 60 - r() * 90, (opt.garden?9:3) + r() * 4, 0, 7); x.fill(); } }
         if (opt.powder) { x.fillStyle = opt.powder; for (let k = 0; k < 40; k++) x.fillRect(cx + (r() - 0.5) * Wd * 1.6, cyy + (r() - 0.5) * L * 1.1, 2, 2); }
       });
     });
@@ -420,6 +424,20 @@
     build: (o = {}) => {
       const steps = [0, 1, 2, 3].map((i) => ({ kind: 'boot', L: 0.3, W: 0.11, dx: i % 2 ? 0.08 : -0.08, z: 0.35 + i * 0.75, ang: (i % 2 ? 0.08 : -0.06) }));
       const opt = o.soot ? { fill: 'rgba(22,20,18,.82)', nail: 'rgba(5,5,5,.95)', powder: 'rgba(20,20,20,.5)', seed: 8 } : { fill: 'rgba(30,22,15,.72)', nail: 'rgba(10,8,6,.9)', rim: 'rgba(70,52,34,.55)', seed: 6 };
+      if(o.garden){
+        steps.forEach((s,i)=>{
+          s.L=.38;s.W=.18;
+          if(o.scuffed){s.ang=[.76,-.52,.35,-.91][i];s.dx*=.7}
+        });
+        const t=trailTex('garden-'+(o.scuffed?'cross':o.blood?'out':'in'),3,steps,{
+          garden:true,scuffed:o.scuffed,fill:'#ae8056',nail:'#2a180d',powder:'#ae825480',blood:o.blood,seed:17
+        });
+        const mark=new THREE.Mesh(new THREE.PlaneGeometry(.54,3),
+          new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,alphaTest:.03,side:THREE.DoubleSide}));
+        mark.rotation.x=-H;mark.position.y=.034;
+        mark.renderOrder=6;
+        return grp(mark);
+      }
       opt.blood = !!o.blood;
       return grp(decal(0.5, 3.0, trailTex('boot' + (o.soot ? 's' : 'm') + (o.blood ? 'b' : ''), 3.0, steps, opt)));
     },

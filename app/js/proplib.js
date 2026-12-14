@@ -222,7 +222,7 @@ G.loadPropTheme = (() => {
     if (state[id] === 'loading') return;
     state[id] = 'loading';
     const s = document.createElement('script');
-    s.src = `js/props/${id}.js?v=9`;
+    s.src = `js/props/${id}.js?v=10`;
     s.onload = s.onerror = () => { state[id] = 'done'; (waiting[id] || []).forEach((f) => f && f()); waiting[id] = []; };
     document.head.appendChild(s);
   };
