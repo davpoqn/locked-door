@@ -110,7 +110,7 @@ G.Sound = (() => {
   // Individual animation cues trigger separate clips so a slow frame cannot advance the final catch.
   const foleyCache = new Map(), activeFoley = new Set();
   function makeFoley(name) {
-    const rate=44100, seconds={coat:.58,land:.57,brassDust:1.12,keyform:.93,grip:.78,pass:.54}[name];
+    const rate=44100, seconds={coat:.58,land:.57,brassDust:1.12,keyform:.93,grip:1.86,pass:.54}[name];
     const clip=ctx.createBuffer(2,Math.ceil(rate*seconds),rate);
     const l=clip.getChannelData(0),r=clip.getChannelData(1);
     let seed=4829;
@@ -123,7 +123,7 @@ G.Sound = (() => {
         l[i+begin]+=a*x;r[i+begin]+=b*x;
       }
     }
-    // Short resonances of wood, metal and a leather-damped key ring. tau is the decay constant.
+    // Damped resonances for the landing and the doorway. tau is the decay constant.
     function mode(start,hz,tau,amp,pan=0,attack=.0007){
       const w=2*Math.PI*hz/rate,loss=Math.exp(-1/(tau*rate));
       const c=2*Math.cos(w)*loss,d=loss*loss;let x=0,y=-Math.sin(w)/loss;
@@ -139,60 +139,64 @@ G.Sound = (() => {
         return y*amp*env*(.91+.09*Math.cos(109*t));
       });
     }
-    function metal(at,pitch,amp,pan,decay){
-      for(const [ratio,g,t] of [[1,1,.091],[1.013,.35,.066],[1.91,.67,.105],[3.23,.41,.052],[4.41,.23,.041],[6.18,.13,.028]])
-        mode(at,pitch*ratio,t*decay*.55,amp*g*.52,pan);
-      rub(at,.032,3200,990,amp*3.35,pan,.048,1.4);
-    }
-    // The same two brass pieces strike at irregular intervals as the ring swings.
-    function jingle(at,level,pan,damping=1){
-      for(const [dt,f,v] of [[0,1,1],[.013,1.24,.72],[.036,.994,.45],[.059,1.246,.27]]){
-        const t=at+dt+.003*rand(),a=level*v;
-        rub(t,.019,6800,2850,a*2.6,pan,.035,1.3);
-        for(const [hz,g,tau] of [[1651,.33,.043],[2737,.55,.107],[3698,.75,.087],[4429,.64,.063],[6180,.52,.061],[8011,.29,.031]])
-          mode(t,hz*f,tau*damping,a*g,pan,.00023);
-      }
+// Reuse the library's paper and shoe recordings, including in reverse.
+    function texture(name,at,offset,dur,speed,level,attack,release,pan=0){
+      const b=buffers[name];
+      if(!b)return false;
+      const data=b.getChannelData(0),sr=b.sampleRate;
+      const gain=Math.min(6,level/peakOf(name,offset,dur*Math.abs(speed)));
+      layer(at,dur,pan,t=>{
+        const pos=(offset+(speed<0?t-dur:t)*speed)*sr;
+        const i=Math.floor(pos),f=pos-i;
+        return (data[i]*(1-f)+data[i+1]*f)*gain*Math.min(1,t/attack,(dur-t)/release);
+      });
+      return true;
     }
     if(name==='coat'){
-      rub(0,.32,1120,540,.19,-.22,.42);rub(.11,.41,650,230,.27,.23,.37);
-      rub(.07,.19,2450,1180,.057,.07,.46);
+      rub(0,.39,1020,270,.052,-.18,.47);
+      rub(.11,.38,710,190,.087,.18,.4);
     }else if(name==='land'){
-      for(const [at,vel,p] of [[0,1,-.12],[.049,.64,.15]]){
-        rub(at,.055,2350,650,.59*vel,p,.05);rub(at,.16,485,125,.76*vel,p,.04);
-        for(const [f,a,t] of [[107,.24,.057],[166,.16,.052],[274,.104,.032],[413,.097,.017],[847,.068,.009]])
-          mode(at,f,t,a*vel,p,.0017);
-      }
-      rub(.084,.28,1000,410,.14,.22,.24);
+      if(!texture('step',0,1.924,.46,.86,.31,.006,.18))
+        rub(0,.11,1650,310,.39,0,.08);
+      mode(.026,116,.077,.106);mode(.022,205,.044,.066);
+      rub(.062,.24,590,180,.16,.08,.16);
     }else if(name==='brassDust'){
-      rub(0,.48,1800,490,.12,-.35,.13);
-      rub(.04,.57,360,1150,.13,.23,.56);
-      jingle(.084,.028,-.44,.53);
-      jingle(.236,.047,.28,.69);
+      if(!texture('page',0,5.85,.91,-.76,.127,.15,.33,-.26))
+        rub(0,.82,1680,470,.082,-.23,.48);
+      rub(.072,.79,390,1120,.097,.24,.61);
     }else if(name==='keyform'){
-      rub(0,.69,260,1160,.18,-.17,.71);
-      jingle(.068,.056,-.33);
-      jingle(.217,.081,.24);
-      jingle(.297,.046,.16,.67);
-      jingle(.477,.092,-.13);
-      jingle(.573,.057,.09,.68);
-      // A short scrape as the last parts slide into place.
-      rub(.632,.121,980,3620,.19,-.04,.61);
+      // A breath drawn inward, leaving a short silence before the light appears.
+      rub(0,.723,340,1410,.113,.06,.74);
+      for(const [hz,amp,pan] of [[220,.037,-.26],[330.6,.024,.32],[659,.012,.17],[881,.009,-.32]]){
+        layer(0,.738,pan,(t,u)=>amp*.57*Math.sin(2*Math.PI*hz*t)*u*u*Math.min(1,6*(1-u)));
+      }
     }else if(name==='grip'){
-      // Two-stage catch. The ring hits first, then the heavier body seats in the palm.
-      rub(0,.043,4760,1140,.56,-.08,.04);
-      mode(0,887,.021,.16);mode(.002,1846,.031,.083);
-      jingle(.003,.075,-.08,.46);
-      rub(.019,.082,1380,3270,.22,.04,.63);
-      const hit=.084;
-      rub(hit,.043,3230,570,.84,0,.046);
-      rub(hit,.083,780,190,.88,0,.035);
-      for(const [hz,v,tau] of [[144,.21,.043],[247,.22,.031],[418,.14,.023],[706,.094,.017],[1288,.082,.028],[2591,.044,.023]])
-        mode(hit,hz,tau,v);
-      rub(hit+.018,.026,4050,1610,.28,.07,.045);
-      jingle(hit+.039,.054,.086,.83);
-      jingle(hit+.136,.019,.04,.42);
+      // One felted low note. Its open fifth hangs in the air as the doorway fades in.
+      rub(0,.079,1660,230,.45,0,.055);
+      rub(.013,.185,410,137,.26,-.09,.08);
+      mode(.003,184,.025,.088);mode(.007,479,.017,.048);
+      for(const [hz,v,tau,pan] of [
+        [73.42,.133,.34,0],[146.83,.112,.48,-.08],[220.23,.049,.39,.17],
+        [294.1,.032,.28,-.21],[368.3,.016,.19,.18],[442.3,.013,.24,-.17],
+        [589.9,.012,.15,.13],[886,.009,.11,-.08]
+      ])mode(.009,hz,tau,v*.79,pan,.046);
+      for(const [hz,pan] of [[292.9,-.52],[294.8,.48],[438.8,.39],[441.4,-.38]]){
+        mode(.045,hz,.54,.022,pan,.163);
+      }
     }else if(name==='pass'){
-      rub(0,.36,1500,460,.235,-.22,.4);metal(.025,939,.053,.18,.64);
+      rub(0,.36,1270,460,.157,-.22,.4);
+    }
+    if(name==='grip'){
+      // Long, diffuse returns from the hall, kept below the direct sound.
+      for(let k=0;k<17;k++){
+        const n=Math.round(rate*(.054+k*.021+.014*rand()));
+        let a=0,b=0;
+        const gain=.115*Math.exp(-k*.112);
+        for(let i=n+159;i<l.length;i++){
+          a+=.18*(r[i-n]-a);b+=.18*(l[i-n-159]-b);
+          l[i]+=a*gain;r[i]+=b*gain;
+        }
+      }
     }
     // Short, decorrelated early reflections, softened on each return. Keep headroom for the music.
     for(const [ms,gain] of [[19,.14],[37,.102],[64,.077],[89,.052],[137,.038]]){
@@ -205,9 +209,11 @@ G.Sound = (() => {
     return clip;
   }
   function introSound(name,t){
-    if(!foleyCache.has(name))foleyCache.set(name,makeFoley(name));
+    const sample=name==='land'?'step':name==='brassDust'?'page':null;
+    const cacheKey=sample && !buffers[sample]?name+'-fallback':name;
+    if(!foleyCache.has(cacheKey))foleyCache.set(cacheKey,makeFoley(name));
     const src=ctx.createBufferSource(),bus=ctx.createGain();
-    src.buffer=foleyCache.get(name);src.connect(bus);bus.connect(out);
+    src.buffer=foleyCache.get(cacheKey);src.connect(bus);bus.connect(out);
     const voice={src,bus};activeFoley.add(voice);
     src.onended=()=>{activeFoley.delete(voice);src.disconnect();bus.disconnect()};
     src.start(Math.max(t,ctx.currentTime));
