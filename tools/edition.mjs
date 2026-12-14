@@ -39,7 +39,7 @@ export function trimEdition(dir) {
     return 'const links = '+JSON.stringify(Object.fromEntries(Object.entries(obj).filter(([k])=>include(k))))+';';
   }));
   edit('js/credits.js',s=>s.split('\n').filter(line=>{
-    const match=line.match(/^\s+'(\d\d)-/); return !match||include(match[1]);
+    const match=line.match(/^\s+'(\d\d)-/)||line.match(/^\s+\['(\d\d)',/); return !match||include(match[1]);   // 둘째: 음악 출처 줄 ['03', …]
   }).join('\n').replace(/19편/g,'11편'));
   edit('js/proplib.js',s=>s.replace(/G\.PROP_THEMES = (\[[\s\S]*?\]);/,(_,literal)=>
     'G.PROP_THEMES = '+JSON.stringify(vm.runInNewContext(literal,{}, {timeout:1500}).filter(include))+';'));
