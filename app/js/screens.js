@@ -363,7 +363,7 @@ G.Screens = (() => {
         if (current !== 'library') return;
         const busy = G.UI.isOpen() || (G.Library3D.phase && G.Library3D.phase !== 'ring');
         if (busy) { if (++tries < 66) renderLibrary.t = setTimeout(ask, 600); return; }
-        if (G.Tutorial && !G.Save.data.tutorial) G.Tutorial.offer();
+        if (G.Tutorial && !G.Save.data.postLesson) G.Tutorial.offer();
         else if (G.Themes.picksLeft() > 0) pickBooks();
       };
       renderLibrary.t = setTimeout(ask, walk ? 2400 : 500);
@@ -376,7 +376,7 @@ G.Screens = (() => {
     const t = G.Themes.get(id);
     if (!t) return show('library');
     // 연습을 한 번도 권하지 않은 새 기록이면 책에 들어가기 전에 먼저 권한다(건너뛰면 그 책으로 바로)
-    if (G.Tutorial && !G.Save.data.tutorial && !t.tutorial) {
+    if (G.Tutorial && !G.Save.data.postLesson && !t.tutorial) {
       const v = $('warp-veil'); if (v && !v.hidden) { v.classList.add('fade'); v.style.opacity = 0; setTimeout(() => { if (v.style.opacity === '0') v.hidden = true; }, 700); }   // 회오리 끝의 흰 덮개를 걷고
       G.Library3D.show({ focus: id });   // 책이 둘러선 서재로 돌려 둔 채
       if (G.Tutorial.offer(() => G.Library3D.show({ focus: id, open: true }))) return;   // 건너뛰면 그 책을 다시 펼쳐 들어간다
@@ -524,6 +524,7 @@ G.Screens = (() => {
   function mapModal() {
     const cur = G.Play.cur; if (!cur) return;
     const t = G.Themes.get(cur.themeId); if (!t) return;
+    if (G.Post.isCase(cur)) return G.Post.help(cur);
     const map = mapHtml(t) || '<p class="empty">아직 지도에 그릴 공간이 없습니다.</p>';
     G.UI.modal({
       title: '공간 지도', cls: 'map',
@@ -674,7 +675,7 @@ G.Screens = (() => {
         </div></section>
         <section class="set-sec" data-tab="screen"><h4>화면과 조작</h4><div class="set-card">
           <div class="set-row"><div class="set-line"><b>화면 방향</b></div><div class="set-seg" role="group" aria-label="화면 방향">${seg}</div></div>
-          ${inGame ? '' : link('tutorial', '조작 연습 다시 하기')}
+          ${inGame ? '' : link('post', '추리 연습 · 마지막 우편마차') + link('tutorial', '조작 연습 · 첫 출근')}
           ${G.RELEASE || inGame ? '' : sw('free', '자유 탐색', G.FREE, '모든 공간이 열리고 안내가 꺼집니다. 출시판에서는 숨깁니다.', '시험용')}
         </div></section>
         <section class="set-sec" data-tab="hero"><h4>탐정</h4><div class="set-card">
@@ -765,6 +766,7 @@ G.Screens = (() => {
           if (G.FX) G.FX.tick();
         }; });
         const go = {
+          post: () => { G.UI.hide(); G.Post.start(); },
           tutorial: () => { G.UI.hide(); if (G.Tutorial) G.Tutorial.start(); },
           transfer: () => transfer(),
           restore: () => G.Shop.restore(() => settings()),
@@ -838,6 +840,7 @@ G.Play = (() => {
   // 그 전에는 물건을 보통처럼 살펴보고 say 를 덧붙인다(〈노란 방〉 방 1 현관문: 밖의 자국부터 보고 오라는 다르작, 2026-12-08 사용자 요청).
   // 이미 푼 자물쇠, 한 번이라도 문제를 열어 본 자물쇠(st.locks 기록)는 막지 않는다. 정답 보기(conclusionLocks)는 need 와 상관없다.
   function needMet(p) {
+    if (G.Post.isCase(cur) && p.lock.id === 'score') return G.Post.linked(cur);
     const nd = p.lock && p.lock.need;
     if (!nd) return true;
     const { st } = cur;
@@ -902,7 +905,7 @@ G.Play = (() => {
     cur = { themeId, n, stage, st, metric };
     engine = metric ? G.Space : G.R3D;
     G.Screens.themeId = themeId;
-    G.Save.setLast(themeId, n);
+    if (themeId !== G.Tutorial.id) G.Save.setLast(themeId, n);
     G.Screens.show('play');
     $('room').hidden = metric; $('space').hidden = !metric;
     const meta = G.Themes.get(themeId);
@@ -1154,6 +1157,10 @@ G.Play = (() => {
     if (G.Cards) G.Cards.seen(cur, p, cond);
     const got = G.Cards ? G.Cards.takeHtml() : '';
     const actions = [];
+    if (G.Post.isCase(cur) && cur.n === 2 && p.id === 'entry') {
+      if (st.seen.slip) actions.push({ label: '분류실로 들어간다', primary: true, onClick: () => start(cur.themeId, 3) });
+      else actions.push({ label: '먼저 초록 벤치 조사하기', primary: true });
+    }
     if (p.take && !st.flags['got_' + p.take]) actions.push({ label: '가져가기', primary: true, onClick: () => take(p) });
     (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => actions.push({ label: a.label, primary: !!a.primary, onClick: () => act(p, a) }));
     // 자유 탐색(시험)은 모든 문이 열려 있다. 다만 단서를 더 보고 오라는 문 앞에서는 앞세우지 않는다
@@ -1515,6 +1522,7 @@ G.Play = (() => {
   function solve(obj) {
     const { themeId, n, stage, st } = cur;
     if (stage.demo) return;
+    if (G.Post.isCase(cur)) { cur = engine = null; return G.Post.exit(true); }
     if (G.Tutorial && themeId === G.Tutorial.id) return G.Tutorial.finish();   // 조작 연습을 마쳤다
     if (G.FX) G.FX.solve();
     const save = G.Save.theme(themeId);
@@ -1583,6 +1591,7 @@ G.Play = (() => {
   }
 
   function leave() {
+    if (G.Post.isCase(cur)) { cur = engine = null; return G.Post.exit(false); }
     if (cur) G.Save.persist();
     const id = cur && cur.themeId;
     cur = null; engine = null;
@@ -1631,6 +1640,7 @@ G.Play = (() => {
   // 엔진은 힌트 1 밑에 아직 안 푼 결론 자물쇠의 자리(🔒 이름)를 늘 붙이고, 그리로 가는 단추를 둔다.
   const HINT_KIND = ['어디로 · 무엇을', '어떻게', '거의 답'];
   function hint() {
+    if (G.Post.isCase(cur)) return G.Post.help(cur);
     if (!cur) return;
     if (!cur.metric) return hintLegacy();
     const { themeId, n, stage, st } = cur;
@@ -1717,6 +1727,7 @@ G.Play = (() => {
   let todoTimer = 0;
   function tick(dt) {
     if (!cur) return;
+    if (G.Post.isCase(cur)) G.Post.tick(cur);
     cur.st.elapsed += dt;
     $('play-timer').textContent = G.Screens.fmtTime(cur.st.elapsed);
     saveTimer += dt;

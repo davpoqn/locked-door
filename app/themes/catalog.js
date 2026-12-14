@@ -24,7 +24,7 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     run(() => { loaded[key] = 'done'; waiting[key].forEach((f) => f && f()); waiting[key] = []; });
   };
   const pad = (n) => String(n).padStart(2, '0');
-  G.loadRoomIndex = (id, done) => once('i:' + id, (fin) => script(`themes/${id}/index.js?v=9`, fin), done);
+  G.loadRoomIndex = (id, done) => once('i:' + id, (fin) => script(`themes/${id}/index.js?v=10`, fin), done);
   G.loadRooms = (id, done) => once('r:' + id, (fin) => G.loadRoomIndex(id, () => {
     const list = G.ROOM_INDEX[id] || [];
     let left = list.length;
@@ -393,7 +393,7 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
   G.TUTORIAL = {
     id: '00-tutorial', title: '첫 출근', tutorial: true, original: '첫 출근', author: '연습', authorKo: '연습', year: 2026, country: 'kr', script: 'kr', diff: 1,
     icon: 'key', cover: { bg: '#2c3a2e', ink: '#f0e6cc', accent: '#e6b04a' }, era: '탐정 사무소', hook: '조작 연습',
-    rooms: [{ n: 1, act: '기', title: '사무소' }],
+    rooms: [{ n: 1, act: '기', title: '사무소' }, { n: 2, act: '기', title: '우체국 앞마당' }, { n: 3, act: '결', title: '분류실' }],
   };
   G.catalog = (id) => G.CATALOG.find((t) => t.id === id) || (id === G.TUTORIAL.id ? G.TUTORIAL : null);
 })();

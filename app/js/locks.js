@@ -175,7 +175,8 @@ G.Locks = (() => {
             if (G.FX) { if (phys) G.FX.unlock(lockEl); else G.FX.noted(slotsEl); }
             // 방을 끝내는 자물쇠가 아니라 서랍·상자를 여는 자물쇠면(then) 효과만 적용한다
             if (G.Cards) G.Cards.closeStrip();
-            const go = () => (L.then ? G.Play.unlocked(obj) : G.Play.solve(obj));
+            const owner = G.Play.cur;
+            const go = () => owner === G.Play.cur && (L.then ? G.Play.unlocked(obj) : G.Play.solve(obj));
             // 단서 카드를 쓰는 자물쇠: 쓰인 카드가 모여 맞붙고 "여긴 이런 거였다"(누르면 계속)
             setTimeout(() => (G.Cards && (L.aha || (L.cards && L.cards.length)) ? G.Cards.reveal(G.Play.cur.themeId, L, go) : go()), phys ? 750 : 550);
             return;
@@ -194,6 +195,9 @@ G.Locks = (() => {
             (s.history = s.history || []).push({ g: val, s: S, b: B });
             note = `덜컥. ${S}S ${B}B`;
           }
+          if (G.Post?.isCase(G.Play.cur)) note = s.total === 1
+            ? '출발 시각에서 10분을 빼세요. 위쪽의 계산 도움말도 펼쳐 보세요.'
+            : '7시 20분보다 10분 전이에요. 세 칸을 7 · 1 · 0으로 맞춰 보세요.';
           msg.className = 'lock-msg bad'; msg.textContent = note;
           if (stuck && G.Play.hint) {
             const hb = document.createElement('button');

@@ -96,3 +96,28 @@ assert.equal(current.st.locks.test.until,0);
 assert.equal(current.st.wrong,6);
 assert.match(message.textContent,/거의/);
 console.log({rooms,locks,traces,links:earned,oldCooldown:'cleared',draft:'restored'});
+
+// 마지막 우편마차는 19편 통계와 분리한다. 실내에서는 운행표만 마당에서 가져온다.
+run('js/post.js');
+run('themes/00-tutorial/index.js');
+const lessonId='00-tutorial';
+for (const n of G.ROOM_INDEX[lessonId]) run('themes/'+lessonId+'/room0'+n+'.js');
+const roomsPost=G.ROOMS[lessonId];
+assert(roomsPost[2].outdoor && !roomsPost[3].outdoor);
+const post={themeId:lessonId,n:3,stage:roomsPost[3],st:{seen:{ledger:true}}};
+G.Play.cur=post;
+storage={states:{},cleared:{},journal:['entry','slip','clock','ledger'].map((id,i)=>{
+  const n=i<2?2:3, p=roomsPost[n].props.find(p=>p.id===id);
+  return {k:n+':'+id+':',n,name:p.name,text:p.look};
+})};
+const checks=['slip','clock','ledger'].map(value=>({value,checked:true}));
+G.Inquiry.open();
+assert(!modal.html.includes('value="entry"') && modal.html.includes('초록 벤치'));
+modal.after({querySelector:()=>msg,querySelectorAll:()=>checks});
+checks[0].onchange();checks[1].onchange();modal.actions[0].onClick();
+assert(!G.Post.linked(post));
+checks[1].checked=false;checks[1].onchange();checks[2].onchange();modal.actions[0].onClick();
+assert(G.Post.linked(post));
+assert(G.Inquiry.pinned(post).includes('7시 20분') && G.Inquiry.pinned(post).includes('10분 전'));
+assert.equal(roomsPost[3].props.find(p=>p.lock).lock.answer,'710');
+console.log('우편마차 연습 · 실외 기록 이동, 오인, 연결, 고정 확인');

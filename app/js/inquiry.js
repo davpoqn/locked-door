@@ -166,6 +166,7 @@ G.Inquiry = (() => {
     ],
   };
   function rules(c) {
+    if (G.Post?.isCase(c) && c.n === 3) return [['slip ledger', '악보를 서랍에 넣고 잠근 시각은?', '출발은 7시 20분. 장부에 적힌 10분 전으로 거슬러 가세요. 수첩을 닫고 책상을 다시 누르면 두 기록을 보며 번호를 맞출 수 있어요.']];
     const first = G.ROOM_INDEX[c.themeId]?.[0];
     return first === c.n ? links[c.themeId.slice(0, 2)] || [] : [];
   }
@@ -188,7 +189,8 @@ G.Inquiry = (() => {
   function entries(c) {
     const byId = new Map();
     for (const e of G.Save.theme(c.themeId).journal || []) {
-      if (e.n !== c.n || !e.k) continue;
+      if (!e.k) continue;
+      if (e.n !== c.n && !(G.Post?.isCase(c) && c.n === 3 && e.k === '2:slip:')) continue;
       const id = e.k.split(':')[1];
       if (id) byId.set(id, e);
     }
@@ -237,7 +239,7 @@ G.Inquiry = (() => {
     const history = prior.length
       ? '<details><summary>첫 공간에서 이은 근거 ' + prior.length + '개</summary>' + prior.join('') + '</details>'
       : '';
-    const summary = t.title + ' · ' + done + '/' + t.rooms.length + ' 공간 해결';
+    const summary = G.Post?.isCase(c) ? '추리 연습 · ' + (c.n - 1) + '/2 장소' : t.title + ' · ' + done + '/' + t.rooms.length + ' 공간 해결';
     G.UI.modal({
       title: '추리 수첩',
       html:
@@ -247,6 +249,7 @@ G.Inquiry = (() => {
         esc(c.stage.title) +
         '</h4>' +
         history +
+        (G.Post?.isCase(c) && c.n === 3 && !G.Post.linked(c) ? '<p>운행표와 보관 장부만 체크하고 <b>근거 연결</b>을 누르세요. 빠진 기록은 현장에서 조사하면 생겨요.</p>' : '') +
         (goals || '<p>다시 볼 기록을 골라 두면 답을 입력할 때 함께 볼 수 있다.</p>') +
         (traces.length
           ? '<p>살펴본 흔적 ' + traces.length + '개 중 ' + traces.filter((o) => o.done).length + '개 확인</p>'
@@ -287,6 +290,7 @@ G.Inquiry = (() => {
     function connect() {
       if (selected.size < 2) return tell('어떤 두 기록을 함께 보면 좋을까?');
       const link = match(c, selected);
+      if (!link && G.Post?.isCase(c)) return tell(c.st.seen.ledger ? '벽시계는 지금 시각을 가리켜요. 운행표와 보관 장부 두 개만 체크해 보세요.' : '마차 출발 시각을 찾았다면 큰 책상을 조사해 보세요.');
       if (!link) return tell('이 조합만으로는 위 의문을 설명하기 어렵다. 관찰한 사실을 다시 대조해 보자.');
       const [ids, , fact, condition] = link;
       if (!available(st, condition))
