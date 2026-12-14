@@ -1,0 +1,278 @@
+{
+ "height": 1.6,
+ "eyes": [
+  0.0,
+  1.445,
+  -0.078
+ ],
+ "defaults": {
+  "npc_skin": "#f6d7c5",
+  "npc_hair": "#4a3428",
+  "npc_iris": "#5a3a2a",
+  "npc_white": "#f3efe6",
+  "npc_trim": "#7a2e3a",
+  "npc_shoes": "#2b2320",
+  "npc_hat": "#5a4048",
+  "npc_top": "#3a3f55",
+  "npc_top2": "#c9a86a",
+  "npc_bottom": "#3a3f55"
+ },
+ "tops": {
+  "dress": {
+   "meshes": [
+    "Top_dress"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm",
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "bottom": false,
+   "colors": {
+    "npc_top": "#5b2b3c",
+    "npc_bottom": "#5b2b3c",
+    "npc_white": "#f3eee2",
+    "npc_trim": "#8a6a3a"
+   },
+   "note": "1900년 전후 서양 긴 드레스: 높은 선 깃(윗단 레이스·브로치)·앞 단추·어깨가 살짝 부푼 긴 소매(레이스 소맷부리)·허리띠, 치마(npc_bottom)는 바닥까지 종 모양, 단 위 장식 두 줄(npc_trim)"
+  },
+  "maid": {
+   "meshes": [
+    "Top_maid",
+    "Acc_maid_apron",
+    "Acc_maid_cap"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm",
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "bottom": false,
+   "colors": {
+    "npc_top": "#262a36",
+    "npc_white": "#f4f1ea",
+    "npc_trim": "#262a36"
+   },
+   "note": "짙은 원피스(발목 위)+흰 둥근 깃·소맷부리, 흰 앞치마(가슴판·어깨끈 러플·뒤 리본·주름 단), 흰 주름 머리띠(Acc_maid_cap: bun·bob 에 맞춤, nihon 과는 안 맞음)"
+  },
+  "kimono": {
+   "meshes": [
+    "Top_kimono"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm",
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "bottom": false,
+   "colors": {
+    "npc_top": "#4a5680",
+    "npc_top2": "#d8bf86",
+    "npc_white": "#f3f0e8",
+    "npc_trim": "#b5455a"
+   },
+   "note": "기모노(npc_top, 왼 앞판이 위로 여밈·발목 길이)+흰 한에리(npc_white)+오비·오타이코(npc_top2)+오비지메·오비아게(npc_trim). 소맷자락은 팔 내린 자세에서 만들었다(T자에서는 위로 들린다)"
+  }
+ },
+ "bottoms": {},
+ "shoes": {
+  "boots": {
+   "meshes": [
+    "Shoes_boots"
+   ],
+   "hides": [
+    "Skin_foot"
+   ],
+   "colors": {
+    "npc_shoes": "#2a2220"
+   },
+   "note": "복사뼈 위 단추 부츠(단추 npc_trim)"
+  },
+  "zori": {
+   "meshes": [
+    "Shoes_zori"
+   ],
+   "hides": [
+    "Skin_foot"
+   ],
+   "colors": {
+    "npc_shoes": "#cdb68c",
+    "npc_white": "#f5f2ea"
+   },
+   "note": "흰 버선(npc_white)+조리 바닥(npc_shoes)+끈(npc_trim)"
+  }
+ },
+ "hair": {
+  "bun": {
+   "meshes": [
+    "Hair_bun"
+   ],
+   "top": 1.612,
+   "hatScale": 1.0,
+   "colors": {
+    "npc_hair": "#4a3428"
+   },
+   "note": "앞을 부풀려 넘긴 올림머리 + 뒤 정수리 쪽머리 + 관자놀이 잔머리"
+  },
+  "bob": {
+   "meshes": [
+    "Hair_bob"
+   ],
+   "top": 1.598,
+   "hatScale": 1.0,
+   "colors": {
+    "npc_hair": "#231a17"
+   },
+   "note": "1920년대 단발(앞머리, 턱선 길이, 끝이 안으로 말림). cloche 가 이 머리에 맞춰져 있다"
+  },
+  "nihon": {
+   "meshes": [
+    "Hair_nihon"
+   ],
+   "top": 1.629,
+   "hatScale": 1.2,
+   "colors": {
+    "npc_hair": "#171314"
+   },
+   "note": "일본식 틀어 올린 머리(앞 부풀림·옆 빈·뒤 타보·둥근 마게, 빗·비녀는 npc_trim). 모자와는 안 맞음"
+  }
+ },
+ "beards": {},
+ "hats": {
+  "cloche": {
+   "meshes": [
+    "Hat_cloche"
+   ],
+   "hideHair": [],
+   "fits": [
+    "bob"
+   ],
+   "colors": {
+    "npc_hat": "#6e3f4c"
+   },
+   "note": "1920년대 종 모양 모자(띠·꽃 장식 npc_trim). bob 위에 맞춰 만들었다 — bun 은 뒤 쪽머리가 뚫고 나온다"
+  }
+ },
+ "accs": {},
+ "lines": {
+  "old": {
+   "meshes": [
+    "Lines_old"
+   ],
+   "note": "나이 주름(팔자·눈 밑·입꼬리·눈꼬리·이마) 덧판, npc_old > 0.5 에서 보인다"
+  }
+ },
+ "skins": [
+  "#fbe3d3",
+  "#f3d3bc",
+  "#e6bf9f",
+  "#cfa17d"
+ ],
+ "irises": [
+  "#5a3a2a",
+  "#3a2a24",
+  "#4b5d78",
+  "#5b6a40"
+ ],
+ "presets": {
+  "maid_young": {
+   "top": "maid",
+   "bottom": false,
+   "shoes": "boots",
+   "hair": "bun",
+   "hat": null,
+   "morph": {
+    "npc_soft": 0.65,
+    "npc_slim": 0.3,
+    "npc_nose": 0.1
+   },
+   "colors": {
+    "npc_hair": "#6a4330"
+   },
+   "skin": "#fbe3d3",
+   "iris": "#4b3426",
+   "note": "젊은 하녀"
+  },
+  "madam": {
+   "top": "dress",
+   "bottom": false,
+   "shoes": "boots",
+   "hair": "bun",
+   "hat": null,
+   "morph": {
+    "npc_old": 0.5,
+    "npc_heavy": 0.5,
+    "npc_belly": 0.6,
+    "npc_broad": 0.35,
+    "npc_long": 0.2,
+    "npc_brow_thick": 0.3,
+    "npc_eye_narrow": 0.35
+   },
+   "colors": {
+    "npc_hair": "#5a4a44",
+    "npc_top": "#5b2b3c",
+    "npc_bottom": "#5b2b3c"
+   },
+   "skin": "#f3d3bc",
+   "iris": "#3a2a24",
+   "note": "중년 부인(서양 드레스)"
+  },
+  "kimono_lady": {
+   "top": "kimono",
+   "bottom": false,
+   "shoes": "zori",
+   "hair": "nihon",
+   "hat": null,
+   "morph": {
+    "npc_long": 0.45,
+    "npc_thin": 0.45,
+    "npc_eye_narrow": 0.6,
+    "npc_nose": 0.25,
+    "npc_slim": 0.2
+   },
+   "colors": {
+    "npc_hair": "#171314"
+   },
+   "skin": "#fbe3d3",
+   "iris": "#2e2420",
+   "note": "일본 기모노 여인"
+  },
+  "modern_girl": {
+   "top": "dress",
+   "bottom": false,
+   "shoes": "boots",
+   "hair": "bob",
+   "hat": "cloche",
+   "morph": {
+    "npc_soft": 0.3,
+    "npc_square": 0.2,
+    "npc_brow_thick": 0.15,
+    "npc_slim": 0.4,
+    "npc_nose": 0.1
+   },
+   "colors": {
+    "npc_top": "#f1ece2",
+    "npc_bottom": "#2c3550",
+    "npc_white": "#ffffff",
+    "npc_trim": "#8a2f3a",
+    "npc_hat": "#7a3b4a",
+    "npc_hair": "#241a17"
+   },
+   "skin": "#f3d3bc",
+   "iris": "#4b5d78",
+   "note": "1920년대 단발 아가씨(흰 블라우스+감색 치마+클로슈)"
+  }
+ },
+ "_tris": {
+  "maid_young": 18175,
+  "madam": 18487,
+  "kimono_lady": 22121,
+  "modern_girl": 20833
+ }
+}

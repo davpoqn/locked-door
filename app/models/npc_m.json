@@ -1,0 +1,355 @@
+{
+ "height": 1.75,
+ "eyes": [
+  0.0,
+  1.604,
+  -0.096
+ ],
+ "defaults": {
+  "npc_top": "#2b2e35",
+  "npc_top2": "#3a3630",
+  "npc_bottom": "#2b2e35",
+  "npc_shoes": "#1f1a17",
+  "npc_white": "#f2efe8",
+  "npc_trim": "#5a2328",
+  "npc_hat": "#1d1b19",
+  "npc_skin": "#f3d0b6",
+  "npc_hair": "#2a211c",
+  "npc_iris": "#5a3d2b"
+ },
+ "tops": {
+  "suit": {
+   "meshes": [
+    "Top_suit"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm"
+   ],
+   "colors": {
+    "npc_top": "#2b2e35",
+    "npc_top2": "#3a3630",
+    "npc_white": "#f2efe8",
+    "npc_trim": "#5a2328"
+   },
+   "note": "양복 윗도리(라펠·단추 둘·허리 아래 자락·주머니 덮개)+조끼(npc_top2)+셔츠 깃·소맷부리(npc_white)+넥타이·단추(npc_trim)"
+  },
+  "kimono": {
+   "meshes": [
+    "Top_kimono"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "colors": {
+    "npc_top": "#2a272d",
+    "npc_top2": "#4b505c",
+    "npc_white": "#e9e6de",
+    "npc_trim": "#6b5a3a"
+   },
+   "note": "하오리(npc_top, 팔 내린 자세로 만든 넓은 소매·앞깃·흰 끈)+기모노(npc_top2, 발목까지)+한에리(npc_white)+오비(npc_trim). 아래옷 없이 입거나 hakama 를 겹친다. 아래팔은 소매 안에서 보이게 둔다"
+  },
+  "police": {
+   "meshes": [
+    "Top_police"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm"
+   ],
+   "colors": {
+    "npc_top": "#1f2433",
+    "npc_top2": "#2a1d16",
+    "npc_white": "#e0dccf",
+    "npc_trim": "#c8a24a"
+   },
+   "note": "선 깃 제복, 금단추 다섯(npc_trim), 가죽 허리띠·소맷부리(npc_top2), 가슴 주머니"
+  }
+ },
+ "bottoms": {
+  "trousers": {
+   "meshes": [
+    "Bottom_trousers"
+   ],
+   "hides": [
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "colors": {
+    "npc_bottom": "#2b2e35"
+   }
+  },
+  "hakama": {
+   "meshes": [
+    "Bottom_hakama"
+   ],
+   "hides": [
+    "Skin_thigh",
+    "Skin_shin"
+   ],
+   "colors": {
+    "npc_bottom": "#5f5b57"
+   },
+   "note": "주름 잡힌 하카마, 뒤 허리판. kimono 위에 겹친다"
+  }
+ },
+ "shoes": {
+  "boots": {
+   "meshes": [
+    "Shoes_boots"
+   ],
+   "hides": [
+    "Skin_foot"
+   ],
+   "colors": {
+    "npc_shoes": "#1f1a17"
+   }
+  },
+  "zori": {
+   "meshes": [
+    "Shoes_zori"
+   ],
+   "hides": [
+    "Skin_foot"
+   ],
+   "colors": {
+    "npc_shoes": "#b59b72"
+   },
+   "note": "조리 바닥(npc_shoes)+흰 다비(npc_white)+끈(npc_trim)"
+  }
+ },
+ "hair": {
+  "short": {
+   "meshes": [
+    "Hair_short"
+   ],
+   "top": 1.768,
+   "hatScale": 1.0,
+   "colors": {
+    "npc_hair": "#2a211c"
+   }
+  },
+  "slick": {
+   "meshes": [
+    "Hair_slick"
+   ],
+   "top": 1.763,
+   "hatScale": 1.0,
+   "colors": {
+    "npc_hair": "#1d1815"
+   }
+  },
+  "receding": {
+   "meshes": [
+    "Hair_receding"
+   ],
+   "top": 1.75,
+   "hatScale": 1.0,
+   "colors": {
+    "npc_hair": "#8c8781"
+   }
+  }
+ },
+ "beards": {
+  "moustache": {
+   "meshes": [
+    "Beard_moustache"
+   ]
+  },
+  "full": {
+   "meshes": [
+    "Beard_full",
+    "Beard_moustache"
+   ]
+  }
+ },
+ "hats": {
+  "bowler": {
+   "meshes": [
+    "Hat_bowler"
+   ],
+   "hideHair": [],
+   "colors": {
+    "npc_hat": "#1d1b19"
+   }
+  },
+  "top": {
+   "meshes": [
+    "Hat_top"
+   ],
+   "hideHair": [],
+   "colors": {
+    "npc_hat": "#121114"
+   }
+  },
+  "police": {
+   "meshes": [
+    "Hat_police"
+   ],
+   "hideHair": [],
+   "colors": {
+    "npc_hat": "#1f2433"
+   },
+   "note": "챙·띠는 검정 고정(npc_black), 턱끈·모표 npc_trim"
+  }
+ },
+ "accs": {},
+ "lines": {
+  "old": {
+   "meshes": [
+    "Lines_old"
+   ]
+  }
+ },
+ "skins": [
+  "#f3d0b6",
+  "#f0d2b4",
+  "#e6c09c",
+  "#d1a27a"
+ ],
+ "morphs": {
+  "face": [
+   "npc_old",
+   "npc_heavy",
+   "npc_thin",
+   "npc_long",
+   "npc_square",
+   "npc_eye_narrow",
+   "npc_brow_thick",
+   "npc_nose",
+   "npc_soft"
+  ],
+  "body": [
+   "npc_belly",
+   "npc_broad",
+   "npc_slim"
+  ],
+  "faceMeshes": [
+   "Face",
+   "Beard_moustache",
+   "Beard_full",
+   "Lines_old"
+  ]
+ },
+ "presets": {
+  "clerk": {
+   "top": "suit",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "short",
+   "beard": null,
+   "hat": null,
+   "colors": {
+    "npc_top": "#3b3f48",
+    "npc_bottom": "#3b3f48",
+    "npc_top2": "#55504a",
+    "npc_trim": "#2c3a5a"
+   },
+   "morph": {
+    "npc_slim": 0.9,
+    "npc_thin": 0.6,
+    "npc_long": 0.35,
+    "npc_eye_narrow": 0.25,
+    "npc_brow_thick": 0.2
+   },
+   "note": "젊은 마른 서기"
+  },
+  "gentleman": {
+   "top": "suit",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "slick",
+   "beard": "moustache",
+   "hat": "top",
+   "colors": {
+    "npc_top": "#24262b",
+    "npc_top2": "#6b5536",
+    "npc_trim": "#6a2026",
+    "npc_hair": "#3a2c22"
+   },
+   "morph": {
+    "npc_belly": 1.0,
+    "npc_broad": 0.35,
+    "npc_heavy": 0.85,
+    "npc_old": 0.35,
+    "npc_brow_thick": 0.45
+   },
+   "note": "통통한 중년 신사"
+  },
+  "elder": {
+   "top": "kimono",
+   "bottom": "hakama",
+   "shoes": "zori",
+   "hair": "receding",
+   "beard": "full",
+   "hat": null,
+   "colors": {
+    "npc_hair": "#c9c5bf",
+    "npc_top": "#2f2a26",
+    "npc_top2": "#5a5e52",
+    "npc_bottom": "#6e6a64"
+   },
+   "morph": {
+    "npc_old": 1.0,
+    "npc_square": 0.85,
+    "npc_brow_thick": 0.7,
+    "npc_nose": 0.5,
+    "npc_eye_narrow": 0.45
+   },
+   "note": "각진 턱의 노인(기모노+하카마)"
+  },
+  "kimono_gent": {
+   "top": "kimono",
+   "bottom": null,
+   "shoes": "zori",
+   "hair": "short",
+   "beard": "moustache",
+   "hat": "bowler",
+   "colors": {
+    "npc_top": "#3a3530",
+    "npc_top2": "#4d5866",
+    "npc_hair": "#17130f"
+   },
+   "morph": {
+    "npc_long": 0.45,
+    "npc_eye_narrow": 0.55,
+    "npc_nose": 0.3,
+    "npc_old": 0.2,
+    "npc_brow_thick": 0.35
+   },
+   "note": "일본 기모노 신사(중절모 대신 둥근 모자)"
+  },
+  "constable": {
+   "top": "police",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "short",
+   "beard": "moustache",
+   "hat": "police",
+   "colors": {
+    "npc_bottom": "#1f2433",
+    "npc_hair": "#2a211c"
+   },
+   "morph": {
+    "npc_broad": 0.8,
+    "npc_square": 0.55,
+    "npc_brow_thick": 0.55,
+    "npc_heavy": 0.2
+   },
+   "note": "순경"
+  }
+ },
+ "pose": "npc3d.js pose(): 위팔 (0.06, 0, ±1.28), 아래팔 (0, ∓0.12, 0) — 하오리 소매가 이 자세에 맞춰져 있다",
+ "tris": {
+  "clerk": 15124,
+  "gentleman": 17488,
+  "elder": 19749,
+  "kimono_gent": 20247,
+  "constable": 16356
+ }
+}
