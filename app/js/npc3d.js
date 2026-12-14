@@ -36,7 +36,7 @@
     return loading[k];
   }
   const preload = () => Promise.all([load('m'), load('f')]).then((r) => r.every(Boolean));
-  const usable = () => canLoad() && !failed;
+  const usable = () => canLoad();   // 한쪽(남·여) 모델만 못 읽어도 그쪽 사람만 옛 모형으로(make 가 알아서)
 
   // 뼈까지 따로 갖는 복제(three.js SkeletonUtils.clone 과 같은 일): 모양·텍스처는 같이 쓰고 뼈·모프 세기는 사람마다 따로
   function cloneSkinned(src) {
@@ -128,7 +128,16 @@
 
   // ---------- 입히기 ----------
   const PART = /^(Top|Bottom|Shoes|Hair|Beard|Hat|Acc|Lines|Skin)_/;
-  const partOf = (m) => { for (let n = m; n; n = n.parent) if (PART.test(n.name)) return n.name; return null; };
+  // 재질이 여럿인 메시는 GLTFLoader 가 그룹(Top_maid) 아래 Top_maid_1·Top_maid_2 … 로 나눈다 → 그룹 이름을 쓴다
+  const partOf = (m) => {
+    for (let n = m; n; n = n.parent) {
+      if (!PART.test(n.name)) continue;
+      const b = n.name.replace(/_\d+$/, '');
+      if (b !== n.name && n.parent && n.parent.name === b) continue;
+      return n.name;
+    }
+    return null;
+  };
   const BONES = { hips: 'J_Bip_C_Hips', spine: 'J_Bip_C_Spine', chest: 'J_Bip_C_Chest', upper: 'J_Bip_C_UpperChest', neck: 'J_Bip_C_Neck', head: 'J_Bip_C_Head',
     lUA: 'J_Bip_L_UpperArm', rUA: 'J_Bip_R_UpperArm', lLA: 'J_Bip_L_LowerArm', rLA: 'J_Bip_R_LowerArm', lH: 'J_Bip_L_Hand', rH: 'J_Bip_R_Hand' };
   const hullOff = new THREE.MeshBasicMaterial({ visible: false });
