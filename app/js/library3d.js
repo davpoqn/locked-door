@@ -774,7 +774,7 @@ G.Library3D = (() => {
     const guide=$('study-guide');
     guide.hidden=(hints&3)===3;
     guide.dataset.at=(hints&1)?'dress':'shelf';
-    guide.querySelector('span').textContent=guide.hidden?'':(hints&1)?'문을 클릭해서 옷장을 열어주세요!':'여길 클릭하세요';
+    guide.querySelector('span').textContent=guide.hidden?'':(hints&1)?'문을 눌러 옷장을 열어 보세요!':'여기를 눌러 보세요';
     heroYaw=heroYawT=0;
     if(walk&&!reduce){
       lastStop='';

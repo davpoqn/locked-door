@@ -440,8 +440,10 @@ G.Screens = (() => {
       if(G.Themes.picksLeft()>0)pickBooks();
     };
     const afterPractice=!!api.afterPractice; api.afterPractice=false;
-    const browse=afterPractice || prev==='library' && G.Library3D.phase==='ring';
-    G.Library3D.show({ walk, browse, afterPractice, focus: clear || close || open || focus || null, open: !!open, clear, close });
+    // 책을 막 골랐으면 서재 입구로 돌려보내지 않고 책장에서 고른 책을 앞에 세운다
+    const picked=api.browseTo; api.browseTo=null;
+    const browse=afterPractice || !!picked || prev==='library' && G.Library3D.phase==='ring';
+    G.Library3D.show({ walk, browse, afterPractice, focus: clear || close || open || picked || focus || null, open: !!open, clear, close });
     const pb = $('lib-pick'); if (pb) { const n = G.Themes.picksLeft(); pb.hidden = !n; pb.textContent = `책 고르기 · ${n}권`; }
   }
   // 책을 고르면(회오리 연출 뒤) 이어할 공간으로 바로 들어간다.
@@ -699,6 +701,7 @@ G.Screens = (() => {
         actions:[{label:'다시 고르기',onClick:grid},{label:need+'권 확정하기',primary:true,onClick:()=>{
           if(!G.Themes.choose([...sel]))return show('library');
           G.FX?.noted(null);
+          api.browseTo=[...sel][0];
           show('library');
           G.UI.toast(names.join(' · ')+' 열림',3000);
         }}] });

@@ -564,6 +564,7 @@ G.Intro3D = (() => {
   // (material.needsUpdate 로는 안 된다: 같은 프로그램·같은 빛 상태면 r128 은 빛 배열을 다시 걸지 않고 돌아간다)
   function freshMats(v) {
     if (v && renderer) v.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { renderer.properties.get(m).lightsStateVersion = -1; }); });
+    if (renderer && G.Hero3D && G.Hero3D.fresh) G.Hero3D.fresh(renderer);   // 옷을 갈아입힐 때(freshAll) 이 화면도 다시 걸게 등록
   }
 
   // 탐정: VRM 을 빌려 오거나(없으면 평면 그림)

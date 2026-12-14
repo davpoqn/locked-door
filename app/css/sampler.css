@@ -210,3 +210,9 @@
 .mail-note{color:#17543f;font-weight:bold;font-size:14px;text-align:center}
 @media(max-height:460px){.mail-marks{padding:6px 0}.mail-marks button{width:74px}.mail-case .modal-body,.book-choice .modal-body{padding-block:6px;line-height:1.4}.book-choice .pick-card .pb{min-height:104px}}
 @media(max-width:430px){.book-choice .modal-actions .btn{padding-inline:7px;font-size:14px}.book-choice .pick-books{grid-template-columns:1fr 1fr}}
+/* 문 앞에서 멈췄을 때: 화면을 누르면 문이 열린다는 것을 작게 알린다(버튼을 없앤 뒤 아무 안내가 없었다) */
+.intro-door{display:none;position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));margin:0;z-index:2;text-align:center;
+  color:rgba(236,222,190,.78);font-size:14px;letter-spacing:.12em;pointer-events:none;opacity:0;animation:door-hint 2.6s ease-in-out 1.2s infinite}
+#screen-intro.door-ready #intro-pick[hidden]~#intro-door{display:block}
+@keyframes door-hint{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.intro-door{animation:none;opacity:.85}}
