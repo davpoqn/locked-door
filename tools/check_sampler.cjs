@@ -153,6 +153,7 @@ async function check(root,subset) {
     assert(G.Store.allPids().includes(G.Store.pidOf(sku)));
   }
   assert.equal(G.Store.pidOf('outfit:0'),null);
+  assert.equal(G.Store.pidOf('outfit:6'),null);
   G.Store=fake;
   for(outcome of [false,'fail',true]){
     reward=null;
@@ -170,6 +171,25 @@ async function check(root,subset) {
   G.Save.addPurchase('outfit:1',{restored:true});
   G.Save.data.detectiveDress.m=1;
   assert.equal(G.Atelier.selected('m'),1);
+  assert(G.Atelier.unlocked()); // Restored buyers keep access.
+  G.Save.reset();
+  assert(G.Atelier.unlocked()); // Purchase survives resetting progress.
+  G.Save.data.purchases={}; // Simulate a new player.
+  assert(!G.Atelier.unlocked());
+  G.Save.theme('00-tutorial').solved={at:1};
+  assert(!G.Atelier.awarded());
+  const first=books[0];
+  for(const r of first.rooms.slice(1)) G.Save.theme(first.id).cleared[r.n]={at:2};
+  assert(!G.Atelier.awarded());
+  G.Save.theme(first.id).cleared[first.rooms[0].n]={at:3};
+  assert(G.Atelier.pending());
+  G.Save.data.detectiveDress={m:6,f:6};
+  G.Save.data.coatShown=true;
+  G.Save.persist();G.Save.load();
+  assert(!G.Atelier.pending());
+  assert(G.Atelier.unlocked());
+  for(const k of ['m','f'])assert.equal(G.Atelier.selected(k),6);
+  for(let i=1;i<=5;i++)assert(!G.Shop.has('outfit:'+i));
 
   console.log('PASS '+root+(subset?' (filtered)':'')+' · '+books.length+' books, '+rooms+' rooms · previews, pass boundaries, rewards, interstitials');
 }

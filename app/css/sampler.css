@@ -210,3 +210,10 @@
 .mail-note{color:#17543f;font-weight:bold;font-size:14px;text-align:center}
 @media(max-height:460px){.mail-marks{padding:6px 0}.mail-marks button{width:74px}.mail-case .modal-body,.book-choice .modal-body{padding-block:6px;line-height:1.4}.book-choice .pick-card .pb{min-height:104px}}
 @media(max-width:430px){.book-choice .modal-actions .btn{padding-inline:7px;font-size:14px}.book-choice .pick-books{grid-template-columns:1fr 1fr}}
+
+.fitting .coat-seal{position:absolute;z-index:4;top:calc(var(--top,0px) + 17px);left:50%;transform:translateX(-50%);border:1px solid #c59b61;background:#102429eb;color:#ffe4ae;border-radius:4px;font:600 14px 'Gowun Batang',serif;padding:9px 12px;white-space:nowrap}
+.fitting .coat-seal[aria-pressed=true]{box-shadow:inset 0 0 0 2px #172020,inset 0 0 0 3px #9e835a}
+.fitting.receiving :is([data-look],.dress-name button,.loan),.fitting .coat-seal[hidden]{display:none!important}
+.fitting.receiving :is(.dress-name,.dress-choices){justify-content:center}
+.fitting.receiving .keep{min-height:44px}
+@media(max-height:460px){.fitting .coat-seal{top:calc(var(--top,0px) + 5px);padding:6px 10px}}

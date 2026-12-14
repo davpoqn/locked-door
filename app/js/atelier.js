@@ -1,7 +1,8 @@
 // Rest-space tailoring for the two original VRM rigs. All dimensions below are in metres.
 window.G = window.G || {};
 G.Atelier=(()=>{
-const styles=['신입 탐정','경성의 밤','파리의 추적자','런던의 안개','비밀 서기관','황금시대'];
+const styles=['신입 탐정','경성의 밤','파리의 추적자','런던의 안개','비밀 서기관','황금시대','정식 탐정'];
+const GIFT=6;
 const models=new WeakMap();
 function tailor(v,k,no,entry) {
   const T=THREE, f=k==='f', root=v.scene, V=T.Vector3;
@@ -9,14 +10,15 @@ function tailor(v,k,no,entry) {
   const processed=new Set();
   const palette={Coat:f?0x802435:0x32333b,Lapel:f?0x321e29:0x20202a,Hat:0x29232a,HatBand:f?0x6b2432:0x15151e,
     Belt:f?0x311c23:0x28252d,Buckle:0xbe9c62,Button:0x261922,Skirt:0x221f29,Boot:0x2e2020,Pants:0x24232b};
-  const gold=no===5,paris=no===2,study=no===4,rain=no===3;
-  const trim=[0,0x715946,0x94614b,0xb4c1bf,0xb6a06a,0xe2b75d][no];
-  const panel=[0,0x191921,0x2d1b23,0x344454,0x22362c,0x161620][no];
-  Object.assign(palette,{Coat:[0,0x32333b,0x802435,0x63758b,0x325248,0x1c1b25][no],
+  const official=no===GIFT,gold=no===5,paris=no===2,study=no===4,rain=no===3;
+  const trim=[0,0x715946,0x94614b,0xb4c1bf,0xb6a06a,0xe2b75d,0xd6b57a][no];
+  const panel=[0,0x191921,0x2d1b23,0x344454,0x22362c,0x161620,0x102437][no];
+  Object.assign(palette,{Coat:[0,0x32333b,0x802435,0x63758b,0x325248,0x1c1b25,0x185260][no],
     Belt:paris?0x311c23:study?0x52342a:rain?0x344356:0x28252d,
     Lapel:panel,Hat:rain?0x343f50:study?0x453832:0x29232a,
     HatBand:gold?0xb38743:paris?0x6b2432:study?0x284038:0x15151e,
     Button:gold?0xc49a58:0x261922,Skirt:rain?0x242e3b:0x221f29});
+  if(official)Object.assign(palette,{Hat:0x102437,HatBand:0x27717a,Belt:0x39231e,Buckle:0xe2bf79,Button:0xbb934e,Skirt:0x162337,Pants:0x162337,Boot:0x352520});
   // A diffuse cloth response with a soft ambient floor. Weave is attenuated at map distance.
   function cloth(color,skin=true,vertex=false){
     const m=new T.MeshLambertMaterial({color,skinning:skin,side:T.DoubleSide,vertexColors:vertex});
@@ -50,8 +52,8 @@ function tailor(v,k,no,entry) {
             x*=1-waist*(f?.075:.07);
             if(y<.9){
               const w=(.90-y)/.60;
-              if(!f){y+=(no===1?.29:study?.415:rain?.19:.025)*w; x*=1-.077*w;z*=1-.1*w;}
-              else {y+=(study?.14:rain?.08:0)*w; x*=1+(gold?.53:study?.18:.42)*w;z*=1+.10*w;z+=.011*w*Math.sin(x*64);y+=.033*w*Math.cos(11*x);}
+              if(!f){y+=(official?.16:no===1?.29:study?.415:rain?.19:.025)*w; x*=1-.077*w;z*=1-.1*w;}
+              else {y+=(official?.055:study?.14:rain?.08:0)*w; x*=1+(official?.45:gold?.53:study?.18:.42)*w;z*=1+.10*w;z+=.011*w*Math.sin(x*64);y+=.033*w*Math.cos(11*x);}
             }
           }else if(Math.abs(x)>.28){
             const h=f?1.283:1.42;
@@ -108,11 +110,48 @@ function tailor(v,k,no,entry) {
     });
     let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);
     piece(chest,g,panel);
-    for(let i=0;i<rows.length-1;i++)tube(chest,[point(rows[i][1]),point(rows[i+1][1])],gold?.003:.0015,trim);
+    for(let i=0;i<rows.length-1;i++)tube(chest,[point(rows[i][1]),point(rows[i+1][1])],(gold||official)?.003:.0015,trim);
   }
   const hy=f?1.54:1.691;
   pin(head,-.077,hy,f?-.087:-.113,.012,0xb68a4f);
   pin(head,-.077,hy,f?-.094:-.120,.007,0x173631);
+  if(official){
+    // Pleated silk stock tucked under the lapels, with a brass compass clasp.
+    const y=f?1.294:1.441, z=f?-.163:-.172;
+    for(let j=0;j<3;j++){
+      const loop=[];
+      for(let i=0;i<=40;i++){
+        const a=i*Math.PI/20;
+        loop.push([.094*Math.cos(a),y+j*.012+.016*Math.sin(a)+.006*Math.cos(a+j),.116*Math.sin(a)-.024]);
+      }
+      tube(chest,loop,.015,[0xb99c71,0xe1cdab,0xffefd0][j]);
+    }
+    for(const d of [-1,1]){
+      const g=new T.BufferGeometry(),p=[],ix=[];
+      for(let i=0;i<=12;i++)for(let j=0;j<=6;j++){
+        const a=i/12,b=j/6;
+        p.push(d*(.006+.04*a+(b-.48)*(.032+.028*a)),y-.009-a*(f?.136:.108)+.03*a*b,z-.008*Math.sin(a*Math.PI)-.006*Math.sin(b*3*Math.PI)+.012*a*b);
+        const v=i*7+j;if(i&&j)ix.push(v-8,v-7,v,v-8,v,v-1);
+      }
+      g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);piece(chest,g,d>0?0xf5e2bc:0xdbc499);
+    }
+    const cy=y-.028;
+    pin(chest,0,cy,z-.014,.025,0xe3b661);
+    pin(chest,0,cy,z-.027,.019,0x112638);
+    const rose=[0,cy,z-.04],faces=[];
+    for(let i=0;i<16;i++){
+      const a=(i+1)*Math.PI/8,r=i%2?.0045:i%4?.011:.018;
+      rose.push(r*Math.cos(a),cy+r*Math.sin(a),z-.039);
+      faces.push(0,i+1,(i+1)%16+1);
+    }
+    const star=new T.BufferGeometry();
+    star.setAttribute('position',new T.Float32BufferAttribute(rose,3));star.setIndex(faces);
+    piece(chest,star,0xffdc88);
+    pin(chest,0,cy,z-.041,.004,0x26898f);
+    // Twin watch chains tucked into the breast pocket.
+    for(const off of [0,.014])tube(chest,[[.042,cy-.079,z-.014],[.08,cy-.103-off,z-.008],[.123,cy-.086,z+.019]],.0022,0xe0b360);
+    pin(chest,.123,cy-.086,z+.019,.008,0xd6ac61);
+  }
   if(study||rain){
     const y=f?1.447:1.604,z=f?-.107:-.129;
     for(const dir of [-1,1]){
@@ -156,8 +195,21 @@ function tailor(v,k,no,entry) {
 
 const SIX_HOURS=6*60*60*1000;
 const sku=n=>'outfit:'+n;
-const owned=n=>n===0||G.Shop.has(sku(n));
-const remaining=n=>Math.max(0,(G.Save.data?.dressUntil?.[n]||0)-Date.now());
+function awarded(){
+  const d=G.Save.data;
+  if(!d)return false;
+  if(!d.firstCaseCoat){
+    const solved=G.Themes?.all().find(t=>!t.legacy && !t.tutorial && (d.themes?.[t.id]?.solved?.at || G.Themes.solved(t.id)));
+    if(solved){d.firstCaseCoat=solved.id;G.Save.persist()}
+  }
+  return !!d.firstCaseCoat;
+}
+const pending=()=>awarded()&&!G.Save.data.coatShown;
+const owned=n=>n===GIFT?awarded():n===0||G.Shop.has(sku(n));
+const remaining=n=>n===GIFT?0:Math.max(0,(G.Save.data?.dressUntil?.[n]||0)-Date.now());
+function unlocked(){
+  return awarded()||[1,2,3,4,5].some(i=>owned(i)||remaining(i));
+}
 function selected(k){
   const n=G.Save?.data?.detectiveDress?.[k];
   return Number.isInteger(n)&&styles[n]&&(owned(n)||remaining(n))?n:0;
@@ -206,11 +258,13 @@ function wear(v,no){
   if(no)tailor(v,e.k,no,e);
 }
 async function open(initial){
+  if(!unlocked())return G.UI.toast('본편 사건을 한 편 해결하면 의상실이 열려요.',2800);
+  let gift=pending();
   syncDress();
   const H=G.Hero3D,k=G.Avatar.sex();
   if(!await H.load(k))return G.UI.toast('탐정 모델을 불러오지 못했어요.');
   const v=H.modelOf(k),T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-.35,.35,1.05,-1.05,.01,9);
-  let n=styles[initial]?initial:selected(k),angle=k==='f'?-.16:.16;
+  let n=gift?GIFT:styles[initial]?initial:selected(k),angle=k==='f'?-.16:.16;
   const r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setSize(320,960,false);
   r.setClearColor(0,0);
   scene.add(new T.HemisphereLight(0xffeee2,0xd8c2b0,.64));
@@ -232,7 +286,7 @@ async function open(initial){
       obj.position.copy(pos);obj.quaternion.copy(rot);obj.scale.copy(scale);obj.matrix.copy(old);obj.updateMatrixWorld(true);
     }
   }
-const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이프와 황동 장식','와인빛 외투와 겹쳐 두른 머플러','슬레이트 블루 코트와 둥근 안경','짙은 녹색 재킷과 금테 안경','금사 자수와 비취색 브로치'];
+const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이프와 황동 장식','와인빛 외투와 겹쳐 두른 머플러','슬레이트 블루 코트와 둥근 안경','짙은 녹색 재킷과 금테 안경','금사 자수와 비취색 브로치','청록색 코트와 나침반 브로치'];
   const name=k==='f'?'윤설':'한결';
   let tick;
   const rails=[10.7,20,28,36.1,43.8,51.7,60.3];
@@ -243,9 +297,10 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
         <span class="chamber-title">의 상 실</span>
       <div class="chamber">
         <div class="glass" aria-label="전신거울"></div>
-        ${styles.map((s,i)=>`<button data-look="${i}" style="--wide-x:${rails[i]}%;--wide-width:${rails[i+1]-rails[i]}%;left:${positions[i]}%;width:${positions[i+1]-positions[i]}%"><i></i></button>`).join('')}
+        ${styles.slice(0,GIFT).map((s,i)=>`<button data-look="${i}" style="--wide-x:${rails[i]}%;--wide-width:${rails[i+1]-rails[i]}%;left:${positions[i]}%;width:${positions[i+1]-positions[i]}%"><i></i></button>`).join('')}
         <span class="mirror-note">‹　좌우로 돌려 보기　›</span>
       </div>
+      ${awarded()?'<button class="coat-seal" type="button" aria-label="첫 사건 보상 정식 탐정 보기">✦ 정식 탐정</button>':''}
       <section class="tailor-panel">
         <div class="dress-status"></div>
         <div class="dress-name"><button aria-label="이전 옷">‹</button><h2></h2><button aria-label="다음 옷">›</button></div>
@@ -256,11 +311,21 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
       const q=s=>body.querySelector(s),cv=r.domElement;
       q('.glass').style.setProperty('--feet',k==='f'?'85.8%':'89.8%');q('.glass').appendChild(cv);
       q('.leave').onclick=()=>G.UI.hide();
-      const loan=q('.loan'),keep=q('.keep');
+      const loan=q('.loan'),keep=q('.keep'),seal=q('.coat-seal');
+      if(seal)seal.onclick=()=>show(GIFT);
+      q('.fitting').classList.toggle('receiving',gift);
       function status(){
         const left=remaining(n),mine=owned(n),active=selected(k)===n;
+        if(seal){seal.hidden=gift;seal.setAttribute('aria-pressed',n===GIFT)}
+        body.querySelectorAll('.dress-name button,[data-look]').forEach(b=>b.hidden=gift);
+        if(gift){
+          q('.dress-status').textContent='첫 사건 해결 기념  ·  영구 소장';
+          q('.tailor-panel p').textContent='한결과 윤설에게 새 코트가 도착했어요.';
+          loan.hidden=true;keep.disabled=false;keep.textContent='선물 입어 보기';
+          return;
+        }
         const time=new Date(Math.ceil(Math.min(left,SIX_HOURS)/1000)*1000).toISOString().slice(11,19);
-        q('.dress-status').textContent=name+'  ·  '+(mine?(n?'소장':'기본 의상'):left?'체험 중  '+time+' 남음':'미리보기')+(active?'  ·  착용 중':'');
+        q('.dress-status').textContent=name+'  ·  '+(mine?(n===GIFT?'첫 사건 보상':n?'소장':'기본 의상'):left?'체험 중  '+time+' 남음':'미리보기')+(active?'  ·  착용 중':'');
         loan.hidden=!!(mine||left);
         keep.disabled=active&&mine;
         keep.textContent=active?(mine?'착용 중':'영구 소장  '+G.Shop.priceText(sku(n))):mine||left?'이 옷 입기':'소장  '+G.Shop.priceText(sku(n));
@@ -274,11 +339,13 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
         });
       }
       function show(i){
-        n=(i+styles.length)%styles.length;
+        const count=awarded()?styles.length:GIFT;
+        n=(i+count)%count;
         q('.dress-name h2').textContent=styles[n];q('.tailor-panel p').textContent=caption[n];
         status();draw();
       }
       function transact(trial){
+        if(gift||n===GIFT||!n)return;
         const choice=n;
         G.UI.hide();
         const done=ok=>{
@@ -291,7 +358,11 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
         if(trial)G.Shop.showAd('outfit',done);else G.Shop.buy(sku(choice),done);
       }
       loan.onclick=()=>{if(loan.textContent==='이 옷 입기'&&!remaining(n))return status();if(remaining(n)){equip(k,n);status()}else if(!owned(n))transact(true)};
-      keep.onclick=()=>{if(owned(n)){equip(k,n);status()}else transact(false)};
+      keep.onclick=()=>{
+        if(gift){
+          G.Save.data.coatShown=true;gift=false;q('.fitting').classList.remove('receiving');equip(k,GIFT);G.FX?.noted(null);show(GIFT);return;
+        }
+        if(owned(n)){equip(k,n);status()}else transact(false)};
       body.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>show(+b.dataset.look));
       q('.dress-name button').onclick=()=>show(n-1);
       q('.dress-name button:last-child').onclick=()=>show(n+1);
@@ -302,5 +373,5 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
     },close:()=>{clearInterval(tick);syncDress();r.dispose();r.forceContextLoss?.()}
   });
 }
-return {prepare,wear,selected,styles,open,syncDress};
+return {prepare,wear,selected,styles,open,syncDress,awarded,pending,unlocked};
 })();

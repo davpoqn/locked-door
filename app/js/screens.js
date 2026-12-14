@@ -441,7 +441,8 @@ G.Screens = (() => {
     };
     const afterPractice=!!api.afterPractice; api.afterPractice=false;
     const browse=afterPractice || prev==='library' && G.Library3D.phase==='ring';
-    G.Library3D.show({ walk, browse, afterPractice, focus: clear || close || open || focus || null, open: !!open, clear, close });
+    const firstPicks=!!api.firstPicks; api.firstPicks=false;
+    G.Library3D.show({ walk, browse, afterPractice, firstPicks, focus: firstPicks ? G.Themes.chosen()[0] : clear || close || open || focus || null, open: !!open, clear, close });
     const pb = $('lib-pick'); if (pb) { const n = G.Themes.picksLeft(); pb.hidden = !n; pb.textContent = `책 고르기 · ${n}권`; }
   }
   // 책을 고르면(회오리 연출 뒤) 이어할 공간으로 바로 들어간다.
@@ -657,6 +658,7 @@ G.Screens = (() => {
   function finish(id) {
     const save = G.Save.theme(id);
     if (!save.solved) save.solved = { at: Date.now(), by: '' };
+    G.Atelier.awarded();
     G.Save.persist();
     themeId = id;
     const veil = $('warp-veil');
@@ -697,7 +699,9 @@ G.Screens = (() => {
         html:'<div class="book-slip">'+names.map(x=>'<b>✓　'+x+'</b>').join('')+'</div><p>확정한 책은 다른 책으로 바꿀 수 없어요.</p>'+
           (more?'<p>고른 사건을 <b>한 편 해결할 때마다</b> 새 책을 한 권 더 고를 수 있어요. 이미 연 책은 계속 읽을 수 있어요.</p>':'<p>이제 서재의 모든 책이 열려요.</p>'),
         actions:[{label:'다시 고르기',onClick:grid},{label:need+'권 확정하기',primary:true,onClick:()=>{
+          const initial=!G.Themes.chosen().length;
           if(!G.Themes.choose([...sel]))return show('library');
+          api.firstPicks=initial;
           G.FX?.noted(null);
           show('library');
           G.UI.toast(names.join(' · ')+' 열림',3000);

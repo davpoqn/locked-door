@@ -756,25 +756,27 @@ G.Library3D = (() => {
     books.forEach(o=>o.visible=!active);
     shadow.visible=active;layout();
   }
-  let firstTour=false,continueTour=false,moveTimer=0;
+  let firstTour=false,moveTimer=0;
   function enterStudy(walk=false,fromShelf=false){
     phase='study';resetWorld();setStudy(true);studyLayout();
     const data=G.Save.data;
     // Only returning from the shelf continues the first visit.
     if(!fromShelf){
-      continueTour=false;
       firstTour=!data.studyEntered && data.studyHints===0;
       if(!data.studyEntered){data.studyEntered=true;G.Save.persist()}
     }
-    const hints=firstTour?data.studyHints:3;
+    const reward=G.Atelier.pending()&&!data.coatGuideSeen;
+    const hints=reward?1:firstTour&&data.studyHints===0?0:3;
+    if(reward){data.coatGuideSeen=true;G.Save.persist();snd('knock')}
     clearTimeout(moveTimer);
     const tip=$('study-move');
-    tip.hidden=!firstTour||fromShelf;
+    tip.hidden=reward||!firstTour||fromShelf;
     if(!tip.hidden)moveTimer=setTimeout(()=>{tip.hidden=true},5200);
     const guide=$('study-guide');
     guide.hidden=(hints&3)===3;
     guide.dataset.at=(hints&1)?'dress':'shelf';
-    guide.querySelector('span').textContent=guide.hidden?'':(hints&1)?'문을 클릭해서 옷장을 열어주세요!':'여길 클릭하세요';
+    if(reward)firstTour=false;
+    guide.querySelector('span').textContent=guide.hidden?'':(hints&1)?'의상실이 열렸어요! 문을 눌러 선물을 확인하세요.':'여길 클릭하세요';
     heroYaw=heroYawT=0;
     if(walk&&!reduce){
       lastStop='';
@@ -823,7 +825,7 @@ G.Library3D = (() => {
         destination=null;hero.position.y=0;heroMat.rotation=0;heroView('front');
         $('study-mark').hidden=true;$('study-actions').dataset.target='';
         if(action==='dress'){heroAmp=0;G.Hero3D?.pose(0,0,0,0);G.Atelier.open()}
-        if(action==='shelf'){continueTour=firstTour;if(!G.Tutorial?.offer())revealShelf(run)}
+        if(action==='shelf'&&!G.Tutorial?.offer())revealShelf(run)
       }
     }
     shadow.position.copy(hero.position);shadow.position.y=.006;
@@ -1707,8 +1709,6 @@ G.Library3D = (() => {
     } else if (!opts.open && !opts.browse) enterStudy(opts.walk);
     else {
       phase = 'idle';
-      if(opts.afterPractice)firstTour=!!continueTour;
-      continueTour=false;
       ringNow(id, focusIdx).then(() => {
         if(opts.afterPractice && alive(id) && phase==='ring')api.onBrowse?.();
         if (opts.open && alive(id) && phase === 'ring') choose(focusIdx); });
