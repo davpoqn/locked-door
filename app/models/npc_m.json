@@ -237,6 +237,23 @@
     "npc_trim": "#1c1c1c"
    },
    "note": "장포: 선 깃, 오른쪽으로 비스듬히 여민 앞·매듭단추(npc_trim), 옆트임, 발목까지"
+  },
+  "whitecoat": {
+   "meshes": [
+    "Top_whitecoat"
+   ],
+   "hides": [
+    "Skin_torso",
+    "Skin_upperarm",
+    "Skin_forearm"
+   ],
+   "colors": {
+    "npc_top": "#f3f2ee",
+    "npc_top2": "#2b2e35",
+    "npc_white": "#f2efe8",
+    "npc_trim": "#5a2328"
+   },
+   "note": "의사·박사 흰 가운(npc_top, 무릎 길이, 흰 단추 넷, 왼 가슴 주머니+펜=npc_trim). V 안은 양복 윗도리(npc_top2)+셔츠+넥타이(npc_trim)"
   }
  },
  "bottoms": {
@@ -290,6 +307,18 @@
    },
    "note": "조리 바닥(npc_shoes)+흰 다비(npc_white)+끈(npc_trim)"
   },
+  "gomusin": {
+   "meshes": [
+    "Shoes_gomusin"
+   ],
+   "hides": [
+    "Skin_foot"
+   ],
+   "colors": {
+    "npc_shoes": "#efede6"
+   },
+   "note": "조선 고무신(앞코가 들림). 검정 고무신은 npc_shoes 를 #1d1d1f 로. 버선은 npc_white"
+  },
   "geta": {
    "meshes": [
     "Shoes_geta"
@@ -338,7 +367,7 @@
    "meshes": [
     "Hair_crop"
    ],
-   "top": 1.757,
+   "top": 1.756,
    "hatScale": 1.0,
    "colors": {
     "npc_hair": "#1c1814"
@@ -360,6 +389,17 @@
    "top": 1.75,
    "hatScale": 1.0,
    "colors": {}
+  },
+  "curly": {
+   "meshes": [
+    "Hair_curly"
+   ],
+   "top": 1.769,
+   "hatScale": 1.0,
+   "colors": {
+    "npc_hair": "#2b211a"
+   },
+   "note": "곱슬머리"
   }
  },
  "beards": {
@@ -775,7 +815,7 @@
   "hanbok": {
    "top": "hanbok_m",
    "bottom": null,
-   "shoes": "zori",
+   "shoes": "gomusin",
    "hair": "crop",
    "beard": "goatee",
    "hat": null,
@@ -827,6 +867,25 @@
    },
    "note": "영국 순경(헬멧)"
   },
+  "doctor": {
+   "top": "whitecoat",
+   "bottom": "trousers",
+   "shoes": "boots",
+   "hair": "curly",
+   "beard": null,
+   "hat": null,
+   "colors": {
+    "npc_bottom": "#3a3c42"
+   },
+   "morph": {
+    "npc_long": 0.35,
+    "npc_eye_narrow": 0.25,
+    "npc_nose": 0.35,
+    "npc_square": 0.2,
+    "npc_old": 0.25
+   },
+   "note": "의사(흰 가운, 곱슬머리)"
+  },
   "boater": {
    "top": "suit",
    "bottom": "trousers",
@@ -850,22 +909,23 @@
  },
  "pose": "npc3d.js pose(): 위팔 (0.06, 0, ±1.28), 아래팔 (0, ∓0.12, 0) — 하오리 소매가 이 자세에 맞춰져 있다",
  "tris": {
-  "clerk": 15124,
-  "gentleman": 17020,
-  "elder": 19749,
-  "kimono_gent": 19779,
-  "constable": 16356,
-  "coat_gent": 18089,
+  "clerk": 14680,
+  "gentleman": 16264,
+  "elder": 19093,
+  "kimono_gent": 18703,
+  "constable": 15912,
+  "coat_gent": 17141,
   "butler": 14455,
-  "worker": 16649,
-  "happi_man": 15670,
-  "miner": 16248,
-  "station": 16809,
-  "student": 15432,
-  "chef": 15760,
-  "hanbok": 16647,
-  "chinese": 14762,
-  "bobby": 16496,
-  "boater": 16664
+  "worker": 16093,
+  "happi_man": 15226,
+  "miner": 15692,
+  "station": 16365,
+  "student": 14988,
+  "chef": 15316,
+  "hanbok": 15561,
+  "chinese": 13630,
+  "bobby": 16052,
+  "doctor": 15665,
+  "boater": 15940
  }
 }

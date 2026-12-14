@@ -201,6 +201,19 @@
     "npc_white": "#f5f2ea"
    },
    "note": "흰 버선(npc_white)+조리 바닥(npc_shoes)+끈(npc_trim)"
+  },
+  "gomusin": {
+   "meshes": [
+    "Shoes_gomusin"
+   ],
+   "hides": [
+    "Skin_foot"
+   ],
+   "colors": {
+    "npc_shoes": "#ebe8e0",
+    "npc_white": "#f6f4ee"
+   },
+   "note": "흰 버선(npc_white) + 조선 고무신(npc_shoes: 배 모양, 코가 살짝 들림, 앞은 발가락을 덮고 옆·뒤는 낮다)"
   }
  },
  "hair": {
@@ -288,6 +301,20 @@
     "npc_hat": "#f6f4ee"
    },
    "note": "머리 위에 세운 흰 간호 모자(bun·bob 에 맞춤)"
+  },
+  "bonnet": {
+   "meshes": [
+    "Hat_bonnet"
+   ],
+   "hideHair": [],
+   "fits": [
+    "long",
+    "bun"
+   ],
+   "colors": {
+    "npc_hat": "#3e3340"
+   },
+   "note": "1870년대 보닛: 정수리·뒤통수를 감싸고 얼굴을 두르는 앞 챙, 띠·꽃(npc_trim), 턱 밑 왼쪽에서 리본으로 묶은 끈(npc_trim). long·bun 에 맞춤"
   }
  },
  "accs": {},
@@ -464,7 +491,7 @@
   "hanbok_girl": {
    "top": "hanbok",
    "bottom": false,
-   "shoes": "zori",
+   "shoes": "gomusin",
    "hair": "braid",
    "hat": null,
    "morph": {
@@ -483,7 +510,7 @@
    "bottom": false,
    "shoes": "boots",
    "hair": "long",
-   "hat": null,
+   "hat": "bonnet",
    "morph": {
     "npc_old": 0.3,
     "npc_long": 0.3,
@@ -493,22 +520,24 @@
    "colors": {
     "npc_top": "#4a4038",
     "npc_top2": "#2a2420",
-    "npc_hair": "#3a2a22"
+    "npc_hair": "#3a2a22",
+    "npc_hat": "#3e3340",
+    "npc_trim": "#8a3a4a"
    },
    "skin": "#fbe3d3",
    "iris": "#5a3a2a",
-   "note": "외투 입은 부인(긴 머리)"
+   "note": "외투+보닛 부인(레번워스 Q 같은 1870년대 뉴욕 여인)"
   }
  },
  "_tris": {
   "maid_young": 17263,
-  "madam": 16999,
-  "kimono_lady": 22449,
-  "modern_girl": 19345,
+  "madam": 16255,
+  "kimono_lady": 21377,
+  "modern_girl": 18601,
   "kappogi_jochu": 17087,
   "modern_30s": 16878,
   "nurse": 15941,
-  "hanbok_girl": 16897,
-  "coat_lady": 18364
+  "hanbok_girl": 16417,
+  "coat_lady": 20316
  }
 }
