@@ -69,7 +69,7 @@ G.Rebuild = (() => {
             const html=boxes[i].innerHTML;boxes[i].innerHTML=boxes[j].innerHTML;boxes[j].innerHTML=html;
             pick=-1;boxes.forEach(e=>e.classList.remove('chosen'));G.FX.tick();
             if(order.every((v,i)=>i===v))win();
-            else msg.textContent='조각 한 장이 제자리에 놓였어요. 나머지 두 장을 비교하세요.';
+            else msg.textContent=order.some((v,i)=>i===v)?'조각 한 장이 제자리에 놓였어요. 나머지 두 장을 비교하세요.':'아직 제자리에 놓인 조각이 없어요. 두 장씩 바꿔 맞춰 보세요.';
           }
           boxes.forEach((b,i)=>{
             let origin=null,dragged=false;

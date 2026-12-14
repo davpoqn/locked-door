@@ -120,13 +120,16 @@ G.Casebook = (() => {
   }
   // An optional field marker follows the evidence in 3D, outside the raycast/collision lists.
   let marks=[], motion=null;
-  const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 동작 줄이기 설정: 매 프레임 새로 묻지 않고 한 번 만든 질의를 본다(matches 는 설정이 바뀌면 따라 바뀐다)
+  const rmq=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const reduced=()=>!!rmq?.matches;
+  const _wq=new THREE.Quaternion();
   function clear() {
     for(const m of marks)m.mat.dispose();
     marks=[];motion=null;
   }
   function react(p){
-    G.Sound?.play(['desk','screen','bench'].includes(p.trace?.[0])?'rustle':'pop');
+    G.Sound?.play(['desk','screen','bench'].includes(p.trace?.[0])?'sift':'pop');
     const e=G.Space?.debug?.entries?.find(e=>e.p===p);
     if(!e || reduced())return;
     if(motion)motion.draw(0);
@@ -189,7 +192,8 @@ G.Casebook = (() => {
       pin.visible=!!(e && e.visible && e.group.visible && !G.Space.magOn);
       if(!pin.visible)continue;
       pin.position.set(e.center.x,e.top+.13+drift,e.center.z);
-      pin.quaternion.copy(group.quaternion).invert().multiply(camera.quaternion);
+      // 조감은 잘라 낸 벽 쪽에 따라 방 전체(pivot)를 돌린다: 방 그룹의 월드 회전을 빼야 고리가 카메라를 본다(안 그러면 북쪽을 자른 방에서 옆으로 누워 안 보였다)
+      pin.quaternion.copy(group.getWorldQuaternion(_wq)).invert().multiply(camera.quaternion);
       mat.color.setHex(linked?0x89ddc3:0xf3bc67);
       pin.scale.setScalar(fp ? .74:1.28);
     }
