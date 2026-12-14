@@ -1,0 +1,505 @@
+// 조사 기록의 결과는 원래 자물쇠 판정기로 보낸다. 이 모듈은 정답을 읽지 않는다.
+window.G = window.G || {};
+G.Fieldwork = (() => {
+  const plan = {
+  "01.1.route": "route",
+  "02.2.night": "timeline",
+  "05.1.road": "timeline",
+  "07.1.draw": "timeline",
+  "08.4.pack": "timeline",
+  "10.2.order": "timeline",
+  "16.2.row": "timeline",
+  "19.5.genko": "timeline",
+  "02.4.glue": "place",
+  "09.0.plan": "place",
+  "17.8.shelf": "place",
+  "01.4.sort": "stamp",
+  "01.6.larsan6": "stamp",
+  "05.2.habits": "stamp",
+  "05.12.reread": "stamp",
+  "05.16.final": "stamp",
+  "06.5.sorted": "stamp",
+  "16.6.routes": "stamp",
+  "02.7.final": "link",
+  "03.4.alibi": "link",
+  "04.11.map": "link",
+  "06.6.board": "link",
+  "09.9.pages": "link",
+  "10.1.roster": "link",
+  "03.9.signal": "signal",
+  "13.7.compass": "compass",
+  "01.3.gap": "clock",
+  "03.3.lastSample": "clock",
+  "05.0.wire": "clock",
+  "05.10.depart": "clock",
+  "06.1.rise": "clock",
+  "06.9.window": "clock",
+  "14.7.when": "clock",
+  "18.0.mukae": "clock",
+  "15.1.down": "calendar",
+  "15.12.down": "calendar",
+  "09.6.panel": "panel",
+  "12.1.panel": "panel",
+  "12.8.bar": "panel",
+  "01.4.height": "scale",
+  "04.11.days": "scale",
+  "12.7.height": "scale",
+  "14.3.sec": "scale",
+  "14.15.wait": "scale",
+  "18.7.route": "scale",
+  "05.9.telegram": "code",
+  "12.3.maryland": "code",
+  "12.6.word": "code",
+  "13.6.rose": "code",
+  "13.9.holbein": "code",
+  "02.6.paper": "ledger",
+  "05.6.loan": "ledger",
+  "07.0.books": "ledger",
+  "10.0.log": "ledger",
+  "11.6.shokai": "ledger",
+  "13.4.dial": "ledger",
+  "14.11.safe": "ledger",
+  "16.10.talk": "ledger",
+  "17.1.amount": "ledger",
+  "07.0.call": "cipher",
+  "11.4.drawer": "cipher",
+  "17.6.first": "cipher",
+  "17.9.jodan": "cipher",
+  "01.8.route8": "trail",
+  "03.1.report": "trail",
+  "04.5.trail": "trail",
+  "05.3.route": "trail",
+  "06.2.door4": "trail",
+  "07.2.entry": "trail",
+  "07.12.tide": "trail",
+  "08.2.walk": "trail",
+  "10.4.origin": "trail",
+  "11.3.niwa": "trail",
+  "12.2.climber": "trail",
+  "12.7.route": "trail",
+  "12.10.south": "trail",
+  "14.3.hide": "trail",
+  "14.7.hole": "trail",
+  "14.15.swap": "trail",
+  "14.18.drift": "trail",
+  "15.3.route": "trail",
+  "16.5.uraguchi": "trail",
+  "16.8.roji": "trail",
+  "17.2.yado": "trail",
+  "18.9.path": "trail",
+  "19.2.corridor": "trail",
+  "02.1.gryce1": "file",
+  "02.5.telegram": "file",
+  "03.2.statement": "file",
+  "04.0.note": "file",
+  "04.7.pier": "file",
+  "04.12.henso": "file",
+  "06.8.heard": "file",
+  "07.4.item": "file",
+  "08.0.note0": "file",
+  "08.7.gossip": "file",
+  "09.1.rebut": "file",
+  "10.5.ledger": "file",
+  "11.8.memo8": "file",
+  "13.6.sounds": "file",
+  "14.1.clown": "file",
+  "14.4.face": "file",
+  "14.11.wire": "file",
+  "14.12.photo": "file",
+  "14.19.final": "file",
+  "15.8.match": "file",
+  "15.12.truth": "file",
+  "16.4.report": "file",
+  "16.9.memory": "file",
+  "17.6.msg": "file",
+  "17.7.henso": "file",
+  "18.1.guests": "file",
+  "18.3.bell": "file",
+  "18.8.scene": "file",
+  "18.10.cup": "file",
+  "19.5.morning": "file",
+  "19.8.autopsy": "file",
+  "03.6.bait": "shutter",
+  "03.7.inside": "shutter",
+  "04.6.plan": "shutter",
+  "05.5.exit": "shutter",
+  "06.3.shut": "shutter",
+  "08.1.sabo": "shutter",
+  "08.3.knot3": "shutter",
+  "09.6.device": "shutter",
+  "10.6.tsurube": "shutter",
+  "11.2.okuzashiki": "shutter",
+  "12.0.placard": "shutter",
+  "12.5.sample": "shutter",
+  "12.11.stopper": "shutter",
+  "13.4.doll": "shutter",
+  "13.7.clock": "shutter",
+  "13.8.arrow": "shutter",
+  "14.8.trace": "shutter",
+  "14.9.drop": "shutter",
+  "14.13.eye": "shutter",
+  "15.4.days": "shutter",
+  "16.3.shoji": "shutter",
+  "16.8.doors": "shutter",
+  "17.4.count": "shutter",
+  "18.3.hide": "shutter",
+  "18.6.kazari": "shutter",
+  "19.4.room6": "shutter",
+  "19.7.statue": "shutter"
+};
+  const modeOf=(c,l)=>c && plan[c.themeId.slice(0,2)+'.'+c.n+'.'+l.id];
+  const esc=x=>G.UI.esc(String(x??''));
+  const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  const btn=(label,data='',cls='')=>'<button type="button" '+data+' class="'+cls+'">'+label+'</button>';
+  const svg=(w,h,s)=>'<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true">'+s+'</svg>';
+  const dots=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+  const cue=()=>G.FX?.tick();
+  const names={route:'현장 약도',timeline:'시간선',place:'배치도',stamp:'분류 도장',link:'증거 연결판',signal:'신호종',compass:'황동 나침반',clock:'회중시계',calendar:'달력',panel:'비밀 패널',scale:'눈금자',code:'활자 조판',ledger:'계산판',cipher:'암호 경로',trail:'추적선',file:'기록 복원',shutter:'관찰창'};
+  // 한 지점에서 다른 지점으로 손가락을 잇는다. 짧은 탭과 키보드도 같은 경로를 쓴다.
+  function wire(root,hit,finish) {
+    let start=null, moved=false;
+    root.onpointerdown=e=>{
+      if(!e.isPrimary || e.button!==0 || e.target.closest('input,[data-free]'))return;
+      const el=e.target.closest('button,[data-node]');
+      if(!el||!root.contains(el))return;
+      start={el,x:e.clientX,y:e.clientY,id:e.pointerId};moved=false;
+      root.setPointerCapture?.(e.pointerId);
+      el.classList.add('taking');
+    };
+    root.onpointermove=e=>{
+      if(!start||start.id!==e.pointerId)return;
+      if(!moved&&Math.hypot(start.x-e.clientX,start.y-e.clientY)<6)return;
+      if(!moved){moved=true;hit(start.el,'start')}
+      const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('button,[data-node]');
+      if(target && root.contains(target))hit(target,'drag',start.el);
+      const line=root.querySelector('.fw-rubber');
+      if(line){
+        const b=root.getBoundingClientRect();
+        line.setAttribute('x1',start.x-b.left);line.setAttribute('y1',start.y-b.top);
+        line.setAttribute('x2',e.clientX-b.left);line.setAttribute('y2',e.clientY-b.top);
+        line.style.visibility='visible';
+      }
+    };
+    root.onpointerup=e=>{
+      if(!start||start.id!==e.pointerId)return;
+      start.el.classList.remove('taking');
+      const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('button,[data-node]');
+      if(!moved)hit(start.el,'tap');
+      else if(el&&root.contains(el))hit(el,'drop',start.el);
+      start=null;finish();
+    };
+    root.onpointercancel=()=>{start?.el.classList.remove('taking');start=null;finish()};
+    root.onclick=e=>{const b=e.target.closest('button');if(e.detail===0&&b){hit(b,'tap');finish()}};
+  }
+  const threads='<svg class="fw-threads"><g></g><line class="fw-rubber" visibility="hidden" x1="0" y1="0" x2="0" y2="0"/></svg>';
+  function connect(root,groups) {
+    const layer=root.querySelector('.fw-threads g');
+    if(!layer)return;
+    const box=root.getBoundingClientRect();
+    const modeSide=el=>root.classList.contains('fw-link')?(el.dataset.slot!=null?el.offsetWidth-5:5):null;
+    layer.innerHTML=groups.map(nodes=>{
+      let pts=nodes.filter(Boolean).map(el=>{let b=el.getBoundingClientRect();return [b.left-box.left+(modeSide(el)??b.width/2),b.top-box.top+b.height/2]});
+      return '<polyline points="'+pts.map(p=>p.join(',')).join(' ')+'"/>'+pts.map(([x,y])=>dots(x,y,4,'#a9472e')).join('');
+    }).join('');
+  }
+
+  function bind(root,L,state,mode) {
+    const N=L.labels.length, opt=i=>L.slotOptions?.[i]||L.options||[], labels=L.labels;
+    const fixed=L.type==='choice';
+    const title=N===2&&L.id==='height'?'채광창 높이':({road:'역에서 해안까지',pack:'옷 더미',row:'거리 배치',genko:'원고 다섯 권',draw:'풍경 재구성',order:'소리의 순서',height:'신장 추정',sort:'두 시각의 흔적'})[L.id]||names[mode];
+    let v=Array.from({length:N},(_,i)=>{
+      const x=state.hand?.[i]??state.draft?.[i];
+      return x!=null&&(fixed?opt(i).includes(x):L.type==='digits'?/^\d$/.test(x):/^[A-Z]$/.test(x))?x:null;
+    });
+    let active=0, tool=0, pressed=0;
+    const redo=()=>{const j=v.indexOf(null);active=j<0?0:j};
+    redo();
+    root.innerHTML='<div class="fw-top"><b>'+esc(title)+'</b><small></small></div><p class="fw-tip"></p><div class="fw-field"></div><div class="fw-foot"></div>';
+    const field=root.querySelector('.fw-field'), foot=root.querySelector('.fw-foot');
+    const tip=t=>root.querySelector('.fw-tip').textContent=t;
+    const progress=()=>{root.querySelector('.fw-top small').textContent=v.filter(x=>x!==null).length+' / '+N};
+    const save=()=>{state.hand=v.slice();if(fixed)state.draft=v.slice();progress();G.Save.persist()};
+    const tick=()=>{save();cue()};
+    const chip=(i,name,attr='')=>btn('<small>'+esc(name??labels[i])+'</small>'+esc(v[i]??'—'),'data-slot="'+i+'" '+attr,(i===active?'now ':'')+(v[i]!=null?'ink':''));
+    const tabs=()=>'<div class="fw-tabs">'+seq(N,i=>chip(i))+'</div>';
+    const next=()=>{for(let j=1;j<=N;j++){const k=(active+j)%N;if(v[k]==null){active=k;return}}active=(active+1)%N};
+    const set=(i,val)=>{
+      if(L.distinct&&val!=null){const j=v.indexOf(val);if(j!==-1&&j!==i)v[j]=opt(j).includes(v[i])?v[i]:null}
+      v[i]=val;active=i;next();tick();
+    };
+    let lines=()=>{};
+    const layout=(html)=>{field.innerHTML=html;field.className='fw-field fw-'+mode;field.onpointerdown=field.onpointermove=field.onpointerup=field.onpointercancel=field.onclick=null;lines=()=>{}};
+    const bindSlots=()=>field.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{active=+b.dataset.slot;draw()});
+    function paintPath(){
+      const list=[...field.querySelectorAll('[data-node]')];
+      list.forEach(b=>{let i=v.indexOf(b.dataset.node);b.classList.toggle('ink',i>=0);b.querySelector('i').textContent=i<0?'':i+1});
+      connect(field,[v.map(x=>list.find(b=>b.dataset.node===x))]);progress();
+    }
+    function route(){
+      tip('다섯 지점을 지나도록 선을 그리세요. 지점을 하나씩 눌러도 됩니다. 이미 이은 곳을 누르면 그 전으로 돌아갑니다.');
+      const points=[[79,87],[16,78],[49,75],[78,60],[40,46],[65,27],[27,24],[19,91],[14,8]];
+      layout(svg(320,300,'<defs><pattern id="pen-hatch" width="6" height="6" patternTransform="rotate(38)" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#937d56" stroke-width="2"/></pattern></defs><path fill="#789389" d="M0 0H100Q36 100 0 55Z"/><path d="M298 183L143 145V25H298Z" fill="url(#pen-hatch)" stroke="#5e4931" stroke-width="3"/><path d="M0 290L145 228L230 184" stroke="#b5a47f" stroke-width="20" fill="none"/><path d="M33 48L104 115M96 226L57 248" stroke="#6b7953" stroke-width="11" stroke-dasharray="4 2"/><path d="M290 46V12L284 26M290 12L296 26" stroke="#5e4931" fill="none"/>')+
+        opt(0).map((x,i)=>btn('<i></i>'+esc(x),'data-node="'+esc(x)+'" style="left:'+points[i][0]+'%;top:'+points[i][1]+'%"')).join('')+threads);
+      lines=paintPath;paintPath();
+      let last='';
+      wire(field,(b,action)=>{
+        const val=b.dataset.node;if(!val)return;
+        if(action==='drop'||(action==='drag'&&val===last))return;
+        last=val;const i=v.indexOf(val);
+        if(i>=0){if(action==='tap')v.fill(null,i);else if(action==='start')v.fill(null,i+1);else return}
+        else if(v.includes(null))v[v.indexOf(null)]=val;
+        else return;
+        cue();paintPath();
+      },()=>{last='';save();draw()});
+    }
+    function timeline(){
+      tip('아래 조각을 빈자리에 끌어 놓거나 순서대로 누르세요. 놓은 두 조각은 끌어 서로 바꿀 수 있어요.');
+      const stack=L.id==='pack', street=L.id==='row', books=L.id==='genko';
+      const order=Array.from({length:N},(_,i)=>stack?N-i-1:i);
+      const tag=x=>books?'<i style="background:'+({'빨간 끈':'#9b301e','검은 끈':'#232021','파란 끈':'#276681','누런 끈':'#d2a344','흰 끈':'#fff'})[x]+'"></i>':'';
+      const options=opt(0).slice().sort((a,b)=>a.localeCompare(b,'ko'));
+      layout('<div class="fw-rack '+(stack?'stack':street?'street':books?'books':'')+'">'+order.map(i=>btn('<small>'+esc(labels[i])+'</small>'+tag(v[i])+esc(v[i]||'···'),'data-slot="'+i+'"',i===active?'now':v[i]?'ink':'')).join('')+'</div><div class="fw-bank">'+options.map((x,j)=>btn(tag(x)+esc(x),'data-token="'+j+'"',v.includes(x)?'spent':'')).join('')+'</div>');
+      wire(field,(b,action,from)=>{
+        if(!['drop','tap'].includes(action))return;
+        if(from?.dataset.slot!=null && b.dataset.slot!=null){
+          const i=+from.dataset.slot,j=+b.dataset.slot;[v[i],v[j]]=[v[j],v[i]];redo();tick();return;
+        }
+        if(from?.dataset.token!=null&&b.dataset.slot!=null)set(+b.dataset.slot,options[from.dataset.token]);
+        else if(b.dataset.token!=null)set(active,options[b.dataset.token]);
+        else if(b.dataset.slot!=null){const i=+b.dataset.slot;if(active===i)v[i]=null;active=i;tick()}
+      },draw);
+    }
+    function board(){
+      const stamp=mode==='stamp',place=mode==='place',pool=opt(0);
+      const reverse=place&&L.id!=='plan';
+      tip(stamp?'도장을 고른 뒤 해당하는 기록을 모두 찍으세요. 같은 도장으로 다시 누르면 지워집니다.':
+        place?'배치할 쪽지를 고르고 도면에 놓으세요. 끌어서 옮겨도 됩니다.':'왼쪽 단서에서 오른쪽 근거까지 실을 이으세요. 양쪽을 차례로 눌러도 됩니다.');
+      const bank=pool.map((x,j)=>btn(esc(x),'data-token="'+j+'"',(stamp&&tool===j?'now ':'')+(L.distinct&&v.includes(x)?'spent':''))).join('');
+      const slots=seq(N,i=>chip(i));
+      let map='';
+      if(place){
+        if(!reverse)map='<div class="fw-plan">'+[2,5,1,4,0,3].map(i=>chip(i)).join('')+'</div><div class="fw-bank">'+bank+'</div>';
+        else map='<div class="fw-bank">'+slots+'</div><div class="fw-plan '+(L.id==='glue'?'paper':'shelf')+'">'+pool.map((x,j)=>btn('<small>'+esc(x)+'</small>'+esc(labels[v.indexOf(x)]||'·'),'data-token="'+j+'"',v.includes(x)?'ink':'')).join('')+'</div>';
+      }
+      layout(map||(stamp?'<div class="fw-bank">'+bank+'</div><div class="fw-stamps">'+slots+'</div>':'<div class="fw-links"><div>'+slots+'</div><div>'+bank+'</div></div>'+threads));
+      if(mode==='link'){
+        lines=()=>connect(field,v.map((x,i)=>x==null?[]:[field.querySelector('[data-slot="'+i+'"]'),field.querySelector('[data-token="'+pool.indexOf(x)+'"]')]));
+        lines();
+      }
+      wire(field,(b,a,from)=>{
+        if(a!=='tap'&&a!=='drop')return;
+        const src=from?.dataset||{},dst=b.dataset;
+        const slot=dst.slot??src.slot,token=dst.token??src.token;
+        if(slot!=null&&token!=null)set(+slot,pool[token]);
+        else if(stamp&&token!=null)tool=+token;
+        else if(stamp&&slot!=null)set(+slot,v[slot]===pool[tool]?null:pool[tool]);
+        else if(slot!=null)active=+slot;
+        else if(token!=null)set(active,pool[token]);
+      },draw);
+    }
+
+    function trace(){
+      const cipher=mode==='cipher';
+      tip(cipher?'각 줄에서 소리 하나를 지나도록 위에서 아래로 그으세요. 잘못 고른 소리는 다시 누르세요.':
+        '각 행에서 단서 하나를 지나도록 손으로 이으세요. 길면 한 줄씩 눌러도 됩니다.');
+      layout(seq(N,i=>'<div class="fw-stop"><small>'+esc(labels[i])+'</small><div>'+opt(i).map((x,j)=>btn(esc(x),'data-node="'+i+'" data-j="'+j+'"')).join('')+'</div></div>')+threads);
+      const all=[...field.querySelectorAll('[data-node]')];
+      lines=()=>{
+        const chosen=Array(N);
+        for(const b of all){const i=+b.dataset.node,on=v[i]===opt(i)[b.dataset.j];b.classList.toggle('ink',on);if(on)chosen[i]=b}
+        connect(field,[chosen]);progress();
+      };lines();
+      let last=-1;
+      wire(field,(b,action)=>{
+        const i=+b.dataset.node;if(!Number.isInteger(i)||action==='drop'||(action==='drag'&&i===last))return;
+        last=i;const val=opt(i)[b.dataset.j];v[i]=action==='tap'&&v[i]===val?null:val;cue();lines();
+      },()=>{last=-1;save();draw()});
+    }
+    function dossier(){
+      const shutter=mode==='shutter',pool=opt(active);
+      tip(shutter?'손잡이로 관찰창을 옮겨 알맞은 단서를 가운데에 두고 고정하세요. 양옆 단추로도 움직입니다.':
+        '문서 조각을 위의 해당 빈칸으로 끌어 놓으세요. 빈칸을 누른 다음 조각을 눌러도 됩니다.');
+      let idx=Math.max(0,pool.indexOf(v[active]));
+      if(shutter){
+        layout(tabs()+'<div class="fw-port"><small>'+esc(labels[active])+'</small><div class="fw-roller">'+btn('‹','aria-label="앞 단서"')+'<strong></strong>'+btn('›','aria-label="뒤 단서"')+'</div><input aria-label="관찰창 위치" type="range" min="0" max="'+(pool.length-1)+'" value="'+idx+'"><small class="fw-num"></small></div>'+btn('이 위치에 고정','data-set','fw-set'));
+        bindSlots();const input=field.querySelector('input');
+        const sync=()=>{input.value=idx;field.querySelector('strong').textContent=pool[idx];field.querySelector('.fw-num').textContent=(idx+1)+' / '+pool.length;};
+        input.oninput=()=>{idx=+input.value;cue();sync()};
+        field.querySelectorAll('.fw-roller button').forEach((b,i)=>b.onclick=()=>{idx=(idx+(i?1:-1)+pool.length)%pool.length;cue();sync()});
+        field.querySelector('[data-set]').onclick=()=>{set(active,pool[idx]);draw()};sync();return;
+      }
+      // 함께 놓이는 다른 항목은 해당 칸에서 실제로 허용된 조각만 보여 준다.
+      const pieces=Array.from(new Set(v.flatMap((_,i)=>opt(i)))).sort((a,b)=>a.localeCompare(b,'ko'));
+      layout(tabs()+'<div class="fw-pieces">'+pieces.map((x,j)=>btn(esc(x),'data-token="'+j+'"',v.includes(x)?'spent':'')).join('')+'</div>');
+      wire(field,(b,a,from)=>{
+        if(a!=='tap'&&a!=='drop')return;
+        const j=b.dataset.token??from?.dataset.token, i=+(b.dataset.slot??from?.dataset.slot??active);
+        if(j==null){active=i;return}
+        if(!opt(i).includes(pieces[j])){tip('그 조각은 이 항목과 맞지 않아요. 다른 칸에 대 보세요.');return}
+        set(i,pieces[j]);
+      },draw);
+    }
+    function panel(){
+      const bars=L.id==='bar', roses=!fixed;
+      const cols=roses?4:bars?3:2;
+      const cells=roses?12:bars?6:opt(0).length;
+      const at=i=>roses?[String(1+Math.floor(i/4)),String(1+i%4)]:bars?[opt(0)[i%3],opt(1)[Math.floor(i/3)]]:[opt(0)[i]];
+      tip(bars?'창살 세 개에서 위쪽 또는 아래쪽을 직접 짚으세요.':roses?'맨틀을 마주 본 방향에서 해당 장미를 누르세요.':'해당 위치의 판을 눌러 표시하세요.');
+      const rose=svg(54,54,seq(8,i=>'<ellipse transform="rotate('+45*i+' 27 27)" cx="27" cy="15" rx="7" ry="11" stroke="#b09051" fill="#672f22"/>')+dots(27,27,7,'#c6964c'));
+      layout('<div class="fw-cells" style="--cols:'+cols+'">'+seq(cells,i=>btn((roses?rose:bars?'┃':'◇')+'<small>'+esc(at(i).join(' · '))+'</small>','data-cell="'+i+'"',at(i).every((x,k)=>v[k]===x)?'now':''))+'</div>');
+      field.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{v=at(i);tick();draw()});
+    }
+    function instrument(){
+      const compass=mode==='compass', twin=(!compass&&(N===6||fixed)),width=twin?N/2:N,group=Math.floor(active/width),off=group*width;
+      let unit=compass?0:fixed?active%2:active<off+width-2?0:1;
+      const part=()=>fixed?[active,active+1]:unit?[off+width-2,off+width]:[off,off+width-2];
+      const digits=u=>fixed?[v[off+u]]:v.slice(u?off+width-2:off,u?off+width:off+width-2);
+      const read=u=>parseInt(digits(u).join(''),10)||0;
+      const span=()=>compass?8:fixed?(unit?60:12):unit?60:width===3?10:24;
+      let value=compass?Math.max(0,opt(0).indexOf(v[active])):read(unit);
+      const unitText=()=>compass?opt(0)[value]:String(value).padStart(2,'0')+(unit?'분':'시');
+      const allowed=()=>!fixed||compass||opt(off+unit).some(x=>parseInt(x,10)===value);
+      const ring=compass?8:12;
+      const hand=(angle,len,color,w)=>'<path d="M100 110V'+(100-len)+'" transform="rotate('+angle+' 100 100)" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round"/>';
+      const face=svg(200,200,dots(100,100,98,'#805a32')+dots(100,100,94,'#e7c483')+dots(100,100,91,'#203332')+
+        seq(compass?32:60,i=>'<path d="M100 12v'+(i%(compass?4:5)?3:8)+'" stroke="#d3af75" transform="rotate('+i*(compass?11.25:6)+' 100 100)"/>')+
+        seq(ring,i=>'<text x="'+(100+66*Math.sin(i*Math.PI*2/ring))+'" y="'+(105-66*Math.cos(i*Math.PI*2/ring))+'" fill="#f6e6c3" font-size="13" text-anchor="middle">'+(compass?esc(opt(0)[i]):i||12)+'</text>')+'<g class="needles"></g>');
+      tip(compass?'나침반을 끌어 방위를 정하고 한 방향씩 기록하세요.':'시침과 분침을 차례로 돌려 고정하세요. 24시간제는 오전·오후를 확인하세요.');
+      layout((compass?tabs():'<div class="fw-tabs">'+seq(twin?4:2,i=>{
+        const k=fixed?i:Math.floor(i/2)*width+(i%2?width-2:0),p=fixed?[v[i]]:v.slice(k,k+(i%2?Math.min(2,width-1):width-2));
+        return btn('<small>'+(twin?(i<2?'시작 ':'끝 '):'')+(i%2?'분침':'시침')+'</small>'+(p.includes(null)?'—':esc(p.join(''))),'data-slot="'+k+'"',i===group*2+unit?'now':'')
+      })+'</div>')+'<div class="fw-face">'+face+'</div><div class="fw-roller">'+btn('−','aria-label="이전 눈금"')+'<strong></strong>'+btn('＋','aria-label="다음 눈금"')+'</div>'+
+        (!compass&&!fixed&&width===4&&!unit?btn('오전 / 오후 전환','data-half'):'')+btn('고정','data-set','fw-set'));
+      bindSlots();
+      const f=field.querySelector('.fw-face'),out=field.querySelector('strong'),ok=field.querySelector('[data-set]');
+      function sync(){
+        const m=unit?value:read(1),h=unit?read(0):value;
+        f.querySelector('.needles').innerHTML=(compass?hand(value*45,59,'#ee6645',5):hand(h*30+m*.5,40,unit?'#e6ce9e':'#ef7249',6)+hand(m*6,55,unit?'#ef7249':'#e6ce9e',3))+dots(100,100,5,'#f3c16d');
+        out.textContent=unitText();ok.disabled=!allowed();
+      }
+      const options=()=>compass||!fixed?null:opt(off+unit).map(x=>parseInt(x,10));
+      const choose=x=>{const pool=options();if(pool)x=pool.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);if(value!==x)cue();value=x;sync()};
+      if(!allowed())value=options()[0];
+      field.querySelectorAll('.fw-roller button').forEach((b,i)=>b.onclick=()=>{
+        const a=options(),d=i?1:-1;
+        choose(a?a[(a.indexOf(value)+d+a.length)%a.length]:(value+span()+d)%span());
+      });
+      const half=field.querySelector('[data-half]');if(half)half.onclick=()=>choose((value+12)%24);
+      function angle(e){
+        const r=f.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+        if(Math.hypot(dx,dy)<10)return;
+        const steps=compass?8:unit&&!fixed?60:12;
+        let k=Math.round((Math.atan2(dx,-dy)/Math.PI/2+1)*steps)%steps;
+        if(unit&&fixed)k*=5;
+        if(!unit&&span()===24&&value>=12)k+=12;
+        if(k<span())choose(k);
+      }
+      f.onpointerdown=e=>{f.setPointerCapture(e.pointerId);angle(e)};
+      f.onpointermove=e=>{if(f.hasPointerCapture(e.pointerId))angle(e)};
+      ok.onclick=()=>{
+        if(compass)set(active,opt(active)[value]);
+        else{
+          const [i,end]=part();if(fixed)v[i]=opt(i).find(x=>parseInt(x,10)===value);
+          else v.splice(i,end-i,...String(value).padStart(end-i,'0'));
+          active=end%N;tick();
+        }draw();
+      };sync();
+    }
+    function calendar(){
+      let month=+(v.slice(0,2).join(''))||1;
+      const drawMonth=()=>{
+        const days=[31,29,31,30,31,30,31,31,30,31,30,31][month-1];
+        layout('<div class="fw-roller">'+btn('‹','aria-label="지난달"')+'<strong>'+month+'월</strong>'+btn('›','aria-label="다음 달"')+'</div><div class="fw-month">'+seq(days,i=>btn(i+1,'data-day="'+(i+1)+'"',+v.slice(0,2).join('')===month&&+v.slice(2).join('')===i+1?'ink':''))+'</div>');
+        field.querySelectorAll('.fw-roller button').forEach((b,i)=>b.onclick=()=>{month=(month+(i?12:10))%12+1;cue();drawMonth()});
+        field.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{v=(String(month).padStart(2,'0')+b.dataset.day.padStart(2,'0')).split('');tick();drawMonth()});
+      };tip('달력을 넘기고 해당 날짜에 도장을 찍으세요.');drawMonth();
+    }
+    function scale(){
+      const max=N===3?250:10**N-1,min=N===3?100:0;
+      let value=v.includes(null)?min:+v.join('');
+      tip('자를 밀어 눈금을 맞추고 기록하세요. 한 칸씩 미세 조정할 수 있습니다.');
+      layout('<div class="fw-rule"><div></div></div><input aria-label="측정값" type="range" min="'+min+'" max="'+max+'" value="'+value+'"><div class="fw-roller">'+btn('−','aria-label="한 칸 낮게"')+'<strong></strong>'+btn('＋','aria-label="한 칸 높게"')+'</div>'+btn('눈금 기록','data-set','fw-set'));
+      const input=field.querySelector('input');
+      const sync=x=>{
+        value=Math.max(min,Math.min(max,x));input.value=value;
+        field.querySelector('.fw-rule div').innerHTML=seq(13,i=>'<span>'+(value+i-6>=min&&value+i-6<=max?value+i-6:'')+'</span>');
+        field.querySelector('strong').textContent=String(value).padStart(N,'0')+(v.join('')===String(value).padStart(N,'0')?' ✓':'');
+      };
+      input.oninput=()=>sync(+input.value);
+      field.querySelectorAll('.fw-roller button').forEach((b,i)=>b.onclick=()=>sync(value+(i?1:-1)));
+      field.querySelector('[data-set]').onclick=()=>{v=String(value).padStart(N,'0').split('');tick();sync(value)};sync(value);
+    }
+    function signal(){
+      tip('종을 필요한 횟수만큼 치고 한 묶음씩 기록하세요. 다섯 번부터는 연타입니다.');
+      layout(tabs()+btn(svg(160,130,'<path d="M17 103Q33 92 38 52Q45 7 80 12Q117 9 122 52Q125 92 143 103Z" fill="#b17a37" stroke="#5d411d" stroke-width="5"/><path d="M23 94H137M42 42H118" stroke="#f2cf84" stroke-width="4"/>'+dots(80,111,10,'#714b23'))+'<b>'+(pressed>=5?'연타':pressed+'타')+'</b>','data-bell','fw-bell')+btn('한 묶음 기록','data-set','fw-set'));
+      bindSlots();field.querySelector('[data-bell]').onclick=()=>{pressed=Math.min(pressed+1,5);G.Sound.play('signalBell');draw()};
+      field.querySelector('[data-set]').onclick=()=>{if(!pressed)return;set(active,pressed===5?'연타':pressed+'타');pressed=0;draw()};
+    }
+    function keys(){
+      const letters=mode==='code';
+      tip(letters?'활자를 눌러 문장을 조판하세요. 수정할 자리를 먼저 누를 수 있습니다.':'빈칸을 고르고 아래 숫자 키로 값을 찍으세요.');
+      layout((letters?'<div class="fw-type">'+seq(N,i=>btn(v[i]||'·','data-slot="'+i+'"',i===active?'now':''))+'</div>':tabs())+
+        '<div class="fw-keys '+(letters?'letters':'')+'">'+[...(letters?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'1234567890')].map(x=>btn(x,'data-char="'+x+'"')).join('')+'</div>');
+      bindSlots();field.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{set(active,b.dataset.char);draw()});
+    }
+    const modes={route,timeline,stamp:board,link:board,place:board,cipher:trace,trail:trace,file:dossier,shutter:dossier,panel,clock:instrument,compass:instrument,calendar,scale,signal,ledger:keys,code:keys};
+    const draw=()=>{modes[mode]();progress();lines()};
+    const obs=new ResizeObserver(()=>lines());obs.observe(field);
+    foot.innerHTML=btn('비우기','data-clear')+btn('기존 입력으로','data-classic');
+    foot.querySelector('[data-clear]').onclick=()=>{v.fill(null);active=pressed=0;tick();draw()};
+    draw();
+    return {read:()=>v.includes(null)?null:v.slice(),dispose:()=>obs.disconnect(),win:()=>{
+      obs.disconnect();root.classList.add('fw-win');root.inert=true;tip('기록이 맞물렸다.');delete state.hand;
+    }};
+  }
+
+  function sole(color,outline,damaged){
+    const studs=[[0,-53],[-14,-46],[14,-46],[-19,-29],[19,-29],[-15,-10],[15,-10],[-12,32],[12,32],[-12,51],[12,51]];
+    return '<path d="M-20 -44C-11 -69 13 -69 21 -44Q30 -23 17 2L13 21H-14L-18 3Q-29 -21 -20 -44ZM-15 26H15L17 52Q0 68 -17 52Z" fill="'+color+'" stroke="'+outline+'" stroke-width="2"/>'+
+      studs.map(([x,y],i)=>damaged&&i===10?'':dots(x,y,2.6,outline)).join('')+
+      seq(4,i=>'<path d="M-10 '+(-36+i*10)+'l10 5 10 -5" stroke="'+outline+'" fill="none"/>');
+  }
+  function comparePrint(p,done){
+    const same=p.id!=='pmess',target={x:201,y:98},pos={x:61,y:102};
+    let move;const fit=()=>Math.hypot(pos.x-target.x,pos.y-target.y)<18;
+    const print=(x,y,angle,part)=>'<g transform="translate('+x+' '+y+') rotate('+angle+')">'+part+'</g>';
+    const ground=print(target.x,target.y,12,sole('#746041','#392b1c',same))+
+      (same?'':'<g opacity=".62">'+print(217,97,-30,sole('#937959','#423326',false))+'</g>');
+    const view=svg(290,202,'<defs><pattern id="sand" patternUnits="userSpaceOnUse" width="27" height="23">'+dots(4,6,1,'#947e57')+dots(21,16,1.3,'#d2bd94')+'</pattern></defs><path fill="#baa47c" d="M0 0H290V202H0Z"/><path fill="url(#sand)" d="M0 0H290V202H0Z"/>'+ground+'<g class="fw-sole">'+print(0,0,12,sole('#e5edde80','#134843',true))+'</g>');
+    G.UI.modal({title:'장화 본 대조',cls:'print-lab',html:'<p>'+esc(p.name)+' · 종이 본을 끌어 흙에 찍힌 자국 위에 겹치세요. 오른쪽 뒤꿈치의 징을 살펴보세요.</p><div class="fw-print">'+view+'</div><p class="fw-verdict" role="status">왼쪽 종이 본 · 오른쪽 현장 자국</p>',
+      actions:[{label:'본 맞추기',keep:true,onClick:()=>move(target.x,target.y)},{label:'대조 마치기',primary:true,keep:true,onClick:()=>{if(!fit())return;G.UI.hide();done()}}],
+      after:body=>{
+        const art=body.querySelector('.fw-print svg'),layer=art.querySelector('.fw-sole');
+        const action=document.querySelector('#modal-actions .primary');
+        move=(x,y)=>{
+          pos.x=Math.max(28,Math.min(262,x));pos.y=Math.max(64,Math.min(138,y));
+          layer.setAttribute('transform','translate('+pos.x+' '+pos.y+')');action.disabled=!fit();
+          body.querySelector('.fw-verdict').textContent=fit()?(same?'오른쪽 뒤꿈치 징이 비어 있다. 본과 같은 자리다.':'발길이 여러 겹이다. 같은 장화라고 단정할 수 없다.'):'윤곽이 어긋나 있다.';
+        };
+        let drag;
+        function point(e){
+          const b=art.getBoundingClientRect();
+          return [(e.clientX-b.left)*290/b.width,(e.clientY-b.top)*202/b.height];
+        }
+        function track(e){
+          if(!drag||drag.id!==e.pointerId)return;
+          const [x,y]=point(e);move(x-drag.dx,y-drag.dy);
+        }
+        art.onpointerdown=e=>{
+          if(!e.isPrimary||e.button!==0)return;
+          const [x,y]=point(e),onTemplate=Math.abs(x-pos.x)<38&&Math.abs(y-pos.y)<67;
+          drag={id:e.pointerId,dx:onTemplate?x-pos.x:0,dy:onTemplate?y-pos.y:0};
+          art.setPointerCapture(e.pointerId);track(e);
+        };
+        art.onpointermove=track;
+        art.onpointercancel=()=>{drag=null};
+        art.onpointerup=e=>{
+          if(drag?.id!==e.pointerId)return;
+          track(e);drag=null;
+          if(fit()){move(target.x,target.y);cue()}
+        };
+        move(pos.x,pos.y);
+      }});
+  }
+  return {modeOf,bind,comparePrint};
+})();

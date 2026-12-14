@@ -28,9 +28,11 @@ G.Locks = (() => {
     return uses ? G.Cards.stripHtml(cur.themeId, cur.n) : '';
   }
 
-  function open(obj) {
+  function open(obj, classic = false) {
     const L = obj.lock;
     const s = state(L);
+    const mode = !classic && G.Fieldwork?.modeOf(G.Play.cur, L);
+    let desk = null;
     s.until = 0; s.heats = 0;
     const choice = L.type === 'choice';
     const dial = choice || L.type === 'digits';   // 굴리는 다이얼(글자 칸은 입력칸)
@@ -62,19 +64,20 @@ G.Locks = (() => {
         <div class="dial-win"><div class="dial-reel">${reel}</div></div></div>`;
     }).join('');
 
+    const prompt = mode ? L.prompt.replace(/칸을 누르면 보기가 바뀐다\.?/g,'') : L.prompt;
     G.UI.modal({
       title: obj.name,
-      html: `<p>${L.prompt}</p>${cardStrip()}${G.Inquiry.pinned(G.Play.cur)}<div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
-      actions: [{ label: phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => submit() }],
-      close: () => { if (choice) G.Save.persist(); if (G.Cards) G.Cards.closeStrip(); },
-      focus: obj, cls: 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
+      html: `<p>${prompt}</p>${cardStrip()}${G.Inquiry.pinned(G.Play.cur)}<div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
+      actions: [{ label: mode ? '추리 확인' : phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => submit() }],
+      close: () => { desk?.dispose(); if (choice) G.Save.persist(); if (G.Cards) G.Cards.closeStrip(); },
+      focus: obj, cls: mode ? 'lockbox fw-modal' : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
       after: (body) => {
         const lockEl = body.querySelector('.padlock'), slotsEl = body.querySelector('.lock-slots');
         if (G.Cards) G.Cards.bindStrip(body);
         // 칸(다이얼)이 글 칸 아래로 잘리면 칸 줄이 다 보이게 내려 둔다. 다이얼 위에서는 끌어도 글이 안 굴러가서(다이얼이 돈다),
         // 2026-12-10 시험에서 4·5번째 칸의 아래 보기가 '입력' 막대에 가려 누를 수 없었다
         requestAnimationFrame(() => {
-          const row = body.querySelector('.lock-row');
+          const row = body.querySelector(mode ? '.fw-work' : '.lock-row');
           if (!row) return;
           const br = body.getBoundingClientRect(), rr = row.getBoundingClientRect();
           if (rr.bottom > br.bottom) body.scrollTop += Math.min(rr.bottom - br.bottom + 10, rr.top - br.top);
@@ -93,6 +96,7 @@ G.Locks = (() => {
           if (snap) { reel.classList.add('snap'); setTimeout(() => reel.classList.remove('snap'), 140); }
           if (k !== values[i]) {
             values[i] = k;
+            if (classic) delete s.hand;
             if (choice) s.draft = values.map((v,j) => optsOf(j)[v]);
           }
           showAt(i, k);
@@ -158,32 +162,50 @@ G.Locks = (() => {
         };
         render();
 
-        if (inputs[0] && !window.matchMedia('(pointer: coarse)').matches) setTimeout(() => inputs[0].focus({ preventScroll: true }), 50);
+        if (mode) {
+          const root = body.querySelector('.fw-work');
+          root.hidden = false;
+          body.querySelector('.lock-row').style.display = 'none';
+          desk = G.Fieldwork.bind(root,L,s,mode);
+          root.querySelector('[data-classic]').onclick = () => {
+            if (solved) return;
+            G.UI.hide();
+            open(obj,true);
+          };
+        }
+        if (!mode && inputs[0] && !window.matchMedia('(pointer: coarse)').matches) setTimeout(() => inputs[0].focus({ preventScroll: true }), 50);
 
         function submit() {
           if (solved) return;
           const msg = body.querySelector('.lock-msg');
-          const picked = dial ? values.map((v, i) => optsOf(i)[v]) : null;
-          const val = choice ? picked.join('·') : dial ? picked.join('') : inputs.map((x) => x.value.trim()).join('');
+          const placed = desk?.read();
+          if (desk && !placed) {
+            msg.textContent = '아직 기록하지 않은 곳이 있어요. 작업대의 빈칸을 확인하세요.';
+            msg.scrollIntoView({block:'nearest'});
+            return;
+          }
+          const picked = placed || (dial ? values.map((v, i) => optsOf(i)[v]) : null);
+          const val = placed ? placed.join(choice ? '·' : '') : choice ? picked.join('·') : dial ? picked.join('') : inputs.map((x) => x.value.trim()).join('');
           if (!dial && val.length < L.labels.length) { msg.className = 'lock-msg bad'; msg.textContent = '칸을 모두 채우세요.'; return; }
           if (L.distinct && new Set(choice ? picked : val).size < (choice ? picked.length : val.length)) { msg.className = 'lock-msg bad'; msg.textContent = '같은 것은 두 번 쓸 수 없습니다.'; return; }
           const right = choice ? JSON.stringify(picked) === JSON.stringify(L.answer) : val.toUpperCase() === String(L.answer).toUpperCase();
           if (right) {
-            solved = true; delete s.draft;
+            solved = true; desk?.win(); delete s.hand; delete s.draft;
             inputs.forEach((x) => x.classList.add('off'));
             msg.className = 'lock-msg ok cb-seal'; msg.textContent = phys ? '철컥. 잠금이 풀렸다.' : '✓ 추리를 기록했다.';
-            if (G.FX) { if (phys) G.FX.unlock(lockEl); else G.FX.noted(slotsEl); }
+            if (G.FX) { if (phys) G.FX.unlock(lockEl); else G.FX.noted(desk ? body.querySelector('.fw-work') : slotsEl); }
             // 방을 끝내는 자물쇠가 아니라 서랍·상자를 여는 자물쇠면(then) 효과만 적용한다
             if (G.Cards) G.Cards.closeStrip();
             const owner = G.Play.cur;
             const go = () => owner === G.Play.cur && (L.then ? G.Play.unlocked(obj) : G.Play.solve(obj));
             // 단서 카드를 쓰는 자물쇠: 쓰인 카드가 모여 맞붙고 "여긴 이런 거였다"(누르면 계속)
-            setTimeout(() => (G.Cards && (L.aha || (L.cards && L.cards.length)) ? G.Cards.reveal(G.Play.cur.themeId, L, go) : go()), phys ? 750 : 550);
+            setTimeout(() => owner === G.Play.cur && (G.Cards && (L.aha || (L.cards && L.cards.length)) ? G.Cards.reveal(G.Play.cur.themeId, L, go) : go()), phys ? 750 : 550);
             return;
           }
           const st = G.Play.cur.st;
+          if (desk) msg.scrollIntoView({block:'nearest'});
           s.wrong++; s.total++; st.wrong++;
-          if (G.FX) G.FX.wrong(lockEl || slotsEl);
+          if (G.FX) G.FX.wrong(desk ? body.querySelector('.fw-work') : lockEl || slotsEl);
           // 중간안(12-14 사용자 승인): 긴 대기는 없지만, 근접 알림은 이 자물쇠에서 세 번 틀린 뒤부터(보기를 돌려 찍어 맞히기 어렵게). 그때부터 힌트 단추도 함께
           const stuck = s.total >= 3;
           let note = choice && stuck ? G.Inquiry.compare(picked, L.answer) : phys ? '덜컥. 열리지 않는다.' : '다시 생각해 보자.';
@@ -208,7 +230,7 @@ G.Locks = (() => {
           G.Save.persist();
           if (!dial) inputs.forEach((x) => { x.value = ''; });
           render();
-          if (!dial && !inputs[0].disabled) inputs[0].focus();
+          if (!desk && !dial && !inputs[0].disabled) inputs[0].focus();
         }
         open.submit = submit;
       },

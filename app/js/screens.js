@@ -90,6 +90,7 @@ G.UI = (() => {
 
   function modal({ title, html, say, actions = [], after, close, focus, cls }) {
     liftVeil();
+    if (cls === 'print-lab' || html?.includes?.('fw-work')) { clearTimeout(toastTimer); $('toast').hidden=true; }
     if (onClose) { const f = onClose; onClose = null; f(); }
     eng().unfocus();
     $('modal').className = 'modal' + (focus ? ' observe' : '') + (cls ? ' ' + cls : '');
@@ -992,7 +993,7 @@ G.Play = (() => {
     refresh();
     if (!fp && !start.tipped && window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches) {
       start.tipped = true;
-      setTimeout(() => G.UI.toast('가로로 돌리면 방 전체가 한눈에 보입니다.'), 600);
+      setTimeout(() => $('modal').hidden && G.UI.toast('가로로 돌리면 방 전체가 한눈에 보입니다.'), 600);
     }
     // 장의 첫 공간에 처음 들어왔으면(테마 첫 시작 포함) "제n장 · 제목" 카드를 장소 이름·소개 글보다 먼저 짧게
     const save = G.Save.theme(themeId), k = metric ? G.Themes.chapterOf(themeId, n) : -1;
@@ -1502,10 +1503,15 @@ G.Play = (() => {
   // → 다 써 없어지는(consume) 것이 아니면 계속 손에 든다. 맞지 않는 곳에서는 알림만 띄우고 보통 조사로 이어간다(든 채로 다른 것도 살핀다).
   // 쓴 결과로 새 물건 하나가 생겼고 그것이 이 공간 어딘가에 대 보는 물건이면(종이 → 발자국 본) 새 물건을 손에 쥐여 준다.
   const usableHere = (id) => (cur.stage.props || []).some((q) => q.use && q.use[id]);
-  function useItem(p) {
+  function useItem(p, compared = false) {
     const { st } = cur;
     const id = st.held, u = p.use && p.use[id];
     if (!u) { const nm = item(id).name; G.UI.toast(`${nm}${josa(nm, '은', '는')} 여기에 쓸 데가 없는 것 같다.`); return false; }
+    if (!compared && id === 'tpl_boot' && cur.themeId === '01-yellow-room' && cur.n === 1 && G.Fieldwork) {
+      const owner = cur;
+      G.Fieldwork.comparePrint(p, () => { if (owner === cur && st.held === id) useItem(p, true); });
+      return true;
+    }
     if (u.consume) st.inv = st.inv.filter((x) => x !== id);
     const fresh = list(u.give).filter((g) => !st.flags['got_' + g]);   // 같은 곳에 두 번 대도 같은 물건을 또 넣지 않는다
     apply(Object.assign({}, u, { give: fresh }));

@@ -1,0 +1,47 @@
+/* 현장 작업대 */
+.modal.fw-modal #modal-pen,.modal.print-lab #modal-pen {display:none}
+.modal.fw-modal .modal-box {width:min(94vw,590px);max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.modal.fw-modal .modal-body {padding:12px 13px;overscroll-behavior:contain;line-height:1.55;background:#efe7d5}
+.fw-work,.fw-print {color:#241d16;margin:12px 0;border:1px solid #978460;background:linear-gradient(115deg,#f6edda,#e4d3b1);font:600 14px/1.35 "Gowun Batang",serif;text-align:center;box-shadow:0 3px 8px #28180822;border-radius:5px;overflow:hidden}
+.fw-top,.fw-foot,.fw-roller{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.fw-top{color:#fae9bf;background:#203938;padding:9px 12px;letter-spacing:.07em}.fw-top small{font:600 13px monospace}
+.fw-work .fw-tip{margin:9px 11px;font-size:13px;text-align:left;color:#493621;line-height:1.45}
+.fw-field{position:relative;isolation:isolate;margin:8px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.fw-work button{font:inherit;line-height:1.25;border:1px solid #9c8257;border-radius:4px;background:#fff8e8;color:#3e2a19;min-width:0;min-height:40px;padding:5px 4px;cursor:pointer;overflow-wrap:anywhere;white-space:normal;box-shadow:0 2px 0 #3d241327;touch-action:manipulation}
+.fw-work button small,.fw-stop small{display:block;font:600 12px/1.25 system-ui;color:inherit;opacity:.84}
+.fw-work .now,.fw-work .taking,.fw-work button:focus-visible {outline:2px solid #aa522a;outline-offset:-2px;background:#ffe49c;color:#3e2410}
+.fw-work .ink,.fw-work .fw-set{color:#fff6dd;background:#22514c;border-color:#163d38}
+.fw-work .spent {background:#d8cbb3;color:#5b4f40}
+.fw-work button:disabled {opacity:.55}.fw-work button:active{filter:brightness(.9)}
+.fw-work .fw-set {min-width:48%;margin-top:6px}
+.fw-work .fw-foot{padding:5px 9px;border-top:1px dashed #887758}.fw-work .fw-foot button{min-height:34px;background:none;border:none;box-shadow:none;font-size:12px;text-decoration:underline}
+.fw-tabs,.fw-bank,.fw-rack,.fw-pieces,.fw-stamps,.fw-plan,.fw-stop>div,.fw-type,.fw-cells,.fw-month,.fw-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(83px,100%),1fr));gap:5px;margin:7px 0}
+.fw-work .fw-threads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:4;stroke:#a54022;stroke-width:2.5;fill:none;filter:drop-shadow(0 1px 1px #341e1330)}
+.fw-threads line{stroke-dasharray:3 3}
+.fw-route{aspect-ratio:320/300;border:1px solid #ab976f;background-color:#dfd0ac;background-image:linear-gradient(#826a4322 1px, transparent 1px),linear-gradient(90deg,#826a4322 1px, transparent 1px);background-size:14px 14px}
+.fw-route>svg:first-child,.fw-print svg,.fw-face svg,.fw-cells svg{display:block;width:100%;height:auto}
+.fw-route button{position:absolute;transform:translate(-50%,-50%);min-height:34px;font-size:clamp(11px,3.2vw,14px);padding:4px;z-index:6}
+.fw-route button i:not(:empty){display:inline-block;font:700 11px monospace;color:#ffc775;margin-right:3px}
+.fw-links{display:grid;grid-template-columns:44% 44%;justify-content:space-between}.fw-links>div{display:grid;gap:4px}.fw-links button{position:relative;font-size:12px;min-height:42px}
+.fw-links>div:first-child button{text-align:right;padding-right:13px}.fw-links>div+div button{text-align:left;padding-left:13px}
+.fw-plan{grid-template-columns:1fr 1fr;column-gap:24px;padding:8px;background:#404238}.fw-plan.paper{grid-template-columns:repeat(4,1fr);column-gap:3px}.fw-plan.shelf button:nth-child(3){grid-column:1/3}
+.fw-bank{padding:7px;background:#664a30;background-image:repeating-linear-gradient(2deg,transparent 0 5px,#20100614 6px)}
+.fw-rack{grid-template-columns:1fr 1fr}.fw-rack.stack{grid-template-columns:1fr;gap:2px;margin-inline:12%}.fw-rack.street{grid-template-columns:repeat(4,1fr);border-bottom:6px double #624733}.fw-rack.street button{border-top:6px solid #75431e;min-height:76px}
+.fw-rack.books{grid-template-columns:repeat(5,1fr)}.fw-rack.books button{padding:3px;min-height:88px}.fw-timeline i{display:block;height:6px;margin:4px 0}
+.fw-stamps button.ink{background:#f9ecca;color:#922f1e;border:2px double currentColor;transform:rotate(-1deg)}
+.fw-stop{margin-bottom:5px}.fw-stop>div,.fw-pieces{grid-template-columns:repeat(auto-fit,minmax(min(67px,100%),1fr));margin:3px 0}.fw-stop button,.fw-pieces button{font-size:13px}
+.fw-pieces button{border-radius:0;border-left:3px dotted #886f51}
+.fw-port,.fw-roller{background:#253633;color:#ffe3a3;padding:8px}.fw-roller strong{font-size:18px}.fw-roller button{min-width:44px;font-size:18px}
+.fw-field input[type=range]{width:96%;margin:2px 0;accent-color:#b4562c;min-height:42px}
+.fw-face{width:min(72%,210px);margin:6px auto;touch-action:none;filter:drop-shadow(0 4px 3px #36200d50)}
+.fw-month{grid-template-columns:repeat(7,1fr);gap:3px}
+.fw-cells{grid-template-columns:repeat(var(--cols),1fr);background:#4e321d;padding:8px}.fw-cells button{min-height:64px}
+.fw-rule{overflow:hidden;background:#f3d492;border-block:2px solid #744a24;position:relative}
+.fw-rule div{display:flex;justify-content:center}.fw-rule span{flex:none;width:44px;padding:17px 0 6px;background:repeating-linear-gradient(90deg,#372812 0 1px,transparent 1px 4.4px) center top/100% 8px no-repeat}.fw-rule span:nth-child(7){color:#fff3cc;background:#922f1e}
+.fw-type{grid-template-columns:repeat(7,1fr)}.fw-keys{grid-template-columns:repeat(5,1fr)}.fw-keys.letters{grid-template-columns:repeat(6,1fr)}.fw-keys button{background:#263939;color:#fff1ca;border:2px solid #947340;border-radius:24px;box-shadow:0 2px 0 #44341f}
+.fw-work .fw-bell{display:block;width:55%;margin:auto;background:#243433;color:#ffda90}.fw-bell svg{width:100%;display:block}
+.fw-work .taking{box-shadow:0 4px 9px #42250855}.fw-win{outline:2px solid #297457}.fw-win .fw-top{background:#16604e}
+.fw-print{touch-action:none;max-width:390px;margin:auto}.fw-verdict{font-weight:700}
+@media(max-height:510px){.fw-work .fw-face{width:140px}.fw-route,.fw-print{max-width:285px;margin-inline:auto}.fw-field{touch-action:pan-y}.fw-route,.fw-links,.fw-stop,.fw-tabs,.fw-bank,.fw-rack,.fw-pieces,.fw-plan{touch-action:none}}
+
+.fw-route,.fw-links,.fw-stop,.fw-tabs,.fw-bank,.fw-rack,.fw-pieces,.fw-plan,.fw-field button[data-node],.fw-field button[data-slot],.fw-field button[data-piece]{touch-action:none}
