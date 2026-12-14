@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 const root = process.argv[2] || 'app';
 const read = file => fs.readFileSync(path.join(root,file),'utf8');
-const G = {};
+const G = { Space: { debug: { entries: [] } } };   // 3D 화면 없이 돌린다(breakthrough.js 가 보이는 물건을 G.Space.debug 에서 찾는다)
 let modal, storage = {}, earned = 0, traces = 0, rooms = 0, locks = 0;
 const paint = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }) }, { get: (obj,key) => obj[key] || (()=>{}) });
 const ctx = {G, document:{createElement:()=>({getContext:()=>paint})}, matchMedia:()=>({matches:true}), requestAnimationFrame(){}, setTimeout(){}, clearTimeout(){}};
@@ -14,7 +14,7 @@ function run(file) { vm.runInNewContext(read(file),ctx,{filename:file}); }
 const page = read('index.html');
 for(const [,file] of page.matchAll(/<script src="([^"?]+)/g)) new vm.Script(read(file),{filename:file});
 assert(page.includes('data-tool="inquiry"'));
-for (const f of ['vendor/three.min.js','js/proplib.js','js/field-props.js','js/field-notes.js','js/field-set.js','js/case-data.js','js/casebook.js','js/rebuild.js','js/inquiry.js','js/closing-notes.js','js/locks.js','themes/catalog.js']) run(f);
+for (const f of ['vendor/three.min.js','js/proplib.js','js/field-props.js','js/field-notes.js','js/field-set.js','js/case-data.js','js/honors.js','js/casebook.js','js/rebuild.js','js/breakthrough.js','js/inquiry.js','js/closing-notes.js','js/locks.js','themes/catalog.js']) run(f);
 G.Save = {theme:()=>storage,persist(){}};
 G.UI = {modal:opt=>{modal=opt;},esc:String};
 let current, voices=0;
@@ -29,7 +29,7 @@ for (const t of G.CATALOG) {
     rooms++;
     storage={journal:[],states:{},cleared:{}};
     const c={themeId:t.id,n,metric:true,stage:room,st:{locks:{},flags:{},seen:{},wrong:0}};
-    G.Play={cur:c};
+    G.Play={cur:c,cond:()=>true};
     if(!current)current=c;
     const ids=new Set(room.props.map(x=>x.id));
     if(G.ROOM_INDEX[t.id][0]===n) {
@@ -86,7 +86,7 @@ for (const t of G.CATALOG) {
     }
     const svg=G.Rebuild.drawing(c,firstPair);
     assert(!/NaN|undefined/.test(svg));
-    assert(G.Casebook.panel(c,G.Inquiry.rules(c)).includes('본편'));
+    assert(G.Casebook.panel(c,G.Inquiry.rules(c)).includes('해결 '))   // 수첩 진행 줄(shelf-full19: '해결 n / n곳 · 현재 n점');
     if(room.props.some(p=>p.trace)) assert(room.props.filter(p=>p.trace).every(p=>!p.trace.join('').includes('???')));
     for(const fp of [true,false]){
       const group=new ctx.THREE.Group();

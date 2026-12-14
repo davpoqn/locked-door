@@ -230,6 +230,7 @@ G.Space = (() => {
     if (mt.uniforms) for (const k in mt.uniforms) { const v = mt.uniforms[k] && mt.uniforms[k].value; if (v && v.isTexture) out.add(v); }
   };
   function disposeTree(o) {
+    o.userData.fieldMaterials?.forEach(m=>m.dispose());   // 조사 소품(field-props.js) 재질: 그룹에 모아 둔 것을 함께 내린다
     const texs = new Set();
     o.traverse((m) => {
       // NPC: 모양·그림은 같이 쓰지만 뼈대(skeleton)는 사람마다 복제한 것 → 뼈 행렬 텍스처(4·8·16칸)를 내린다(안 하면 방마다 수십 개씩 쌓였다)
