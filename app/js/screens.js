@@ -66,6 +66,7 @@ G.UI = (() => {
   function paint() {
     const body = $('modal-body');
     body.innerHTML = book.pages[book.at] || '';
+    if(body.querySelector('[data-dest]'))G.Breakthrough.bind(G.Play.cur,body);
     glue(body);
     body.scrollTop = 0;
     pager();
@@ -1467,7 +1468,7 @@ G.Play = (() => {
     list(a.give).forEach(give);
     list(a.drop).forEach((id) => { st.inv = st.inv.filter((x) => x !== id); if (st.held === id) st.held = null; });
     if (a.phase) st.phase = a.phase;
-    if (a.solve) setTimeout(() => solve(), 300);
+    if (a.solve) { const owner=cur; setTimeout(() => { if(cur===owner)solve() }, 300); }
     G.Space.refresh();
     G.Save.persist(); refresh();
     if (stage.onChange) stage.onChange(st);
@@ -1529,11 +1530,10 @@ G.Play = (() => {
   function unlocked(obj) {
     const p = cur.stage.props.find((x) => x._id === obj._id);
     cur.st.flags[`${p.lock.id}_open`] = true;
+    G.Breakthrough.record(cur,p.lock);
     apply(p.lock.then || {});
-    examine(p, p.lock.then && p.lock.then.say, '자물쇠를 풀었다');
-    if(G.UI.isOpen() && p.lock.log && p.lock.log!==p.lock.then?.say){
-      $('modal-body').insertAdjacentHTML('beforeend',G.Honors.recap(p.lock));
-    }
+    const extra=G.Breakthrough.valid(cur)?G.Breakthrough.intermediate(cur,p.lock):'';
+    examine(p, p.lock.then?.say || '잠금이 풀렸다.', '단서를 확인했다', extra);
   }
 
   const thumbHtml = (it) => (it && it.model ? `<img class="thumb-lg" src="${G.Thumb.url(itemModel(it))}" alt="">` : '');
@@ -1614,6 +1614,7 @@ G.Play = (() => {
     if(prev && typeof prev==='object' && Number.isFinite(prev.hints))prev.stars=G.Honors.points(prev.hints);
     if (!prev || result.stars > prev.stars || (result.stars === prev.stars && result.time < prev.time)) save.cleared[n] = result;
     if (obj && obj.lock) st.flags[`${obj.lock.id}_open`] = true;   // 다시 와도 풀린 채로
+    if(obj?.lock)G.Breakthrough.record(cur,obj.lock);
     if (cur.metric) {
       if (!prev && G.Casebook?.active(cur)) {
         const p=G.Casebook.progress(cur);
@@ -1660,11 +1661,11 @@ G.Play = (() => {
     };
     // 장 끝(처음 풀었을 때): 이야기 조각 뒤에 그 장의 진상 페이지(그림책 빈 페이지 한 장)를 펼친다
     const after = !inside && first && from >= 0 && G.Storybook && G.Storybook.truth ? () => G.Storybook.truth(themeId, from, go, next ? '이어서 조사' : '사건의 끝으로') : go;
-    const mark = first ? G.Honors.result(t,n)+G.Honors.recap(finalLock) : "";
+    const mark = first ? G.Honors.result(t,n)+G.Breakthrough.book(t,n,finalLock) : "";
     const f = stage.fragment;
     if (first && f && (f.title || f.text) && inside) {
       G.UI.modal({
-        title: '', cls: 'story light',
+        title: '사건 기록', cls: 'story light',
         html: `${mark}<div class="fragment">${f.title ? `<h4>${f.title}</h4>` : ''}<p>${f.text || ''}</p></div>`,
         actions: [{ label: '계속', primary: true }],
         after: (body) => { const x = body.querySelector('.fragment'); if (x) x.onclick = () => G.UI.hide(); },   // 카드 어디를 눌러도 다음으로

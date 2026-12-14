@@ -84,19 +84,18 @@ G.Casebook = (() => {
   function panel(c,list) {
     if(!active(c)||!list.length) return '';
     const {done,total}=progress(c);
-    const d=data(c), v=d?.voice, ids=list[0][0].split(' ');
+    const d=data(c), v=d?.voice, ids=(list.find(([k])=>!c.st.deductions?.[k])||list[0])[0].split(' ');
     const target=ids.find(id=>!known(c,id)&&visible(c,id));
     const seen=ids.filter(id=>known(c,id)).length;
     const linked=list.filter(([k])=>c.st.deductions?.[k]).length;
     const connected=linked>0;
-    const gate=c.stage.props.find(p=>p.lock&&!p.lock.then&&known(c,p.id)&&visible(c,p.id)&&G.Play.lockReady(p));
     const complete=!!save(c).cleared[c.n];
-    const next=complete?'이 공간의 추리를 마쳤습니다.':connected?(gate?esc(caption(c,gate.id))+'에서 추리를 확인해 보세요.':'새로 밝혀낸 사실을 아래에서 확인하세요. 남은 의문은 선택 조사예요.'):
+    const next=complete?'이 공간의 추리를 마쳤습니다.':linked===list.length?'이곳의 의문을 모두 풀었습니다.':connected?'남은 의문은 선택 조사예요.':
       seen===ids.length?'두 기록을 체크하고 근거 연결을 누르세요.':
       target?'다음 조사 지점을 보려면 아래 안내를 펼치세요.':'다른 시점으로 바꾸거나 현장에서 물건을 조작해 보세요.';
-    const live=target?'<details><summary>조사 방향 보기</summary><button type="button" data-seek>찾아가기 · '+esc(caption(c,target))+'</button></details>':'';
+    const live=target&&!complete&&linked<list.length?'<details><summary>조사 방향 보기</summary><button type="button" data-seek>찾아가기 · '+esc(caption(c,target))+'</button></details>':'';
     const talk=v&&known(c,v[0])?'<button type="button" data-ask>'+esc(v[2])+' · '+(c.st.interview?'추가 진술':'증거 제시')+'</button>':'';
-    const study=connected?'<button type="button" data-study>'+(c.st.rebuilt?'✓ 다시 보기':'현장 복원')+' · '+G.Rebuild.title(c)+'</button>':'';
+    const study=c.st.deductions?.[list[0][0]]?'<button type="button" data-study>'+(c.st.rebuilt?'✓ 다시 보기':'현장 복원')+' · '+G.Rebuild.title(c)+'</button>':'';
     const score=G.Honors.summary(G.Themes.get(c.themeId));
     return '<section class="cb-sheet"><div><b>이곳의 근거 연결 '+linked+' / '+list.length+'</b></div>'+
       '<progress max="'+list.length+'" value="'+linked+'"></progress><div>해결 '+done+' / '+total+'곳 · 현재 '+score.score+'점</div>'+
@@ -106,7 +105,7 @@ G.Casebook = (() => {
     if(!active(c)) return;
     const seek=body.querySelector('[data-seek]'),ask=body.querySelector('[data-ask]'),study=body.querySelector('[data-study]');
     if(seek) seek.onclick=()=>{
-      const id=list[0][0].split(' ').find(id=>!known(c,id)&&visible(c,id));
+      const id=(list.find(([k])=>!c.st.deductions?.[k])||list[0])[0].split(' ').find(id=>!known(c,id)&&visible(c,id));
       if(!id) return;
       G.UI.hide();G.Space.goTo(item(c,id));
     };

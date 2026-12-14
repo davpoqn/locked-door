@@ -77,7 +77,8 @@ G.Locks = (() => {
         // 칸(다이얼)이 글 칸 아래로 잘리면 칸 줄이 다 보이게 내려 둔다. 다이얼 위에서는 끌어도 글이 안 굴러가서(다이얼이 돈다),
         // 2026-12-10 시험에서 4·5번째 칸의 아래 보기가 '입력' 막대에 가려 누를 수 없었다
         requestAnimationFrame(() => {
-          const row = body.querySelector(mode ? '.fw-work' : '.lock-row');
+          if(mode)return; // 작업대에서는 질문과 조작법부터 읽을 수 있게 한다.
+          const row = body.querySelector('.lock-row');
           if (!row) return;
           const br = body.getBoundingClientRect(), rr = row.getBoundingClientRect();
           if (rr.bottom > br.bottom) body.scrollTop += Math.min(rr.bottom - br.bottom + 10, rr.top - br.top);
@@ -96,7 +97,7 @@ G.Locks = (() => {
           if (snap) { reel.classList.add('snap'); setTimeout(() => reel.classList.remove('snap'), 140); }
           if (k !== values[i]) {
             values[i] = k;
-            if (classic) delete s.hand;
+            if (classic) {delete s.hand;delete s.cross;}
             if (choice) s.draft = values.map((v,j) => optsOf(j)[v]);
           }
           showAt(i, k);
@@ -190,8 +191,9 @@ G.Locks = (() => {
           if (L.distinct && new Set(choice ? picked : val).size < (choice ? picked.length : val.length)) { msg.className = 'lock-msg bad'; msg.textContent = '같은 것은 두 번 쓸 수 없습니다.'; return; }
           const right = choice ? JSON.stringify(picked) === JSON.stringify(L.answer) : val.toUpperCase() === String(L.answer).toUpperCase();
           if (right) {
-            solved = true; desk?.win(); delete s.hand; delete s.draft;
+            solved = true; desk?.win(); delete s.hand; delete s.cross; delete s.draft;
             inputs.forEach((x) => x.classList.add('off'));
+            if(G.Breakthrough.valid(G.Play.cur))G.Breakthrough.impact(body,L,phys);
             msg.className = 'lock-msg ok cb-seal'; msg.textContent = phys ? '철컥. 잠금이 풀렸다.' : '✓ 추리를 기록했다.';
             if (G.FX) { if (phys) G.FX.unlock(lockEl); else G.FX.noted(desk ? body.querySelector('.fw-work') : slotsEl); }
             // 방을 끝내는 자물쇠가 아니라 서랍·상자를 여는 자물쇠면(then) 효과만 적용한다
@@ -203,7 +205,6 @@ G.Locks = (() => {
             return;
           }
           const st = G.Play.cur.st;
-          msg.className = "lock-msg bad";
           s.wrong++; s.total++; st.wrong++;
           if (G.FX) G.FX.wrong(desk ? body.querySelector('.fw-work') : lockEl || slotsEl);
           // 중간안(12-14 사용자 승인): 긴 대기는 없지만, 근접 알림은 이 자물쇠에서 세 번 틀린 뒤부터(보기를 돌려 찍어 맞히기 어렵게). 그때부터 힌트 단추도 함께
@@ -220,6 +221,20 @@ G.Locks = (() => {
           if (G.Post?.isCase(G.Play.cur)) note = s.total === 1
             ? '출발 시각에서 10분을 빼세요. 위쪽의 계산 도움말도 펼쳐 보세요.'
             : '7시 20분보다 10분 전이에요. 세 칸을 7 · 1 · 0으로 맞춰 보세요.';
+          if(stuck && mode && !G.Post?.isCase(G.Play.cur)){
+            const prompts={
+              strike:'지운 진술을 다시 누르면 되살릴 수 있어요. 남긴 진술끼리 모순이 없는지 확인하세요.',
+              wheel:'원판에 새긴 말과 순서를 대조해 보세요.',
+              tracks:'경로를 바꾸려면 갈림길을 누르세요. 그 뒤부터 다시 이을 수 있어요.',
+              faceprint:'인물을 마주 봤을 때 왼쪽과 오른쪽이 누구 기준인지 확인하세요.',
+              eclipse:'섬광 사이의 시간과 불이 멎은 뒤 꺼지기까지의 시간을 구분하세요.',
+              route:'마지막으로 확신한 지점 다음부터 고쳐 보세요. 한 번 더 누른 지점부터 선이 지워져요.',
+              clock:'시와 분을 맞춘 다음 각 눈금을 기록했는지 확인하세요.',
+              scale:'눈금의 단위와 측정 기준을 다시 확인해 보세요.',
+              place:'배치가 어긋난 칸을 고른 뒤 쪽지를 바꿔 보세요.'
+            };
+            if(prompts[mode])note+=' '+prompts[mode];
+          }
           msg.className = 'lock-msg bad'; msg.textContent = note;
           if (stuck && G.Play.hint) {
             const hb = document.createElement('button');
