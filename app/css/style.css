@@ -45,9 +45,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .intro-kicker { margin: 0; letter-spacing: 6px; font-size: 12px; color: var(--accent); font-weight: 700; }
 .intro-title { font-family: "Gowun Batang", "AppleMyungjo", "Batang", serif; font-weight: 700; font-size: clamp(54px, 11vw, 96px); margin: 4px 0 2px; letter-spacing: 4px;
   color: #f3efe6; text-shadow: 0 3px 0 #000, 0 0 40px rgba(242,181,68,.35); }
-.intro-sub { margin: 0; color: #c9c4b8; font-size: 15px; }
-.intro-buttons { display: flex; flex-direction: column; gap: 10px; width: min(300px, 100%); }
-.intro-buttons[hidden] { display: none; }
 .intro-head { opacity: 0; }
 .intro-vignette { position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(ellipse 80% 70% at 50% 52%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
 .intro-load { position: absolute; left: 0; right: 0; top: 62%; z-index: 2; display: flex; justify-content: center; align-items: baseline; gap: 10px;
@@ -66,7 +63,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #intro-veil { position: fixed; inset: 0; z-index: 61; pointer-events: none; opacity: 0; background: #000; }   /* 처음 화면 끝: 어두워지며 문이 닫힌다 */
 @media (orientation: landscape) and (max-height: 500px) {
   .intro-title { font-size: 52px; }
-  .intro-buttons { flex-direction: row; width: auto; }
 }
 
 /* ---------- 상단 바(목록 화면) ---------- */

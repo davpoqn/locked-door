@@ -324,7 +324,6 @@ G.Screens = (() => {
     if (name !== 'play') { G.Room.stop(); G.Space.stop(); const pn = $('place-name'); if (pn) pn.hidden = true; document.body.classList.remove('view-fp'); }
     if (name === 'intro') G.Intro3D.start(); else G.Intro3D.stop();
     if (name !== 'avatar' && G.Customize) G.Customize.close();
-    if (name === 'intro') renderIntro();
     if (name === 'library') renderLibrary(prev);
     if (G.Music) G.Music.scene(name === 'play' ? themeId : name === 'intro' ? null : 'library');   // 서재 곡 ↔ 테마 곡(처음 화면은 문이 열릴 때 서재 곡을 튼다)
     G.UI.liftVeil(name === 'play' ? 120 : 0);   // 그림책 → 방 사이의 어두운 덮개는 다음 화면이 준비되어 바뀔 때 걷는다
@@ -405,9 +404,6 @@ G.Screens = (() => {
     });
   }
 
-  function renderIntro() {
-    $('btn-enter').textContent = lastCase() ? '서재 문 열기' : '서재로 들어가기';
-  }
 
   // 이어하기 지점: 마지막으로 있던 공간(없으면 null)
   function resumeAt(t) {

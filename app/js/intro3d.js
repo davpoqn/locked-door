@@ -555,7 +555,7 @@ G.Intro3D = (() => {
     $('screen-intro').addEventListener('pointerdown', pickTap, true);   // 탐정을 누르면 돌려 보기·고르기(건너뛰기보다 먼저 받아 막는다)
     window.addEventListener('pointermove', dragMove);
     window.addEventListener('pointerup', dragEnd); window.addEventListener('pointercancel', () => { drag = null; });
-    $('screen-intro').addEventListener('pointerdown', skip);
+
     built = true;
   }
 
@@ -1514,13 +1514,15 @@ G.Intro3D = (() => {
       keyFlash.material.opacity = boot ? bump(fk) * 0.95 : 0; keyFlash.scale.setScalar(0.25 + fk * 0.9);
     }
     // 빛: 등불이 켜지면 문이 드러난다
-    const lit = boot ? ss(win(TL.lamp - 0.15, TL.lamp + 1.1, t)) : 1;
+    const hold=pair?TL.walk-.02:IDLE_T;
+    const lightTime=boot?Math.max(t,reveal>0?hold+reveal:t):t;
+    const lit = boot ? ss(win(TL.lamp - 0.15, TL.lamp + 1.1, lightTime)) : 1;
     hemi.intensity = lerp(0.04, 0.42, lit);
     moon.intensity = lerp(0, 0.42, lit);
     stage.intensity = lerp(1.25, 0.25, lit);
     stage.position.set(HP.x * 0.5 + 0.6, 5.5, BAR_Z + 4.2);
     lamps.forEach((L, i) => {
-      const t0 = TL.lamp + L.dt0, k = boot ? win(t0, t0 + 0.55, t) : 1, on = k >= 1 ? 1 : k * (1 + 0.8 * bump(k));
+      const t0 = TL.lamp + L.dt0, k = boot ? win(t0, t0 + 0.55, lightTime) : 1, on = k >= 1 ? 1 : k * (1 + 0.8 * bump(k));
       const fl = 0.86 + 0.09 * Math.sin(clock * 11.3 + i * 2) + 0.05 * Math.sin(clock * 27.1 + i);
       L.light.intensity = 1.7 * on * fl;
       L.flame.material.opacity = Math.min(1, on) * fl; L.flame.scale.setScalar(0.2 + 0.03 * fl);
@@ -1557,12 +1559,12 @@ G.Intro3D = (() => {
     const wF = clamp((camera.aspect - 0.5) / 1.0, 0, 1);
     shots.F.l.set(HP.x + 0.05, HP.y + lerp(1.4, 1.5, wF), HP.z); shots.F.p.set(HP.x + 0.55, HP.y + 1.5, HP.z + lerp(1.6, 1.9, wF));
     const close = !boot ? 0 : pair ? ss(win(TL.tip - 0.15, TL.tip + 0.15, t)) * (1 - ss(win(TL.land + 0.1, TL.land + 0.5, t))) : ss(win(4.75, 5.25, t)) * (1 - ss(win(6.7, 7.1, t)));   // 가까이 볼 때는 글자를 걷는다
-    placeCamera(t);
+    placeCamera(reveal>0?Math.max(t,Math.min(lightTime,TL.walk+.7)):t);
     // 안개: 불이 켜지기 전에는 탐정 바로 뒤부터 짙게(가까이 찍어도 문이 보이지 않게)
-    const fogK = boot ? ss(win(TL.lamp - 0.3, TL.lamp + 1.4, t)) : 1, dH = camera.position.distanceTo(HP);
+    const fogK = boot ? ss(win(TL.lamp - 0.3, TL.lamp + 1.4, lightTime)) : 1, dH = camera.position.distanceTo(HP);
     scene.fog.near = lerp(dH + 0.45, 14, fogK); scene.fog.far = lerp(dH + 1.6, 40, fogK);
     if (pair && pair.chosen) {   // 두 사람: 고른 직후 어둠을 고른 탐정 바로 뒤로 당겨, 물러나는 탐정이 빠지기 전에 완전히 어둠에 묻히게
-      const kf = ss(win(TL.exit + 0.2, TL.exit + 1.3, t)) * (1 - ss(win(TL.gone, TL.gone + 0.3, t)));   // 돌아서 걸어가는 동안 천천히 어둠에 묻힌다
+      const kf = ss(win(TL.exit + 0.2, TL.exit + 1.3, t)) * (1 - ss(win(TL.gone, TL.gone + 0.3, lightTime)));   // 돌아서 걸어가는 동안 천천히 어둠에 묻힌다
       scene.fog.near = lerp(scene.fog.near, dH + 0.4, kf); scene.fog.far = lerp(scene.fog.far, dH + 1.05, kf);
     }
     // 글자: 제목, 로딩 문구·숫자, 버튼, 베일
@@ -1571,6 +1573,7 @@ G.Intro3D = (() => {
     const appear = !boot ? 1 : heroReady && readyAt >= 0 ? ss(clamp((clock - readyAt) / 0.35, 0, 1)) : 0;
     // 제목: 처음부터 보이고, 두 사람은 하이파이브 하러 다가갈 때 걷힌다(그 뒤 가까이 찍거나 고르는 장면에서 탐정과 겹치지 않게)
     if (head) head.style.opacity = boot ? String((pair ? 1 - ss(win(TL.hi5 - 0.6, TL.hi5 - 0.15, t)) : 1 - ss(win(TL.walk + 0.4, TL.walk + 1.2, t))) * (1 - close)) : String(1 - ss(win(IDLE_T + 0.1, IDLE_T + 0.7, t)));
+    if(head&&boot&&pair&&t>=hold)head.style.opacity=String(ss(win(0,.45,reveal))*(1-ss(win(TL.walk+.1,TL.walk+.7,t))));
     const ld = $('intro-load'), ph = $('intro-pick');
     if (ld) {
       const a = boot ? (1 - ss(win(TL.fill + 0.4, TL.fill + 0.9, t))) * (1 - close) : 0;
@@ -1595,7 +1598,7 @@ G.Intro3D = (() => {
       });
     }
     const sk = $('intro-skip');   // 고를 때는 눌러도 건너뛰지 않으니 '건너뜁니다'를 걷는다
-    if (sk) sk.style.visibility = boot && pair && !pair.chosen && t > TL.hop ? 'hidden' : '';
+    if(sk)sk.style.visibility=doorReady||boot&&pair&&!going&&t>TL.hop?'hidden':'';
     const veil = $('intro-veil');
     if (veil && !finishing) veil.style.opacity = String(Math.max(1 - appear, ss(win(TL.veil, TL.end, t))));
   }
@@ -1634,6 +1637,11 @@ G.Intro3D = (() => {
     } else if (mode === 'boot' || going) {
       let nt = T + dt;
       if (pair && !pair.chosen && nt > TL.pick) nt = Math.max(T, TL.pick);   // 고를 때까지 그대로 기다린다(저절로 고르지 않는다, 12-10)
+      const hold=pair?TL.walk-.02:IDLE_T;
+      if(!going&&nt>=hold){
+        nt=hold;setDoorReady(true);
+        reveal=Math.min(reveal+dt,1.45);
+      }
       T = nt;
     }
     cue(before, T);
@@ -1659,15 +1667,26 @@ G.Intro3D = (() => {
       requestAnimationFrame(fade);
     }
   }
+  // Pause at the door, but let the lights, camera and breathing settle.
+  let reveal=0,doorReady=false;
+  function setDoorReady(v){
+    if(doorReady===v)return;
+    doorReady=v;$('screen-intro').classList.toggle('door-ready',v);
+  }
+  function enter(){
+    if(failed){G.Screens.afterDoor();return}
+    if(!running||finishing||askOpen||pair&&!pair.chosen)return;
+    if(going){skip();return}
+    if(!doorReady){
+      if(!heroReady||pair||!G.Avatar.saved()||T<.25)return;
+      G.Sound?.stopIntro?.();T=IDLE_T;
+    }
+    go(G.Screens.afterDoor);
+  }
   function skip() {
     if (!running || finishing) return;
     const priorTime = T;
-    if (mode === 'boot' && (G.Save?.data?.introSeen || G.Avatar?.saved()) && T > 0.2 && T < TL.veil) {
-      if (pair && !pair.chosen) { if (T < TL.land + 0.35) T = TL.land + 0.35; return; }   // 고르기 전: 고르는 장면까지만 건너뛴다(대신 고르지 않는다)
-      if (pair) { dropOther(); if (pair.keyHost !== 'main') { pair.keyHost = 'main'; keyStage = -1; } }   // 고른 탐정 혼자 건너뛴다
-      T = Math.max(T, TL.end - 0.3);
-    }
-    if (mode === 'title' && going && T > IDLE_T + 0.25 && T < TL.veil) T = Math.max(T, TL.end - 0.3);   // 처음 화면 버튼 뒤의 문 장면도
+    if(going&&T>TL.walk+.25&&T<TL.veil)T=Math.max(T,TL.end-.3);
     if (T > priorTime) G.Sound?.stopIntro?.();
   }
   // 크기: 캔버스가 실제로 화면에 놓인 크기로 맞춘다. 폰을 돌리면 innerWidth/innerHeight 가 늦게 바뀌어 옛 비율로 그린 그림이
@@ -1691,8 +1710,7 @@ G.Intro3D = (() => {
     try { if (!built) build(); } catch (e) { console.warn('인트로 3D 실패', e); failed = true; }
     mode = m || (booted ? 'title' : 'boot'); booted = true;
     going = false; finishing = false; after = null;
-    const btns = $('intro-buttons');
-    if (btns) btns.hidden = !(mode === 'title' || failed);
+    reveal=0;setDoorReady(mode==='title'||failed);
     $('intro-skip').hidden = !(mode === 'boot' && (G.Save?.data?.introSeen || G.Avatar?.saved()));
     if (failed) { const h = $('intro-head'); if (h) h.style.opacity = '1'; $('intro-load').style.opacity = '0'; return; }
     T = mode === 'title' ? IDLE_T : 0; keyStage = -1; walkT = 0; amp = 0; heroWait = 0;
@@ -1717,7 +1735,7 @@ G.Intro3D = (() => {
     running = true; last = 0; requestAnimationFrame(frame);
   }
   function stop() {
-    G.Sound?.stopIntro?.();
+    setDoorReady(false);G.Sound?.stopIntro?.();
     running = false;
     // 탐정을 불러오는 동안(첫 화면 어둠) 다른 화면으로 넘어가면 어둠 막이 그대로 남아 화면이 새까맣다 → 끝내는 중이 아니면 걷는다
     const vl = $('intro-veil'); if (vl && !finishing) vl.style.opacity = '0';
@@ -1726,16 +1744,16 @@ G.Intro3D = (() => {
     if (key && key.parent && key.parent !== scene && keyStage === 1) { scene.add(key); key.visible = false; }
     keyStage = -1;
   }
-  // 처음 화면 버튼: 문으로 걸어가 열고 들어간 뒤 fn()
+  // 제목 화면 터치: 문으로 걸어가 열고 들어간 뒤 fn()
   function go(fn) {
     if (failed || !running) { fn(); return; }
     if (going) return;
     after = fn; going = true;
-    const btns = $('intro-buttons'); if (btns) btns.hidden = true;
+    setDoorReady(false);
     $('intro-skip').hidden = false;   // 화면을 누르면 건너뜁니다
   }
   // 영상 찍기: t 초로 바로 건너뛰지 않고 dt 만큼 진행해서 그린다(tools/record_intro.mjs)
   const capture = { step: (dt) => step(dt), get t() { return T; }, view: (p, l) => { camOverride = p ? [p, l] : null; }, render: () => { placeCamera(T); renderer.render(scene, camera); }, get hero() { return hero; },
     get pair() { return pair && { main: pair.mainK, chosen: pair.chosen, gone: pair.gone, keyHost: pair.keyHost }; }, choose: (k) => choosePair(k, true) };
-  return { start, stop, go, refreshHero() {}, capture };
+  return { start, stop, go, enter, refreshHero() {}, capture };
 })();

@@ -517,7 +517,7 @@ G.Library3D = (() => {
   function heroB() {
     const asp = camera.aspect > 0.2 ? camera.aspect : 1.6;
     const hw = Math.tan((base.fov * Math.PI) / 360) * (base.pos.z + 1.55) * asp;
-    return new THREE.Vector3(-clamp(hw - 0.45, 0.9, 2.15), 0, -1.55);
+    return new THREE.Vector3(portrait?-clamp(hw-.45,.9,2.15):-hw*.68,0,-1.55);
   }
 
   // ───────── 소용돌이 ─────────
@@ -679,13 +679,13 @@ G.Library3D = (() => {
   let walkT = 0, walking = false;
 // The room is a painted set. Unproject floor taps into a perspective
   // ground plane so depth, stride, footfalls and the shadow agree.
-  let inStudy=false, roomSet, studyArt, oldBackground, shadow, destination=null;
+  let inStudy=false, roomSet, studyArt, shadow, destination=null;
   const ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   const standing=new THREE.Vector2(.49,.836);
   function buildStudy(){
     roomSet=scene.children.filter(o=>!o.isLight && o.visible && o!==glow);
-    oldBackground=scene.background;
-    studyArt=new THREE.TextureLoader().load('img/study.webp');
+
+    studyArt=new THREE.TextureLoader().load('img/study.webp?v=2');
     shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.14,.58),new THREE.MeshBasicMaterial({
       map:dotT,color:0x130907,transparent:true,opacity:.94,depthWrite:false
     }));
@@ -699,17 +699,50 @@ G.Library3D = (() => {
     cam.pos.set(0,3.08,6.8);cam.look.set(0,1.45,0);cam.fov=48;
     camera.position.copy(cam.pos);camera.lookAt(cam.look);camera.fov=cam.fov;
     camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+    if(lastStop)standing.set(...mapSpot(lastStop));
+    if(destination&&['dress','shelf'].includes(destination.action)){
+      [destination.u,destination.v]=mapSpot(destination.action);
+    }
     hero.position.copy(floorAt(standing.x,standing.y));
-    if(destination)destination.point=floorAt(destination.u,destination.v);
+    if(destination){
+      destination.point=floorAt(destination.u,destination.v);
+      heroYawT=Math.atan2(destination.point.x-hero.position.x,destination.point.z-hero.position.z);
+    }
+  }
+// Background and walk targets use the same centre crop in landscape.
+  const panoramaAspect=1914/822;
+  let wideArt=null, wide=false, cropX=1, cropY=1, lastStop='';
+  function mapSpot(action){
+    if(!wide)return action==='shelf'?[.31,.695]:[.78,.685];
+    return [.5+((action==='shelf'?.294:.74)-.5)/cropX,.5+.246/cropY];
   }
   function frameRoom(){
     if(!studyArt)return;
-    const plate=inStudy||portrait;
-    scene.background=plate?studyArt:oldBackground;
-    roomSet.forEach(o=>o.visible=!plate);
-    studyArt.repeat.set(inStudy?1:.52,inStudy?1:.74);
-    studyArt.offset.set(inStudy?0:.022,inStudy?0:.13);
+    wide=camera.aspect>=1;
+    if(wide&&!wideArt)wideArt=new THREE.TextureLoader().load('img/study-wide.webp?v=2');
+    const art=wide?wideArt:studyArt;
+    scene.background=art;
+    roomSet.forEach(o=>o.visible=false);
+    if(!wide){
+      art.repeat.set(inStudy?1:.52,inStudy?1:.74);
+      art.offset.set(inStudy?0:.022,inStudy?0:.13);
+      return;
+    }
+    const scale=camera.aspect/panoramaAspect;
+    cropX=Math.min(1,scale);cropY=Math.min(1,1/scale);
+    if(!inStudy){
+      const w=.53*cropX,h=.53*cropY;
+      art.repeat.set(w,h);art.offset.set(.294-w/2,1-.71-.30*h);
+      return;
+    }
+    art.repeat.set(cropX,cropY);art.offset.set((1-cropX)/2,(1-cropY)/2);
+    const box=$('study-actions');
+    box.style.setProperty('--case-x',mapSpot('shelf')[0]*100+'%');
+    box.style.setProperty('--door-x',mapSpot('dress')[0]*100+'%');
+    box.style.setProperty('--case-w',28/cropX+'%');
+    box.style.setProperty('--door-w',17/cropX+'%');
   }
+
   function setStudy(active){
     if(active===inStudy)return;
     inStudy=active;destination=null;walking=false;drag=null;
@@ -722,11 +755,27 @@ G.Library3D = (() => {
     books.forEach(o=>o.visible=!active);
     shadow.visible=active;layout();
   }
-  function enterStudy(walk=false){
+  let firstTour=false,moveTimer=0;
+  function enterStudy(walk=false,fromShelf=false){
     phase='study';resetWorld();setStudy(true);studyLayout();
-    $('study-shelf').classList.toggle('visited',!!G.Save.data.shelfVisited);
+    const data=G.Save.data;
+    // Only returning from the shelf continues the first visit.
+    if(!fromShelf){
+      firstTour=!data.studyEntered && data.studyHints===0;
+      if(!data.studyEntered){data.studyEntered=true;G.Save.persist()}
+    }
+    const hints=firstTour?data.studyHints:3;
+    clearTimeout(moveTimer);
+    const tip=$('study-move');
+    tip.hidden=!firstTour||fromShelf;
+    if(!tip.hidden)moveTimer=setTimeout(()=>{tip.hidden=true},5200);
+    const guide=$('study-guide');
+    guide.hidden=(hints&3)===3;
+    guide.dataset.at=(hints&1)?'dress':'shelf';
+    guide.querySelector('span').textContent=guide.hidden?'':(hints&1)?'문을 클릭해서 옷장을 열어주세요!':'여길 클릭하세요';
     heroYaw=heroYawT=0;
     if(walk&&!reduce){
+      lastStop='';
       hero.position.copy(floorAt(.39,.96));
       goTo(.49,.836,'enter');
       heroYaw=heroYawT;
@@ -734,6 +783,13 @@ G.Library3D = (() => {
   }
   function goTo(u,v,action){
     if(phase!=='study'||G.UI.isOpen())return;
+    if(action!=='enter')$('study-move').hidden=true;
+    if(action==='shelf'||action==='dress'){
+      const bit=action==='shelf'?1:2;
+      const data=G.Save.data;
+      if(!(data.studyHints&bit)){data.studyHints|=bit;G.Save.persist()}
+      if($('study-guide').dataset.at===action)$('study-guide').hidden=true;
+    }
     const point=floorAt(u,v);
     destination={u,v,action,point};
     const d=point.clone().sub(hero.position);
@@ -746,20 +802,21 @@ G.Library3D = (() => {
   function floorTap(e){
     const r=cv.getBoundingClientRect();
     const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
-    if(v<.64)return;
-    goTo(clamp(u,.13,.87),clamp(v,.673,.915),null);
+    if(v<(wide?.71:.64))return;
+    goTo(clamp(u,.13,.87),clamp(v,wide?.739:.673,.915),null);
   }
   function studyStep(dt){
     if(destination&&!G.UI.isOpen()){
       const {point,action}=destination;
       const distance=hero.position.distanceTo(point);
-      const step=reduce?distance:Math.min(distance,dt*(action?2.8:2.15));
+      const step=reduce?distance:Math.min(distance,dt*(wide?3.65:action?2.8:2.15));
       walking=distance>step;
       if(distance>0)hero.position.lerp(point,step/distance);
       const before=Math.floor(walkT/Math.PI);
       walkT+=step*5.6;
       if(!reduce&&before!==Math.floor(walkT/Math.PI))snd('step');
       if(!walking){
+        lastStop=action==='dress'||action==='shelf'?action:'';
         standing.set(destination.u,destination.v);
         destination=null;hero.position.y=0;heroMat.rotation=0;heroView('front');
         $('study-mark').hidden=true;$('study-actions').dataset.target='';
@@ -771,7 +828,7 @@ G.Library3D = (() => {
   }
   async function revealShelf(id){
     phase='arrive';
-    if(!G.Save.data.shelfVisited){G.Save.data.shelfVisited=true;G.Save.persist()}
+
     $('study-actions').dataset.target='shelf';
     await ready;
     if(!alive(id))return;
@@ -792,7 +849,7 @@ G.Library3D = (() => {
   function returnStudy(){
     if(phase!=='ring'||!$('lib-listsheet').hidden)return;
     focusIdx=frontIndex();++run;
-    standing.set(.31,.695);enterStudy();
+    lastStop='shelf';enterStudy(false,true);
   }
 
   async function booksOut(id, focus) {
@@ -1455,8 +1512,8 @@ G.Library3D = (() => {
       RING.target = Math.round((RING.angle + d.v * (portrait ? 0.009 : 0.0055) * 160) / STEP) * STEP;
     };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-    $('study-shelf').onclick=()=>goTo(.31,.695,'shelf');
-    $('study-door').onclick=()=>goTo(.78,.685,'dress');
+    $('study-shelf').onclick=()=>goTo(...mapSpot('shelf'),'shelf');
+    $('study-door').onclick=()=>goTo(...mapSpot('dress'),'dress');
     $('lib-return').onclick=returnStudy;
     $('lib-prev').onclick = () => { if (phase === 'ring') RING.target += STEP; };
     $('lib-list').onclick = openList; $('lib-list-close').onclick = closeList; $('lib-resume').onclick = resume;
@@ -1500,6 +1557,7 @@ G.Library3D = (() => {
       else if (e.key === 'Enter') choose(frontIndex());
     });
     window.addEventListener('resize', layout);
+    if(window.ResizeObserver)new ResizeObserver(()=>{if(running&&cv.clientWidth&&cv.clientHeight)layout()}).observe(cv);
   }
 
   function layout() {
@@ -1511,7 +1569,7 @@ G.Library3D = (() => {
     frameRoom();
     base.fov = portrait ? 58 : 45;
     base.pos.set(0, portrait ? 1.85 : 1.92, portrait ? 4.3 : 4.45);
-    base.look.set(0, portrait ? 1.45 : 1.5, -1);
+    base.look.set(0, portrait ? 1.45 : 1.61, -1);
     if(inStudy){studyLayout();return}
     if (!['vortex', 'warped', 'walk'].includes(phase)) { cam.pos.copy(base.pos); cam.look.copy(base.look); cam.fov = base.fov; }
     if (['arrive', 'out', 'ring', 'idle'].includes(phase) && hero) hero.position.x = heroB().x;
@@ -1525,7 +1583,7 @@ G.Library3D = (() => {
     T += dt; const t = T;
     stepTweens(dt);
     if(inStudy)studyStep(dt);
-    else if(shadow){shadow.visible=portrait&&hero.visible&&['ring','out'].includes(phase);shadow.position.copy(hero.position);shadow.position.y=.006;}
+    else if(shadow){shadow.visible=hero.visible&&['ring','out'].includes(phase);shadow.position.copy(hero.position);shadow.position.y=.006;}
     if (walking && !use3D) { hero.position.y = Math.abs(Math.sin(walkT)) * 0.05; heroMat.rotation = Math.sin(walkT) * 0.05; }
     if (panting) {
       hero.position.y = Math.abs(Math.sin(t * 11)) * 0.025;
@@ -1651,7 +1709,7 @@ G.Library3D = (() => {
     }
     frame();
   }
-  function stop() { setStudy(false);cv.style.opacity='';running = false; cancelAnimationFrame(raf); ++run; tweens = []; walking = false; hideSheets(); }
+  function stop() { firstTour=false;clearTimeout(moveTimer);setStudy(false);cv.style.opacity='';running = false; cancelAnimationFrame(raf); ++run; tweens = []; walking = false; hideSheets(); }
   function screen(name) {
     if (name === 'library') return;
     if (running) stop();

@@ -2,6 +2,12 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   G.Save.load();
+  // Record first-install eligibility before the intro writes introSeen.
+  const save=G.Save.data;
+  if(save.studyHints===undefined){
+    save.studyHints=save.introSeen||save.last||save.shelfVisited||save.postLesson?3:0;
+    G.Save.persist();
+  }
   // 자유 탐색(시험, design/14): 주소 ?free=1(켜기)·?free=0(끄기), 없으면 설정에 저장한 값. 켜면 모든 공간 열림 + 안내 끄기 + 돋보기.
   G.FREE = false;   // 시험판도 같은 서재 규칙을 따른다.
   document.body.classList.toggle('free', G.FREE);
@@ -16,12 +22,24 @@
   // 화면 이동. 휴대폰은 세로·가로 모두 지원한다(세로는 캐릭터를 따라가는 확대 화면, 가로는 방 전체).
   // 처음 입장하면 캐릭터부터 꾸민다
   // 열쇠로 문을 연 뒤 저장된 사건이 있으면 이어하기를 제안한다.
-  $('btn-enter').onclick = () => G.Intro3D.go(G.Screens.afterDoor);
+  const enterIntro=()=>{if($('screen-intro').classList.contains('active')&&!G.UI.isOpen())G.Intro3D.enter()};
+  $('screen-intro').addEventListener('click',enterIntro);
+  document.addEventListener('keydown',e=>{
+    if(e.repeat||e.defaultPrevented||!['Enter',' '].includes(e.key)||!$('screen-intro').classList.contains('active')||G.UI.isOpen())return;
+    e.preventDefault();enterIntro();
+  });
   $('btn-settings').onclick = () => G.Screens.settings();
   $('lib-pick').onclick = () => G.Screens.pickBooks();   // 서재: 읽을 책 고르기(남은 권수가 있을 때만 보인다)
   const refit = () => { G.Room.fit(); G.Space.resize(); };
   window.addEventListener('orientationchange', () => setTimeout(refit, 200));
   window.addEventListener('resize', () => G.Space.resize());
+  if(window.ResizeObserver){
+    const playSize=new ResizeObserver(entries=>{
+      const r=entries[0].contentRect;
+      if(r.width>0&&r.height>0)refit();
+    });
+    playSize.observe($('space').parentElement);
+  }
   document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => G.Screens.show(b.dataset.go); });
   $('btn-leave').onclick = () => G.Play.leave();
   $('play-phase').onclick = () => G.Play.cur && G.Play.cyclePhase();

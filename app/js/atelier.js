@@ -235,14 +235,15 @@ async function open(initial){
 const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이프와 황동 장식','와인빛 외투와 겹쳐 두른 머플러','슬레이트 블루 코트와 둥근 안경','짙은 녹색 재킷과 금테 안경','금사 자수와 비취색 브로치'];
   const name=k==='f'?'윤설':'한결';
   let tick;
+  const rails=[10.7,20,28,36.1,43.8,51.7,60.3];
   const positions=[7,18.4,25.2,32.1,39.4,46.5,53.6];
   G.UI.modal({title:'탐정의 의상실',cls:'dress-room',
     html:`<div class="fitting">
-      <div class="chamber">
         <button class="leave" aria-label="의상실 나가기">‹ 돌아가기</button>
         <span class="chamber-title">의 상 실</span>
+      <div class="chamber">
         <div class="glass" aria-label="전신거울"></div>
-        ${styles.map((s,i)=>`<button data-look="${i}" style="left:${positions[i]}%;width:${positions[i+1]-positions[i]}%"><i></i></button>`).join('')}
+        ${styles.map((s,i)=>`<button data-look="${i}" style="--wide-x:${rails[i]}%;--wide-width:${rails[i+1]-rails[i]}%;left:${positions[i]}%;width:${positions[i+1]-positions[i]}%"><i></i></button>`).join('')}
         <span class="mirror-note">‹　좌우로 돌려 보기　›</span>
       </div>
       <section class="tailor-panel">
@@ -265,6 +266,7 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
         keep.textContent=active?(mine?'착용 중':'영구 소장  '+G.Shop.priceText(sku(n))):mine||left?'이 옷 입기':'소장  '+G.Shop.priceText(sku(n));
         if(left&&!mine&&!active){loan.hidden=false;loan.textContent='이 옷 입기';keep.textContent='소장  '+G.Shop.priceText(sku(n))}
         else loan.textContent='광고 보고 6시간 체험';
+        loan.toggleAttribute('data-equip',!!left);
         body.querySelectorAll('[data-look]').forEach((b,i)=>{
           const locked=!owned(i)&&!remaining(i);
           b.classList.toggle('locked',locked);b.setAttribute('aria-pressed',i===n);
