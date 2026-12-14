@@ -473,6 +473,7 @@ G.Inquiry = (() => {
       if (facts[ids])return tell("이미 연결한 근거예요. 체크를 풀고 다른 기록을 이어 보세요.");
       if (!facts[ids]) {
         facts[ids] = true;
+        G.Direction?.cue(c,"deduce");
         G.Casebook?.celebrate(c,ids);
         G.Save.persist();
         G.FX?.found?.();

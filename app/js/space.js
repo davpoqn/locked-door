@@ -268,6 +268,7 @@ G.Space = (() => {
     if(mark)mark.visible=false;
   }
   function clear() {
+    G.Direction?.clear();
     stopApproach();
     walkT=walkAmp=FP.walkT=lastT=0;
     G.Casebook?.clear();
@@ -386,6 +387,7 @@ G.Space = (() => {
       const q = freeNear(st.px, st.py); if (q) { st.px = q[0]; st.py = q[1]; }   // 1인칭에서 돌아온 자리가 가구에 걸리면 비켜 선다
     }
     lastX = st.px; lastZ = st.py;
+    G.Direction?.start(G.Play.cur,G.Space.debug);
     resize();
   }
 
@@ -944,7 +946,7 @@ G.Space = (() => {
     });
     // 환경음: 이 방에 새 불(fx)이 있으면 방 데이터의 'fire' 대신 실제로 타는지에 따라 장작 소리를 맨 앞에 얹는다(최대 3개라 앞에 둔다)
     if (G.Sound && G.Sound.ambience) {
-      const base = room.ambience || [];
+      const base = G.RoomTone?.forRoom(room,room.ambience) || room.ambience || [];
       G.Sound.ambience(fires.length ? (fires.some((F) => F.on) ? ['fire'] : []).concat(base.filter((k) => k !== 'fire')) : base);
     }
   }
@@ -1719,6 +1721,7 @@ G.Space = (() => {
     if (!room || !renderer) return;
     const dt = lastT ? Math.min(0.1, Math.max(0, (time - lastT) / 1000)) : 0.016;   // 시각이 뒤로 가도(음수) 카메라가 튀지 않게
     lastT = time;
+    G.Direction?.frame(dt,time);
     if (fpMode()) drawFp(dt, time); else drawTop(dt, time);
     if (parts.length || entries.some((e) => e.wob || e.slide)) updateParts(dt);
     if (G.Npc3D) G.Npc3D.tick(dt, time, npcEye());   // 등장인물 숨쉬기·깜빡임·쳐다보기

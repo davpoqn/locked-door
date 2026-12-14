@@ -25,7 +25,7 @@ G.Music = (() => {
     return m && TRACKS[m[1]] ? m[1] : 'library';   // 서재·첫 화면·조작 연습(00-…)은 서재 곡
   };
 
-  let ctx = null, bus = null, lead = null, want = null, timer = null, unlocked = false, paused = null;
+  let bed = null, ctx = null, bus = null, lead = null, want = null, timer = null, unlocked = false, paused = null;
   const voices = [];
   // 예전 저장(music: 'on'·'low'·'off')은 처음 읽을 때 크기·음소거로 옮긴다('작게' 0.18 → 45)
   function prefs() {
@@ -44,12 +44,13 @@ G.Music = (() => {
     if (!c) return null;
     ctx = c;
     bus = ctx.createGain(); bus.gain.value = gainNow(); bus.connect(ctx.destination);
+    bed=ctx.createGain();bed.gain.value=1;bed.connect(bus);
     voices.forEach(wire);
     return ctx;
   }
   function wire(v) {
     if (!ctx || v.g) return;
-    try { v.src = ctx.createMediaElementSource(v.el); v.g = ctx.createGain(); v.g.gain.value = 0; v.src.connect(v.g); v.g.connect(bus); v.el.volume = 1; }
+    try { v.src = ctx.createMediaElementSource(v.el); v.g = ctx.createGain(); v.g.gain.value = 0; v.src.connect(v.g); v.g.connect(bed); v.el.volume = 1; }
     catch (e) { v.g = null; }   // 이 브라우저는 audio 를 Web Audio 로 돌리지 못한다 → audio.volume 으로
   }
   function make() {
@@ -145,6 +146,7 @@ G.Music = (() => {
     if (!document.hidden && ctx.state !== 'running') { try { ctx.resume()?.catch(()=>{}); } catch {} }
     const on = !isMuted() && want && !document.hidden;
     if(isMuted()){
+      G.Direction?.quiet?.();
       if(lead?.busy)paused={key:lead.key,at:lead.el.currentTime||0};
       voices.forEach(v=>{if(v.busy)release(v)});
       bus.gain.cancelScheduledValues(ctx.currentTime);
@@ -194,7 +196,7 @@ G.Music = (() => {
   ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, unlock, { passive: true }));
 
   // name 이 null 이면 음악을 서서히 끈다(처음 화면은 발소리만, 문이 열리면 서재 곡)
-  function scene(name) { const k = name === null ? null : keyOf(name); if (k === want) return; want = k; apply(); }
+  function scene(name) { const k = name === null ? null : keyOf(name); if (k === want) return; G.Direction?.quiet?.(); want = k; apply(); }
   function sync(save) {
     if (save && G.Save && G.Save.persist) G.Save.persist();
     voices.forEach((x) => { if(x.g)return;try { x.el.volume = Math.max(0, Math.min(1, x.vol * gainNow())); } catch (e) { /* 무시 */ } });
@@ -205,6 +207,13 @@ G.Music = (() => {
   // 음소거를 풀 때 크기가 0 이었으면 기본 크기로
   function setMuted(m) { const d = prefs(); d.musicMute = !!m; if (!m && !d.musicVol) d.musicVol = DEF; sync(true); }
   return {
+    scoreBus:()=>ctx&&bus&&bed&&!isMuted()&&!document.hidden&&want&&want!=='library'?{ctx,bus,bed,key:want}:null,
+    mix(level,seconds=.22){
+      if(!bed||!ctx)return;
+      const t=ctx.currentTime;
+      bed.gain.cancelScheduledValues(t);
+      bed.gain.setTargetAtTime(Math.max(.15,Math.min(1,level)),t,seconds);
+    },
     scene, setVolume, setMuted, TRACKS, unlock,
     get volume() { return vol(); },
     get muted() { return isMuted(); },

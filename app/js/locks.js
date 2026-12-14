@@ -66,6 +66,7 @@ G.Locks = (() => {
   function open(obj, classic = false) {
     const L = obj.lock;
     const s = state(L);
+    if(!classic)G.Direction?.cue(G.Play.cur,'puzzle');
     const mode = !classic && G.Fieldwork?.modeOf(G.Play.cur, L);
     let desk = null;
     s.until = 0; s.heats = 0;
@@ -248,9 +249,10 @@ G.Locks = (() => {
           if (right) {
             solved = true; desk?.win(); delete s.hand; delete s.cross; delete s.draft; delete s.letters;
             inputs.forEach((x) => x.classList.add('off'));
-            if(G.Breakthrough.valid(G.Play.cur))G.Breakthrough.impact(body,L,phys);
+            const scored=G.Direction?.solve(G.Play.cur,obj,phys);
+            if(G.Breakthrough.valid(G.Play.cur))G.Breakthrough.impact(body,L,phys,scored);
             msg.className = 'lock-msg ok cb-seal'; msg.textContent = phys ? '철컥. 잠금이 풀렸다.' : '✓ 추리를 기록했다.';
-            if (G.FX) { if (phys) G.FX.unlock(lockEl); else G.FX.noted(desk ? body.querySelector('.fw-work') : slotsEl); }
+            if (G.FX) { if (phys) G.FX.unlock(lockEl,scored); else G.FX.noted(desk ? body.querySelector('.fw-work') : slotsEl,scored); }
             // 방을 끝내는 자물쇠가 아니라 서랍·상자를 여는 자물쇠면(then) 효과만 적용한다
             if (G.Cards) G.Cards.closeStrip();
             const owner = G.Play.cur;
@@ -270,6 +272,7 @@ G.Locks = (() => {
           }
           const st = G.Play.cur.st;
           s.wrong++; s.total++; st.wrong++;
+          if(s.total===1)G.Direction?.cue(G.Play.cur,'doubt');
           if (G.FX) G.FX.wrong(desk ? body.querySelector('.fw-work') : lockEl || slotsEl);
           // 중간안(12-14 사용자 승인): 긴 대기는 없지만, 근접 알림은 이 자물쇠에서 세 번 틀린 뒤부터(보기를 돌려 찍어 맞히기 어렵게). 그때부터 힌트 단추도 함께
           const stuck = s.total >= 3;

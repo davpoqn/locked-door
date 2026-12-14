@@ -33,6 +33,7 @@ G.Cards = (() => {
     if (list.some((x) => x.id === c.id)) return false;
     const rec = { id: c.id, title: c.title, text: plain(c.text), n: cur.n, place: cur.stage.place || cur.stage.title || '', at: Date.now() };
     list.push(rec);
+    G.Direction?.cue(cur,"clue");
     G.Save.persist();
     pending.push(rec);
     clearTimeout(pendTimer);

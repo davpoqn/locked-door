@@ -1246,6 +1246,7 @@ G.Play = (() => {
   // say: 행동의 결과 글(있으면 조사 기록의 새 장으로), label: 그 행동 이름(새 장 맨 위에 적는다)
   function examine(o, say, label, extra) {
     if (!cur.metric) return examineLegacy(o);
+    if (!say&&!cur.st.held) G.Direction?.inspect(cur,o);
     if (o.trace) return G.traceExamine(cur, o, refresh);
     const p = o, { st } = cur;
     const sayPage = (got) => (say ? `${label ? `<h4 class="page-act">${G.UI.esc(plain(label))}</h4>` : ''}<div class="say">${asHtml(say)}</div>${extra || ''}${got}` : null);
@@ -1532,7 +1533,7 @@ G.Play = (() => {
     if (G.FX) G.FX.item();
   }
   const achieved = (a) => !!(a && (a.set || a.give || a.toggle)) && !a.solve;
-  function act(p, a) { apply(a); if (G.Cards) G.Cards.acted(cur, p, a); examine(p, a.say || '<p>…</p>', a.label); if (achieved(a) && !a.give && G.FX) G.FX.found(); }   // 물건을 얻으면 give 가 퐁을 낸다
+  function act(p, a) { G.Direction?.act(cur,p,a);apply(a); if (G.Cards) G.Cards.acted(cur, p, a); examine(p, a.say || '<p>…</p>', a.label); if (achieved(a) && !a.give && G.FX) G.FX.found(); }   // 물건을 얻으면 give 가 퐁을 낸다
   // 가방 속 물건을 직접 쓰는 행동
   function itemAct(id, a) {
     const it = item(id);
@@ -1655,7 +1656,7 @@ G.Play = (() => {
     if (stage.demo) return;
     if (G.Post.isCase(cur)) { cur = engine = null; return G.Post.exit(true); }
     if (G.Tutorial && themeId === G.Tutorial.id) return G.Tutorial.finish();   // 조작 연습을 마쳤다
-    if (G.FX) G.FX.solve();
+    if (G.FX) G.FX.solve(G.Direction?.conclude(cur,obj));
     const save = G.Save.theme(themeId);
     const result = { stars: stars(st, stage), time: st.elapsed, wrong: st.wrong, hints: st.hints, at: Date.now() };
     const prev = save.cleared[n];

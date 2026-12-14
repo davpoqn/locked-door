@@ -438,12 +438,34 @@ G.Patina=(()=>{
     }
     const ctx=plane.material.map.image.getContext('2d');
     ctx.clearRect(0,0,512,512);
+    // Small wall bounce shadow with soft corners, under all contact marks.
+    if(!rm.outdoor)for(let i=0;i<4;i++){
+      const edge=ctx.createLinearGradient(0,0,0,Math.min(46,160/(i%2?w:d)));
+      edge.addColorStop(0,'#1d141074');edge.addColorStop(.29,'#1d141033');edge.addColorStop(1,'#1d141000');
+      ctx.fillStyle=edge;ctx.fillRect(0,0,512,48);ctx.rotate(Math.PI/2);ctx.translate(0,-512);
+    }
+    ctx.setTransform(1,0,0,1,0,0);
+    const inv=group.matrixWorld.clone().invert(),m4=new THREE.Matrix4(),bb=new THREE.Box3();
     for(const e of visible){
-      const {min:a,max:b}=e.box,dx=(b.x-a.x),dz=(b.z-a.z);
+      const {min:a,max:b}=e.foot||e.box,dx=(b.x-a.x),dz=(b.z-a.z);
       if(!Number.isFinite(dx+dz)||dx*dz<.004||dz>5)continue;
       const x=256*(a.x+b.x)/w,y=256*(a.z+b.z)/d;
       wash(ctx,x,y,512*(dx*.78+.13)/w,512*(dz*.78+.13)/d,'#0b080693');
       wash(ctx,x,y,512*(dx*.55+.04)/w,512*(dz*.55+.04)/d,'#120d0b6a');
+      // Ground every table/chair leg at its own footprint, not the furniture centre.
+      if(!e.group||e.group.userData.npc||!/(chair|bench|bed|piano|table|desk|stool|shelf|cabinet|stair|wardrobe|chest|sofa|crate)/.test(e.p.model))continue;
+      let left=12;
+      e.group.traverse(m=>{
+        if(!left||!m.isMesh||!m.visible||m.userData.hull||!m.geometry.boundingBox)return;
+        bb.copy(m.geometry.boundingBox).applyMatrix4(m4.multiplyMatrices(inv,m.matrixWorld));
+        if(bb.min.y>.045||bb.max.y<.04)return;
+        const a=bb.max.x-bb.min.x,b=bb.max.z-bb.min.z;
+        if(a*b>.45||a*b<.0001)return;
+        const u=(bb.min.x+bb.max.x)*256/w,v=(bb.min.z+bb.max.z)*256/d;
+        wash(ctx,u,v,512*(a*.72+.055)/w,512*(b*.72+.055)/d,'#0d0805b5');
+        wash(ctx,u+15/w,v-10/d,512*(a*.78+.10)/w,512*(b*.78+.08)/d,'#0d080559',-.4);
+        left--;
+      });
     }
     plane.material.map.needsUpdate=true;
   }

@@ -108,6 +108,7 @@ G.dress = function (group, rm, W, D, H, fp) {
     let broad = outside ? 1 : jp ? 0.27 : 0.44;
     let rug = mesh(new T.PlaneGeometry(W * broad, D * (outside ? 1 : 0.47)), pat, W * 0.5, 0.006, D * 0.53);
     rug.rotation.x = -Math.PI / 2;
+    if(!outside)rug.userData.foley='carpet';
     pat.opacity = outside ? 0.95 : 0.74;
   }
   const free = (x, z) =>

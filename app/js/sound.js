@@ -349,7 +349,7 @@ G.Sound = (() => {
   function levels() {
     if (!ctx || !out || !ambOut) return;
     const now=ctx.currentTime, quiet=muted()||document.hidden;
-    if(quiet)stopIntro();
+    if(quiet){stopIntro();G.Foley?.stop?.()}
     // 이미 재생 중인 소리와 페이드 중인 환경음도 함께 차단한다.
     for(const [node,gain,attack] of [[out,OUT_GAIN,.04],[ambOut,AMB_GAIN,.08]]){
       node.gain.cancelScheduledValues(now);
@@ -657,6 +657,7 @@ G.Sound = (() => {
 
   return {
     play, setMute, stopIntro, setVolume, ambience, measure, KINDS: AMB_KINDS.slice(),
+    foleyBus:()=>unlocked&&ctx?.state==='running'&&!muted()&&!document.hidden?{ctx,out,buffers}:null,
     get volume() { return vol(); },
     context: () => (unlocked ? ctx : null), tryStart,   // 배경음악(G.Music)이 같은 소리 장치를 쓴다
     get muted() { return muted(); },

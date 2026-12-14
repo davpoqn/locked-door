@@ -73,14 +73,14 @@ G.Breakthrough=(()=>{
     const list=solved(c.stage,c.st);
     return '<div class="bt-stage"><b>✓ 퍼즐 해결　'+list.length+' / '+locks(c.stage).length+'</b></div>'+panel(c,l);
   }
-  function impact(body,l,phys){
+  function impact(body,l,phys,scored=false){
     const modal=body.closest('#modal');if(!modal)return;
     const bar=modal.querySelector('#modal-actions .primary');if(!bar)return;
     bar.disabled=true;
     bar.classList.add('bt-correct');
     const n=Array.isArray(l.answer)?l.answer.length:String(l.answer).length;
     bar.innerHTML='<span class="bt-notches" aria-hidden="true">'+Array.from({length:Math.min(12,n)},(_,i)=>'<i style="--i:'+i+'"></i>').join('')+'</span>'+(phys?'잠금 해제':'추리 성공')+'　✓';
-    G.Sound?.play('resolve');
+    if(!scored)G.Sound?.play('resolve');
   }
   return {book,record,notebook,intermediate,impact,valid,solved};
 })();

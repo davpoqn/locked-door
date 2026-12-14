@@ -51,20 +51,20 @@ G.FX = (() => {
     sfx('pop'); haptic('light');
     replay(document.querySelector('.hud-bag'), 'got');
   }
-  function unlock(el) {
-    sfx('unlock'); haptic('heavy');
+  function unlock(el,scored=false) {
+    if(!scored)sfx('unlock'); haptic('heavy');
     if (el) replay(el, 'open');
   }
-  function noted(el) {   // 수첩에 적는 추리가 맞았을 때: 도장 찍는 소리 + 중간 진동
-    sfx('stamp'); haptic('medium');
+  function noted(el,scored=false) {   // 수첩에 적는 추리가 맞았을 때: 도장 찍는 소리 + 중간 진동
+    if(!scored)sfx('stamp'); haptic('medium');
     if (el) replay(el, 'inked');
   }
   function wrong(el) {
     sfx('wrong'); haptic('error');
     if (el) replay(el, 'nope');
   }
-  function solve() {
-    sfx('solve'); haptic('long');
+  function solve(scored=false) {
+    if(!scored){sfx('solve');haptic('long')}
     replay($('stage-wrap'), 'jolt');
   }
   return { haptic, tick, found, item, unlock, noted, wrong, solve };
