@@ -57,6 +57,203 @@ G.Patina=(()=>{
     x.lineWidth=weight;x.strokeStyle='#321c1377';x.stroke();
     x.save();x.translate(1,0);x.lineWidth=.75;x.strokeStyle='#fff6dc8a';x.stroke();x.restore();
   }
+  // 테마별 도배 안료와 금박. 별도 오브젝트를 만들지 않고 기존 표면에 구워 낸다.
+  const ink=['#654636','#5d4233','#592638','#384752','#264744','#3a493c','#61442c','#185456','#564634','#32435d','#264453','#522f46','#6e2928','#362a40','#702e3b','#284241','#5c4028','#224039','#40435b','#385951'];
+  function joinery(x,w,b,len,h,rm){
+    if(!rm||h<1.7)return;
+    const k=parseInt(rm.theme)||0;
+    const sterile=/병실|병동|실험|해부|연구실|세면|욕실|치료|부엌|주방|진료/.test(rm.title);
+    const work=/갱도|갱내|광산|권양|막장|터널|지하|옥상|동굴|통로|펌프|공장|다락|천장 위|창고|축사|종유|우물|감방/.test(rm.title);
+    const eastern=/다다미|다실|안방|일본식|일식|불당|여관|행랑|일본방/.test(rm.title);
+    const silk=!sterile&&!work&&!eastern&&/응접|서재|침실|호텔|손님|객실|홀|무도|살롱|저택|식당|거실|귀빈|부인|사무실|사주실|공작|라운지|별장|양실|서양관/.test(rm.title);
+    const tint=ink[k]||ink[0], base=b*(1-Math.min(.39,(sterile?1.24:.89)/h));
+    const r=random(rm.theme+' / '+rm.title);
+    x.save();
+    if(silk){
+      const tw=w/Math.max(3,Math.round(len/.49)),th=b/h*.57;
+      const t=canvas(80,100);
+      t.translate(40,50);
+      for(const sign of [1,-1]){
+        t.save();t.scale(sign,1);t.strokeStyle='#eedbbb50';t.lineWidth=1.5;
+        t.beginPath();t.moveTo(0,-49);t.bezierCurveTo(5,-29,39,-30,39,0);t.bezierCurveTo(39,29,6,30,0,49);t.stroke();
+        t.fillStyle=tint+'63';
+        t.beginPath();t.moveTo(0,32);t.bezierCurveTo(4,7,32,22,28,-9);t.bezierCurveTo(20,4,6,-7,0,24);t.fill();
+        t.beginPath();t.moveTo(0,3);t.quadraticCurveTo(17,-12,0,-31);t.fill();
+        t.fillStyle='#f1d29e72';t.beginPath();t.arc(19,-12,3,0,TAU);t.fill();t.restore();
+      }
+      x.globalAlpha=.48;
+      for(let a=0;a<w-.01;a+=tw)for(let y=0;y<base;y+=th)x.drawImage(t.canvas,a,y,tw,th);
+      x.globalAlpha=1;
+    }
+    const cap=work?b*.12:base;
+    x.fillStyle=sterile?'#54797589':work?'#241f1b42':silk?'#28160f96':tint+'52';
+    x.fillRect(0,cap,w,b-cap);
+    const step=w/Math.max(1,Math.round(len/(sterile?.28:work?1.5:eastern?.92:.8)));
+    for(let a=0;a<w-.01;a+=step){
+      x.fillStyle='#150e1263';x.fillRect(a,cap,1.8,b-cap);
+      x.fillStyle='#ffebc657';x.fillRect(a+1.8,cap,1,b-cap);
+      if(silk&&step>12){
+        x.fillStyle=tint+'59';x.fillRect(a+4,cap+8,step-8,b-cap-28);
+        x.strokeStyle='#160f0ead';x.lineWidth=2;x.strokeRect(a+4,cap+8,step-8,b-cap-28);
+        x.strokeStyle='#ebbe7c5c';x.lineWidth=1;x.strokeRect(a+5,cap+9,step-10,b-cap-30);
+      }
+      if(work)for(let i=0;i<3;i++)wash(x,a+4,cap+(b-cap)*r(),2+6*r(),6+r()*44,'#24161038');
+    }
+    if(sterile)for(let y=cap;y<b;y+=b/h*.16){
+      x.fillStyle='#13271f75';x.fillRect(0,y,w,1);
+      x.fillStyle='#e3ece880';x.fillRect(0,y+1,w,1);
+    }
+    for(const y of [cap,b/h*.13]){
+      x.fillStyle='#20110864';x.fillRect(0,y-3,w,8);
+      x.fillStyle='#f4dfaa93';x.fillRect(0,y-3,w,1.5);
+      x.fillStyle='#120d0ba8';x.fillRect(0,y+3,w,2);
+      if(silk){x.fillStyle='#c89d579c';x.fillRect(0,y,w,1)}
+    }
+    x.restore();
+  }
+
+  // 창틀에 걸린 빛, 책상과 의자 밑에서 닳은 마루. 고정된 사물에만 적용한다.
+  function wear(x,w,h,rm,soil){
+    const [m,d]=rm.size, r=random(rm.theme+rm.title+' wear');
+    const night=/night|dark|dusk/.test(rm.mood||'');
+    const cold=night||[3,9,10,13,15,19].includes(parseInt(rm.theme));
+    x.save();x.scale(w/m,h/d);
+    for(const p of rm.props||[]){
+      if(!p.at||p.if||p.take||p.finish)continue;
+      const [a,b]=p.at, kind=p.model||'';
+      if(!Number.isFinite(a+b))continue;
+      if(!rm.outdoor&&/window|shoji|casement/.test(kind)&&!p.state&&!p.opts?.closed){
+        const distance=[b,m-a,d-b,a],side=distance.indexOf(Math.min(...distance));
+        if(distance[side]>.45)continue;
+        x.save();x.translate(a,b);x.rotate(side*Math.PI/2);
+        x.transform(1,0,.31,1,0,.12);
+        wash(x,0,.83,1.65,2.8,cold?'#b0cfe735':'#ffe3a743');
+        const g=x.createLinearGradient(0,0,0,2.5);
+        g.addColorStop(0,cold?'#d1e7fa3e':'#fff1bd58');g.addColorStop(1,'#eddac400');
+        x.fillStyle=g;
+        for(let i=-1;i<=1;i++)for(let j=0;j<3;j++)x.fillRect(i*.46-.215,.13+j*.77,.426,.729);
+        x.restore();
+      }
+      if(!soil&&/chair|desk|dresser|stool|cabinet|wardrobe|bench/.test(kind)){
+        x.save();x.translate(a,b);x.rotate(-(p.rot||0)*Math.PI/180);
+        wash(x,0,.52,.79,.51,'#f3c38426');
+        for(let i=0;i<14;i++){
+          const u=(i%2?1:-1)*(.16+.16*r()),v=.21+r()*.55;
+          x.lineWidth=.006+r()*.009;x.strokeStyle=i%3?'#27171363':'#ffedd357';
+          x.beginPath();x.moveTo(u,v);x.lineTo(u+r()*.08-.04,v+.06+r()*.3);x.stroke();
+        }
+        x.restore();
+      }
+      if(soil&&/tree|oak|shrub|bush/.test(kind)){
+        for(let i=0;i<33;i++){
+          const u=a-.74+(r()+r()-1)*2,v=b+.32+(r()+r()-1)*2;
+          wash(x,u,v,.12+r()*.42,.09+r()*.32,'#1c241d5f',-.42);
+        }
+      }
+      if(soil&&/door|gate|steps|entry/.test(kind)){
+        wash(x,a,b,1.38,.78,'#c5a57858');
+        for(let i=0;i<70;i++){
+          const u=a+(r()+r()-1)*1.28,v=b+(r()+r()-1)*.96;
+          x.fillStyle=i%3?'#221d1854':'#eed8a39b';x.fillRect(u,v,.012+r()*.05,.018);
+        }
+      }
+    }
+    x.restore();
+  }
+  const industrial = title => /갱도|갱내|권양장|막장|펌프장|기관고|지하|광산|공장|터널|창고|발전실|석탄|차고/.test(title);
+  const stately = title => /무도|저택|호텔|서재|응접|사무실|사주실|경의 방|거실|부인|객실|살롱|서양관|식당/.test(title);
+  // Preserve the existing ceiling plane and collision surface. The soft diffuse
+  // material avoids the sharp unmotivated light discs of a toon ramp overhead.
+  function ceiling(rm){
+    const [m,d]=rm.size, metal=industrial(rm.title), elegant=stately(rm.title);
+    const timber=/다다미|안방|일본식|일식|다실|다락|여관|신사|툇마루/.test(rm.title);
+    const w=m>=d?512:Math.max(192,Math.round(m/d*512)),h=d>=m?512:Math.max(192,Math.round(d/m*512));
+    const x=canvas(w,h),r=random(rm.theme+rm.title+' soffit');
+    x.fillStyle=css(rm.ceiling??(metal?'#796d60':timber?'#937252':'#d5cbb8'));
+    x.fillRect(0,0,w,h);
+    const cell=metal?1.38:timber?.39:elegant?1.5:1.16;
+    const du=w/Math.max(2,Math.round(m/cell)),dv=h/Math.max(2,Math.round(d/(timber?1.78:cell)));
+    function panel(a,b,c,e,l){
+      x.fillStyle='#160f0b88';x.fillRect(a,b,c,e);
+      x.fillStyle='#fff0c8aa';x.fillRect(a+l,b+l,c-l,e-l);
+      x.fillStyle=metal?'#281d19bf':'#987c5f7a';x.fillRect(a+l,b+l,c-2*l,e-2*l);
+    }
+    const base=x.fillStyle;
+    for(let i=0;i<w-.01;i+=du)for(let j=0;j<h-.01;j+=dv){
+      x.save();x.translate(i,j);
+      const l=Math.min(1.9,du/12,dv/12);
+      if(metal||elegant||timber){
+        panel(0,0,du,dv,l);
+        x.fillStyle=base;x.fillRect(2*l,2*l,du-4*l,dv-4*l);
+      }
+      x.fillStyle=r()>.45?'#4e392313':'#ffdaa213';x.fillRect(0,0,du,dv);
+      if(elegant){
+        x.strokeStyle='#76523478';x.lineWidth=1.4;x.strokeRect(l*4,l*4,du-8*l,dv-8*l);
+        x.strokeStyle='#fff1c887';x.strokeRect(l*4+1,l*4+1,du-8*l-2,dv-8*l-2);
+      }
+      if(metal)for(const u of [.1,.9])for(const v of [.1,.9]){
+        x.fillStyle='#201715aa';x.beginPath();x.arc(du*u,dv*v,l,0,TAU);x.fill();
+      }
+      x.restore();
+    }
+    if(metal||timber)for(let y=dv;y<h-.01;y+=dv){
+      x.fillStyle='#1f130eb0';x.fillRect(0,y-4,w,8);
+      x.fillStyle='#1d181670';x.fillRect(0,y-8,w,4);
+      x.fillStyle='#ddb78765';x.fillRect(0,y+3,w,1.3);
+    }
+    // Plaster cornices and the cast shadow along the perimeter.
+    for(const [inset,weight,col] of [[0,21,'#100d0b42'],[6,3,'#37241f77'],[9,2,'#fff4c890'],[13,1.5,'#41332489']]){
+      x.strokeStyle=col;x.lineWidth=weight;x.strokeRect(inset,inset,w-inset*2,h-inset*2);
+    }
+    for(let i=0;i<44;i++)wash(x,r()*w,r()*h,3+r()*50,1+r()*31,metal?'#23150635':'#4e351217');
+    for(let i=0;i<1450;i++){x.fillStyle=i%3?'#2a170d17':'#fff9d952';x.fillRect(w*r(),h*r(),.5+r()*2,.9)}
+    const map=texture(x);
+    return new THREE.MeshLambertMaterial({map,emissiveMap:map,emissive:metal?0x050403:0x15120c,userData:{fieldwork:true}});
+  }
+  // Wall relief follows actual positions of windows and doors. All detail is
+  // baked, with no new handles, silhouettes, floor objects or raycast targets.
+  function relief(x,w,b,len,h,rm,side){
+    if(!rm||h<1.7)return;
+    const [m,d]=rm.size, r=random(rm.theme+rm.title+side+' relief');
+    const metal=industrial(rm.title);
+    if(metal){
+      const span=w/Math.max(2,Math.round(len/1.54));
+      for(let a=0;a<w;a+=span){
+        x.fillStyle='#160f1161';x.fillRect(a,0,span*.13,b);
+        x.fillStyle='#b4987a60';x.fillRect(a+1,0,2,b);
+        x.fillStyle='#1b151593';x.fillRect(a+span*.1,0,2,b);
+        for(let y=17;y<b;y+=41){
+          x.fillStyle='#170e0dd8';x.beginPath();x.arc(a+span*.055,y,2.9,0,TAU);x.fill();
+          x.fillStyle='#e2b58994';x.fillRect(a+span*.055-1,y-2,2,1.6);
+          if(r()<.5)wash(x,a+span*.055,y+11,2,19,'#78341263');
+        }
+      }
+      for(const y of [b*.2,b*.79]){
+        x.fillStyle='#180e0e73';x.fillRect(0,y,w,8);
+        x.fillStyle='#caae8969';x.fillRect(0,y,w,1.6);
+      }
+    }
+    for(const p of rm.props||[]){
+      if(!p.at||p.if||p.take||!/window|shoji|casement|door|cabinet|shelf|wardrobe/.test(p.model||''))continue;
+      const [a,c]=p.at, gap={n:c,s:d-c,w:a,e:m-a}[side],u={n:a,s:m-a,w:d-c,e:c}[side];
+      if(!(gap<.48)||!Number.isFinite(u))continue;
+      const center=u*w/len, isWindow=/window|shoji|casement/.test(p.model);
+      wash(x,center,b*.59,w/len*1.16,b*.59,'#160e0c75');
+      if(isWindow){
+        wash(x,center,b*.38,w/len*1.29,b*.46,rm.mood==='night'?'#b7dce244':'#ffe5b575');
+        for(let i=0;i<10;i++)wash(x,center+(r()-.5)*w/len,b*.81,1+r()*4,r()*44+9,'#3323112d');
+      }
+    }
+    const border=b/h*.31;
+    x.save();x.translate(0,border);
+    x.fillStyle='#22151256';x.fillRect(0,0,w,3);
+    x.fillStyle='#f6dfbb73';x.fillRect(0,3,w,1.2);
+    if(stately(rm.title))for(let i=0;i<w;i+=11){
+      x.fillStyle='#321b166a';x.fillRect(i,-10,6,9);
+      x.fillStyle='#edd4a96b';x.fillRect(i,-10,1,9);
+    }
+    x.restore();
+  }
   function wall(col,len,h,key,outside=false){
     const r=random(key+':'+col),w=len>5?768:512,b=384,x=canvas(w,b);
     x.fillStyle=css(col);x.fillRect(0,0,w,b);
@@ -72,12 +269,14 @@ G.Patina=(()=>{
         x.fillStyle='#fff0c321';x.fillRect(u+1.2,0,1,b)
       }
     }
+    if(!outside)joinery(x,w,b,len,h,G.Play?.cur?.stage);
     finish(x,r,outside?'stucco':'paper');
     for(let i=0;i<(outside?9:2);i++)crack(x,r,r()*w,i%2?0:r()*b,6+Math.floor(r()*29),outside?.95:.55);
     for(let i=0;i<650;i++){
       const u=r()*w,v=r()<.6?b-r()**2*65:r()*b;
       x.fillStyle=i%4?'#4c36243b':'#fff2d878';x.fillRect(u,v,r()*2+.3,r()*1.4+.5)
     }
+    if(!outside)relief(x,w,b,len,h,G.Play?.cur?.stage,key.slice(-1));
     const shade=x.createLinearGradient(0,0,w,0);
     [[0,.34],[.05,.13],[.25,0],[.78,0],[.96,.15],[1,.38]].forEach(([a,b])=>shade.addColorStop(a,'rgba(24,22,23,'+b+')'));
     x.fillStyle=shade;x.fillRect(0,0,w,b);
@@ -157,6 +356,7 @@ G.Patina=(()=>{
         }
       }
     }
+    wear(x,w,h,rm,soil);
     const edge=x.createLinearGradient(0,0,0,h);
     edge.addColorStop(0,'#090e1766');edge.addColorStop(.09,'#100f1400');edge.addColorStop(.93,'#100f1400');edge.addColorStop(1,'#100f1455');
     if(!rm.outdoor){x.fillStyle=edge;x.fillRect(0,0,w,h)}
@@ -284,5 +484,5 @@ G.Patina=(()=>{
     for(const i of [4,8,14,16,23]){x.strokeStyle='#684324';x.lineWidth=i===8?4:1;x.strokeRect(i,i,w-i*2,h-i*2)}
     wash(x,w*.5,h*.6,w*.63,h*.52,'#ffdc8d35');
   }
-  return {wall,ground,roof,architecture,contacts,paper,straw};
+  return {ceiling,wall,ground,roof,architecture,contacts,paper,straw};
 })();

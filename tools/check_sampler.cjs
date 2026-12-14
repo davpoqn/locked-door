@@ -142,11 +142,32 @@ async function check(root,subset) {
     await G.Shop.showAd('hint',ok=>{reward=ok});hide();
     assert.equal(reward,outcome);
   }
-  for(const sku of ['adfree','master']){
+  // An individual book never consumes a free slot. Ownership survives progress reset.
+  G.Save.addPurchase('theme:'+books[0].id,{});
+  assert(!G.Themes.locked(books[0].id));
+  assert.equal(G.Themes.picksLeft(),3);
+  assert(!G.Themes.choose(books.slice(0,3).map(t=>t.id)));
+  assert(G.Themes.choose(books.slice(1,4).map(t=>t.id)));
+  assert(G.Themes.locked(books[4].id));
+  G.Save.reset();
+  assert(!G.Themes.locked(books[0].id));
+  G.Save.data.purchases={};G.Save.reset();
+  for(const sku of ['adfree','master','all']){
     ads=[];G.Save.addPurchase(sku,{});
-    assert(G.Themes.choose(books.slice(1,4).map(t=>t.id)));
-    G.Sampler.lockedBook(books[0]);await click(/1장/);
-    assert(G.Sampler.pass(c.themeId));
+    if(sku==='adfree'){
+      assert(G.Themes.choose(books.slice(1,4).map(t=>t.id)));
+      assert(G.Themes.locked(books[0].id));
+      G.Sampler.lockedBook(books[0]);await click(/1장/);
+      assert(G.Sampler.pass(c.themeId));
+    }else{
+      assert.equal(G.Themes.picksLeft(),0);
+      assert.equal(G.Themes.chosen().length,0);
+      for(const t of books){
+        assert(!G.Themes.locked(t.id));
+        assert(G.Sampler.canEnter(t.id,t.rooms.at(-1).n));
+        assert(G.Shop.owns(t.id));
+      }
+    }
     G.Shop.betweenStages(c.themeId,0,1,()=>{});
     assert.equal(ads.length,0);
     G.Save.data.purchases={};G.Save.reset();

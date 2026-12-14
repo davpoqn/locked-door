@@ -14,7 +14,6 @@
   G.Room.setup($('room'));
   G.Space.init($('space'));
   // 테마별 원작 소품(js/props/<테마>.js)은 그 테마의 방에 들어갈 때 불러온다(G.loadPropTheme).
-  G.Input.bindPad();
   if (G.Orient) G.Orient.apply();   // 화면 방향(자동·가로 고정·세로 고정)
   G.Memo.setup();
   G.Pen.setup();
@@ -103,7 +102,6 @@
     const m = G.Play.move;
     if (m.act) m.act(); else if (m.near) G.Play.examine(m.near);   // 실제 치수 방은 엔진이 맡는다(1인칭은 다가가기 → 조사)
   });
-  G.Input.on('tap', (x, y) => { if (playing() && G.Play.cur.metric) G.Space.tapAt(x, y); });   // 토글 자리를 짧게 누른 것은 화면 누르기
   G.Input.on('bag', () => { if (playing() && !G.Memo.open && !G.Pen.open && !G.Inspect.open) tools.bag(); });
   G.Input.on('memo', () => { if (playing() && !G.Inspect.open) tools.memo(); });
   G.Input.on('pen', () => { if (playing()) tools.pen(); });
@@ -122,7 +120,6 @@
 
   // 루프
   const prompt = $('prompt');
-  const actBtn = $('btn-act'), actLabel = actBtn && actBtn.querySelector('span');
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   let last = performance.now();
   function frame(now) {
@@ -135,15 +132,13 @@
       eng.draw(now);
       G.Play.tick(dt);
       const n = eng.near;
-      // 안내는 하나만: 물건 위 이름표가 이미 떠 있으니, 휴대폰에서는 아래 안내 대신 조사 버튼이 빛나고 글자가 바뀐다
       const verb = (G.Play.cur.metric && G.Space.verb) || '조사';
       const ready = !!(n && !frozen) && !G.FREE;   // 자유 탐색(시험): 조사 버튼이 빛나지 않고 "E 키로 조사" 안내도 없다
-      if (actBtn) { actBtn.classList.toggle('ready', ready); if (actLabel && actLabel.textContent !== verb) actLabel.textContent = ready ? verb : '조사'; }
       if (ready && !coarse) {
         const name = n.name || G.Space.nameOf(n);
         prompt.textContent = `E 키로 ${verb}: ${name}`; prompt.hidden = false;
       } else prompt.hidden = true;
-    } else { prompt.hidden = true; if (actBtn) actBtn.classList.remove('ready'); }
+    } else { prompt.hidden = true; }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

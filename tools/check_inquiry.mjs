@@ -44,7 +44,7 @@ for (const t of G.CATALOG) {
       earned++;
     }
     room.theme=t.id;
-    assert(G.Inquiry.rules(c).length,t.id+' '+n);
+    assert(G.Casebook.data(c)?.focus,t.id+' '+n);assert.equal(G.Inquiry.rules(c).length,1);
     const d=G.Casebook.data(c);
     if(d?.voice){
       const [speaker,proof]=d.voice;
@@ -67,14 +67,34 @@ for (const t of G.CATALOG) {
     }
     if(d?.pair)for(const k of d.pair)assert(room.props.some(p=>p.id===k&&p.look&&!p.deco),t.id+' '+k);
     modes.add(G.Rebuild.mode(c));
-    const firstPair=G.Inquiry.rules(c)[0][0].split(' ');
+    const firstPair=G.Inquiry.rules(c)[0]?.[0].split(' ');
     for(const link of G.Inquiry.rules(c)){
       const vals=link[0].split(' ');
+      assert.equal(new Set(vals).size,vals.length);
+      assert([2,3].includes(vals.length));
+      assert(d.focus.yes!==d.focus.no && d.focus.f && d.focus.h && d.focus.q);
+      for(const id of vals)assert(room.props.some(p=>p.id===id&&p.look&&!p.deco),t.id+' '+n+' '+id);
+      const distractor=room.props.find(p=>p.id&&p.look&&!p.deco&&!vals.includes(p.id));
+      if(distractor){
+        c.st.pinned=[...vals.slice(1),distractor.id];
+        storage.journal=c.st.pinned.map(id=>({n,name:id,k:n+':'+id+':',text:'관찰'}));
+        G.Inquiry.open();modal.actions[0].onClick();
+        modal.actions.find(b=>b.label===d.focus.yes).onClick();
+        assert(!c.st.deductions[link[0]],'wrong evidence received credit');
+        delete c.st.pinned;
+      }
       storage.journal=vals.map(id=>({n,name:id,k:n+':'+id+':',text:'관찰'}));
       for(const id of vals)c.st.seen[id]=true;
       const choices=vals.map(value=>({value,checked:true}));
       G.Inquiry.open();modal.after({querySelector:sel=>sel==='.inq-msg'?{scrollIntoView(){}}:null,querySelectorAll:()=>choices});
       choices.forEach(b=>b.onchange());modal.actions[0].onClick();
+      assert.equal(modal.title,'결론 검토');
+      assert(!c.st.deductions[link[0]]);
+      modal.actions.find(b=>b.label===d.focus.no).onClick();
+      assert(!c.st.deductions[link[0]]);
+      assert.deepEqual([...c.st.pinned],vals);
+      modal.actions[0].onClick();
+      modal.actions.find(b=>b.label===d.focus.yes).onClick();
       if(link[3]){
         assert(!c.st.deductions[link[0]]);
         if(link[3].startsWith('@'))c.st.astra={[link[3].slice(1)]:{done:true}};else c.st.flags[link[3]]=true;
@@ -84,9 +104,11 @@ for (const t of G.CATALOG) {
       assert(G.Inquiry.pinned(c).includes('관찰'));
       c.st.seen={};storage.journal=[];c.st.flags={};delete c.st.deductions;delete c.st.astra;delete c.st.pinned;delete c.st.lastPair;
     }
+    if(firstPair){
     const svg=G.Rebuild.drawing(c,firstPair);
     assert(!/NaN|undefined/.test(svg));
     assert(G.Casebook.panel(c,G.Inquiry.rules(c)).includes('해결 '))   // 수첩 진행 줄(shelf-full19: '해결 n / n곳 · 현재 n점');
+    }
     if(room.props.some(p=>p.trace)) assert(room.props.filter(p=>p.trace).every(p=>!p.trace.join('').includes('???')));
     for(const fp of [true,false]){
       const group=new ctx.THREE.Group();
@@ -118,7 +140,8 @@ assert.equal(G.CATALOG.length,compact?11:19);
 assert.equal(voices,G.CATALOG.length);
 assert.equal(modes.size,3);
 assert.equal(rooms,compact?118:219);assert.equal(locks,compact?152:288);
-assert.equal(earned,rooms+5);if(!compact)assert.equal(traces,53);
+assert.equal(earned,rooms);
+for(const t of G.CATALOG)assert.equal(Object.entries(G.caseData).filter(([id,v])=>id.startsWith(t.id.slice(0,2)+'.')&&v.focus).length,G.ROOM_INDEX[t.id].length);if(!compact)assert.equal(traces,53);
 if(compact)for(const num of ['03','05','10','13','14','15','18','19']){
   assert(!G.CATALOG.some(t=>t.id.startsWith(num)));
   assert(!fs.readdirSync(path.join(root,'themes')).some(p=>p.startsWith(num)));
@@ -133,12 +156,41 @@ const inputs=storage.journal.map(e=>({value:e.name,checked:true}));
 const msg={scrollIntoView(){}};
 G.Inquiry.open();
 assert(!modal.html.includes('긴 보폭'));
-modal.after({querySelector:()=>msg,querySelectorAll:()=>inputs});
+modal.after({querySelector:s=>s==='.inq-msg'?msg:null,querySelectorAll:()=>inputs});
 inputs[0].onchange();inputs[1].onchange();
 modal.actions[0].onClick();
+modal.actions.find(b=>b.label===G.Casebook.data(current).focus.yes).onClick();
 assert(current.st.deductions['pin pout']);
 assert(G.Inquiry.pinned(current).includes('fact pin'));
+assert(!modal.html.includes('긴 보폭'));
+assert(modal.html.includes('data-reading'));
+G.Save.data={};
+let completed=false, count=0;
+G.Shop={adFree:()=>false,showAd:(kind,cb)=>{assert.equal(kind,'interpretation');count++;cb(completed)}};
+G.UI.hide=()=>{const m=modal;modal=null;m?.close?.()};
+function readInterpretation(){
+  const b={dataset:{reading:'pin pout'}};
+  modal.after({querySelector:()=>null,querySelectorAll:q=>q==='[data-reading]'?[b]:[]});
+  assert(!modal.html.includes('조사 후보'));
+  b.onclick();
+}
+readInterpretation();
+assert(!modal.html.includes('긴 보폭'));
+assert.equal(current.st.deductions['pin pout'],true);
+completed=true;
+readInterpretation();
 assert(modal.html.includes('긴 보폭'));
+G.Inquiry.open();
+assert(!modal.html.includes('data-reading'));
+assert(modal.html.includes('긴 보폭'));
+assert.equal(count,2);
+assert(!G.Inquiry.canRead(current,'bush steps'));
+assert(!G.Inquiry.canRead({...current,n:2},'pin pout'));
+G.Shop.adFree=()=>true;
+assert(G.Inquiry.canRead(current,'bush steps'));
+G.Shop.adFree=()=>false;
+assert(G.Inquiry.canRead({...current,themeId:'00-tutorial'},'slip ledger'));
+console.log('PASS interpretation cancel, reward, reopen, scope and exemptions');
 inputs[2].onchange();inputs[3].onchange();
 assert.equal(current.st.pinned.length,3);
 assert.equal(inputs[3].checked,false);
@@ -169,7 +221,7 @@ storage={states:{},cleared:{},journal:['entry','slip','clock','ledger'].map((id,
 const checks=['slip','clock','ledger'].map(value=>({value,checked:true}));
 G.Inquiry.open();
 assert(!modal.html.includes('value="entry"') && modal.html.includes('초록 벤치'));
-modal.after({querySelector:()=>msg,querySelectorAll:()=>checks});
+modal.after({querySelector:s=>s==='.inq-msg'?msg:null,querySelectorAll:()=>checks});
 checks[0].onchange();checks[1].onchange();modal.actions[0].onClick();
 assert(!G.Post.linked(post));
 checks[1].checked=false;checks[1].onchange();checks[2].onchange();modal.actions[0].onClick();

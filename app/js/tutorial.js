@@ -17,8 +17,8 @@ G.Tutorial = (() => {
   const nearDesk = () => { const s = G.Space.stand; return s && Math.hypot(s[0] - 2.3, s[1] - 1.5) < 1.55; };
 
   const STEPS = [
-    { text: () => (coarse() ? '왼쪽 아래 <b>토글</b>을 밀어 책상 앞까지 걸어가 보세요.' : '<b>WASD</b>로 걸어 책상 앞까지 가 보세요.'), done: nearDesk },
-    { text: () => (coarse() ? '화면 오른쪽을 손가락으로 <b>끌어</b> 방을 둘러보세요.' : '화면을 <b>끌거나 ← →</b>로 방을 둘러보세요.'), done: () => turned > 0.7 },
+    { text: () => (coarse() ? '책상 앞 <b>바닥</b>을 눌러 걸어가 보세요.' : '<b>WASD</b>로 걸어 책상 앞까지 가 보세요.'), done: nearDesk },
+    { text: () => (coarse() ? '화면을 손가락으로 <b>끌어</b> 방을 둘러보세요.' : '화면을 <b>끌거나 ← →</b>로 방을 둘러보세요.'), done: () => turned > 0.7 },
     { text: () => '책상 위 <b>쪽지</b>를 눌러 조사하세요. 처음 찾은 단서에는 도장이 찍힙니다.', done: () => seen('letter') },
     { text: () => '창가 작은 탁자 위 <b>도자기 단지</b>를 눌러 들어 보세요.', done: () => G.Inspect.open },
     { text: () => '단지를 손가락으로 잡고 좌우로 빠르게 <b>흔들어</b> 보세요.', gesture: 'shake' },
@@ -108,7 +108,7 @@ G.Tutorial = (() => {
   // then: 건너뛰었을 때 이어서 할 일(책을 고른 뒤 권했으면 그 책으로 들어간다). 없으면 책 고르기
 function offer() {
     const d=G.Save.data;
-    if (d.postLesson || G.Themes.chosen().length) return false;
+    if (d.postLesson === 'done') return false;
     // 두 연습 모두 실제로 맞혀야 다음 단계로 넘어간다.
     const saveStep=n=>{d.mailStep=n;G.Save.persist()};
     function puzzle(n) {
@@ -117,7 +117,7 @@ function offer() {
       const items=order?['우체국','극장','광장']:['서쪽 · 6','동쪽 · 7','동쪽 · 6'];
       const answer=order?[0,2,1]:[2];
       const picked=[];
-      G.UI.modal({title:order?'두 번째 단서 · 배달 경로':'첫 번째 단서 · 찢어진 소인',cls:'mail-case',
+      G.UI.modal({title:order?'튜토리얼 · 배달 경로':'튜토리얼 · 찢어진 소인',cls:'mail-case',
         html:'<p>'+(order?'마차는 우체국에서 출발해 광장을 지나 극장 앞에 섰어요. 정차한 순서대로 눌러 보세요.':'첫 공연을 앞둔 소녀의 악보가 사라졌어요. 봉투에 남은 <b>동쪽</b>과 <b>6</b>이 모두 맞는 소인을 찾으세요.')+'</p>'+
           '<div class="mail-marks">'+items.map((x,i)=>'<button type="button" data-mail="'+i+'"><b>'+x+'</b><small>'+(order?'정거장':'우편국')+'</small></button>').join('')+'</div>'+
           '<p class="mail-note" role="status">'+(order?'첫 정거장은 어디였나요?':'세 소인 중 하나를 눌러 보세요.')+'</p>',
@@ -139,7 +139,7 @@ function offer() {
           });
         }});
     }
-    puzzle(d.mailStep||0);
+    puzzle(d.mailStep===2 || d.postLesson==='started' ? 2 : d.mailStep===1 ? 1 : 0);
     return true;
   }
 

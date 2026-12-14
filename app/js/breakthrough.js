@@ -56,41 +56,6 @@ G.Breakthrough=(()=>{
     if(!valid(c)||c.n!==n||c.themeId!==t.id)return '';
     return panel(c,l||solved(c.stage,c.st).at(-1));
   }
-  function actionable(c,p){
-    if(!p?.id||p.deco||p.if&&!G.Play.cond(p.if))return false;
-    return G.Space.debug?.entries?.some(e=>e.id===p.id&&e.visible&&e.group?.visible);
-  }
-  function destination(c){
-    if(!valid(c)||G.Save.theme(c.themeId).cleared[c.n])return;
-    const props=c.stage.props.filter(p=>actionable(c,p));
-    const ready=a=>a&&(!a.if||G.Play.cond(a.if));
-    const exit=props.find(p=>p.actions?.some(a=>a.solve&&ready(a))||Object.entries(p.use||{}).some(([k,a])=>a.solve&&c.st.inv.includes(k)));
-    if(exit)return [exit,'마지막 확인'];
-    const gates=props.filter(p=>p.lock&&G.Play.lockReady(p)&&(!p.lock.todoIf||G.Play.cond(p.lock.todoIf)));
-    const seen=p=>c.st.seen[p._id||p.id];
-    const gate=gates.find(p=>p.lock.then&&seen(p))||gates.find(seen);
-    if(gate)return [gate,gate.lock.then?'다시 조사':'추리 확인'];
-    const revisit=props.find(p=>p.actions?.some(a=>a.if&&ready(a)&&(a.give||a.set))&&seen(p));
-    if(revisit)return [revisit,'다시 조사'];
-    const revealed=props.find(p=>!seen(p)&&(p.if||p.take)&&!p.trace&&(p.look||p.actions||p.take)&&!p.lock);
-    if(revealed)return [revealed,'조사 후보'];
-    const next=props.find(p=>!seen(p)&&!p.trace&&!p.lock&&p.look&&p._clue!==false);
-    if(next)return [next,'조사 후보'];
-    if(gates.length)return [gates[0],'조사 후보'];
-  }
-  function waypoint(c){
-    const d=destination(c);
-    if(!d)return '';
-    return '<button type="button" class="bt-seek" data-dest="'+esc(d[0].id)+'">'+d[1]+' · '+esc(G.Space.nameOf(d[0]))+'  ›</button>';
-  }
-  function bind(c,body){
-    for(const el of body.querySelectorAll('[data-dest]'))el.onclick=()=>{
-      if(G.Play.cur!==c)return;
-      const p=c.stage.props.find(p=>p.id===el.dataset.dest);
-      if(!actionable(c,p))return;
-      G.UI.hide();G.Space.goTo(p);
-    };
-  }
   function notebook(c){
     if(!valid(c))return '';
     const t=G.Themes.get(c.themeId),s=G.Save.theme(c.themeId),now=solved(c.stage,c.st);
@@ -102,11 +67,11 @@ G.Breakthrough=(()=>{
     }
     return '<div class="bt-stage"><b>이곳에서 푼 퍼즐 '+now.length+' / '+locks(c.stage).length+'</b>'+
       (rows.length?'<details class="bt-album"><summary>이 책에서 푼 기록 '+rows.length+'건</summary>'+rows.reverse().join('')+'</details>':'')+
-      waypoint(c)+'</div>';
+      '</div>';
   }
   function intermediate(c,l){
     const list=solved(c.stage,c.st);
-    return '<div class="bt-stage"><b>✓ 퍼즐 해결　'+list.length+' / '+locks(c.stage).length+'</b>'+waypoint(c)+'</div>'+panel(c,l);
+    return '<div class="bt-stage"><b>✓ 퍼즐 해결　'+list.length+' / '+locks(c.stage).length+'</b></div>'+panel(c,l);
   }
   function impact(body,l,phys){
     const modal=body.closest('#modal');if(!modal)return;
@@ -117,5 +82,5 @@ G.Breakthrough=(()=>{
     bar.innerHTML='<span class="bt-notches" aria-hidden="true">'+Array.from({length:Math.min(12,n)},(_,i)=>'<i style="--i:'+i+'"></i>').join('')+'</span>'+(phys?'잠금 해제':'추리 성공')+'　✓';
     G.Sound?.play('resolve');
   }
-  return {book,record,notebook,intermediate,bind,impact,valid,solved};
+  return {book,record,notebook,intermediate,impact,valid,solved};
 })();

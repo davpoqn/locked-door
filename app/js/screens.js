@@ -66,7 +66,6 @@ G.UI = (() => {
   function paint() {
     const body = $('modal-body');
     body.innerHTML = book.pages[book.at] || '';
-    if(body.querySelector('[data-dest]'))G.Breakthrough.bind(G.Play.cur,body);
     glue(body);
     body.scrollTop = 0;
     pager();
@@ -291,21 +290,22 @@ G.Themes = (() => {
     const valid = order();
     return Array.isArray(ids) ? [...new Set(ids.filter(id => valid.includes(id)))] : [];
   };
+  const owned = id => !!G.Shop?.owns?.(id);
   const picksLeft = () => {
     const c = chosen();
-    return Math.max(0, Math.min(TIER - c.filter(id=>!solved(id)).length, order().length - c.length));
+    return Math.max(0, Math.min(TIER - c.filter(id=>!solved(id)).length, order().filter(id=>!c.includes(id) && !owned(id)).length));
   };
   const choose = ids => {
     const c = chosen(), valid = order();
     if (!Array.isArray(ids) || !ids.length || (c.length ? ids.length > picksLeft() : ids.length !== picksLeft()) ||
-        new Set(ids).size !== ids.length || ids.some(id => !valid.includes(id) || c.includes(id))) return false;
+        new Set(ids).size !== ids.length || ids.some(id => !valid.includes(id) || c.includes(id) || owned(id))) return false;
     const d = G.Save.data;
     d.shelvesV2 = d.shelvesV2 || {};
     d.shelvesV2[shelfKey()] = c.concat(ids);
     G.Save.persist();
     return true;
   };
-  const locked = id => !G.catalog(id)?.tutorial && !chosen().includes(id);
+  const locked = id => !G.catalog(id)?.tutorial && !owned(id) && !chosen().includes(id);
   // 더 고르려면 해결해야 할 책들: 고른 책 가운데 아직 못 푼 것
   const needFor = () => chosen().filter((x) => !solved(x));
   return { get, all, roomData, stages, chapterOf, chapterNow, solved, solvedInfo, locked, needFor, chosen, picksLeft, choose };
@@ -381,7 +381,7 @@ G.Screens = (() => {
               if (!stage || (!st.deductions && !st.interview)) continue;
               const ctx = {themeId:t.id, n:room.n, st, metric:true, stage};
               for (const [key,,fact] of G.Inquiry.rules(ctx)) {
-                if (st.deductions?.[key] && fact) facts.push({n:room.n, fact});
+                if (st.deductions?.[key] && fact && G.Inquiry.canRead(ctx,key)) facts.push({n:room.n, fact});
               }
               const voice = G.caseData?.[t.id.slice(0,2) + '.' + room.n]?.voice;
               if (st.interview && voice?.[5]) facts.push({n:room.n,fact:voice[5]});
@@ -676,6 +676,7 @@ G.Screens = (() => {
   // ----- 설정: 저장 내보내기·불러오기·초기화 -----
 // 확정 전에는 이 창 안에서만 선택을 보관한다.
   function pickBooks(pre) {
+    if(G.Tutorial?.offer()) return;
     const left=G.Themes.picksLeft();
     const need=G.Themes.chosen().length ? Math.min(1,left) : left;
     if (!need) return;
@@ -705,6 +706,7 @@ G.Screens = (() => {
           (more?'<p>고른 사건을 <b>한 편 해결할 때마다</b> 새 책을 한 권 더 고를 수 있어요. 이미 연 책은 계속 읽을 수 있어요.</p>':'<p>이제 서재의 모든 책이 열려요.</p>'),
         actions:[{label:'다시 고르기',onClick:grid},{label:need+'권 확정하기',primary:true,onClick:()=>{
           const initial=!G.Themes.chosen().length;
+          if(G.Save.data.postLesson!=='done' && G.Tutorial?.offer()) return;
           if(!G.Themes.choose([...sel]))return show('library');
           api.firstPicks=initial;
           G.FX?.noted(null);
@@ -868,7 +870,7 @@ G.Screens = (() => {
           if (G.FX) G.FX.tick();
         }; });
         const go = {
-          post: () => { G.UI.hide(); G.Post.start(); },
+          post: () => { G.UI.hide(); if(!G.Tutorial.offer()) G.Post.start(); },
           tutorial: () => { G.UI.hide(); if (G.Tutorial) G.Tutorial.start(); },
           wardrobe: () => { G.UI.hide(); G.Atelier.open(); },
           kr19: () => G.KR19.preview(),
@@ -1000,8 +1002,8 @@ G.Play = (() => {
     if (metric && !start.ready) {
       const need = [...new Set([themeId, ...(stage.props || []).map((p) => p.model).filter((m) => m.includes(':')).map((m) => m.split(':')[0])])];
       let left = need.length;
-      G.UI.toast('방을 조립하는 중…');
-      need.forEach((id) => G.loadPropTheme(id, () => { if (--left === 0) { start.ready = true; try { start(themeId, n); } finally { start.ready = false; } } }));
+      const loading=setTimeout(()=>G.UI.toast('방을 준비하고 있어요.',1500),650);
+      need.forEach((id) => G.loadPropTheme(id, () => { if (--left === 0) { clearTimeout(loading); if($('toast').textContent==='방을 준비하고 있어요.')$('toast').hidden=true; start.ready = true; try { start(themeId, n); } finally { start.ready = false; } } }));
       return;
     }
     if (metric) stage.theme = stage.theme || themeId;
@@ -1041,7 +1043,7 @@ G.Play = (() => {
           ? '좌우로 밀어 방향을 바꾸고, 물건을 누르면 다가갑니다. 다가간 물건을 한 번 더 누르면 조사합니다. <b>뒤로</b>를 누르면 제자리로 돌아옵니다.'
           : '<b>← →</b>(또는 A·D)를 누르거나 좌우로 끌어 방향을 바꾸고, 물건을 클릭하면 다가갑니다. 다가간 물건을 한 번 더 클릭하면(또는 <b>E</b>) 조사합니다. <b>↓</b>·Esc로 물러납니다.<br>가방 <b>I</b> · 수첩 <b>M</b> · 펜 <b>P</b>')
         : (coarse
-          ? '왼쪽 아래 토글을 밀어 움직이고, 물건 가까이에서 <b>조사</b>를 누르세요. 물건을 직접 눌러도 됩니다. 두 손가락으로 확대합니다.'
+          ? '<b>바닥</b>을 누르면 걷고, <b>물건</b>을 누르면 다가가 조사해요. 화면을 끌어 둘러보세요.'
           : '<b>WASD</b> 또는 방향키로 움직이고, 물건 가까이에서 <b>E</b>(또는 스페이스)로 조사합니다. 물건을 클릭해도 되고, 휠로 확대합니다.<br>가방 <b>I</b> · 수첩 <b>M</b> · 펜 <b>P</b>');
       G.UI.modal({
         title: metric ? (stage.place || stage.title || '') : `${n}. ${stage.title || ''}`,
@@ -1076,8 +1078,7 @@ G.Play = (() => {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     if (fp && !told.fp) {   // 1인칭을 처음 만나면 조작 안내(들어올 때 띄우는 것과 같은 글)
       told.fp = true; G.Save.persist();
-      G.UI.toast(`<small>${coarse ? '<b>왼쪽 아래 동그라미를 누른 채 밀면</b> 걷고, 손을 떼면 멈춥니다. 오른쪽 화면을 끌면 둘러보고, 가까운 물건을 누르면 조사합니다.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.'}</small>`, 6000);
-      if (coarse) document.body.classList.add('joy-hint');
+      G.UI.toast(`<small>${coarse ? '<b>바닥</b>을 누르면 걷고 <b>물건</b>을 누르면 다가가 조사해요. 화면을 끌면 둘러봐요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.'}</small>`, 6000);
     } else G.UI.toast(`<small>${fp ? '1인칭으로 봅니다' : '위에서 내려다봅니다'}${coarse ? '' : ' · V'}</small>`, 1400);
   }
 
@@ -1120,11 +1121,10 @@ G.Play = (() => {
       told[tk] = true; G.Save.persist();
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       const how = view === 'fp'
-        ? (coarse ? '<b>왼쪽 아래 동그라미를 누른 채 밀면</b> 걷고, 손을 떼면 멈춥니다. 오른쪽 화면을 끌면 둘러보고, 가까운 물건을 누르면 조사합니다.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
+        ? (coarse ? '<b>바닥</b>을 누르면 걷고 <b>물건</b>을 누르면 다가가 조사해요. 화면을 끌면 둘러봐요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
         : (coarse ? '가고 싶은 곳을 누르면 걸어갑니다. 화면을 끌면 지도가 움직입니다. 물건을 누르면 가서 조사합니다.' : '가고 싶은 곳을 클릭하면 걸어갑니다(WASD도 됩니다). 끌면 지도가 움직입니다. 물건을 클릭하거나 E로 조사합니다.');
       setTimeout(() => { if (live()) G.UI.toast(`<small>${how}</small>`, view === 'fp' ? 7000 : 4500); }, at);
       at += view === 'fp' ? 7300 : 4800;
-      if (view === 'fp' && coarse && !G.Space.outdoor) document.body.classList.add('joy-hint');   // 토글을 한 번 쓸 때까지 숨쉬는 말풍선
     }
     // 조감이 기본인 실내: 방마다 처음 들어왔을 때 한 번, 1인칭으로도 볼 수 있다고 알려 주고 시점 단추를 반짝인다
     const cs = cur.st;
@@ -1153,6 +1153,7 @@ G.Play = (() => {
 
   // ---------- 장소 이름: 들어올 때 화면 가운데 위에 떴다가 사라진다. 시각이 바뀌면 아래 줄에 작게. ----------
   function showPlace(sub) {
+    if (G.Post?.isCase(cur)) return;
     const el = $('place-name');
     if (!el || !cur || !$('screen-play').classList.contains('active')) return;
     const name = cur.stage.place || cur.stage.title || '';

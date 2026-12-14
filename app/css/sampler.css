@@ -223,3 +223,15 @@
 #screen-intro.door-ready #intro-pick[hidden]~#intro-door{display:block}
 @keyframes door-hint{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.intro-door{animation:none;opacity:.85}}
+
+@media (orientation:portrait) {
+  #place-name{top:calc(env(safe-area-inset-top,0px) + 12px);max-width:calc(100vw - 136px);gap:2px}
+  #place-name b{font-size:clamp(16px,4.8vw,22px);line-height:1.24}
+  #place-name::after{display:none}
+}
+body:has(#post-guide:not([hidden])) #place-name{display:none}
+
+
+
+#screen-play #obj-label { pointer-events:auto;cursor:pointer;font-family:inherit;line-height:1.4;min-height:32px;touch-action:manipulation }
+#screen-play #obj-label:active {color:#fff6d4;background:#493717}

@@ -44,7 +44,7 @@ G.Shop = (() => {
 
   const has = (sku) => G.Save.bought(sku);
   // 테마 소장: 그 테마를 샀거나 전부를 샀다
-  const owns = (themeId) => has('theme:' + themeId) || has('all');
+  const owns = (themeId) => has('theme:' + themeId) || has('all') || has('master');
   // 광고 없이 하기: 지금은 소장과 같다. 나중에 '광고 제거' 상품이 생기면 여기서 함께 본다.
   const adFree = (themeId) => has('adfree') || has('master') || owns(themeId);
 
@@ -90,7 +90,7 @@ G.Shop = (() => {
   //   'stage' → 전면 광고. 닫히면(보았든 건너뛰었든) done(true). 못 불러오면 그냥 지나간다.
   //   'hint'  → 보상형 광고. 보상을 받았을 때만 done(true), 중간에 닫거나 못 불러오면 안내 뒤 done(false).
   function showAd(kind, done) {
-    const reward = {outfit:'선택한 탐정 의상 6시간 체험', hint:'힌트', trial:'이 책의 1장', demo:'조작 시범'}[kind];
+    const reward = {outfit:'선택한 탐정 의상 6시간 체험', hint:'힌트', trial:'이 책의 1장', demo:'조작 시범',interpretation:'탐정의 해석'}[kind];
     if(kind!=='stage' && !reward)return done(false);
     done = done || (() => {});
     if (G.Store && G.Store.ads) {

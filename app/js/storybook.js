@@ -173,9 +173,22 @@ G.Storybook = (() => {
 #sb .back { position: absolute; z-index: 6; left: max(4px, env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); width: 34px; height: 66px; display: grid; place-items: center;
   font-size: 34px; color: rgba(239,228,204,.6); background: rgba(20,14,10,.4); border-radius: 0 12px 12px 0; pointer-events: none; opacity: 0; transition: opacity .3s; }
 #sb .back.on { opacity: 1; }
-#sb .turnhint {position:absolute;z-index:100;right:3%;top:54%;transform:translateY(-50%);color:#fff4d8;background:#24190fe8;border:1px solid #d1af72;border-radius:4px;padding:8px 12px;font:600 clamp(13px,1.55vw,17px)/1.4 'Gowun Batang',serif;pointer-events:none;box-shadow:0 2px 8px #0006}
-#sb .turnhint::after{content:" ›";color:#f0c889;font-size:1.25em}
-#sb .turnhint[hidden]{display:none}
+#sb { touch-action: pan-y pinch-zoom; }
+#sb .fold { position:absolute; z-index:100; right:0; bottom:0; height:52px; width:52px; min-height:0; min-width:0; padding:0; margin:0; border:0; border-radius:0; background:none; box-shadow:none; cursor:pointer; appearance:none; }
+#sb .fold::before, #sb .fold::after { content:""; position:absolute; bottom:0; right:0; width:clamp(26px,5vw,38px); aspect-ratio:1; }
+#sb .fold::before { background:linear-gradient(135deg,#684627 42%,#281708 100%); clip-path:polygon(100% 0,100% 100%,0 100%); }
+#sb .fold::after { background:linear-gradient(135deg,#967143,#ffefd1 24%,#f5e2bc 36%,#b59768 50%); border-radius:7% 1% 0 1%; clip-path:polygon(0 0,100% 0,0 100%); box-shadow:inset 1px 1px #fff6d9; }
+#sb .fold:active::after { transform:scale(1.12); transform-origin:bottom right; }
+#sb .turnhint { position:absolute;z-index:101;top:calc(100% + 6px);right:0;color:#ebd6ad;font:400 clamp(12px,1.6vw,15px)/1.4 'Gowun Batang',serif;pointer-events:none;white-space:nowrap;opacity:1;transition:opacity 1.1s; }
+#sb .turnhint.fade { opacity:0 }
+#sb .turnhint[hidden], #sb .fold[hidden] { display:none }
+@media (orientation:portrait) {
+  #sb.guided .pcap { top:calc(40% + 94vw * 9 / 32 + 36px) }
+}
+@media (orientation:landscape) {
+  #sb.guided .book { width:min(94vw,calc((100vh - 98px) * 16 / 9)); }
+  #sb.guided .turnhint { top:calc(100% + 5px) }
+}
 #sb .tolib { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); border: 1px solid rgba(201,162,79,.6); background: rgba(20,14,10,.6); color: #efe4cc; border-radius: 999px; padding: 8px 16px; min-height: 40px; font: inherit; font-size: 14px; cursor: pointer; }
 #sb .pcap { display: none; }
 @media (orientation: portrait) {
@@ -220,7 +233,7 @@ G.Storybook = (() => {
       const scenes = opts.scenes || build(G.StoryKit);
       const root = document.createElement('div'); root.id = 'sb';
       if (opts.truth) root.classList.add('truth');
-      root.innerHTML = '<div class="book"><div class="turnhint"></div></div><div class="pcap"></div><button class="tolib">‹ 서재로</button><div class="ui"><button class="skip">건너뛰기 ›</button></div><div class="back">‹</div><div class="tip"></div><div class="dots"></div>';
+      root.innerHTML = '<div class="book"><button type="button" class="fold" aria-label="다음 삽화"></button><div class="turnhint"></div></div><div class="pcap"></div><button class="tolib">‹ 서재로</button><div class="ui"><button class="skip">건너뛰기 ›</button></div><div class="back">‹</div><div class="tip"></div><div class="dots"></div>';
       document.body.appendChild(root);
       const book = root.querySelector('.book'), dots = root.querySelector('.dots');
       const pages = scenes.map((s, i) => {
@@ -233,9 +246,13 @@ G.Storybook = (() => {
       const backEl = root.querySelector('.back'), hintEl = root.querySelector('.turnhint');
       let at = 0, timer = 0, auto = false, closed = false;
       // All previews and storybooks share one flag. A single picture cannot be turned.
+      const fold = root.querySelector('.fold');
+      const fadeHint = () => hintEl.classList.add('fade');
       hintEl.hidden=true;
       if (pages.length>1 && !G.Save.data.storyTurnSeen) {
-        hintEl.textContent='터치해서 넘길 수 있어요!';
+        root.classList.add('guided');
+        hintEl.textContent='접힌 모서리를 누르거나 왼쪽으로 밀어 보세요';
+        setTimeout(fadeHint, 3600);
         hintEl.hidden=false;
         G.Save.data.storyTurnSeen=true;
         G.Save.persist();
@@ -246,7 +263,8 @@ G.Storybook = (() => {
         // 세로 화면: 그림 속 글 띠 대신 그림 아래에 크게(.pcap)
         { const pc = root.querySelector('.pcap'), sc = scenes[at]; if (pc) { pc.innerHTML = ((sc && sc.cap) || '') + (sc && sc.cast && sc.cast.length ? `<span class="pcast">${sc.cast.map((c) => `<span><b>${c.name}</b> ${c.line}</span>`).join('')}</span>` : ''); pc.classList.toggle('dark', !!(sc && sc.dark)); pc.classList.remove('on'); void pc.offsetWidth; pc.classList.add('on'); } }
         backEl.classList.toggle('on', at > 0);
-        if(at>0)hintEl.hidden=true;
+        fold.hidden=at>=pages.length-1;
+        if(at>0)fadeHint();
         if (G.UI && G.UI.glue) G.UI.glue(root.querySelector('.pcap'));
         clearTimeout(timer);
         if (at < pages.length - 1 && auto) timer = setTimeout(next, hold || 3000);
@@ -276,15 +294,29 @@ G.Storybook = (() => {
       };
       const key = (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); } if (e.key === 'ArrowLeft') prev(); if (e.key === 'Escape') { at = pages.length - 1; show(); } };
       addEventListener('keydown', key);
-      let sx = null, swiped = false;
-      root.addEventListener('pointerdown', (e) => { sx = e.clientX; swiped = false; });
-      root.addEventListener('pointerup', (e) => {
-        if (sx === null) return; const dx = e.clientX - sx; sx = null;
-        if (Math.abs(dx) > 60 && !e.target.closest('.ui, .go')) { swiped = true; if (dx > 0) prev(); else next(); }
+      // 한 번 민 뒤 iOS가 합성하는 click은 페이지를 또 넘기지 않는다.
+      let start = null, blockClick = false;
+      root.addEventListener('pointerdown', e => {
+        blockClick=false;
+        if(!e.isPrimary || e.button!==0 || e.target.closest('.ui,.go,.tolib')) { start=null; return; }
+        start={x:e.clientX,y:e.clientY,id:e.pointerId};
       });
+      root.addEventListener('pointercancel', () => {start=null;blockClick=true});
+      root.addEventListener('pointerup', e => {
+        if(!start || start.id!==e.pointerId)return;
+        const dx=e.clientX-start.x,dy=e.clientY-start.y;
+        start=null;
+        blockClick=Math.hypot(dx,dy)>12;
+        if(!closed && Math.abs(dx)>=Math.min(innerWidth*.115,54) && Math.abs(dx)>Math.abs(dy)*1.4){
+          if(dx>0)prev();else next();
+        }
+      });
+      root.addEventListener('click', e => {
+        if(blockClick && e.detail){e.preventDefault();e.stopPropagation()}
+      },true);
       root.addEventListener('click', (e) => {
-        if (swiped) { swiped = false; return; }
-        if (e.target.closest('.ui, .tolib')) return;
+        if (closed || e.target.closest('.ui, .tolib')) return;
+        if (e.target.closest('.fold')) return next();
         const btn = e.target.closest('.go');
         if (btn) {
           // 처음부터 다시하기는 한 번 더 눌러 확인한다(진행이 지워진다)

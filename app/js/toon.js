@@ -260,6 +260,9 @@ G.Toon = (() => {
     wrap.add(g);
     wrap.scale.set(o.width ? o.width / s.x : 1, H / s.y, o.depth ? o.depth / s.z : 1);
     const out = new THREE.Group(); out.add(wrap);
+    // 수관을 가운데로 옮겼기 때문에 줄기 밑동은 소품 원점과 다르다.
+    out.userData.trunk = { x: -c.x * wrap.scale.x, z: -c.z * wrap.scale.z,
+      radius: R0 * 1.15 * Math.max(wrap.scale.x, wrap.scale.z) };
     return out;
   }
 

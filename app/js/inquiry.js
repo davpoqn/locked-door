@@ -168,7 +168,11 @@ G.Inquiry = (() => {
   function rules(c) {
     if (G.Post?.isCase(c) && c.n === 3) return [['slip ledger', '악보를 서랍에 넣고 잠근 시각은?', '출발은 7시 20분. 장부에 적힌 10분 전으로 거슬러 가세요. 수첩을 닫고 책상을 다시 누르면 두 기록을 보며 번호를 맞출 수 있어요.']];
     const first = G.ROOM_INDEX[c.themeId]?.[0];
-    return first === c.n ? links[c.themeId.slice(0, 2)] || [] : (G.Casebook?.rules(c) || []);
+    const focus=G.Casebook?.data(c)?.focus;
+    // Keep earlier discoveries readable without proposing unrelated combinations.
+    const old=first===c.n?links[c.themeId.slice(0,2)]||[]:G.Casebook?.rules(c)||[];
+    const kept=old.filter(([k])=>c.st.deductions?.[k]&&k!==focus?.ids);
+    return focus?[[focus.ids,focus.q,focus.h],...kept]:kept;
   }
   function available(st, condition) {
     if (!condition) return true;
@@ -196,44 +200,145 @@ G.Inquiry = (() => {
     }
     return [...byId];
   }
-  function open(c = G.Play.cur, discovery = null) {
+  const readingKey=(c,ids)=>JSON.stringify([c.themeId,c.n,ids]);
+  function canRead(c,ids) {
+    return c.themeId==='00-tutorial'||!!G.Shop?.adFree?.(c.themeId)||
+      !!G.Save.data?.interpretations?.[readingKey(c,ids)];
+  }
+  let waiting=false;
+  function requestReading(c,ids){
+    if(waiting||G.Play.cur!==c||!c.st.deductions?.[ids])return;
+    if(canRead(c,ids))return open(c,ids,true);
+    waiting=true;
+    const save=G.Save.data;
+    let settled=false;
+    const finish=ok=>{
+      if(settled)return;
+      settled=true;waiting=false;
+      if(save!==G.Save.data)return;
+      if(ok===true){
+        (save.interpretations ||= {})[readingKey(c,ids)]=true;
+        G.Save.persist();
+      }
+      if(G.Play.cur===c)open(c,ids,ok===true);
+    };
+    G.UI.hide();
+    try{Promise.resolve(G.Shop.showAd('interpretation',finish)).catch(()=>finish(false));}
+    catch{finish(false);}
+  }
+  // The album is a view of the player's journal, never of the room's answer list.
+  function board(body,rows,selected,target,esc){
+    const sheet=body.querySelector('[data-sheet=notes]');
+    const records=new Map(rows),order=[...records.keys()].reverse();
+    const inputs=new Map([...sheet.querySelectorAll('.inq-row input')].map(el=>[el.value,el]));
+    const album=sheet.querySelector('.inq-leaves'),heading=sheet.querySelector('.inq-heading');
+    const size=target?.ids.split(' ').length||2;
+    let page=0;
+    const pages=Math.ceil(order.length/6);
+    sheet.classList.add('ev-board');
+    album.hidden=true;
+    const tray=document.createElement('div');tray.className='ev-tray';
+    heading.insertBefore(tray,heading.querySelector('.inq-count'));
+    const gallery=document.createElement('div');gallery.className='ev-gallery';
+    sheet.insertBefore(gallery,album);
+    const frame=sheet.querySelector('.inq-pages');
+    frame.hidden=pages<=1;
+    const [prev,next]=frame.querySelectorAll('button');
+    const dlg=document.createElement('dialog');dlg.className='ev-detail';
+    sheet.appendChild(dlg);
+    function photo(id){
+      const src=G.Space.evidencePhoto?.(id);
+      return src?'<img alt="" src="'+src+'">':'<span class="ev-fallback">조사 기록</span>';
+    }
+    function card(id){
+      const name=esc(records.get(id).name);
+      return '<button class="ev-print" type="button" data-print="'+esc(id)+'" aria-pressed="'+selected.has(id)+'" title="'+name+'">'+photo(id)+'<span>'+name+'</span></button>';
+    }
+    function render(){
+      const picked=[...selected].filter(k=>records.has(k));
+      tray.dataset.slots=Math.max(size,picked.length);
+      tray.innerHTML=Array.from({length:+tray.dataset.slots},(_,i)=>picked[i]?card(picked[i]):'<div class="ev-blank">'+['Ⅰ','Ⅱ','Ⅲ'][i]+'</div>').join('');
+      gallery.innerHTML=order.slice(page*6,page*6+6).map(card).join('');
+      frame.querySelector('output').textContent=(page+1)+' / '+pages;
+      prev.disabled=page===0;next.disabled=page===pages-1;
+      for(const el of sheet.querySelectorAll('[data-print]'))el.onclick=()=>detail(el.dataset.print);
+    }
+    function check(id){
+      const input=inputs.get(id);
+      if(input){input.checked=!input.checked;input.onchange();}
+    }
+    function detail(id){
+      const item=records.get(id),chosen=selected.has(id);
+      dlg.innerHTML='<div class="ev-paper"><button type="button" class="ev-x" aria-label="닫기">×</button><small>현장 사진　'+String(order.indexOf(id)+1).padStart(2,'0')+'</small><h3>'+esc(item.name)+'</h3>'+photo(id)+'<p>'+esc(item.text)+'</p><div class="ev-actions"></div></div>';
+      const action=(label,fn)=>{
+        const b=document.createElement('button');b.type='button';b.textContent=label;
+        b.onclick=()=>{dlg.close();fn();render();};
+        dlg.querySelector('.ev-actions').append(b);
+      };
+      if(chosen)action('고정 해제',()=>check(id));
+      else if(selected.size<3)action('이 증거 고정',()=>check(id));
+      if(!chosen&&selected.size>=size)for(const key of selected){
+        if(records.has(key))action(records.get(key).name+' 교체',()=>{check(key);check(id);});
+      }
+      dlg.querySelector('.ev-x').onclick=()=>dlg.close();
+      dlg.onclick=e=>{if(e.target===dlg)dlg.close();};
+      dlg.showModal();dlg.scrollTop=0;
+    }
+    prev.onclick=()=>{if(page>0){page--;render();}};
+    next.onclick=()=>{if(page+1<pages){page++;render();}};
+    const clear=heading.querySelector('.bt-clear');
+    if(clear)clear.addEventListener('click',render);
+    render();
+  }
+
+
+  function open(c = G.Play.cur, discovery = null, expanded=false, feedback='') {
     if (!c || c !== G.Play.cur) return;
     let message;
     const t = G.Themes.get(c.themeId),
       save = G.Save.theme(c.themeId),
       st = c.st;
+    const target=G.Casebook?.data(c)?.focus;
     const list = rules(c),
       facts = (st.deductions ||= {}),
       rows = entries(c);
+    if(target?.alias)for(const [i,id] of target.ids.split(' ').entries()){
+      const row=rows.find(([key])=>key===id);
+      if(row)row[1]={...row[1],name:target.alias[i]};
+    }
     const selected = new Set(st.pinned || []);
     const done = t.rooms.filter((r) => save.cleared[r.n]).length;
     const esc = G.UI.esc;
-    const goals = list
+    const practice = G.Post?.isCase(c);
+    const insight=(id,detail=false)=>{
+      const link=list.find(([k])=>k===id);
+      if(!link||!facts[id])return '';
+      if(practice)return '<p>'+esc(link[2])+'</p>';
+      if(canRead(c,id))return '<details'+(detail?' open':'')+'><summary>탐정의 해석</summary><p>'+esc(link[2])+'</p></details>';
+      return '<button type="button" class="inq-reward" aria-label="광고를 끝까지 보고 탐정의 해석 열기" data-reading="'+esc(id)+'"><svg aria-hidden="true" width="32" height="20" viewBox="0 0 32 20"><rect x="1" y="1" width="30" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" d="M5 5.5v9l6-4.5z"/><text x="12" y="14" font-family="Arial,sans-serif" font-size="11" font-weight="bold" fill="currentColor">AD</text></svg>탐정의 해석</button>';
+    };
+    const latest=discovery||(target&&facts[target.ids]?target.ids:null)||Object.keys(facts).reverse().find(id=>facts[id]&&list.some(([key])=>key===id));
+    const goals = list.filter(([id])=>id!==latest)
       .map(
         ([ids, q, fact]) =>
-          '<p>' + (facts[ids] ? '<b>✓ ' + esc(q) + '</b><br>' + esc(fact) : '◇ ' + esc(q)) + '</p>',
+          '<div>' + (facts[ids] ? '<b>✓ '+esc(q)+'</b>'+insight(ids) : '◇ ' + esc(q)) + '</div>',
       )
       .join('');
     const traces = Object.values(st.astra || {});
-    const notes = rows
-      .map(
-        ([id, e]) =>
-          '<label class="inq-row"><input type="checkbox" value="' +
-          esc(id) +
-          '" ' +
-          (selected.has(id) ? 'checked' : '') +
-          '><span><b>' +
-          esc(e.name) +
-          '</b><br>' +
-          esc(e.text) +
-          '</span></label>',
-      )
+    const pending = list.filter(([id]) => !facts[id]);
+    const question = pending[0]?.[1];
+    const notes = rows.slice().reverse()
+      .sort(([a],[b]) => Number(selected.has(b)) - Number(selected.has(a)))
+      .map(([id,e]) =>
+        '<div class="inq-row"><label><input type="checkbox" aria-label="'+esc(e.name)+' 고정" value="'+
+        esc(id)+'" '+(selected.has(id)?'checked':'')+'></label>'+
+        '<details'+(practice?' open':'')+'><summary>'+esc(e.name)+'</summary><p>'+esc(e.text)+'</p></details></div>')
       .join('');
     const prior = [];
     const first = G.ROOM_INDEX[c.themeId]?.[0];
     if (!G.Casebook && first !== c.n && save.states?.[first]?.deductions) {
       for (const [id, , fact] of links[c.themeId.slice(0, 2)] || []) {
-        if (save.states[first].deductions[id]) prior.push('<p>✓ ' + esc(fact) + '</p>');
+        if (save.states[first].deductions[id] && canRead({...c,n:first},id)) prior.push('<p>✓ ' + esc(fact) + '</p>');
       }
     }
     const history = prior.length
@@ -243,39 +348,57 @@ G.Inquiry = (() => {
     G.UI.modal({
       title: '추리 수첩',
       html:
-        '<small>' +
-        esc(summary) +
-        '</small><h4>' +
-        esc(c.stage.title) +
-        '</h4>' +
-        (G.Casebook?.seal(c) || '') + (discovery?'<div class="bt-discovery" role="status"><strong>새 근거를 연결했다</strong><p>'+esc(discovery)+'</p></div>':'')+
-        (G.Casebook?.panel(c,list) || '') + G.Breakthrough.notebook(c) + history + (G.Casebook?.prior(c) || '') +
-        (G.Post?.isCase(c) && c.n === 3 && !G.Post.linked(c) ? '<p>운행표와 보관 장부만 체크하고 <b>근거 연결</b>을 누르세요. 빠진 기록은 현장에서 조사하면 생겨요.</p>' : '') +
-        (goals || '<p>다시 볼 기록을 골라 두면 답을 입력할 때 함께 볼 수 있다.</p>') +
-        (traces.length
-          ? '<p>살펴본 흔적 ' + traces.length + '개 중 ' + traces.filter((o) => o.done).length + '개 확인</p>'
-          : '') +
-        (rows.length
-          ? '<p>기록을 골라 답안에 고정하세요.' + (G.Casebook?.active(c) ? ' 현장에서는 금색 고리로, 연결에 성공하면 옥색 고리로 표시됩니다.' : '') +
-            (list.length ? ' 의문에 맞는 두세 개를 골라 연결해 보세요.' : '') +
-            '</p>'
-          : '<p>현장에서 물건과 사람을 조사하면 기록이 쌓입니다.</p>') +
-        (G.Breakthrough.valid(c)?'<button type="button" class="bt-clear" '+(selected.size?'':'hidden')+'>선택한 기록 풀기</button>':'')+
-        notes +
-        '<p class="inq-msg" role="status"></p>',
+        '<section class="inq-sheet">'+
+        (practice?'<small>'+esc(summary)+'</small>':'<nav class="inq-nav"><button type="button" data-page="notes">사진 보드</button><button type="button" data-page="results">추리 결과'+(list.length?' · '+(list.length-pending.length)+'/'+list.length:'')+'</button></nav>')+
+        '<div data-sheet="notes"><div class="inq-heading">'+
+        (practice?'<h4>'+esc(c.stage.title)+'</h4>':'')+
+        (practice&&discovery?'<div class="bt-discovery">근거 연결 성공'+insight(discovery,expanded)+'</div>':question?'<p class="inq-focus">'+esc(question)+(target?' <small>근거 '+target.ids.split(' ').length+'개</small>':'')+'</p>':'')+
+        (practice && c.n === 3 && !G.Post.linked(c) ? '<p>운행표와 보관 장부만 체크하고 <b>근거 연결</b>을 누르세요.</p>' : '')+
+        (rows.length ? '<div class="inq-count"><b>기록 고정 <span data-count>'+selected.size+'</span>/3</b>'+
+          '<button type="button" class="bt-clear" '+(selected.size?'':'hidden')+'>모두 풀기</button></div>'+
+          (practice?'<small>제목을 눌러 읽고, 체크하면 답안에 남아요.</small>':'')
+          : '<p>현장에서 물건이나 사람을 조사하면 기록이 생겨요.</p>')+
+        '<p class="inq-msg" role="status">'+esc(feedback)+'</p></div><div class="inq-leaves">'+notes+'</div>'+
+        (!practice?'<div class="inq-pages" hidden><button type="button">‹ 이전</button><output aria-live="polite"></output><button type="button">다음 ›</button></div>':'')+
+        '</div>'+
+        (!practice?'<div data-sheet="results" hidden>'+
+          (latest?'<div class="bt-discovery" role="status"><strong>'+(discovery?'✓ 근거 연결 성공':'✓ 연결한 근거')+'</strong><p>'+esc(latest===target?.ids?target.f:list.find(([id])=>id===latest)[1])+'</p>'+insight(latest,expanded)+'</div>':target?'<p>조사 기록 '+target.ids.split(' ').length+'개를 골라 결론을 검토하세요.</p>':'<p>이곳에서는 조사 기록을 고정해 답안에서 다시 볼 수 있어요.</p>')+
+          '<div class="inq-tools"></div>'+
+          '<details class="inq-archive"><summary>사건 진행과 의문</summary><small>'+esc(summary)+'</small><h4>'+esc(c.stage.title)+'</h4>'+
+          (G.Casebook?.seal(c)||'')+(G.Casebook?.panel(c,list)||'')+G.Breakthrough.notebook(c)+goals+history+(G.Casebook?.prior(c)||'')+
+          (traces.length?'<p>흔적 '+traces.filter(o=>o.done).length+' / '+traces.length+'개 확인</p>':'')+
+          '</details></div>' : '')+'</section>',
       actions: [
-        ...(list.length && rows.length
+        ...((practice||pending.length) && rows.length
           ? [{ label: '근거 연결', primary: true, keep: true, onClick: connect }]
           : []),
         { label: '계속 조사' },
       ],
       after(body) {
+        for(const btn of body.querySelectorAll('[data-reading]'))btn.onclick=()=>requestReading(c,btn.dataset.reading);
         G.Casebook?.bind(c,body,list);
-        G.Breakthrough.bind(c,body);
+        const tools = body.querySelector('.inq-tools');
+        if(tools?.append){
+          for(const el of body.querySelectorAll('[data-study],[data-ask]'))tools.append(el);
+        }
+        const nav=body.querySelector('.inq-nav');
+        if(nav){
+          const primary=body.closest('#modal').querySelector('#modal-actions .primary');
+          const show=page=>{
+            for(const el of nav.querySelectorAll('button'))el.setAttribute('aria-pressed',String(el.dataset.page===page));
+            for(const el of body.querySelectorAll('[data-sheet]'))el.hidden=el.dataset.sheet!==page;
+            if(primary)primary.hidden=page!=='notes';
+            body.scrollTop=0;
+          };
+          for(const el of nav.querySelectorAll('button'))el.onclick=()=>show(el.dataset.page);
+          show(discovery?'results':'notes');
+
+        }
+        const count=body.querySelector('[data-count]');
         message = body.querySelector('.inq-msg');
         const clear=body.querySelector('.bt-clear');
         if(clear)clear.onclick=()=>{
-          selected.clear();st.pinned=[];G.Save.persist();clear.hidden=true;
+          selected.clear();if(count)count.textContent='0';st.pinned=[];G.Save.persist();clear.hidden=true;
           body.querySelectorAll('.inq-row input').forEach(x=>x.checked=false);
           message.textContent='';
         };
@@ -290,8 +413,10 @@ G.Inquiry = (() => {
             if(clear)clear.hidden=!selected.size;
             st.pinned = [...selected];
             G.Save.persist();
-            message.textContent = '답안에 고정한 기록 ' + selected.size + '개';
+            if(count) count.textContent=selected.size;
+            message.textContent='';
           };
+        if(nav&&rows.length)board(body,rows,selected,target,esc);
       },
     });
     function tell(s) {
@@ -299,6 +424,26 @@ G.Inquiry = (() => {
       message.scrollIntoView({ block: 'nearest' });
     }
     function connect() {
+      if(!target)return commit();
+      const size=target.ids.split(' ').length;
+      if(selected.size!==size)return tell('이 의문에는 기록 '+size+'개가 필요해요.');
+      const options=[target.yes,target.no];
+      if(Math.random()<0.5)options.reverse();
+      const evidence=rows.filter(([id])=>selected.has(id)).map(([id,r])=>'<details><summary>'+(G.Space.evidencePhoto?.(id)?'<img class="verdict-photo" alt="" src="'+G.Space.evidencePhoto(id)+'">':'')+esc(r.name)+'</summary><p>'+esc(r.text)+'</p></details>').join('');
+      const back=()=>open(c);
+      G.UI.modal({title:'결론 검토',cls:'verdict',back,
+        html:'<section class="inq-sheet"><p class="inq-focus">'+esc(target.q)+'</p>'+evidence+'<p class="inq-msg" role="status"></p></section>',
+        actions:[...options.map(label=>({label,keep:true,onClick:()=>{
+          if(G.Play.cur!==c)return;
+          if(match(c,selected)?.[0]!==target.ids||label!==target.yes){
+            open(c,null,false,'선택한 근거로는 이 결론을 뒷받침할 수 없어요. 기록과 결론을 다시 대조하세요.');
+            return;
+          }
+          commit();
+        }})),{label:'기록 다시 고르기',onClick:back}]
+      });
+    }
+    function commit() {
       if (selected.size < 2) return tell('어떤 두 기록을 함께 보면 좋을까?');
       const link = match(c, selected);
       if (!link && G.Post?.isCase(c)) return tell(c.st.seen.ledger ? '벽시계는 지금 시각을 가리켜요. 운행표와 보관 장부 두 개만 체크해 보세요.' : '마차 출발 시각을 찾았다면 큰 책상을 조사해 보세요.');
@@ -313,7 +458,7 @@ G.Inquiry = (() => {
         G.Save.persist();
         G.FX?.found?.();
       }
-      open(c,fact);
+      open(c,ids);
     }
   }
   function pinned(c) {
@@ -327,5 +472,5 @@ G.Inquiry = (() => {
       '</details>'
     );
   }
-  return { open, compare, pinned, entries, rules, match, available };
+  return { canRead, open, compare, pinned, entries, rules, match, available };
 })();

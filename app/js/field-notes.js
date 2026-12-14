@@ -453,8 +453,8 @@ G.fieldNotes = {
       "id": "astra0",
       "model": "common:astra-jar",
       "at": [
-        6.81,
-        8.23
+        4.95,
+        7.20
       ],
       "rot": 180,
       "trace": [
@@ -545,7 +545,7 @@ G.fieldNotes = {
       "id": "astra0",
       "model": "common:astra-crate",
       "at": [
-        4.89,
+        2.92,
         11.11
       ],
       "rot": -90,

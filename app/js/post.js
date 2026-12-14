@@ -7,12 +7,16 @@ G.Post = (() => {
   const touch = () => window.matchMedia('(pointer: coarse)').matches;
   let card, last, walked, turned, baseYaw;
   function start() {
-    if(!G.Save.data.mailStep)G.Save.data.postLesson ||= 'started';
-    G.Save.resetTheme(id);
+    const save=G.Save.data;
+    const replay=save.postLesson==='done';
+    if(replay) G.Save.resetTheme(id);
+    else { save.postLesson='started'; save.mailStep=2; G.Save.persist(); }
+    const rooms=G.Save.theme(id).states;
+    const inside=rooms[2]?.seen?.slip && rooms[3];
     walked = turned = false;
     baseYaw = null;
     last = '';
-    G.Play.start(id, 2);
+    G.Play.start(id, inside ? 3 : 2);
   }
   function guide(c) {
     const s = c.st;
@@ -20,14 +24,14 @@ G.Post = (() => {
       walked ||= Math.hypot(s.px - 4, s.py - 6.6) > 0.35;
       if (s.seen.slip) return [3, '운행표를 기록했어요. 건물 앞 <b>문</b>을 눌러 분류실로 들어가세요.'];
       if (!walked) return [1, '마당의 <b>빈 땅</b>을 눌러 걸어 보세요. ' + (touch() ? '화면을 끌면 지도가 움직여요.' : '방향키로도 움직여요.')];
-      return [2, '<b>초록 벤치</b>를 누르면 다가가 조사해요. 가까이서 ' + (touch() ? '조사 버튼을 눌러도 돼요.' : 'E 키를 눌러도 돼요.')];
+      return [2, '<b>초록 벤치</b>를 눌러 보세요. 탐정이 다가가서 조사해요.'];
     }
     const [x,z,yaw] = G.Space.stand;
     baseYaw ??= yaw;
     turned ||= Math.abs(yaw - baseYaw) > 0.12 || Math.hypot(x - 2.4,z - 3.95) > 0.3;
     if (linked(c)) return [7, '<b>책상</b>을 다시 눌러 서랍을 여세요. 출발보다 10분 전이에요.'];
     if (s.seen.ledger) return [6, '오른쪽 위 <b>☰ → 추리 수첩</b>에서 운행표와 장부를 체크하고 <b>근거 연결</b>을 누르세요.'];
-    if (!turned || Math.hypot(x - 2.4,z - 1.55) > 1.55) return [4, '화면을 <b>좌우로 끌어</b> 둘러보세요. ' + (touch() ? '왼쪽 조이스틱' : 'WASD') + '으로 책상까지 걸어요. 바닥을 눌러서는 움직이지 않아요.'];
+    if (!turned || Math.hypot(x - 2.4,z - 1.55) > 1.55) return [4, '<b>바닥</b>을 누르면 걷고, 화면을 끌면 둘러봐요. <b>책상</b>을 누르면 다가가서 조사해요.'];
     return [5, '<b>책상 앞쪽 서랍</b>을 누르세요. 안 보이면 화면을 아래로 살짝 끌어 내려다보세요.'];
   }
   function tick(c) {
@@ -56,9 +60,9 @@ G.Post = (() => {
   }
   function exit(done) {
     if (card) card.hidden = true;
-    if (done) G.Save.data.postLesson='done';
+    if (done) {G.Save.data.postLesson='done'; delete G.Save.data.mailStep;}
     G.Save.persist();
-    G.Save.resetTheme(id);
+    if (G.Save.data.postLesson==='done') G.Save.resetTheme(id);
     if (!done) return G.Screens.show('library');
     G.FX?.solve();
     G.UI.modal({ title: '첫 사건 해결 · 마지막 우편마차',

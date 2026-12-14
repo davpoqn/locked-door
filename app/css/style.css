@@ -130,24 +130,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #prompt { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(8,10,15,.8); border: 1px solid rgba(255,255,255,.15);
   padding: 8px 16px; border-radius: 20px; font-size: 14px; pointer-events: none; white-space: nowrap; z-index: 3; }
 
-#touch { display: none; position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 12px 16px; padding-bottom: max(14px, env(safe-area-inset-bottom));
-  justify-content: space-between; align-items: flex-end; pointer-events: none; }
-#touch > * { pointer-events: auto; }
-/* 토글(조이스틱): 쉴 때는 왼쪽 아래에 흐리게, 엄지를 대면 그 자리로 옮겨 와 또렷해진다 */
-.joy { position: relative; width: 112px; height: 112px; border-radius: 50%; touch-action: none; opacity: .5; transition: opacity .15s;
-  border: 2px solid rgba(255,240,210,.35); background: radial-gradient(circle, rgba(16,20,30,.25) 0 40%, rgba(16,20,30,.5) 70%); }
-.joy i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 35% 30%, #fff3d6, #cdb994); border: 2px solid rgba(0,0,0,.55); box-shadow: 0 3px 8px rgba(0,0,0,.45); }
-.joy.on { position: fixed; transform: translate(-50%, -50%); opacity: 1; transition: none; z-index: 6; }
-body.view-top .joy, body.view-out .joy { visibility: hidden; }   /* 조감은 토글 없이 누른 곳으로 걷는다(자리는 남겨 조사 단추가 오른쪽에 그대로 있게) */
-.act { width: 82px; height: 82px; border-radius: 50%; border: 3px solid #0b0d12; background: radial-gradient(circle at 35% 30%, #ffd36b, #e29b22);
-  color: #2a1700; font-weight: 900; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; box-shadow: 0 4px 0 #0b0d12; }
-.act svg { width: 26px; height: 26px; }
-.act span { font-size: 13px; }
-@media (pointer: coarse) { #touch { display: flex; } #prompt { bottom: 200px; } }
+@media (pointer: coarse) { #prompt { bottom: 200px; } }
 @media (pointer: coarse) and (orientation: landscape) {
-  .joy { width: 100px; height: 100px; }
-  .act { width: 70px; height: 70px; }
   #prompt { bottom: 14px; }
   .hud-round { width: 40px; height: 40px; }
   .hud-bag { width: 54px; height: 54px; }
@@ -935,10 +919,6 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 .modal.map .map-note { margin: 0 0 10px; color: var(--dim); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { #lib-pages.flip-r .text, #lib-pages.flip-r h3, #lib-pages.flip-l .text, #lib-pages.flip-l h3 { animation: none; } }
 
-/* 조사할 수 있는 물건 가까이 가면 조사 버튼이 빛난다(안내 글 대신) */
-.act.ready { box-shadow: 0 4px 0 #0b0d12, 0 0 0 4px rgba(255,211,107,.55), 0 0 24px rgba(255,211,107,.8); animation: actPulse 1.2s ease-in-out infinite; }
-@keyframes actPulse { 50% { box-shadow: 0 4px 0 #0b0d12, 0 0 0 7px rgba(255,211,107,.25), 0 0 30px rgba(255,211,107,.9); } }
-@media (prefers-reduced-motion: reduce) { .act.ready { animation: none; } }
 
 /* 방향을 고정했는데 반대로 들었을 때(웹, 앱은 실제로 잠근다): 돌려 달라는 안내. 자동이면 뜨지 않는다 */
 #rotate-hint { display: none; position: fixed; inset: 0; z-index: 200; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center;
@@ -1222,12 +1202,6 @@ body:has(.modal:not([hidden])) .todo, body:has(#memo:not([hidden])) .todo { visi
 .modal-body table.iroha { table-layout: fixed; }
 .modal-body table.iroha td { padding: 3px 1px; text-align: center; white-space: nowrap; font-size: 14px; line-height: 1.25; }
 .modal-body table.iroha td b { display: block; font-size: 11px; font-variant-numeric: tabular-nums; color: #8a6a3a; letter-spacing: -.3px; }
-/* 1인칭 걷기 안내(2026-12-10 시험: 토글을 "누르고 있어야" 걷는다는 설명이 한 줄뿐): 처음 1인칭 방에 들어오면
-   토글이 또렷해져 숨쉬고, 위에 "누른 채 밀면 걷기" 말풍선. 토글을 한 번 쓰면 걷힌다(input.js) */
-body.joy-hint .joy:not(.on) { opacity: 1; animation: joy-pulse 1.4s ease-in-out infinite; }
-body.joy-hint .joy:not(.on)::after { content: "누른 채 밀면 걷기 · 떼면 멈춤"; position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-30%);
-  white-space: nowrap; font-size: 12px; font-weight: 800; color: #1b1408; background: #ffd98a; padding: 4px 10px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
-@keyframes joy-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,217,138,0); } 50% { box-shadow: 0 0 0 12px rgba(255,217,138,.35); } }
 /* 자물쇠 창(세로 화면): 높이를 넉넉히 쓰고 돋보기 원은 접는다. 2026-12-10 시험: 창이 화면 절반으로 묶여 다섯 칸의 아래 줄이 '입력' 막대에 가렸다 */
 @media (orientation: portrait) {
   .modal.observe.lockbox .modal-box { max-height: calc(100vh - 120px - env(safe-area-inset-top)); }

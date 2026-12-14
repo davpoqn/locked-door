@@ -31,7 +31,8 @@ G.Rebuild = (() => {
     const rec=G.Inquiry.entries(c);
     const names=ids.map((id,i)=>(i+1)+' · '+esc(G.Casebook.caption(c,id)));
     const lines=ids.map(id=>short(rec.find(([key])=>key===id)?.[1].text||'',100));
-    const fact=G.Inquiry.rules(c).find(([key])=>key===ids.join(' '))[2];
+    const focus=G.Casebook.data(c)?.focus;
+    const fact=focus?.ids===ids.join(' ')?focus.f:'현장 복원 완료. 기록을 직접 대조해 보세요.';
     const order=(c.n%2?[1,2,0]:[2,0,1]);
     const pieces=order.map((j,i)=>'<button data-piece="'+i+'" aria-label="조각 '+(i+1)+'"><span style="left:-'+(100*j)+'%">'+svg+'</span><small>'+['왼쪽','가운데','오른쪽'][j]+'</small></button>').join('');
     const scene=[
@@ -41,7 +42,7 @@ G.Rebuild = (() => {
     ][k];
     G.UI.modal({title:title(c),html:'<section class="cb-work"><p>'+[
       '조각을 끌어 자리를 바꾸세요. 두 장을 차례로 눌러도 됩니다. 왼쪽 위 십자와 오른쪽 아래 눈금을 맞추세요.',
-      '손가락으로 두 기록의 흑연을 문질러 아래 문장을 드러내세요.',
+      '손가락으로 기록의 흑연을 문질러 아래 문장을 드러내세요.',
       '아래 손잡이로 투명 도면을 돌려 십자와 두 지점을 하나로 겹치세요.'
     ][k]+'</p>'+scene+'<p class="cb-feedback" role="status"></p><details><summary>복원 도움말</summary><p>'+[
       '조각 아래의 위치 표시를 참고해 왼쪽, 가운데, 오른쪽으로 놓으세요.',

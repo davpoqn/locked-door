@@ -28,6 +28,43 @@ G.Locks = (() => {
     return uses ? G.Cards.stripHtml(cur.themeId, cur.n) : '';
   }
 
+  // Give a direction to investigate without exposing the correct option.
+  function contradiction(c,L,picked,mode,phys) {
+    if(!Array.isArray(L.answer)||!Array.isArray(picked)) {
+      return phys ? '걸쇠가 걸린다. 눈금의 시작점과 숫자를 읽는 방향을 확인해 보자.' : '기록의 글자 수와 읽는 순서를 다시 짚어 보자.';
+    }
+    const miss=picked.findIndex((x,i)=>x!==L.answer[i]);
+    if(c.themeId==='01-yellow-room' && c.n===1 && L.id==='route') {
+      return [
+        '첫 발을 떼기 전, 몸을 숨겨 기다릴 만한 곳에 눌린 흙이 있었다.',
+        '덤불에서 출발한 건 맞다. 그다음은 발자국이 찍히지 않는 단단한 바닥이다.',
+        '숨어 있던 곳과 길은 맞다. 장화 자국이 벽 앞에서 끊긴 곳을 살피자.',
+        '창까지 온 경로는 맞다. 창을 빠져나온 뒤 어디에 피가 떨어졌을까?',
+        '도랑까지 이어졌다. 미끄러진 자국이 향하는 쪽을 한 번 더 살피자.'
+      ][miss] || '흙의 자국을 다시 따라가 보자.';
+    }
+    const cue={
+      tracks:'갈림길 바로 앞의 흔적과 그 뒤의 흔적은 이어지는가?',
+      trail:'경로가 꺾이는 곳에서 시선을 반대로 돌려 보자.',
+      timeline:'기록에 적힌 시각과 실제로 일어난 순서를 구별하자.',
+      faceprint:'증인이 마주 선 사람의 왼쪽은 내 오른쪽이다.',
+      cloth:'겹쳐 입었을 때 바깥에서 보이는 부분을 확인하자.',
+      link:'두 기록이 같은 사람과 같은 때를 가리키는지 대조하자.',
+      ledger:'같은 줄에서 읽어야 하는 항목을 짝지어 보자.',
+      strike:'남겨 둔 진술끼리 서로 모순되는 대목이 있다.',
+      scale:'눈금 하나가 나타내는 양부터 다시 세자.',
+      compass:'방향을 읽을 때 누구의 시선을 기준으로 삼았을까?',
+      eclipse:'불이 멈춘 순간과 꺼진 순간을 나눠 보자.',
+      clock:'바늘이 가리킨 시각과 흐른 시간을 구분하자.',
+      stamp:'각 기록이 어느 분류에 속하는지 기준을 다시 세워 보자.',
+      place:'서로 자리가 뒤바뀐 단서가 없는지 살펴보자.'
+    }[mode];
+    const title=String(L.labels?.[miss]||'').trim();
+    const at=title&&title.length<25?'「'+title+'」':'기록';
+    if(picked.length<3)return cue||'기록과 추리가 어긋난다. 고정한 단서와 다시 대조해 보자.';
+    return (miss>0?'앞부분은 맞다. ':'')+at+'에서 모순이 생긴다. '+(cue||'이 부분이 적힌 기록을 다시 펼쳐 보자.');
+  }
+
   function open(obj, classic = false) {
     const L = obj.lock;
     const s = state(L);
@@ -201,7 +238,16 @@ G.Locks = (() => {
             const owner = G.Play.cur;
             const go = () => owner === G.Play.cur && (L.then ? G.Play.unlocked(obj) : G.Play.solve(obj));
             // 단서 카드를 쓰는 자물쇠: 쓰인 카드가 모여 맞붙고 "여긴 이런 거였다"(누르면 계속)
-            setTimeout(() => owner === G.Play.cur && (G.Cards && (L.aha || (L.cards && L.cards.length)) ? G.Cards.reveal(G.Play.cur.themeId, L, go) : go()), phys ? 750 : 550);
+            setTimeout(() => {
+              if(owner !== G.Play.cur)return;
+              const finish=()=>{
+                if(owner!==G.Play.cur)return;
+                if(G.Cards && (L.aha || L.cards?.length))G.Cards.reveal(owner.themeId,L,go);
+                else go();
+              };
+              if(G.Cards?.reconstruct)G.Cards.reconstruct(owner,L,finish);
+              else finish();
+            },phys?750:550);
             return;
           }
           const st = G.Play.cur.st;
@@ -209,7 +255,8 @@ G.Locks = (() => {
           if (G.FX) G.FX.wrong(desk ? body.querySelector('.fw-work') : lockEl || slotsEl);
           // 중간안(12-14 사용자 승인): 긴 대기는 없지만, 근접 알림은 이 자물쇠에서 세 번 틀린 뒤부터(보기를 돌려 찍어 맞히기 어렵게). 그때부터 힌트 단추도 함께
           const stuck = s.total >= 3;
-          let note = choice && stuck ? G.Inquiry.compare(picked, L.answer) : phys ? '덜컥. 열리지 않는다.' : '다시 생각해 보자.';
+          let note = contradiction(G.Play.cur,L,picked,mode,phys);
+          if (choice && stuck) note += ' '+G.Inquiry.compare(picked, L.answer);
           if (L.feedback === 'sb') {
             // 숫자야구식: S는 숫자와 자리가 모두 맞음, B는 숫자만 맞음
             const ans = String(L.answer);
@@ -221,7 +268,7 @@ G.Locks = (() => {
           if (G.Post?.isCase(G.Play.cur)) note = s.total === 1
             ? '출발 시각에서 10분을 빼세요. 위쪽의 계산 도움말도 펼쳐 보세요.'
             : '7시 20분보다 10분 전이에요. 세 칸을 7 · 1 · 0으로 맞춰 보세요.';
-          if(stuck && mode && !G.Post?.isCase(G.Play.cur)){
+          if(stuck && s.total % 3 === 0 && mode && !G.Post?.isCase(G.Play.cur)){
             const prompts={
               strike:'지운 진술을 다시 누르면 되살릴 수 있어요. 남긴 진술끼리 모순이 없는지 확인하세요.',
               wheel:'원판에 새긴 말과 순서를 대조해 보세요.',
