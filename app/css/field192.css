@@ -1,0 +1,32 @@
+/* A single thumb control, anchored to the usable corner of the playfield. */
+#field-stick {display:none}
+.view-fp #screen-play.active #field-stick {
+  --span:clamp(94px,28vmin,126px);
+  position:absolute;display:grid;place-items:center;box-sizing:border-box;z-index:8;
+  left:max(16px,env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));
+  width:var(--span);height:var(--span);border-radius:50%;border:1px solid #f5dab997;
+  background:radial-gradient(closest-side,#251c1355 55%,#1b130fa6 96%,#0005);
+  box-shadow:0 2px 6px #10070047,inset 0 0 0 3px #20140c70,inset 0 0 0 4px #c9975966;
+  opacity:.78;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+}
+#field-stick::before,#field-stick::after {
+  content:"";position:absolute;inset:9%;border:1px solid #ffe7bf61;border-radius:50%;
+}
+#field-stick::after {
+  border:0;inset:13%;background:repeating-conic-gradient(from -2deg,#ffe2a9da 0 4deg,transparent 4deg 45deg);
+  -webkit-mask:radial-gradient(closest-side,transparent 85%,#000 87%);
+  mask:radial-gradient(closest-side,transparent 85%,#000 87%);
+}
+#field-stick i {width:42%;height:42%;border-radius:50%;z-index:1;pointer-events:none;
+  box-shadow:0 2px 5px #000a,0 0 0 1px #130d07,inset 0 0 0 2px #e1bd83,inset 0 0 0 4px #3e281b,inset 0 0 0 5px #dfbb7877;
+  background:radial-gradient(ellipse at 38% 23%,#946c40,#4b321f 50%,#261a10 72%);transition:transform .13s ease-out}
+#screen-play.active #field-stick.held {opacity:1}
+#field-stick.held i {transition:none}
+.view-fp #screen-play #obj-label,.view-fp #screen-play #obj-label.walking {
+  pointer-events:auto;min-height:44px;min-width:44px;touch-action:none;word-break:keep-all;
+}
+.view-fp #screen-play #prompt {display:none}
+.view-fp #screen-play .lock-tag{min-height:44px;min-width:44px;font-size:14px;word-break:keep-all}
+@media (orientation:landscape) and (max-height:440px) {
+  .view-fp #screen-play.active #field-stick {bottom:max(10px,env(safe-area-inset-bottom))}
+}

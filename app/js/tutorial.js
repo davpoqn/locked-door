@@ -17,7 +17,7 @@ G.Tutorial = (() => {
   const nearDesk = () => { const s = G.Space.stand; return s && Math.hypot(s[0] - 2.3, s[1] - 1.5) < 1.55; };
 
   const STEPS = [
-    { text: () => (coarse() ? '책상 앞 <b>바닥</b>을 눌러 걸어가 보세요.' : '<b>WASD</b>로 걸어 책상 앞까지 가 보세요.'), done: nearDesk },
+    { text: () => (coarse() ? '왼쪽 <b>스틱</b>을 밀어 책상 앞까지 걸어가 보세요.' : '<b>WASD</b>로 걸어 책상 앞까지 가 보세요.'), done: nearDesk },
     { text: () => (coarse() ? '화면을 손가락으로 <b>끌어</b> 방을 둘러보세요.' : '화면을 <b>끌거나 ← →</b>로 방을 둘러보세요.'), done: () => turned > 0.7 },
     { text: () => '책상 위 <b>쪽지</b>를 눌러 조사하세요. 처음 찾은 단서에는 도장이 찍힙니다.', done: () => seen('letter') },
     { text: () => '창가 작은 탁자 위 <b>도자기 단지</b>를 눌러 들어 보세요.', done: () => G.Inspect.open },

@@ -43,7 +43,7 @@ G.Input = (() => {
   }
   // 1인칭: x 옆걸음(A·D), y 앞뒤(W·S·↑↓, 음수가 앞), turn 몸 돌리기(← →)
   function fp() {
-    let x = 0, y = 0, turn = 0;
+    let x = sx, y = sy, turn = 0;
     if (has('left')) x -= 1;
     if (has('right')) x += 1;
     if (has('up') || has('aup')) y -= 1;
@@ -55,7 +55,45 @@ G.Input = (() => {
     return { x, y, turn };
   }
 
-  function clear() { keys.clear(); }
+  const stick = document.getElementById('field-stick');
+  let owner = null, sx=0, sy=0;
+  function release() {
+    if(owner===null)return;
+    const id=owner;
+    owner=null; sx=sy=0;
+    stick.classList.remove('held');
+    stick.firstElementChild.style.transform='';
+    if(stick.hasPointerCapture?.(id))stick.releasePointerCapture(id);
+  }
+  function steer(ev){
+    if(owner!==ev.pointerId)return;
+    if(G.UI?.blocking?.() || G.Menu?.isOpen || !stick.offsetWidth)return release();
+    const r=stick.getBoundingClientRect(),radius=r.width*.315;
+    let x=ev.clientX-r.left-r.width/2,y=ev.clientY-r.top-r.height/2;
+    const len=Math.hypot(x,y)||1, fraction=Math.min(1,len/radius);
+    const magnitude=Math.max(0,(fraction-.14)/.86);
+    x/=len; y/=len;
+    sx=x*magnitude;sy=y*magnitude;
+    stick.firstElementChild.style.transform='translate3d('+(x*fraction*radius)+'px,'+(y*fraction*radius)+'px,0)';
+  }
+  if(stick){
+    stick.addEventListener('pointerdown',ev=>{
+      if(owner!==null||ev.button!==0||G.UI?.blocking?.())return;
+      ev.preventDefault();
+      owner=ev.pointerId;
+      try{stick.setPointerCapture(owner)}catch{}
+      stick.classList.add('held');
+      steer(ev);
+    });
+    window.addEventListener('pointermove',steer,true);
+    for(const type of ['pointercancel','lostpointercapture','pointerup']){
+      window.addEventListener(type,ev=>{if(ev.pointerId===owner)release()},true);
+    }
+    window.addEventListener('resize',release);
+    window.addEventListener('pagehide',clear);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
+  }
+  function clear() { keys.clear();release(); }
 
   return { on, dir, fp, clear };
 })();

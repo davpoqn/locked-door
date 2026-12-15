@@ -1147,7 +1147,7 @@ G.Play = (() => {
     if (vb) { vb.hidden = !(metric && G.Space.canSwitch); vb.setAttribute('aria-pressed', fp ? 'true' : 'false'); }
     document.body.classList.toggle('view-fp', fp);   // 1인칭: 토글로 걷고, 화면을 끌어 둘러본다
     document.body.classList.toggle('view-top', metric && !fp);
-    document.body.classList.toggle('view-out', fp && G.Space.outdoor);   // 야외 1인칭: 토글 없이 누른 곳으로 걷는다   // 조감: 토글 없이 누른 곳으로 걷고, 끌면 지도가 밀린다
+    document.body.classList.toggle('view-out', fp && G.Space.outdoor);
     return fp;
   }
   // 시점 바꾸기(단추, V): 조감이 기본인 실내에서 조감 ↔ 1인칭. 고른 시점은 그 방 상태에 남는다(G.Space.switchView)
@@ -1162,7 +1162,7 @@ G.Play = (() => {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     if (fp && !told.fp) {   // 1인칭을 처음 만나면 조작 안내(들어올 때 띄우는 것과 같은 글)
       told.fp = true; G.Save.persist();
-      G.UI.toast(`<small>${coarse ? '먼 물건은 눌러서 다가가요. 가까이서 다시 누르면 조사해요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 가까이서 물건을 클릭하면 조사합니다.'}</small>`, 6000);
+      G.UI.toast(`<small>${coarse ? '왼쪽 스틱으로 걷고 화면을 끌어 둘러보세요. 물건이나 이름을 누르면 조사해요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 가까이서 물건을 클릭하면 조사합니다.'}</small>`, 6000);
     } else G.UI.toast(`<small>${fp ? '1인칭으로 봅니다' : '위에서 내려다봅니다'}${coarse ? '' : ' · V'}</small>`, 1400);
   }
 
@@ -1190,7 +1190,7 @@ G.Play = (() => {
     if (G.Tutorial && cur.themeId === G.Tutorial.id) return;   // 연습 방은 연습 안내 카드가 맡는다
     const view = G.Space.mode;
     const entered=cur;
-    const live = () => cur===entered && !entered.beganSearch && !G.UI.blocking() && !G.Menu?.isOpen && $('screen-play').classList.contains('active');
+    const live = () => cur===entered && !entered.beganSearch && !G.Space.exploring && !G.UI.blocking() && !G.Menu?.isOpen && $('screen-play').classList.contains('active');
     let at = 3600;   // 장소 이름이 사라진 뒤
     // 조작 안내는 게임 전체에서 시점마다 한 번만(테마마다 다시 띄우지 않는다). 화면을 누르면 바로 사라진다.
     const told = (G.Save.data.how2 = G.Save.data.how2 || {});
@@ -1198,13 +1198,10 @@ G.Play = (() => {
       setTimeout(() => { if (!live()) return; told.free=true; G.Save.persist(); G.UI.toast('<small>문은 모두 열려 있습니다. 오른쪽 위 메뉴의 돋보기로 어디든 확대해 볼 수 있어요.</small>', 4500); }, at);
       at += 4800;
     }
-    // 조감 안내는 2026-12-08 조작이 바뀌어(끌면 지도 밀기, 토글 없음) 이름표를 top2 로 바꿔 한 번 더 알려 준다
-    const tk = view === 'fp' ? 'fp' : 'top2';
+    const tk = 'field192';
     if (!told[tk]) {
       const coarse = window.matchMedia('(pointer: coarse)').matches;
-      const how = view === 'fp'
-        ? (coarse ? '먼 물건은 눌러서 다가가요. 가까이서 다시 누르면 조사해요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 가까이서 물건을 클릭하면 조사합니다.')
-        : (coarse ? '먼 곳을 누르면 걸어가요.<br>가까이서 물건이나 이름을 눌러 조사하세요.' : '가고 싶은 곳을 클릭하면 걸어갑니다(WASD도 됩니다). 끌면 지도가 움직입니다. 물건을 클릭하거나 E로 조사합니다.');
+      const how = (coarse ? '왼쪽 스틱으로 걷고' : '스틱이나 WASD로 걷고')+' 화면을 끌어 둘러보세요.<br>물건이나 이름을 누르면 조사해요.';
       setTimeout(() => { if (!live() || told[tk] || G.Space.mode!==view) return; told[tk]=true; G.Save.persist(); G.UI.toast(`<small>${how}</small>`, 3500); }, at);
       at += 3800;
     }
@@ -1330,7 +1327,7 @@ G.Play = (() => {
     if (!cur.beganSearch) {
       cur.beganSearch=true;
       const hints=G.Save.data.how2;
-      if (hints && cur.themeId!==G.Tutorial.id) hints[G.Space.mode==='fp'?'fp':'top2']=true;
+      if (hints && cur.themeId!==G.Tutorial.id) hints.field192=true;
     }
     if (!returning&&!say&&!cur.st.held) G.Direction?.inspect(cur,o);
     if (o.trace) return G.traceExamine(cur, o, refresh);
@@ -1560,7 +1557,7 @@ G.Play = (() => {
       const s = kind === 'skim' ? null : surpriseOf(cat, v.id);
       if (s && s.line) {
         if (kind === 'shake') G.Space.shake(p, s.fx || null);
-        else { if (kind === 'move') G.Space.nudge(p); if (s.fx) G.Space.fx(s.fx, p); G.Space.reach(); }
+        else { if (kind === 'move') G.Space.nudge(p); if (s.fx) G.Space.fx(s.fx, p); G.Space.reach(p,kind==='move'?'push':null); }
         sfx('surprise'); sfx({ mouse: 'squeak', bird: 'flap', leaves: 'rustle', bug: 'rustle' }[s.fx]);
         say(s.line); G.Inspect.fx(s.fx || 'shake'); G.Inspect.peek(1500);
         return;
@@ -1592,7 +1589,7 @@ G.Play = (() => {
       const on = !tg[k];
       skimRun = null;
       G.Space.setLocal(p, k, on);   // 모델을 바꾸고, 등불이면 그 자리의 빛도 켜고 끈다
-      G.Space.reach();
+      G.Space.reach(p);
       G.Save.persist();
       sfx(k === 'open' ? 'creak' : 'click');
       const s = on ? surpriseOf(cat, tgVerb[k] || (k === 'open' ? 'open' : 'light')) : null;   // 장롱을 열자 먼지가 풀썩 등

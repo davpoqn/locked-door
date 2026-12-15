@@ -228,7 +228,7 @@ G.Hero3D = (() => {
   // 이 장면의 빛을 다시 걸게 하고(안 하면 손이 새까맣게 찍힌다), 찍은 뒤에는 빛 uniform 을 찍기 전 것으로 되돌린다(다른 화면이 틀어지지 않게).
   const LIGHT_U = ['ambientLightColor', 'lightProbe', 'directionalLights', 'directionalLightShadows', 'spotLights', 'spotLightShadows', 'rectAreaLights', 'ltc_1', 'ltc_2',
     'pointLights', 'pointLightShadows', 'hemisphereLights', 'directionalShadowMap', 'directionalShadowMatrix', 'spotShadowMap', 'spotShadowMatrix', 'pointShadowMap', 'pointShadowMatrix'];
-  function fpShot(k, renderer, side = 'r', t = 0, F = 880) {
+  function fpShot(k, renderer, side = 'r', t = 0, F = 880, motion = null) {
     const c = cache[k];
     if (!c || !renderer || !renderer.readRenderTargetPixels) return null;
     const v = c.vrm, root = v.scene, Nn = THREE.VRMSchema.HumanoidBoneName, g = (n) => v.humanoid.getBoneNode(Nn[n]);
@@ -246,7 +246,7 @@ G.Hero3D = (() => {
     const rt0 = renderer.getRenderTarget(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
     // 화면 둘레에 여유(Mg)를 더 찍는다: 손이 흔들리거나(돌기·걸음) 뻗을 때 그림이 밀려도 소매 잘린 끝이 화면 안에 드러나지 않게
     const Mg = Math.round(F * 0.2), Fr = F + 2 * Mg;
-    const rt = renderer.capabilities && renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget
+    const rt = motion ? null : renderer.capabilities && renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget
       ? new THREE.WebGLMultisampleRenderTarget(Fr, Fr) : new THREE.WebGLRenderTarget(Fr, Fr);
     let out = null;
     try {
@@ -257,41 +257,63 @@ G.Hero3D = (() => {
       // 모델은 +z 를 보고 모델의 오른쪽은 -x. 눈은 머리뼈에서 조금 위·앞
       const fwd = new THREE.Vector3(0, 0, 1), up = new THREE.Vector3(0, 1, 0);
       const eye = g('Head').getWorldPosition(_V()).add(_V().set(0, FPT.eye[0], FPT.eye[1]));
-      const S = side === 'l' ? 'Left' : 'Right', O = side === 'l' ? 'Right' : 'Left';
-      const sv = new THREE.Vector3(side === 'l' ? 1 : -1, 0, 0);   // 든 팔 쪽(바깥)
-      const UA = g(S + 'UpperArm'), LA = g(S + 'LowerArm'), HD = g(S + 'Hand'), MID = g(S + 'MiddleProximal');
-      if (!UA || !LA || !HD) return null;
-      const a = LA.position.length(), b = HD.position.length(), sc = (a + b) / 0.433;   // 팔 길이(여자 모델 0.433 m)로 자리를 맞춘다
-      const e = t * t * (3 - 2 * t), L = (p, q) => p + (q - p) * e;
-      // 손목 자리(FPT.rest → FPT.reach): 쉬는 자세는 눈에서 옆 14 cm·아래 21 cm·앞 35 cm, 뻗으면 가운데 쪽 위로 더 앞에
-      const P0 = FPT.rest, P1 = FPT.reach;
-      const Wt = eye.clone().addScaledVector(sv, L(P0[0], P1[0]) * sc).addScaledVector(up, L(P0[1], P1[1]) * sc).addScaledVector(fwd, L(P0[2], P1[2]) * sc);
-      const Sp = UA.getWorldPosition(_V());
-      // 두 마디 IK: 팔꿈치는 바깥·아래·조금 뒤로
-      const d = _fd.subVectors(Wt, Sp); let dl = d.length(); d.normalize();
-      dl = Math.min(Math.max(dl, Math.abs(a - b) + 1e-3), a + b - 1e-3);
-      const x = (a * a - b * b + dl * dl) / (2 * dl), h = Math.sqrt(Math.max(0, a * a - x * x));
-      const pole = _fp.copy(sv).addScaledVector(up, -1.2).addScaledVector(fwd, -0.3); pole.addScaledVector(d, -pole.dot(d)).normalize();
-      const El = Sp.clone().addScaledVector(d, x).addScaledVector(pole, h), Wr = Sp.clone().addScaledVector(d, dl);
-      // 손등은 위를 보되 엄지 쪽을 조금 들어 바깥으로 기운다. 손가락은 앞·조금 안쪽, 쉬면 살짝 처지고 뻗으면 든다
-      const tw = L(FPT.twist[0], FPT.twist[1]), back = up.clone().multiplyScalar(Math.cos(tw)).addScaledVector(sv, Math.sin(tw));
-      aimBone(UA, LA, El.clone().sub(Sp), back);
-      aimBone(LA, HD, Wr.clone().sub(El), back);
-      aimBone(HD, MID, fwd.clone().addScaledVector(sv, -FPT.handIn).addScaledVector(up, L(FPT.handUp[0], FPT.handUp[1])), back);
-      // 다른 팔은 몸 옆으로 내린다(화면 밖)
-      const oU = g(O + 'UpperArm'), oL = g(O + 'LowerArm');
-      if (oU) oU.rotation.set(0.06, 0, side === 'l' ? -1.3 : 1.3);
-      if (oL) oL.rotation.set(0, side === 'l' ? 0.32 : -0.32, 0);
-      withModel(k, () => { hand(side, L(FPT.curl[0], FPT.curl[1]), L(FPT.thumb[0], FPT.thumb[1])); hand(side === 'l' ? 'r' : 'l', 0.35, 0.5); });
+      // Solve both wrists against the same shoulder rig. Offsets are in metres at model scale.
+      function place(side,m){
+        const S = side === 'l' ? 'Left' : 'Right';
+        const sv = new THREE.Vector3(side === 'l' ? 1 : -1, 0, 0);   // 든 팔 쪽(바깥)
+        const UA = g(S + 'UpperArm'), LA = g(S + 'LowerArm'), HD = g(S + 'Hand'), MID = g(S + 'MiddleProximal');
+        if (!UA || !LA || !HD) return null;
+        const a = LA.position.length(), b = HD.position.length(), sc = (a + b) / 0.433;   // 팔 길이(여자 모델 0.433 m)로 자리를 맞춘다
+        const e = t * t * (3 - 2 * t), L = (p, q) => p + (q - p) * e;
+        // 손목 자리(FPT.rest → FPT.reach): 쉬는 자세는 눈에서 옆 14 cm·아래 21 cm·앞 35 cm, 뻗으면 가운데 쪽 위로 더 앞에
+        const P0 = FPT.rest, P1 = FPT.reach;
+        const Wt = eye.clone().addScaledVector(sv, L(P0[0], P1[0]) * sc).addScaledVector(up, L(P0[1], P1[1]) * sc).addScaledVector(fwd, L(P0[2], P1[2]) * sc);
+        if(m)Wt.copy(eye).addScaledVector(sv,m.out*sc).addScaledVector(up,m.y*sc).addScaledVector(fwd,m.z*sc);
+        const Sp = UA.getWorldPosition(_V());
+        // 두 마디 IK: 팔꿈치는 바깥·아래·조금 뒤로
+        const d = _fd.subVectors(Wt, Sp); let dl = d.length(); d.normalize();
+        dl = Math.min(Math.max(dl, Math.abs(a - b) + 1e-3), a + b - 1e-3);
+        const x = (a * a - b * b + dl * dl) / (2 * dl), h = Math.sqrt(Math.max(0, a * a - x * x));
+        const pole = _fp.copy(sv).addScaledVector(up, -1.2).addScaledVector(fwd, -0.3); pole.addScaledVector(d, -pole.dot(d)).normalize();
+        const El = Sp.clone().addScaledVector(d, x).addScaledVector(pole, h), Wr = Sp.clone().addScaledVector(d, dl);
+        // 손등은 위를 보되 엄지 쪽을 조금 들어 바깥으로 기운다. 손가락은 앞·조금 안쪽, 쉬면 살짝 처지고 뻗으면 든다
+        const tw = m ? m.roll : L(FPT.twist[0], FPT.twist[1]), back = up.clone().multiplyScalar(Math.cos(tw)).addScaledVector(sv, Math.sin(tw));
+        aimBone(UA, LA, El.clone().sub(Sp), back);
+        aimBone(LA, HD, Wr.clone().sub(El), back);
+        aimBone(HD, MID, fwd.clone().addScaledVector(sv, m ? -m.inward : -FPT.handIn).addScaledVector(up, m ? m.lift : L(FPT.handUp[0], FPT.handUp[1])), back);
+        if(m)withModel(k,()=>hand(side,0,m.thumb,{per:m.curl}));
+        return true;
+      }
+      if(motion){
+        if(!place('l',motion.l)||!place('r',motion.r))return null;
+      } else {
+        if(!place(side,null))return null;
+        const O = side==='l'?'Right':'Left', u=t*t*(3-2*t), L=(a,b)=>a+(b-a)*u;
+        const oU = g(O + 'UpperArm'), oL = g(O + 'LowerArm');
+        if (oU) oU.rotation.set(0.06, 0, side === 'l' ? -1.3 : 1.3);
+        if (oL) oL.rotation.set(0, side === 'l' ? 0.32 : -0.32, 0);
+        withModel(k, () => { hand(side, L(FPT.curl[0], FPT.curl[1]), L(FPT.thumb[0], FPT.thumb[1])); hand(side === 'l' ? 'r' : 'l', 0.35, 0.5); });
+      }
       g('Head').scale.setScalar(1e-4);   // 얼굴·머리카락·모자가 눈앞을 가리지 않게
       root.updateMatrixWorld(true);
       const cam = R.cam, pitch = FPT.pitch;
-      cam.fov = (2 * Math.atan(Math.tan((FPT.fov * Math.PI) / 360) * Fr / F) * 180) / Math.PI; cam.aspect = 1; cam.updateProjectionMatrix();
+      cam.fov = (2 * Math.atan(Math.tan((FPT.fov * Math.PI) / 360) * Fr / F) * 180) / Math.PI; cam.aspect = motion ? motion.aspect : 1;
+      if(motion)cam.fov = motion.fov;
+      cam.updateProjectionMatrix();
       cam.position.copy(eye).addScaledVector(fwd, FPT.cam);
       cam.up.set(0, 1, 0); cam.lookAt(cam.position.clone().addScaledVector(fwd, Math.cos(pitch)).addScaledVector(up, -Math.sin(pitch)));
       R.key.position.copy(eye).add(_V().set(0, 2.2, -0.8)); R.key.target.position.copy(eye).addScaledVector(fwd, 0.5).addScaledVector(up, -0.4);
       R.key.target.updateMatrixWorld();
       mats.forEach((m) => { renderer.properties.get(m).lightsStateVersion = -1; });
+      if(motion){
+        // Composite the skinned arms on the room framebuffer without GPU readback.
+        const prev=renderer.autoClear, energy=R.key.intensity;
+        try{
+          R.key.intensity=motion.light;
+          renderer.autoClear=false; renderer.clearDepth(); renderer.render(R.scn,cam);
+        }finally{renderer.autoClear=prev;R.key.intensity=energy;}
+        return true;
+      }
       renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0);
       renderer.render(R.scn, cam);
       const buf = new Uint8Array(Fr * Fr * 4);
@@ -315,6 +337,7 @@ G.Hero3D = (() => {
       cx.putImageData(img, 0, 0);
       out = { cv, x: x0 - Mg, y: Fr - 1 - y1 - Mg, F };   // x·y 는 F×F 화면 기준(여유 쪽은 음수이거나 F 를 넘는다)
     } catch (err) {
+      if(motion)console.warn("arm render",err);
       out = null;
     } finally {
       saved.forEach(([o, p, q, s]) => { o.position.copy(p); o.rotation.copy(q); o.scale.copy(s); });
@@ -324,7 +347,7 @@ G.Hero3D = (() => {
       root.updateMatrixWorld(true);
       mats.forEach((m, i) => { if (keepU[i]) LIGHT_U.forEach((n, j) => { if (m.uniforms[n]) m.uniforms[n].value = keepU[i][j]; }); });
       renderer.setRenderTarget(rt0); renderer.setClearColor(cc, ca);
-      rt.dispose();
+      rt?.dispose();
     }
     return out;
   }

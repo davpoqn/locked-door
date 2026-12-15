@@ -159,6 +159,7 @@ G.Inspect = (() => {
     if (kind === 'flick' && !act) A.flip += (sign || 1) * Math.PI;
     if (G.FX) G.FX.haptic(kind === 'knock' || kind === 'shake' ? 'medium' : 'light');
     tag(act ? act.label : NAME[kind], x, y);
+    hand(kind,x,y);
     if (act) act.onClick();
     else if (G.Sound) G.Sound.play(SOUND[kind]);
     listeners.forEach((f) => { try { f(kind, !!act); } catch (e) { /* 연습 안내 */ } });
@@ -242,6 +243,7 @@ G.Inspect = (() => {
   }
   // { model: '<테마>:<키>', opts, title, html, actions:[{label, primary, onClick}] }
   function show(o) {
+    action=null;
     if (!renderer) setup();
     discard();
     if(!open||o.model!==show.lastModel){zoom=1;cropX=cropY=0;backOn=false;show.lastModel=null}
@@ -316,12 +318,18 @@ G.Inspect = (() => {
     spot.position.copy(camera.position).add(new V(0.25, 0.35, 0));
     back.position.copy(camera.position).negate().setY(0.4);
     renderer.render(scene, camera);
+    if(action){
+      const phase=(now-action.start)/action.duration;
+      if(phase>=1)action=null;
+      else if(!$('inspect').classList.contains('peek'))
+        G.FieldHands.render(renderer,action,phase,camera.aspect,torch?'night':'lamp');
+    }
     raf = requestAnimationFrame(loop);
   }
 
   function close() {
     if (!open) return;
-    open = false; cancelAnimationFrame(raf);
+    open = false; action=null;cancelAnimationFrame(raf);
     discard();
     $('inspect').hidden = true;
     $('inspect').classList.remove('peek');
@@ -354,14 +362,18 @@ G.Inspect = (() => {
     clearTimeout(peekT);
     peekT = setTimeout(() => el.classList.remove('peek'), ms);
   }
-  // 창 안의 작은 손: 행동 버튼을 누르면 물건 쪽으로 뻗었다 돌아간다
-  function hand() {
-    const stage = document.querySelector('.insp-stage');
-    if (!stage) return;
-    let h = stage.querySelector('.insp-hand');
-    if (!h) { h = document.createElement('canvas'); h.className = 'insp-hand'; h.width = 176; h.height = 220; stage.appendChild(h); }
-    if (G.Space && G.Space.paintHand) G.Space.paintHand(h);
-    h.classList.remove('reach'); void h.offsetWidth; h.classList.add('reach');
+  // The gesture and its command may fire in the same turn. Retain the
+  // original point of contact and the more specific motion.
+  let action=null;
+  function hand(kind,x,y) {
+    if(!open||!cur||!renderer||!kind&&action&&performance.now()-action.start<80)return;
+    const r=renderer.domElement.getBoundingClientRect();
+    const u=Number.isFinite(x)&&r.width?(x-r.left)/r.width:.5;
+    const v=Number.isFinite(y)&&r.height?(y-r.top)/r.height:.55;
+    action=G.FieldHands.begin({model:cur.model,name:cur.title},u,v,false);
+    action.duration=520;
+    const style={push:'push',shake:'shake',lift:'lift',flick:'page',rub:'rub',knock:'knock',dbl:'slide'}[kind];
+    if(style)action.style=style;
   }
 
   // 연습(튜토리얼)이 손동작을 지켜본다: onGesture((kind, acted) => …)

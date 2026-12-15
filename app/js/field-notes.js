@@ -407,10 +407,10 @@ G.fieldNotes = {
       "id": "astra1",
       "model": "common:astra-chair",
       "at": [
-        1.29,
-        5.83
+        0.33,
+        1.88
       ],
-      "rot": 180,
+      "rot": 90,
       "trace": [
         "chair",
         "현관의 의자",
@@ -1191,7 +1191,7 @@ G.fieldNotes = {
 };
 G.attachFieldNotes = (theme, number, room) => {
   for (const p of G.fieldNotes[theme+'@'+number] || []) {
-    if (!room.props.some(o=>o.id===p.id)) room.props.push({...p, name:p.trace[1], look:p.trace[2], solid:false});
+    if (!room.props.some(o=>o.id===p.id)) room.props.push({...p, name:p.trace[1], look:p.trace[2], solid:/astra-(bench|cart|chair|desk|screen|crate|pot|jar)$/.test(p.model)});
   }
   if(theme==='01-yellow-room' && number===1) room.zoom=.46;
 };

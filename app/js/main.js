@@ -76,6 +76,7 @@
   const menu = $('hud-menu'), menuBtn = $('btn-menu');
   const setMenu = (on) => {
     if (!menu || !menuBtn) return;
+    if(on){G.Input.clear();G.Space.cancelWalk?.();}
     menu.hidden = !on; menuBtn.hidden = !!on; menuBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
     if (on) { G.People && G.People.mark(); const f = menu.querySelector('.menu-row:not([hidden])'); if (f && !window.matchMedia('(pointer: coarse)').matches) f.focus(); }
   };
@@ -127,7 +128,7 @@
     last = now;
     if (playing()) {
       const eng = G.Play.move;
-      const frozen = G.UI.blocking();
+      const frozen = G.UI.blocking() || G.Menu.isOpen;
       eng.update(dt, frozen);
       eng.draw(now);
       G.Play.tick(dt);

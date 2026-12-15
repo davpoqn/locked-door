@@ -22,7 +22,7 @@ G.Post = (() => {
   function guide(c){
     if(c.n===3)return [3,'<b>책상</b>을 눌러 황동 열쇠를 써 보세요.'];
     if(hasKey(c))return [2,'열쇠를 챙겼어요. <b>분류실 문</b>을 누르세요.'];
-    return [1,'<b>초록 벤치</b>를 눌러 조사하세요. 빈 땅을 누르면 걸어요.'];
+    return [1,'<b>초록 벤치</b>를 눌러 조사하세요. 왼쪽 스틱을 밀면 걸어요.'];
   }
   function tick(c){
     if(!isCase(c))return;
