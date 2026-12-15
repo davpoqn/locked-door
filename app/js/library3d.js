@@ -200,11 +200,12 @@ G.Library3D = (() => {
     });
   }
   function spineCanvas(t) {
-    const c = t.cover;
+    const c = G.Bindings.colors(t);
     return canvas(96, 576, (x, w, h) => {
-      x.fillStyle = c.bg; x.fillRect(0, 0, w, h);
+      x.fillStyle = c.paper; x.fillRect(0, 0, w, h);
       const sg = x.createLinearGradient(0, 0, w, 0); sg.addColorStop(0, 'rgba(0,0,0,.35)'); sg.addColorStop(0.45, 'rgba(255,255,255,.08)'); sg.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = sg; x.fillRect(0, 0, w, h);
-      x.fillStyle = c.accent; [40, 52, h - 58, h - 46].forEach((y) => x.fillRect(8, y, w - 16, 4));
+      x.fillStyle = c.ink; x.textAlign = "center"; x.font = "400 28px Georgia, serif";
+      x.fillText(t.id.slice(0, 2), w / 2, h - 32);
       x.fillStyle = c.ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 40px "Gowun Batang", serif';
       const chars = [...t.title].filter((ch) => ch !== ' '), step = Math.min(46, 400 / chars.length);
       const y0 = h / 2 - (chars.length - 1) * step / 2;
@@ -356,7 +357,7 @@ G.Library3D = (() => {
 
   function makeBook(t, i, icon) {
     const g = new THREE.Group();
-    const bg = new THREE.MeshBasicMaterial({ color: t.cover.bg });
+    const bg = new THREE.MeshBasicMaterial({ color: G.Bindings.colors(t).paper });
     const page = canvas(384, 552, () => {}); drawPage(page, '', '');
     const pageT = tex(page);
     const block = new THREE.Mesh(new THREE.BoxGeometry(W, H, D - 0.012), [

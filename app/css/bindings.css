@@ -18,7 +18,7 @@
 .book-choice .modal-actions {border-top:1px solid #ccb795;align-items:center}
 .book-choice .modal-actions .btn {min-height:44px;line-height:1.25;border-radius:9px}
 .book-choice .modal-body {
-  background:radial-gradient(ellipse at 50% 5%,#fff9eb,#f2e8d1 85%);
+  background:#f4efdf;
   padding:14px 18px 20px;
   scrollbar-color:#b79860 transparent;
   scrollbar-width:thin;
@@ -30,13 +30,13 @@
   line-height:1.55;
   color:#503825;
 }
-.binding-list .book-note span {display:inline-block}
+.binding-list .book-note>span {display:inline-block}
 @media (max-width:520px) {
-  .binding-list .book-note span:last-child {display:block}
+  .binding-list .book-note>span:last-child {display:block}
 }
 .book-choice .pick-books {
   grid-template-columns:repeat(auto-fill,minmax(144px,1fr));
-  gap:22px 18px;
+  gap:19px 18px;
   margin:14px 0 0;
 }
 .book-choice .pick-card:only-child {grid-column:1/-1;width:min(70%,225px);justify-self:center}
@@ -52,7 +52,7 @@
   background:transparent;
 }
 
-/* 고운 천으로 감싼 책등, 눌린 홈, 종이 단면. 그림의 위쪽은 가리지 않는다. */
+/* 종이와 묵색. 난이도는 표지 밖에 조판해 그림과 제목을 가리지 않는다. */
 .book-choice .binding {
   display:block;
   position:relative;
@@ -60,125 +60,90 @@
   container-type:inline-size;
   aspect-ratio:5/7;
   width:100%;
-  color:#ffe19a;
+  color:var(--letter);
   text-align:center;
-  border-radius:inherit;
-  background:var(--cloth);
-  box-shadow:inset 0 0 0 1px #170c06ad,0 1px #322318,0 2px #ebd4ad,0 3px #947a51,
-    0 4px var(--cloth),0 5px #2c2017,1px 7px 4px #2f1c1435,3px 8px 12px #2f170b36;
+  border-radius:2px 3px 3px 2px;
+  background:var(--paper);
+  box-shadow:0 1px #665541,0 2px #f6eedf,0 3px #b1a186,0 4px #6e6252,1px 6px 9px #33211138;
   user-select:none;
   -webkit-user-select:none;
 }
-.binding-art,.binding::before,.binding::after {
+.binding .binding-art,.binding::after {
   content:"";
   position:absolute;
   inset:0;
   border-radius:inherit;
+  background-size:100% 100%;
+}
+.binding::after {
   pointer-events:none;
+  background:linear-gradient(90deg,#130d0640,#fffdfa14 1.5%,#1a0f0b25 3.8%,#ffffff18 5.3%,transparent 7.2%);
+  box-shadow:inset 0 0 0 .6px #21171226;
 }
-.binding-art {background:center top/100% auto no-repeat;z-index:-1}
-.binding::before {
-  background:
-    linear-gradient(90deg,#0d0803b0,#fff2bf42 2%,#24150655 5%,#170a02c7 6%,#fff8cf47 7%,transparent 9%,transparent 98%,#fff5d739 99%,#0805035e),
-    linear-gradient(180deg,transparent 37%,#0b060328 49%,#0b0603ba 64%,#090503c4 78%,#090503a1),
-    linear-gradient(180deg,transparent 44%,var(--cloth) 87%);
-}
-.binding::after {box-shadow:inset 0 1px 2px #ffefbb60,inset 0 -1px 1px #0005}
-.binding-frame {
-  position:absolute;
-  width:100%;
-  height:100%;
-  inset:0;
-  opacity:.84;
-  filter:drop-shadow(0 1px .6px #160a03a8);
-}
-.binding .binding-mark {
-  position:absolute;
-  width:15%;
-  left:44.5%;
-  top:62.5%;
-  transform:translateY(-50%);
-  filter:drop-shadow(0 1px 2px #160a03);
-}
-.binding-mark svg {display:block;width:100%;stroke-width:2.6}
 .binding .binding-no {
   position:absolute;
-  top:0;
-  right:9%;
-  width:16%;
-  height:17%;
-  padding-top:4%;
-  background:linear-gradient(90deg,#352115,#20160f 46%,#39251b);
-  clip-path:polygon(0 0,100% 0,100% 100%,50% 79%,0 100%);
-  font:600 14px/1 "Cormorant Garamond",Georgia,serif;
-  font-size:10cqw;
-  font-variant-numeric:lining-nums;
-}
-.binding-no::after {
-  content:"";
-  position:absolute;
-  inset:0 7%;
-  border-inline:1px solid #e7c778ab;
+  top:7%;
+  right:11%;
+  transform:translate(50%,-50%);
+  font:400 12px/1 Georgia,serif;
+  font-size:7cqw;
+  letter-spacing:.04em;
+  color:var(--letter);
+  opacity:.82;
 }
 .book-choice .binding .binding-title {
   position:absolute;
-  top:75%;
-  left:52%;
+  top:max(23%,47px);
+  left:51.5%;
   transform:translate(-50%,-50%);
   width:max-content;
-  max-width:84%;
-  font:700 16px/1.18 "Gowun Batang","AppleMyungjo","Batang",serif;
+  white-space:nowrap;
+  font:700 15px/1.2 "Gowun Batang","AppleMyungjo","Batang",serif;
   font-size:var(--type);
-  color:#ffeac2;
-  background:linear-gradient(#efc775 5%,#fffae2 39%,#f4d397 78%,#ba8237);
-  -webkit-background-clip:text;
-  background-clip:text;
-  -webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 1px 0 #1b0e02) drop-shadow(0 0 2px #0009);
+  color:var(--letter);
+  text-shadow:none;
+  letter-spacing:-.025em;
 }
-.book-choice .binding .binding-level {
-  position:absolute;
-  top:88%;
-  left:52%;
-  transform:translate(-50%,-50%);
-  width:max-content;
-  color:#f9e1b5;
+.book-choice .pick-card .pb .binding-level,.book-choice .binding-level {
+  display:block;
+  text-align:center;
+  margin:11px 0 0;
+  color:#615341;
   opacity:1;
-  text-shadow:0 1px 2px #000a;
+  text-shadow:none;
 }
-.book-choice .binding .hon-level {font-size:clamp(10px,7.7cqw,14px);line-height:1.25}
-.book-choice .binding .hon-level b {
-  font:400 clamp(11px,8.8cqw,16px)/1 sans-serif;
-  color:#ffd580;
+.book-choice .binding-level .hon-level {font:400 12px/1.35 "Gowun Batang",serif}
+.book-choice .binding-level .hon-level b {
+  font:400 13px/1 sans-serif;
+  color:#65513b;
   letter-spacing:.06em;
 }
-
-/* 체크를 눌러도 목록이 움직이지 않게 한다. */
-.book-choice .book-tick {top:1px;left:4%;z-index:1}
+.book-choice .book-tick {top:0;left:1%;z-index:1}
 .book-choice .book-tick::after {
-  color:#fff2bd;
-  background:#211708b8;
-  border:1.5px solid #fff1bc;
-  box-shadow:0 0 0 2px #18110670,0 2px 4px #160d0566;
+  width:21px;
+  height:21px;
+  background:#f7f3e689;
+  border:1.25px solid #382d23bb;
+  box-shadow:0 0 0 1px #f8f3e66b;
 }
 .book-choice .book-tick[aria-pressed=true]::after {
-  background:#0e6949;
-  border:2px solid #fff1c1;
-  box-shadow:0 0 0 2px #08452e,0 3px 6px #0005;
+  background:#1c654f;
+  color:white;
+  border:1.5px solid #fff9e7;
+  box-shadow:0 0 0 1px #235944;
+  line-height:21px;
 }
-.book-choice .pick-card:has([aria-pressed=true]) .pb {outline:3px solid #15664e;outline-offset:3px}
+.book-choice .pick-card:has([aria-pressed=true]) .pb:not(:focus-visible) {outline:none}
+.book-choice .pick-card:has([aria-pressed=true]) .binding {outline:2px solid #15664e;outline-offset:3px}
 .book-choice .pick-card .pb:focus-visible,.book-choice .book-tick:focus-visible {
   outline:3px solid #1179ae;
   outline-offset:2px;
 }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  .book-choice .pick-card:hover {transform:translateY(-3px)}
-  .book-choice .pick-card:hover .binding::after {
-    background:linear-gradient(110deg,transparent 35%,#fff1be26 50%,transparent 65%) right/280% 100%;
-    animation:binding-light .66s ease-out forwards;
-  }
-  @keyframes binding-light {to {background-position:left}}
+  .book-choice .pick-card:hover {transform:translateY(-2px)}
 }
+.binding-volume {width:100%;max-width:245px;justify-self:center;min-width:0}
+
 
 /* 줄거리와 선택 확인 */
 .binding-detail {
@@ -188,7 +153,7 @@
   gap:28px;
   padding:10px 5px;
 }
-.binding-detail .binding {border-radius:4px 7px 7px 4px;max-width:245px;justify-self:center}
+.binding-detail .binding-volume {border-radius:4px 7px 7px 4px;max-width:245px;justify-self:center}
 .binding-copy p {margin:0}
 .binding-copy .book-era {padding-bottom:10px;border-bottom:1px solid #c6a873;font-weight:700;color:#795129}
 .binding-copy .book-syn {font:700 18px/1.65 "Gowun Batang",serif;padding:12px 0;color:#291d13}
@@ -197,7 +162,7 @@
 .binding-row {display:flex;gap:14px;align-items:center}
 .binding-row .binding-thumb {
   width:42px;
-  aspect-ratio:4/5;
+  aspect-ratio:5/7;
   background-size:cover;
   border-radius:2px;
   box-shadow:inset 3px 0 #0004,0 2px 3px #190b0055;
@@ -211,9 +176,9 @@
 
 @media (max-width:579px) {
   .book-choice .modal-body {padding:12px 14px 18px}
-  .book-choice .pick-books {grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 13px}
+  .book-choice .pick-books {grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 13px}
   .binding-detail {grid-template-columns:1fr;gap:22px;padding:4px 3px}
-  .binding-detail .binding {width:min(68%,max(142px,27vh))}
+  .binding-detail .binding-volume {width:min(68%,max(142px,27vh))}
   .binding-copy .book-era {text-align:center}
   .binding-copy .book-syn {font-size:17px;padding:10px 0}
   .book-choice .modal-actions {gap:6px;padding:10px 12px 13px}
@@ -229,13 +194,14 @@
 }
 @media (max-height:460px) and (min-width:490px) {
   .book-choice {padding-block:8px}
-  .book-choice .modal-head {padding-block:7px}
-  .book-choice .modal-body {padding-block:8px 15px}
+  .book-choice .modal-box {max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+  .book-choice .modal-head {padding-block:5px}
+  .book-choice .modal-body {padding-block:5px 12px}
   .book-choice .modal-actions {padding-block:6px 9px}
   .book-choice .modal-actions .btn {padding-block:6px}
-  .book-choice .pick-books {grid-template-columns:repeat(auto-fill,minmax(122px,1fr));margin-top:10px}
-  .binding-detail {padding-block:3px;grid-template-columns:clamp(130px,39vh,190px) 1fr;gap:20px}
-  .binding-detail .binding {width:100%;align-self:start}
+  .book-choice .pick-books {grid-template-columns:repeat(auto-fill,minmax(122px,1fr));margin-top:7px}
+  .binding-detail {padding-block:3px;grid-template-columns:clamp(120px,36vh,190px) 1fr;gap:20px}
+  .binding-detail .binding-volume {width:100%;align-self:start}
   .binding-copy .book-syn {font-size:16px;line-height:1.5;padding-block:8px}
   .binding-copy .binding-teaser {font-size:15px;line-height:1.5}
 }

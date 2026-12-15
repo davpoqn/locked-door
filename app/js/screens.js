@@ -743,7 +743,7 @@ G.Screens = (() => {
     function grid() {
       const toStudy=()=>G.Library3D.returnStudy();
       G.UI.modal({title:heading(),cls:'book-choice',back:toStudy,
-        html:'<div class="binding-list"><p class="book-note">표지로 줄거리를 보고 <span>왼쪽 위 원으로 골라요.</span> <span>별이 적을수록 쉬워요.</span></p><div class="pick-books">'+
+        html:'<div class="binding-list"><p class="book-note"><span>표지를 눌러 읽고 왼쪽 위 원으로 골라요.</span> <span>별이 적을수록 쉬워요.</span></p><div class="pick-books">'+
           list.map((t,i)=>G.Bindings.card(t,i,sel.has(t.id))).join('')+'</div></div>',
         actions:[{label:'‹ 서재로',onClick:toStudy},{label:nextLabel(),primary:true,onClick:confirm}],
         after:body=>{
