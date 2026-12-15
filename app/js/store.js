@@ -221,7 +221,7 @@ G.Store = (() => {
         try {
           Promise.resolve(Purchases.addCustomerInfoUpdateListener(update=>{
             const info=update?.customerInfo||update;
-            if(!info || failed(info))return;
+            if(!validInfo(info))return;
             owned(info);
             if(!document.hidden)G.KR19?.onResume?.();
           })).catch(()=>{observing=false;});
@@ -236,7 +236,7 @@ G.Store = (() => {
   async function loadOwned() {
     try {
       const info=(await within(Purchases.getCustomerInfo(),readLimit))?.customerInfo;
-      if(!info || typeof info!=='object' || Array.isArray(info) || failed(info))return false;
+      if(!validInfo(info))return false;
       owned(info);
       return true;
     } catch {return false;}
@@ -282,6 +282,11 @@ G.Store = (() => {
   }
   const failed = info => info?.entitlements?.verification === 'FAILED' ||
     [info?.entitlements?.all,info?.entitlements?.active].some(rows=>Object.values(rows||{}).some(e=>e?.verification==='FAILED'));
+  const object = value => !!value && typeof value==='object' && !Array.isArray(value);
+  const validInfo = info => object(info) && !failed(info) &&
+    ['allPurchasedProductIdentifiers','nonSubscriptionTransactions'].every(k=>!(k in info)||Array.isArray(info[k])) &&
+    (!('entitlements' in info)||(object(info.entitlements)&&
+      ['all','active'].every(k=>!(k in info.entitlements)||object(info.entitlements[k]))));
   function accessOf(info) {
     // Purchase history is not an active-access list. Only act on an explicit, dated
     // response for this exact product. Missing, offline or unverifiable rows never revoke.
@@ -310,7 +315,8 @@ G.Store = (() => {
     if (notify && onOwned && skus.length) onOwned(skus);
     return skus;
   }
-  const cancelled = (e) => !!(e && (e.userCancelled || (e.data && e.data.userCancelled) || String(e.code) === '1'));
+  const cancelled = e => e?.userCancelled===true || e?.data?.userCancelled===true ||
+    String(e?.code??e?.data?.code)==='1';
 
   // 사기. 결과 { ok, tx } | { cancelled } | { error: 'off'|'noproduct'|글자 }
   async function purchase(sku, quoted, shownScope=G.Shop?.scope?.(sku), mark, late) {
@@ -346,6 +352,7 @@ G.Store = (() => {
       const ids = [r?.productIdentifier,r?.transaction?.productIdentifier].filter(Boolean);
       const tx = r?.transaction?.transactionIdentifier || '';
       const prior=G.Save?.data?.purchases?.[sku],at=Date.parse(r?.customerInfo?.requestDate);
+      if (pid!==PREFIX+'hint' && r?.customerInfo!=null && !validInfo(r.customerInfo))return {pending:'check'};
       if (!r || failed(r.customerInfo) || ids.some(id=>id!==pid) || accessOf(r.customerInfo).get(sku)?.active===false ||
         !ids.length ||
         (prior?.inactive && (!Number.isFinite(at) || at<=prior.checkedAt || (tx && tx===prior.tx)))) return {error:'unconfirmed'};
@@ -355,6 +362,8 @@ G.Store = (() => {
       if (cancelled(e)) return { cancelled: true };
       const code=String(e?.code??e?.data?.code??'');
       const name=e?.data?.readableErrorCode||e?.readableErrorCode||code;
+      if(name==='PURCHASE_CANCELLED_ERROR')return {cancelled:true};
+      if(code==='3'||name==='PURCHASE_NOT_ALLOWED_ERROR')return {error:'notAllowed'};
       if(code==='20'||name==='PAYMENT_PENDING_ERROR')return {pending:'approval'};
       if(code==='6'||name==='PRODUCT_ALREADY_PURCHASED_ERROR')return {pending:'owned'};
       if(code==='10'||name==='NETWORK_ERROR')return {pending:'check'};
@@ -366,7 +375,7 @@ G.Store = (() => {
     if (!(await within(initIap(),readLimit))) return null;
     try {
       const r = await within(Purchases.restorePurchases(),20000);
-      return r?.customerInfo && !failed(r.customerInfo) ? owned(r.customerInfo, false) : null;
+      return validInfo(r?.customerInfo) ? owned(r.customerInfo, false) : null;
     } catch (e) { return null; }
   }
   const priceText = (sku) => { const p = products[pidOf(sku)]; return (p && p.priceString) || ''; };

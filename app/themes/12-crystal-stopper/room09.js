@@ -35,6 +35,7 @@ G.registerRoom('12-crystal-stopper', 9, {
     { id: 'lamp', model: 'escabeau-lamp', at: [1.75, 4.6], rot: -30, name: '걸상 위의 램프',
       look: '떡갈나무 걸상 위 함석 폭풍 램프. 갓이 침상 머리 쪽, 사람 얼굴 높이를 정면으로 향해 있다.',
       lock: {
+        need: { proof: 'has:marie', say: '램프만 보고 그날의 말을 짐작할 순 없다. 걸상 곁의 기록을 챙겨 읽어 보자.' },
         id: 'where', log: '후작의 수첩 쪽과 두 서재의 책상을 견주었다. 초록 갓 램프가 있는 것은 라마르틴 서재 책상뿐이니 숨긴 곳은 그곳이다. 그의 말은 Marie까지만 하고 도중에 끊겼다.', type: 'choice', labels: ['숨긴 곳', '그 물건의 이름'],
         slotOptions: [['라마르틴 침실', '니스 빌라', '앙기앵 서재', '라마르틴 서재'], ['다 말했다', '끊겼다']],
         answer: ['라마르틴 서재', '끊겼다'], maxTries: 3, button: '수첩에 적는다',

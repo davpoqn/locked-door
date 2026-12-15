@@ -4,7 +4,7 @@ G.registerRoom('07-kotou-no-oni', 0, {
   title: '회사 사무실',
   intro: '1924년 9월 25일 오후 다섯 시. 나는 회계원 미노우라다. 같은 회사에서 일하는 하쓰요에게 아홉 달째 말을 못 걸고 있다.',
   place: '회사 사무실',
-  stand: [7.2, 2.4], face: 'w',   // 동쪽 트인 바닥에서 창가 타자기와 장부 책상이 있는 서쪽을 본다
+  stand: [7.38, 3.53], face: 'w',   // 동쪽 트인 바닥에서 창가 타자기와 장부 책상이 있는 서쪽을 본다
   size: [8.0, 6.0], height: 3.3, cut: 's',
   floor: '#6a5a48', floorTile: 0.6, floorStyle: 'tile', wall: '#d8d0bc', skirting: 0x5a4532,
   mood: 'dusk',
@@ -37,7 +37,7 @@ HIGUCHI HIGUCHI HIGUCHI HIGU…</div>
 <tr><td>타 TA</td><td>치 CHI</td><td>쓰 TSU</td><td>테 TE</td><td>토 TO</td></tr></table>` },
     { id: 'crumple', model: 'higuchi-letterpaper', at: [0.75, 1.85], rot: 30, opts: { crumpled: true }, name: '책상 밑의 구겨진 종이',
       look: '책상 밑에 떨어진 종이 뭉치. 펴 보니 어제 날짜의 업무 편지 밑에 또 HIGUCHI, HIGUCHI… 그녀는 어제도 이 글자를 쳤다가 구겨 버렸다. 회사의 거래처 명부에는 HIGUCHI라는 이름이 없다.' },
-    { id: 'bag', model: 'tesage-bag', at: [2.0, 1.12], y: 0.71, rot: -20, name: '갈색 손가방',
+    { id: 'bag', model: 'tesage-bag', at: [1.875, 1.145], y: 0.71, rot: -12, name: '갈색 손가방',
       look: '하쓰요가 늘 곁에 두는 놋쇠 틀의 갈색 가죽 손가방. 출근해서도 책상 밑에 내려놓지 않고 꼭 손 닿는 곳에 둔다. 안에 얇은 책 같은 것이 든 듯 한쪽이 각져 있다.' },
     { id: 'hatsuyo', model: 'common:person', at: [1.5, 2.05], rot: 180, if: '!books_done',
       opts: { top: 'jacket', topColor: '#9a86b0', bottom: 'skirt', bottomColor: '#4e4660', hair: 'ponytail', hairColor: '#1d1714', height: 1.53 },
@@ -61,13 +61,13 @@ HIGUCHI HIGUCHI HIGUCHI HIGU…</div>
     // ── 내 자리 ──
     { id: 'mdesk', model: 'typist-desk', at: [5.0, 3.7], rot: 0, name: '내 책상',
       look: '회계 클러크의 책상. 오늘 마감할 수출 송장 철이 놓여 있다. 첫 장은 ‘칠보 꽃병 한 쌍’ — 노란 바탕에 검은 나비가 날던 그 무늬를 송장 그림으로만 보았다. 셈은 이미 끝났고, 답은 주판 위에 놓여 있다.' },
-    { id: 'soro', model: 'soroban', at: [5.3, 3.62], y: 0.71, rot: 0, name: '주판(다섯 알)',
+    { id: 'soro', model: 'soroban', at: [5.275, 3.788], y: 0.71, rot: -40, name: '주판(다섯 알)',
       look: `<p>윗알 하나, 아랫알 다섯인 주판. <b>가름대 쪽으로 붙은 알만 센다. 윗알 하나는 5, 아랫알 하나는 1.</b> 점이 찍힌 자리가 일의 자리다.</p>
 <div class="paper">천의 자리 — 윗알은 위에 그대로, 아랫알 하나가 가름대에 붙었다
 백의 자리 — 윗알이 가름대로 내려왔고, 아랫알은 모두 아래에
 십의 자리 — 윗알은 위에, 아랫알 둘이 가름대에
 일의 자리 — 윗알이 내려왔고, 아랫알 셋이 가름대에</div>` },
-    { id: 'ledger', model: 'sales-ledger', at: [4.75, 3.62], y: 0.71, rot: 0, name: '출납장',
+    { id: 'ledger', model: 'sales-ledger', at: [4.755, 3.695], y: 0.71, rot: 0, name: '출납장',
       look: '오늘 치 수출 송장의 합계를 옮겨 적는 칸만 비어 있다. "주판 그대로 장부에 옮겨 적고 퇴근하게." 계장의 말이다.',
       looks: [{ if: 'books_done', text: '합계 칸에 ‘금 일천오백이십팔 엔’을 적고 도장을 찍었다. 장부를 덮었다.' }],
       lock: {
@@ -75,7 +75,7 @@ HIGUCHI HIGUCHI HIGUCHI HIGU…</div>
         prompt: '주판에 놓인 합계를 엔 단위로 출납장에 옮겨 적는다.',
         then: { set: 'books_done', say: '장부를 덮었다. 계장이 모자를 집어 들며 "수고했네" 한다. 창가의 타자 소리는 아직 그치지 않았다.' },
       } },
-    { id: 'techo', model: 'techo-notebook', at: [5.55, 3.55], y: 0.71, rot: 15, name: '내 수첩',
+    { id: 'techo', model: 'techo-notebook', at: [5.04, 3.54], y: 0.71, rot: 9, name: '내 수첩',
       look: '갈색 가죽 수첩. 소설 줄거리와 연극 표, 그리고 쓰다 만 시 몇 줄. 그녀에 관해 적은 것은 아직 이름 하나뿐이다 — 기자키 하쓰요.' },
   ],
   solution: '출납장 1528(1·5·2·8). 부르는 이름은 히·구·치 — 히구치. 그녀는 명부의 성(기자키)이 아닌 이 이름에 망설임 없이 대답한다.',

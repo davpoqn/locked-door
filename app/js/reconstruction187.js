@@ -3,20 +3,20 @@
 window.G=window.G||{};
 G.Recon187=(()=>{
   const cases={
-    '01.3.gap':['증언의 빈 시간','시작점과 끝점을 옮겨 혼자였던 구간만 남기세요.','두 장의 시각표 사이가 언제 비는지 살펴보세요.',[['시작',0,15,1],['끝',0,15,10]]],
+    '01.3.gap':['증언의 빈 시간','위아래 손잡이를 밀어 혼자였던 때를 남기세요.','위는 시작, 아래는 끝이에요. 가운데 끊긴 곳에서 저녁 기록이 밤 기록으로 넘어가요.',[['시작',0,15,1],['끝',0,15,10]]],
     '02.6.paper':['괘선 투과대','묶음을 넘기고 고백서를 밀어 괘선을 포개세요.','오른쪽 위 묶음을 눌러 원지를 바꿔요. 고백서를 위아래로 밀어 줄의 진하기를 비교하세요.',[['묶음',1,12,1],['원지의 줄',1,16,3]]],
-    '03.3.lastSample':['기록지의 박자','첫 줄을 잡고 간격을 벌려 채취 기록에 포개세요.','시료 수를 조절하면 마지막 눈금이 움직여요.',[['첫 시각',0,20,0],['간격',1,15,5],['시료 수',1,6,2]]],
+    '03.3.lastSample':['기록지의 박자','첫 병을 밀고 받침을 벌려요. 아래에서 병 수를 정하세요.','위에서 첫 병을 잡고 가로로 옮기세요. 가운데 접힌 받침을 당기면 병 사이가 벌어져요.',[['첫 시각',0,20,2],['간격',1,15,5],['시료 수',1,6,2]]],
     '04.4.peep':['천장 틈의 시야','천장 틈을 짚고 같은 밤을 두 시계로 재현하세요.','불을 끈 뒤 빛과 소리 중 어느 쪽의 기록이 남는지 비교하세요.',[['천장',0,3,1],['시계',0,1,1],['감각',0,1,1]]],
-    '05.10.depart':['밤길의 주행계','거리와 속도로 출발 시각을 찾으세요.','거리계는 마일, 속도계는 시속 마일입니다. 마지막 눈금은 출발 시각이에요.',[['거리',1,200,100],['시속',10,50,25]]],
+    '05.10.depart':['밤길의 주행계','거리 숫자를 위아래로 밀고 속도계 바늘을 돌려요.','각 숫자는 백·십·일의 자리예요. 도착 시각에서 주행 시간만큼 되짚어 보세요.',[['거리',1,200,100],['시속',10,50,25]]],
     '06.9.window':['두 열차 사이','위아래 표를 밀고 마차 두 대의 간격을 맞춰 보세요.','위는 역 도착, 아래는 열차 출발이에요. 마차를 밀면 왕복에 걸리는 시간이 함께 달라져요.',[['역에 있던 때',0,15,1],['다음 열차',0,30,17],['편도',0,15,4]]],
     '07.12.cut':['사라진 실의 길이','실타래를 돌려 감고 실 끝을 쓸어 가닥을 벌리세요.','주운 실과 대조한 다음 아래 그림을 짚어 원인도 바꿔 보세요.',[['되감기',0,10,4],['단면',0,5,3],['원인',0,2,1]]],
     '08.8.akechi8':['태엽과 빈 방','태엽을 감은 때를 옮기며 벨과 정지 시각을 비교하세요.','방 안에서 병이 이동한 경로와 드나든 곳을 짚고 금연 기간을 거꾸로 세세요.',[['태엽',0,3,1],['병',0,2,0],['경로',0,3,0],['금연',0,2,1]]],
     '09.3.report':['눈길의 겹자국','뒤축을 누르고 앞코를 늘려 보세요. 눈과 두 줄도 겹쳐 보세요.','오른쪽 위는 젖은 발의 동선이에요. 왼쪽 아래 눈을 쓸고 두 발자국을 포개 보세요.',[['밑창',0,2,1],['길이',0,12,4],['길',0,2,0],['눈',0,1,0],['겹침',0,2,0]]],
     '10.4.origin':['바위와 등탑','돌을 해안 단면 위에 옮겨 표면과 놓였던 자리를 대조하세요.','끌어올리기와 계단으로 옮기기 두 길을 직접 그어 보세요.',[['돌의 자리',0,4,3],['운반 경로',0,1,1]]],
     '11.6.shokai':['압수품 정산대','띠지의 번호를 대조하고 합산할 것만 아래로 옮기세요.','묶음을 누르거나 쟁반으로 끌어 놓으세요. 다시 올리면 합계에서 빠져요.',[['묶음',0,4,0],['장부',0,31,0]]],
-    '12.7.height':['절벽 단면자','절벽 기준선 위에 두 개의 눈금자를 이어 붙이세요.','각 길이의 부호는 위쪽과 아래쪽 방향을 뜻해요.',[['평지',0,90,40],['고문실',-60,60,0],['채광창',-20,20,0]]],
+    '12.7.height':['망루의 단면','평지와 방, 창을 위아래로 옮겨 높이를 맞춰 보세요.','평지를 옮기면 방과 창도 따라가요. 방은 평지에서, 창은 방바닥에서 잰 높이예요.',[['평지',0,90,85],['고문실',-60,60,-15],['채광창',-20,20,0]]],
     '13.4.dial':['밀랍 인형의 보행','자에서 보폭을 맞추고 마루를 톡톡 짚어 걸으세요.','인형 앞을 짚으면 걷고 뒤를 짚으면 물러나요. 문턱에 닿는 발을 살펴보세요.',[['보폭',1,20,12],['걸음',0,20,3]]],
-    '14.15.wait':['네거리 신호기','신호의 경계 두 곳을 옮겨 순찰차의 정지 구간을 만드세요.','갈라진 신호 주기에서 어느 구간이 정지 시간인지 비교하세요.',[['정지 시작',0,16,2],['재출발',0,16,7]]],
+    '14.15.wait':['네거리 신호기','두 손잡이를 당겨 멈춘 때와 출발한 때를 맞춰요.','왼쪽은 정지, 오른쪽은 출발이에요. 시계 둘레에 두 순간 사이의 시간이 남아요.',[['정지 시작',0,16,3],['재출발',0,16,6]]],
     '15.5.how':['우리 앞의 진흙길','자리와 이동 방식을 바꿔 보세요.','남은 부스러기까지 대조해 지난밤의 상황을 재현하세요.',[['통과',0,2,2],['이동',0,2,0],['먹이',0,2,2]]],
     '16.1.when':['길 건너 격자','잔을 짚고 시계 테두리를 돌려요. 격자도 밀어 보세요.','테두리의 구슬로 한 잔에 걸린 시간을 바꿔요. 안쪽 바늘이 가리키는 시각을 확인하세요.',[['마신 잔',1,6,1],['한 잔',1,6,3],['안방 불',0,1,0]]],
     '17.1.amount':['급료 봉투와 빈 가방','톡 누르면 한 다발, 길게 밀면 다섯 다발씩 옮겨요.','오른쪽으로 밀어 꺼내고 왼쪽으로 밀어 돌려놔요. 지급한 돈과 가방에 남은 돈을 따로 세어 보세요.',[['20엔권',0,24,0],['10엔권',0,24,0],['5엔권',0,24,0]]],
@@ -52,18 +52,41 @@ G.Recon187=(()=>{
     let art='',trial='',record=null,marks=[],select,tool;
     switch(k){
       case '01.3.gap':{
-        // The notebook deals with two separate windows, not a linear jump of four hours.
+        // Two discontinuous notebook pages. Mask the proposed interval on
+        // both pages, but never turn the omitted hours into a measured span.
         const time=t=>[5,6,10,11][t>>2]+'시 '+pad((t%4)*15)+'분';
-        const x=t=>20+(t%8)*18+(t>7?154:0);
-        art=grid(10,10,146,97)+grid(164,10,146,97)+text(84,32,'저녁 · 5시부터')+text(237,32,'밤 · 10시부터')+
-          repeat(16,j=>line('M'+x(j)+' 54v'+(j%4?24:44),shade))+
-          (has('record')?span(x(0),x(4),52,mint)+span(x(6),x(7),52,mint):'')+
-          span(x(a),x(b),84,gold)+hand(x(i?b:a),82);
-        const h=t=>[time(t).split(' ')[0],time(t).split(' ')[1]];
+        const x=t=>17+17*t+(t>=8?30:0);
+        const tab=(t,top)=>group(clamp(x(t),24,296),top?16:144,
+          rect(-22,-13,44,26,top?mint:gold,brown,5)+text(0,5,top?'부터':'까지',navy,15));
+        const pair=(u,v,tone)=>line('M'+x(u)+' 0H'+x(v),tone,7)+dot(x(u),0,4,tone)+dot(x(v),0,4,tone);
+        const lap=(u,v)=>a<b&&v>a&&u<b?
+          rect(x(Math.max(a,u)),39,x(Math.min(b,v))-x(Math.max(a,u)),81,'#514935',gold,1):'';
+        // The statements describe a shared walk, a conversation lasting
+        // about a quarter hour and a later witness. No inferred end is drawn.
+        const figures=(cx,y,n)=>group(cx,y,repeat(n,j=>group(13*j,0,dot(0,-5,3,cream)+line('M-4 6Q-4 -2 0 -2Q4 -2 4 6Z',cream,1,mint))));
+        art=grid(5,35,145,90)+grid(169,35,146,90)+lap(0,7)+lap(8,15)+
+          line('M160 41l-5 15 10 12 -10 14 10 11 -10 14 5 12',shade,2)+
+          repeat(16,j=>line('M'+x(j)+' 38v7m0 68v7',j%4?shade:cream,2))+
+          [0,4,8,12].map(j=>text(x(j)+24,60,time(j).split(' ')[0],cream,14)).join('')+
+          (has('record')?group(0,92,pair(0,4,mint)+pair(6,7,rust)+pair(8,15,rust))+
+            figures(43,76,2)+figures(220,76,3)+text(61,112,'산책',mint,14)+text(236,112,'자크',cream,14):'')+
+          line('M'+x(a)+' 27V43',mint,3)+line('M'+x(b)+' 116V133',gold,3)+
+          dot(x(a),43,5,mint)+dot(x(b),116,5,gold)+tab(a,true)+tab(b,false);
+        const h=t=>time(t).split(' ');
         trial=time(a)+' → '+time(b);
         if(a<b)record=[...h(a),...h(b)];
-        marks=[flagText(has('record'),'산책은 다섯 시부터 한 시간. 산지기는 열다섯 분을 말했다.')];
-        select=(x,y)=>[i,Math.round((x-(x>160?174:20))/18)+(x>160?8:0)];
+        marks=[flagText(has('record'),'산책은 다섯 시부터 한 시간. 산지기는 열다섯 분을 말했다. 자크가 돌아온 건 여섯 시 반이었다.')];
+        tool={
+          surface:'witness',
+          actions:[['시작 −',0,-1],['시작 ＋',0,1],['끝 −',1,-1],['끝 ＋',1,1]],
+          demo:'M36 16h52l-8 -6m8 6 -8 6',
+          move:(z,u,v)=>{
+            const j=z.y<80?0:1,at=z.drag?x(p[j])+u-z.x:u;
+            let best=0;
+            for(let n=1;n<16;n++)if(Math.abs(x(n)-at)<Math.abs(x(best)-at))best=n;
+            return [j,best];
+          }
+        };
         break;
       }
       case '02.6.paper':{
@@ -100,17 +123,34 @@ G.Recon187=(()=>{
         break;
       }
       case '03.3.lastSample':{
-        const end=Math.max(50,Math.ceil((a+(d-1)*b)/10)*10);
-        const x=t=>18+t*284/end;
-        art=rule(91,end/5)+repeat(d,j=>group(x(a+j*b),62,rect(-6,-21,12,44,'none',gold,4)+rect(-4,-3,8,23,mint,navy)+rect(-7,-24,14,6,gold,brown)))+
-          (seen.orsat?[8,16,24].map(t=>line('M'+x(t)+' 15V91',rust,2)).join(''):'')+hand(x(a+(d-1)*b),37)+text(46,115,'10:30')+text(270,115,clock(630+end));
+        const end=Math.max(48,a+(d-1)*b+2),x=t=>18+284*t/end;
         const minute=630+a+(d-1)*b;
-        trial=clock(630+a)+'부터 '+b+'분 간격 · '+d+'번째 '+clock(minute);
+        const vial=(u,v,on)=>group(u,v,
+          rect(-7,-14,14,30,on?'#275557':navy,on?cream:shade,5)+
+          rect(-8,-18,16,6,on?gold:shade,brown)+(on?rect(-4,1,8,12,mint,navy,3):''));
+        const lattice=repeat(d-1,j=>{
+          const u=x(a+b*j),v=x(a+b*(j+1));
+          return line('M'+u+' 58L'+v+' 88M'+u+' 88L'+v+' 58',gold,3)+dot((u+v)/2,73,3,cream);
+        });
+        art=grid(5,5,310,95)+
+          (seen.orsat?[8,16,24].map(t=>line('M'+x(t)+' 14V96',rust,2)+dot(x(t),14,4,rust)).join(''):'')+
+          line('M15 51H304',shade,3)+lattice+
+          repeat(d,j=>line('M'+x(a+b*j)+' 50V89',mint,2)+dot(x(a+b*j),89,4,mint)+vial(x(a+b*j),34,true))+
+          rect(x(a)-12,9,24,7,cream,navy)+
+          line('M8 106H312',shade,2)+repeat(6,j=>group(27+53*j,133,
+            rect(-22,-21,44,43,j<d?'#3d564d':navy,shade,5)+vial(0,1,j<d)));
+        trial=clock(630+a)+' · '+b+'분 간격 · '+d+'번째 '+clock(minute);
         record=hm(minute);
-        marks=[flagText(seen.orsat,'분석지 · 10시 38분, 46분, 54분. 다음 시료는 장치 안에 남았다.'),flagText(seen.kakari,'계장 · 여덟 분마다 일했다.')];
-        select=(u,y)=>{
-          const m=(u-18)*end/284;
-          return i===0?[0,Math.round(m)]:i===1?[1,Math.round((m-a)/Math.max(1,d-1))]:[2,1+Math.round((m-a)/b)];
+        marks=[flagText(seen.orsat,'분석지 · 10시 38분, 46분, 54분. 다음 시료는 장치 안에 남았다.'),flagText(seen.kakari,'계장 · 열 시 반에 도포 완료. 여덟 분마다 일했다.')];
+        tool={
+          surface:'rack',
+          actions:[['처음 −',0,-1],['처음 ＋',0,1],['좁히기',1,-1],['벌리기',1,1],['시료 수',2,1,true]],
+          demo:'M49 72h51l-7 -6m7 6 -7 6',
+          move:(z,u,v)=>{
+            if(z.y<52)return [0,z.drag?a+Math.round((u-z.x)*end/284):Math.round((u-18)*end/284)];
+            if(z.y<105)return [1,b+(z.drag?Math.round((u-z.x)/9):u<160?-1:1)];
+            return [2,1+Math.floor(u*6/320)];
+          }
         };
         break;
       }
@@ -129,19 +169,44 @@ G.Recon187=(()=>{
       }
       case '05.10.depart':{
         const duration=Math.round(a*60/b),t=(390-duration+1440)%1440;
-        const road='M16 91C75 97 44 28 120 32S260 117 303 25';
-        const t0=(b-10)/40,u=t0<.5?2*t0:t0*2-1;
-        const curve=(p,q,r,s)=>p*(1-u)**3+3*q*u*(1-u)**2+3*r*u*u*(1-u)+s*u**3;
-        const carX=t0<.5?curve(16,75,44,120):curve(120,196,260,303),carY=t0<.5?curve(91,97,28,32):curve(32,36,117,25);
-        art=line(road,'#6e563c',16)+line(road,'#b29570',10)+
-          (seen.book?[5,104,126].map(n=>line('M'+(14+n*1.45)+' 3v14',mint,3)).join(''):'')+
-          line('M14 15H304',shade,2)+span(14,14+a*1.45,15,gold)+dot(15,90,7,rust)+dot(302,25,7,cream)+
-          group(clamp(carX,21,299),carY-9,rect(-18,-8,36,12,rust,cream)+rect(-12,-17,17,9,navy,cream)+dot(-10,5,5,navy,cream)+dot(11,5,5,navy,cream))+
-          text(65,113,clock(t))+text(263,113,'06:30');
-        trial=a+'마일 ÷ 시속 '+b+' · '+Math.floor(duration/60)+'시간 '+duration%60+'분';
+        const miles=pad(a,3);
+        const reel=(j)=>group(31+55*j,58,
+          rect(-23,-47,46,94,'#49392f',gold,5)+
+          rect(-22,-18,44,36,'#f4e4be',brown,1)+
+          repeat(3,i=>text(0,(i-1)*29+(i===1?10:6),(Number(miles[j])+i+9)%10,i===1?navy:'#c9b688',i===1?28:17)));
+        const theta=-120+(b-10)*6,travel=Math.round(84*60/b);
+        art=repeat(3,reel)+
+          dot(242,69,63,'#48362b',gold)+dot(242,69,57,navy,cream)+
+          repeat(41,j=>group(242,69,line('M0 -52v'+(j%5?3:7),j%5?shade:cream,1.5),-120+6*j))+
+          [10,20,30,40,50].map((n,j)=>{
+            const rad=(j-2)*Math.PI/3;
+            return text(242+37*Math.sin(rad),74-37*Math.cos(rad),n,cream,14);
+          }).join('')+
+          group(242,69,line('M0 7V-25',rust,3)+dot(0,-49,4,rust,cream),theta)+dot(242,69,6,gold,navy)+
+          text(242,111,'시속 '+b,cream,15)+
+          text(86,125,'주행 거리 · 마일',cream,14)+
+          (has('carlog')?text(160,151,'이 속도로 84마일 · '+Math.floor(travel/60)+'시간 '+travel%60+'분',mint,15):'');
+        trial=a+'마일 · '+Math.floor(duration/60)+'시간 '+duration%60+'분 · 출발 '+clock(t);
         record=hm(t);
         marks=[flagText(seen.book,'안내서 · 각 구간은 5, 99, 22마일.'),flagText(has('carlog'),'운행 수첩 · 밤길은 84마일에 4시간 12분.')];
-        select=(x,y)=>y<24?[0,Math.round((x-14)/1.45)]:[1,10+Math.round((x-14)/7.25)];
+        tool={
+          surface:'drive',
+          actions:[['거리 −',0,-1],['거리 ＋',0,1],['감속',1,-1],['가속',1,1]],
+          demo:'M84 88V24l-7 7m7 -7 7 7',
+          move:(z,u,v)=>{
+            if(z.x<172){
+              const place=[100,10,1][clamp(Math.floor((z.x-4)/55),0,2)];
+              const steps=z.drag?Math.round((z.y-v)/12):z.y<58?-1:1;
+              return [0,a+steps*place];
+            }
+            const angle=Math.atan2(u-242,69-v)*180/Math.PI;
+            if(!z.drag)return [1,30+Math.round(clamp(angle,-120,120)/6)];
+            const last=z.last??Math.atan2(z.x-242,69-z.y)*180/Math.PI;
+            z.roll=clamp((z.roll??theta)+((angle-last+540)%360)-180,-120,120);
+            z.last=angle;
+            return [1,30+Math.round(z.roll/6)];
+          }
+        };
         break;
       }
       case '06.9.window':{
@@ -336,15 +401,42 @@ G.Recon187=(()=>{
         break;
       }
       case '12.7.height':{
-        const z=a+b/2+d/2,y=t=>clamp(107-t*.98,6,109);
-        art=grid(12,6,296,102)+line('M12 107H305',mint,3)+
-          rect(42,y(a),73,a*.98,'#64513a',gold,0)+line('M52 '+y(a)+'H147V'+y(a+b/2)+'H205V'+y(z)+'H275',gold,3)+
-          dot(147,y(a+b/2),6,rust)+dot(205,y(z),6,mint)+hand(80,y(a))+text(263,39,z+' m');
-        trial=a+' m　'+(b>=0?'+':'')+b/2+' m　'+(d>=0?'+':'')+d/2+' m';
+        const room=a+b/2,z=room+d/2,low=Math.min(0,room,z),high=Math.max(94,a,room,z);
+        const y=t=>133-(t-low)*111/(high-low),base=y(0),land=y(a),floor=y(room),port=y(z);
+        const unit=v=>(v>0?'+':'')+v;
+        const chain=(x,y1,y2,c)=>line('M'+x+' '+y1+'V'+y2,c,2)+
+          repeat(Math.floor(Math.abs(y1-y2)/7),j=>dot(x,y1+Math.sign(y2-y1)*(j+.5)*7,1.8,c));
+        // Each stage is attached to its parent. The chamber follows the
+        // terrace, and the small window travels with the chamber.
+        art=grid(4,3,312,135)+
+          rect(4,land,201,base-land,'#5a4638',shade,0)+
+          repeat(6,j=>line('M7 '+(land+(base-land)*j/6)+'H201','#735a40',1))+
+          repeat(2,j=>line('M7 '+(base+3*j)+'q8 -3 16 0t16 0'.repeat(9),mint,1.5))+
+          line('M6 '+land+'H151',cream,3)+
+          group(69,land,rect(-22,-16,44,15,brown,cream)+rect(-6,-9,12,8,navy,shade)+
+            line('M-19 -17v-4m8 4v-4m22 4v-4m8 4v-4',cream,5))+
+          chain(56,base,land,gold)+chain(153,land,floor,cream)+chain(251,floor,port,mint)+
+          line('M151 '+land+'H161M153 '+floor+'H251',cream,2)+
+          group(151,floor,rect(-31,-18,62,17,navy,gold)+line('M-33 0H33',gold,4)+
+            repeat(4,j=>line('M'+(-26+6*j)+' -3v-11',shade,2)))+
+          line('M203 '+port+'H295',mint,2)+
+          group(251,port,rect(-12,-9,24,18,cream,brown)+line('M0 -8V8M-11 0H11',brown,2))+
+          text(57,155,'평지 '+a,cream,15)+text(155,155,'방 '+unit(b/2),cream,15)+text(255,155,'창 '+unit(d/2),cream,15);
+        trial='강물 기준 '+unit(z)+' m';
         if(Number.isInteger(z)&&z>=0&&z<=99)record=digits(z);
         else trial+=' · 0~99 m 정수로 기록';
         marks=[flagText(has('booklet'),'소책자 · 강에서 평지까지 66 m, 아래로 21.5 m, 위로 5.5 m.')];
-        select=(x,y0)=>{const h=(107-y0)/.98;return x<112?[0,Math.round(h)]:x<183?[1,Math.round((h-a)*2)]:[2,Math.round((h-a-b/2)*2)]};
+        tool={
+          surface:'cliff',
+          actions:[['평지 −',0,-1],['평지 ＋',0,1],['방 −',1,-1],['방 ＋',1,1],['창 −',2,-1],['창 ＋',2,1]],
+          demo:'M151 40v58l-7 -7m7 7 7 -7',
+          move:(s,u,v)=>{
+            const j=s.x<104?0:s.x<205?1:2;
+            const ref=[land,floor,port][j];
+            const delta=s.drag?Math.round((s.y-v)/[1.4,1.5,3][j]):v<ref?1:-1;
+            return [j,p[j]+delta];
+          }
+        };
         break;
       }
       case '13.4.dial':{
@@ -375,16 +467,43 @@ G.Recon187=(()=>{
       }
       case '14.15.wait':{
         const start=a*5,end=b*5,t=(end-start+80)%80||(a!==b?80:0);
-        art=grid(8,7,114,105)+line('M64 18V101M18 58H112','#575753',28)+line('M64 9V109M8 59H122',cream,1)+
-          rect(51,70,12,29,'#416985',cream)+rect(69,19,12,25,gold,cream)+
-          rect(9+t*1.2,49,17,10,mint,navy)+
-          dot(220,60,50,navy,shade)+repeat(16,j=>group(220,60,line('M0 -48v8',seen.signal&&j%8===0?rust:cream,2),j*22.5))+
-          group(220,60,line('M0 0V-44',gold,4),a*22.5)+group(220,60,line('M0 0V-37',mint,4),b*22.5)+dot(220,60,5,cream)+
-          text(148,101,t+'초');
-        trial='멈춤 '+start+'초 · 출발 '+end+'초';
+        const car=(u,v,c,rot=0)=>group(u,v,
+          rect(-8,-14,16,28,c,navy,4)+rect(-6,-9,12,5,navy,cream)+rect(-6,6,12,4,navy,cream)+
+          dot(-5,-12,1.4,cream)+dot(5,-12,1.4,cream),rot);
+        // Two views of the same junction. The vehicles illustrate waiting
+        // versus moving, not an inferred distance or an unobserved speed.
+        const frame=(x,j,val)=>group(x,0,
+          rect(-75,4,150,100,'#5c5040',shade,4)+
+          line('M-73 54H73M0 5V103','#293e40',40)+
+          line('M-72 54H-23M22 54H73M0 7V30M0 77V100',cream,1)+
+          line('M-20 75H20M-20 33H20M-22 34V74M22 34V74',shade,2)+
+          text(-48,24,j?'출발':'정지',cream,14)+text(49,93,val*5+'초',cream,14)+
+          car(-10,j?49:88,'#88b6d4')+car(9,19,gold)+
+          line(j?'M12 71V35l-5 6m5 -6 5 6':'M-19 72H17',gold,3)+
+          dot(44,54,16,navy,cream)+group(44,54,line('M-10 0H10',cream,5),j?90:0)+
+          group(-48,75,dot(0,0,23,navy,shade)+
+            repeat(16,n=>group(0,0,line('M0 -20v4',n<t/5?mint:shade,2),22.5*(n+a)))+
+            group(0,0,line('M0 4V-15',j?gold:mint,3),22.5*val/5)+dot(0,0,3,cream))+
+          rect(-74,111,148,45,navy,shade,5)+
+          repeat(9,k=>line('M'+(-61+15*k)+' 118v7',k%4?shade:cream,2))+
+          group(gesture?.arm===j?gesture.shift:0,133,
+            rect(-15,-12,30,24,j?gold:mint,brown,4)+repeat(3,k=>line('M'+(-6+6*k)+' -6v12',brown,2)))+
+          text(-49,146,'−',cream,19)+text(49,146,'＋',cream,19));
+        art=frame(80,0,a)+frame(240,1,b);
+        trial='정지 '+start+'초 → 출발 '+end+'초 · '+t+'초 대기';
         if(a!==b)record=digits(t);
         marks=[flagText(seen.signal,'교통순경의 수첩 · 남북과 동서가 40초씩 교대한다.')];
-        select=(x,y)=>[i,Math.round(((Math.atan2(x-220,60-y)+2*Math.PI)%(2*Math.PI))*8/Math.PI)];
+        tool={
+          surface:'signal',
+          actions:[['정지 −',0,-1],['정지 ＋',0,1],['출발 −',1,-1],['출발 ＋',1,1]],
+          demo:'M81 133h52l-7 -6m7 6 -7 6',
+          move:(s,u,v)=>{
+            const j=s.x<160?0:1;
+            if(!s.drag)return [j,p[j]+(s.x<80+j*160?-1:1)];
+            s.arm=j;s.shift=clamp(u-s.x,-58,58);
+            return [j,p[j]+Math.round(s.shift/15)];
+          }
+        };
         break;
       }
       case '15.5.how':{
@@ -595,6 +714,7 @@ G.Recon187=(()=>{
     const taps=[];
     if(device){
       region.classList.add('r188');
+      if(device.surface)region.dataset.surface=device.surface;
       svg.setAttribute('viewBox','0 0 320 160');
       q('.r187-adjust').remove();
       for(const [name,axis,increment,wrap] of device.actions){

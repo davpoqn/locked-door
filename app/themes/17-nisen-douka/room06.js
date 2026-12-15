@@ -38,7 +38,7 @@ G.registerRoom('17-nisen-douka', 6, {
     { model: 'nikai-mado', at: [2.73, 3.64], rot: 180, opts: { night: true }, deco: true },
     { id: 'mydesk', model: 'tsukue-matsumura', at: [0.25, 1.55], rot: 90, state: { open: 'decoded' }, name: '내 책상', look: '종이쪽을 펴 놓고 연필을 깎았다. 서랍에 2전 동화를 넣어 두었다.' },
     { model: 'tsukue-watashi', at: [0.25, 2.5], rot: 90, deco: true },
-    { id: 'koudan', model: 'koudan-bon', at: [0.3, 2.3], y: 0.36, rot: 90, opts: { open: true }, name: '야담책 『사나다 유키무라』',
+    { id: 'koudan', model: 'koudan-bon', at: [0.3, 2.3], y: 0.332, rot: 90, opts: { open: true }, name: '야담책 『사나다 유키무라』',
       look: '친구가 읽다 덮어 둔 쪽. 사나다의 깃발 ‘육련전’ — 동전 여섯을 두 줄로 셋씩. 옆으로 눕히면 세 줄 두 칸이 된다.' },
     { id: 'futon', model: 'senbei-buton', at: [2.6, 2.3], rot: 0, name: '이불 속의 친구',
       look: '이불에 엎드려 야담책을 읽는 척한다. 가끔 이쪽을 흘끔거린다.',
@@ -53,7 +53,7 @@ G.registerRoom('17-nisen-douka', 6, {
       look: '예전부터 오던 젊은 단골. 맹아학교 학생으로 말이 많다. 손끝으로 종이 위의 점을 짚어 가며 막힘없이 읽는다.',
       actions: [{ label: '60전을 내고 점자를 배운다', give: 'tenji',
         say: '그가 내 손가락을 잡아 습자지를 짚는다.<br>“한 칸에 여섯 점, 세로 셋 가로 둘이지요. 위부터 왼줄은 ①②③, 오른줄은 ④⑤⑥.<br>첫소리 ㄱ은 ④, ㄴ은 ①④예요.”' }] },
-    { id: 'yohaku', model: 'shinbun-yohaku', at: [1.05, 1.85], rot: 90, name: '신문 여백',
+    { id: 'yohaku', model: 'shinbun-yohaku', at: [1.05, 1.85], y: 0.0525, rot: 90, name: '신문 여백',
       look: '연필로 쓰고 지운 자국투성이. 베이컨 암호도, 숫자 암호도, 포의 『황금 벌레』도 맞지 않았다. 여섯 자, 여섯… 육련전?',
       looks: [{ if: 'got_tenji', text: '점자표를 옆에 놓고 적어 본다. 육련전을 옆으로 눕히면 점자 한 칸. 나무아미타불을 셋씩 두 줄로 — 왼쪽 줄 나·무·아, 오른쪽 줄 미·타·불. 그러면 점자의 ㄱ(④)은 ‘미’, ㄴ(①④)은 ‘나미’.' }],
       lock: {

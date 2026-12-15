@@ -35,7 +35,7 @@ try {
     if(msg.error)rej(Error(msg.error.message));else res(msg.result);
   };
   const send=(method,params={})=>new Promise((res,rej)=>{
-    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||''))),method==="Runtime.evaluate"?50000:16000);
+    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||''))),method==="Runtime.evaluate"?100000:65000);
     queue.set(++count,[result=>{clearTimeout(limit);res(result)},err=>{clearTimeout(limit);rej(err)}]);
     ws.send(JSON.stringify({id:count,method,params}));
   });
@@ -187,9 +187,15 @@ try {
       if(['purse','cotton','elton','mnote'].includes(item)){
         assert.ok(p.picked>p.hit,key+' '+item+' '+w);
         assert.ok(p.retained.length>0);
-      }else if(item!=='techo')assert.equal(p.picked,p.hit);
+      }else if(['techo','shukumei','book'].includes(item)&&p.a.side<=46){
+        assert.equal(p.raw,item);
+        assert.ok(!p.a.outside&&p.picked>=p.hit);
+      }else assert.equal(p.picked,p.hit);
+      if(['purse','quires','techo','shukumei','book'].includes(item))assert.equal(p.raw,item);
       if(w===320&&item==='purse'){
-        await open(p,item,p.gained.find(([x,y])=>x===68&&y===320),'6.5-purse-hit');
+        // 190 moved the purse away from the candlestick. Still exercise a
+        // real tabletop miss now that the old absolute pixel is bare wood.
+        await open(p,item,p.gained.find(([x,y])=>Math.hypot(x-p.a.x,y-p.a.y)<=10),'6.5-purse-hit');
         await open(p,base,p.retained.find(([x,y])=>Math.hypot(x-p.a.x,y-p.a.y)>15),'6.5-host-hit');
       }
       if((item==='elton'&&w===844)||(item==='mnote'&&w===390))

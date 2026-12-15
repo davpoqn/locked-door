@@ -102,8 +102,8 @@ G.Music = (() => {
   function focus(kind,space,delay=0,answer=false){
     if(!lead||!foreground||!ctx||isMuted()||document.hidden||!want||want==='library')return;
     const row=masks[Number(want)-1];if(!row)return;
-    const paper=/^(book|paper|slip|pencil|trace|cloth|strips)$/.test(kind);
-    const latch=/^(drawer|bolt|crossbar|unlock|wheel|verdict|screen|hinge|door)$/.test(kind);
+    const paper=/^(book|paper|slip|pencil|trace|cloth|strips|receipts|drape|ink|sleeve)$/.test(kind);
+    const latch=/^(drawer|bolt|crossbar|unlock|wheel|verdict|screen|hinge|door|lever|punch)$/.test(kind);
     const t=ctx.currentTime,on=t+Math.max(0,delay-.048);
     const repeated=t-lastFocus<.84;
     lastFocus=t;

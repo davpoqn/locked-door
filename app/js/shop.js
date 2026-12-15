@@ -66,11 +66,13 @@ G.Shop = (() => {
     journal=next;
     return true;
   }
-  const pending = () => Object.entries(journal).filter(([s,record])=>
-    record && !has(s) && ['approval','owned','check'].includes(record.kind) &&
+  const orders = kinds => Object.entries(journal).filter(([s,record])=>
+    record && !has(s) && kinds.includes(record.kind) &&
     (G.Store?.pidOf(s)||G.Store?.packBooks(s)?.length)).map(([sku,v])=>({sku,kind:v.kind}));
+  const pending = () => orders(['approval','owned','check']);
+  const decisions = () => orders(['cancelled','notAllowed']);
   const ended = () => Object.entries(G.Save.data?.purchases||{}).filter(([s,v])=>
-    v?.inactive && v.wasHeld && !journal[s] && (G.Store?.pidOf(s)||G.Store?.packBooks(s)?.length)).map(([s])=>s);
+    v?.inactive && v.wasHeld && !pending().some(p=>p.sku===s) && (G.Store?.pidOf(s)||G.Store?.packBooks(s)?.length)).map(([s])=>s);
   const titles = sku => sku.startsWith('theme:')?[sku.slice(6)]:G.Store?.packBooks?.(sku)||[];
   function overlaps(a,b) {
     if(a===b)return true;
@@ -199,32 +201,41 @@ G.Shop = (() => {
         marker={at:Date.now(),kind:'check'};
         return updateOrder(sku,marker);
       };
-      const apply=r=>{
+      const apply=(r,background=false)=>{
+        // A receipt listener can finish the order (and even deliver a refund) first.
+        if(marker && journal[sku]?.at!==marker.at)return;
         if(r.ok&&!has(sku))G.Save.addPurchase(sku,{tx:r.tx,store:G.Store.platform,checkedAt:r.checkedAt});
-        if(!marker||journal[sku]?.at!==marker.at)return;
+        if(!marker)return;
         if(r.pending&&!has(sku))updateOrder(sku,{...marker,kind:r.pending});
+        else if(background && !has(sku) && (r.error==='purchase'||r.error==='unconfirmed'))
+          updateOrder(sku,{...marker,kind:'check'});
+        else if(background && !has(sku) && (r.cancelled||r.error==='notAllowed'))
+          updateOrder(sku,{...marker,kind:r.cancelled?'cancelled':'notAllowed'});
         else settle(sku);
       };
       const late=r=>{
         if(!marker||journal[sku]?.at!==marker.at)return;
-        apply(r);
+        apply(r,true);
         if(!document.hidden)G.KR19?.onResume?.();
       };
       return G.Store.purchase(sku,quoted,shownScope,mark,late).catch(() => marker?{pending:'check'}:{error:'off'}).then((r) => {
         busy = false;
-        apply(r);
-        if(visible && !visible()){
+        const away=visible && !visible();
+        apply(r,away||document.hidden);
+        if(away){
           if(!document.hidden)G.KR19?.onResume?.();
           return done(has(sku));
         }
         // Returning from StoreKit can deliver an active receipt before the order callback.
         if (has(sku) || (coveredHint(sku) && !r.ok)) return done(true);
-        if (r.ok) return done(true);
+        if (r.ok) return done(has(sku));
         if (r.cancelled) return done(false);
+        if (r.error==='notAllowed')return note('결제 제한','스토어에서 결제를 허용하지 않았어요. 기기의 구입 설정을 확인해 주세요.',()=>done(false));
         if (r.pending) {
           const waiting=r.pending==='approval';
-          const text=waiting?'승인이 확인되면 자동으로 반영돼요.':r.pending==='owned'?'이미 구입한 상품으로 표시돼요. 설정에서 구매를 복원해 주세요.':'스토어에서 결과를 확인하고 있어요.';
-          return note(waiting?'승인 대기 중':'구매 내역 확인',text+' 다시 결제하지 마세요.',()=>done(false));
+          const text=waiting?'승인되면 자동으로 반영돼요.':r.pending==='owned'?'이미 구입한 상품으로 표시돼요.':'결제 결과를 아직 확인하지 못했어요.';
+          const path=r.pending==='owned'?'설정에서 구매 복원을 눌러 주세요.':'설정의 ‘내 책과 이용 내역’에서 상태를 확인하세요.';
+          return note(waiting?'승인 대기 중':'구매 내역 확인',text+' '+path+' 다시 결제하지 마세요.',()=>done(false));
         }
         if(r.error==='storage')return note('기기 저장 공간 확인','이용 내역을 저장할 수 없어 결제를 시작하지 않았어요.',()=>done(false));
         if (r.error === 'changed') return note('가격 변경', '새 가격을 확인한 뒤 다시 선택해 주세요.', () => done(false));
@@ -283,8 +294,9 @@ G.Shop = (() => {
       observed.set(sku,at);
       if(!item && active)continue;
       purchases[sku]={...item,checkedAt:at,inactive:!active,wasHeld:!!(active||item?.wasHeld||(item&&!item.inactive))};
-      // A repeated inactive row for a previously refunded item is not a decision on the new order.
-      if(active||(!item?.inactive&&at>journal[sku]?.at))settle(sku);
+      // CustomerInfo describes rights, not the outcome of a pending order. Device and
+      // server clocks also need not agree. Only a grant or the order callback settles it.
+      if(active)settle(sku);
       changed=true;
     }
     if(changed){G.Save.persist();G.Atelier?.syncDress?.();}
@@ -298,20 +310,28 @@ G.Shop = (() => {
     if (!(G.Store && G.Store.iap)) return note(title, dev ? '개발 모드라 스토어가 없습니다.' : '앱에서만 할 수 있습니다.', done);
     if(busy)return;
     busy=true;
+    const previouslyHeld=new Set(Object.keys(G.Save.data?.purchases||{}).filter(has));
     const close = wait('이용 내역을 확인하고 있어요.',done);
     return G.Store.restore().catch(()=>null).then((skus) => {
       busy=false;
-      const n = skus===null ? 0 : revive(skus);
+      if(skus!==null)revive(skus);
       if(!close())return;
       if (skus === null) {
         let retry=false;
-        return G.UI.modal({title,cls:'shop',html:'<p>스토어에 연결하지 못했어요. 기존 이용 내역은 그대로예요.</p>',
+        return G.UI.modal({title,cls:'shop',html:'<p>스토어에 연결하지 못했거나 내역을 확인할 수 없어요. 기존 이용 내역은 그대로예요.</p>',
           actions:[{label:'설정으로',quiet:true},{label:'다시 복원',onClick:()=>{retry=true;restore(done)},keep:true}],
           close:()=>{if(!retry)done()}});
       }
-      note(title, n ? `이용 내역 ${n}건을 복원했어요.` : (skus.some(has) ? '이용 내역이 이미 반영되어 있어요.' : '복원할 내역이 없어요.'), done);
+      // A listener or another read may have reconciled newer data during this restore.
+      const held=Object.keys(G.Save.data?.purchases||{}).filter(s=>has(s)&&!s.startsWith('hint:')&&!s.startsWith('answer:'));
+      const n=held.filter(s=>!previouslyHeld.has(s)).length;
+      const waiting=picked()&&pending().length, expired=picked()&&ended().length;
+      const summary=n?`이용 내역 ${n}건을 복원했어요.`:held.length?'기존 이용 내역이 반영되어 있어요.':'';
+      const detail=waiting?'아직 확인 중인 주문이 있어요. 다시 결제하지 마세요.':
+        expired?'이용이 종료된 항목은 설정의 ‘내 책과 이용 내역’에서 확인하세요.':'';
+      note(title, [summary,detail].filter(Boolean).join(' ')||'복원할 내역이 없어요.',done);
     });
   }
 
-  return { owns, adFree, canBuy, picked, pending, ended, offerPrice, scope, showAd, buy, restore, has, betweenStages, price, priceText, won, label, get dev() { return dev; } };
+  return { owns, adFree, canBuy, picked, pending, decisions, ended, offerPrice, scope, showAd, buy, restore, has, betweenStages, price, priceText, won, label, get dev() { return dev; } };
 })();

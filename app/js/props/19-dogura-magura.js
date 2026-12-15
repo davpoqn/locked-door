@@ -326,7 +326,20 @@
     build: (o = {}) => {
       const g = grp(), W = 1.82, H = 3.6, D = 0.15, cm = concreteMat('ward', '#56605f', 11);
       const dw = 0.9, dh = 2.0, dx = -0.3, hw = 0.36, hh = 0.3, hx = 0.5;
-      const wallPart = (x0, x1, y0, y1) => g.add(TB(x1 - x0, y1 - y0, D, cm, (x0 + x1) / 2, (y0 + y1) / 2, D / 2));
+      const facing=o.outside?new THREE.MeshPhongMaterial({map:cm.map,emissive:0x0d1114,specular:0x070706,shininess:9,userData:{fieldwork:true}}):cm;
+      const wallPart = (x0, x1, y0, y1) => {
+        const x=(x0+x1)/2,y=(y0+y1)/2;
+        const block=TB(x1-x0,y1-y0,D,facing,x,y,D/2,o.outside?{ink:false}:{});
+        if(o.outside){
+          // One pour around both openings, with the same dado height as
+          // the neighbouring wall. Leave both openings and reveals intact.
+          block.userData.wallLining=true;
+          const {position,uv,normal}=block.geometry.attributes;
+          for(let i=0;i<position.count;i++)if(Math.abs(normal.getZ(i))>.9)
+            uv.setXY(i,.5+(position.getX(i)+x)/W,(position.getY(i)+y)/H);
+        }
+        g.add(block);
+      };
       wallPart(-W / 2, dx - dw / 2, 0, H);
       wallPart(dx - dw / 2, dx + dw / 2, dh, H);
       wallPart(dx + dw / 2, hx - hw / 2, 0, H);
@@ -337,7 +350,9 @@
       g.add(B(dw + 0.12, 0.06, 0.03, K.blueDoorD, dx, dh + 0.03, D + 0.015));
       // 문짝: 경첩은 왼쪽(-x), 방 안쪽으로 열림
       const ang = o.open === true ? 1.4 : (typeof o.open === 'number' ? o.open * 1.4 : 0);
-      const hp = piv(g, dx - dw / 2, 0, D - 0.03, { ry: -ang });
+      // Both banks in the corridor face local +Z. Recess the panel
+      // to keep the working hardware inside the existing 18 cm casing.
+      const hp = piv(g, dx - dw / 2, 0, o.outside ? .087 : D - 0.03, { ry: -ang });
       const dm = woodMat('bluedoor', '#7a5a3a', 21, { paint: '#46677a', chip: '#5a4a36' });
       hp.add(TB(dw - 0.01, dh - 0.01, 0.05, dm, dw / 2, dh / 2, 0));
       [0.35, 1.0, 1.65].forEach((y) => hp.add(B(dw * 0.94, 0.018, 0.006, K.blueDoorD, dw / 2, y, 0.028, { ink: false })));   // 판 이음 띠
@@ -346,10 +361,9 @@
       hp.add(B(0.012, 0.03, 0.002, K.ironD, dw - 0.11, 0.99, 0.0335, { ink: false }));
       hp.add(C(0.007, 0.007, 0.002, K.ironD, dw - 0.11, 1.008, 0.0335, { rx: PI / 2, ink: false, seg: 10 }));
       if (o.outside) {
-        hp.add(B(0.07, 0.17, 0.008, K.brass, dw - 0.11, 1.0, -0.029, { t: 0.003 }));
-        if (o.knob) { hp.add(C(0.012, 0.012, 0.06, K.brassD, dw - 0.11, 1.05, -0.055, { rx: PI / 2 })); hp.add(BL(0.034, K.brass, dw - 0.11, 1.05, -0.09)); }
-        else { hp.add(B(0.022, 0.16, 0.022, K.iron, dw - 0.11, 1.18, -0.06)); [1.1, 1.26].forEach((y) => hp.add(B(0.02, 0.02, 0.04, K.iron, dw - 0.11, y, -0.04))); }
-        hp.add(B(0.22, 0.035, 0.02, K.iron, dw - 0.2, 1.45, -0.035)); hp.add(B(0.06, 0.06, 0.03, K.iron, dw - 0.08, 1.45, -0.03));   // 빗장(閂)
+        if (o.knob) { hp.add(C(0.012, 0.012, 0.032, K.brassD, dw - 0.11, 1.05, 0.042, { rx: PI / 2 })); hp.add(BL(0.034, K.brass, dw - 0.11, 1.05, 0.057)); }
+        else { hp.add(B(0.022, 0.16, 0.022, K.iron, dw - 0.11, 1.18, 0.06)); [1.1, 1.26].forEach((y) => hp.add(B(0.02, 0.02, 0.04, K.iron, dw - 0.11, y, 0.04))); }
+        hp.add(B(0.22, 0.035, 0.02, K.iron, dw - 0.2, 1.45, 0.037)); hp.add(B(0.06, 0.06, 0.03, K.iron, dw - 0.08, 1.45, 0.041));   // 빗장(閂)
       } else if (o.knob) { hp.add(C(0.012, 0.012, 0.06, K.brassD, dw - 0.11, 1.05, 0.055, { rx: PI / 2 })); hp.add(BL(0.034, K.brass, dw - 0.11, 1.05, 0.09)); }
       // 배식구 쪽문: 위쪽 경첩, 방 안으로 들어 올려 연다
       const hpv = piv(g, hx, hh, D - 0.03, { rx: o.hatch ? -1.2 : 0 });
@@ -379,6 +393,8 @@
       g.add(B(0.085, 0.3, 0.01, K.whiteP, 0, 1.6, 0.005));
       g.add(S(0.08, 0.295, plateTex(n), 0, 1.6, 0.0105));
       [1.735, 1.465].forEach((y) => g.add(C(0.005, 0.005, 0.004, K.brassD, 0, y, 0.012, { rx: PI / 2, seg: 8, t: 0.001 })));
+      // Mount both plates over the 15 cm lining, not behind it.
+      for(const part of g.children)part.position.z+=.151;
       return g;
     },
   });

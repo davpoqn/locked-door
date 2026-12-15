@@ -1329,9 +1329,24 @@ body.mag-mode .mag-off { display: block; }
 #post-guide button { pointer-events:auto; font-size:12px; padding:10px 5px; color:#f1e3ca; border:0; background:none; }
 @media (max-height:500px) { #post-guide { top: max(6px,env(safe-area-inset-top)); width: min(58%,470px); font-size:13px; padding:4px 8px; } }
 
-.return-case .return-place {font-size:1.15em;font-weight:700;line-height:1.5;word-break:keep-all}
-.return-case .modal-body small {color:var(--dim);font-size:0.9em}
-.return-case .modal-body p {margin:0.85em 0;line-height:1.6;overflow-wrap:anywhere}
+.return-case .return-place {font-size:1.15em;font-weight:700;line-height:1.45;word-break:keep-all}
+.return-case .modal-body small,.return-case .return-status {color:#69553d;font-size:0.91em}
+.return-case .modal-body {background-image:none;line-height:1.55;padding-bottom:12px}
+.return-case .return-status strong {color:#195448;display:inline-block;white-space:normal}
+.return-case .modal-body .return-source {display:block;font-weight:bold;color:#57452e}
+.return-case .modal-body .return-last {border-left:2px solid #b79861;padding-left:0.65em}
+.return-case .modal-body p {margin:0.62em 0;line-height:1.55;word-break:keep-all}
+.return-case .return-heading {line-height:1.6;padding-bottom:0.45em;border-bottom:1px solid #ab906e}
+.return-case .modal-body summary {cursor:pointer;padding-block:0.47em;min-height:44px}
+.return-case .modal-body :is(summary,p,.return-heading) {text-wrap:pretty}
+@media (orientation:landscape) and (max-height:460px) and (min-width:650px) {
+  .return-case .modal-body {display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);column-gap:1.1em;align-content:start}
+  .return-case .modal-body .return-heading {grid-column:1;grid-row:1;border-bottom:0;align-self:start}
+  .return-case .modal-body > p {grid-column:2;margin:0 0 0.35em}
+  .return-case .modal-body > details {grid-column:1;grid-row:2;align-self:start}
+  .return-case .modal-body :is(.return-heading,p) {line-height:1.45}
+  .return-case .modal-body summary {padding-block:0.22em}
+}
 .return-case .modal-actions .primary {flex:1}
 
 .modal.return-case #modal-pen {display:none}

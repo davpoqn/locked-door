@@ -59,6 +59,7 @@ G.registerRoom('18-furenzoku', 4, {
       opts: { top: 'coat', topColor: '#3a3632', bottom: 'pants', bottomColor: '#2e2b28', hair: 'short', hairColor: '#7a7570', hat: 'bowler', hatColor: '#2a2724', height: 1.66 },
       name: '히라노 경부', look: '"달인 사람은 다마오 양이지요." 경부는 아직 그쪽으로 기운 얼굴이다.',
       lock: {
+        need: { observe: { at: 'yomisugi', action: 0 }, say: '주방에서 본 일과 감식으로 밝혀진 일은 다르다. 형사의 보고를 들어 보자.' },
         id: 'ch2', log: '약은 주전자에 달이는 동안, 뱀 소동으로 모두 창에 몰린 틈에 들어갔다. 플라스크에 옮기기 전이다.', type: 'choice', labels: ['약이 들어간 그릇', '들어간 때', '그 틈'],
         slotOptions: [['플라스크', '주전자'], ['달이는 동안', '식히는 동안', '플라스크에 옮긴 뒤'], ['소바 반죽을 칠 때', '뱀 소동으로 모두 창에 몰렸을 때', '점심 뒤 낮잠 때']],
         answer: ['주전자', '달이는 동안', '뱀 소동으로 모두 창에 몰렸을 때'], maxTries: 3, button: '경부에게 말한다',

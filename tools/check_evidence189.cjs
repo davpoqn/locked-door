@@ -2,7 +2,41 @@
 // Minimal routes are independent of the lock predicates. Every step must
 // exist on a real menu, every prefix must still withhold the conclusion.
 const assert=require('node:assert/strict');
+const recent={
+  '01.7.inn':'counter:0 fire:0 bag:watch:1 cat',
+  '03.7.inside':'crack:mylamp',
+  '04.6.plan':'shizuko:0',
+  '12.9.where':'page:take',
+  '13.2.knights':'kn_l:0',
+  '15.0.where':'oldman:0',
+  '16.5.uraguchi':'door:0',
+  '16.7.nikai':'uramado:0',
+  '18.4.ch2':'yomisugi:0',
+  '18.5.tamao':'yae:0',
+};
+// Different first observations, including turning the clock back, moving
+// furniture back and closing the door. No earlier attempt at a lock.
+const alternate={
+  '01.7.inn':['counter:0 fire:0 bag:watch:2 cat bag:watch:3'],
+  '03.7.inside':['z3:mylamp'],
+  '13.2.knights':['anatomy','kn_l:0 kn_l2:0'],
+  '15.0.where':['bundle:0'],
+  '16.5.uraguchi':['door:0 door:1'],
+};
+const insufficient={
+  '01.7.inn':'counter:0 fire:0 bag:watch:0 win',
+  '03.7.inside':'crack',
+  '04.6.plan':'shizuko',
+  '12.9.where':'page',
+  '13.2.knights':'kn_l',
+  '15.0.where':'oldman:1 ticket',
+  '16.5.uraguchi':'door',
+  '16.7.nikai':'uramado',
+  '18.4.ch2':'yomisugi',
+  '18.5.tamao':'yae:1',
+};
 const paths={
+  ...recent,
   '01.2.card':'sabots:0 lavdoor:0 dust vwin',
   '01.6.larsan6':'cane:0',
   '04.0.note':'ccase:0 woman:0',
@@ -27,8 +61,8 @@ const paths={
   '18.1.guests':'kazuma:0',
   '19.3.mirror':'box:1',
 };
-function walk(G,key,readModal,checkpoint=()=>{}){
-  for(const step of paths[key].split(' ')){
+function walk(G,key,readModal,checkpoint=()=>{},steps=paths[key]){
+  for(const step of steps.split(' ')){
     const c=G.Play.cur,[prop,action,b]=step.split(':');
     const check=o=>o&&(!o.if||G.Play.cond(o.if));
     checkpoint(step);
@@ -37,7 +71,7 @@ function walk(G,key,readModal,checkpoint=()=>{}){
       assert.ok([action,b].every(id=>c.st.inv.includes(id)),key);
       G.Bag.combine(action,b);
     }else if(prop==='bag'){
-      const a=c.stage.items[action].actions[0];
+      const a=c.stage.items[action].actions[Number(b||0)];
       assert.ok(c.st.inv.includes(action)&&check(a),key);
       G.Play.itemAct(action,a);
     }else{
@@ -59,7 +93,7 @@ function walk(G,key,readModal,checkpoint=()=>{}){
 function audit({G,themes,store,enter,roundTrip,readModal,opened,reset}){
   // No store calls or paid hints. Stubs only model already viewed hint pages.
   G.Shop={has:()=>false,adFree:()=>true};
-  let count=0,prefixes=0;
+  let count=0,prefixes=0,early=0,others=0,oldSeen=0,immediate=0;
   const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
   for(const [key] of Object.entries(paths)){
     const [theme,num,id]=key.split('.'),n=Number(num);
@@ -105,7 +139,7 @@ function audit({G,themes,store,enter,roundTrip,readModal,opened,reset}){
         const line=norm([l.need.say,l.todo||'',title].join(' '));
         if(part.length>1||/^\d+$/.test(part))assert.ok(!line.includes(part),key+' answer in cues');
       }
-      for(const k of [1,3]){
+      for(const k of [1,2,3]){
         st.hints=k;G.Play.hint();
         const h=readModal();
         assert.ok(h.html.includes(G.Guidance.forRoom(c)[k-1]),key+' lost hint');
@@ -133,6 +167,31 @@ function audit({G,themes,store,enter,roundTrip,readModal,opened,reset}){
     walk(G,key,readModal,()=>{inspect(false);resume()});
     inspect(true);
     resume();inspect(true);
+    if(recent[key]){
+      // First meet the evidence, then approach the conclusion after reload.
+      fresh();walk(G,key,readModal);resume();inspect(true);
+      fresh();walk(G,key,readModal,undefined,insufficient[key]);resume();inspect(false);
+      early++;
+      for(const route of alternate[key]||[]){
+        fresh();walk(G,key,readModal,undefined,route);resume();inspect(true);others++;
+      }
+      if(l.need.observe){
+        const legacy=fresh();
+        legacy.st.seen[l.need.observe.at]=true;
+        resume();inspect(true);oldSeen++;
+      }
+      if(key==='12.9.where'){
+        fresh();walk(G,key,readModal);
+        const progress=G.Save.theme(t.id);
+        for(const m of [9,10])progress.cleared[m]={stars:5,hints:0};
+        roundTrip();
+        const next=enter(t.id,11), packet=next.stage.props.find(x=>x.id==='packet');
+        assert.ok(next.st.inv.includes('marie')&&G.Play.cond(packet.if));
+        G.Play.examine(packet);
+        const back=packet.actions.find(a=>a.revisit===3);
+        assert.ok(readModal().actions.some(a=>a.label===back.label),'no return route with notebook');
+      }
+    }
     let c=fresh();
     // The prior version already offered the question. Keep its saved picks,
     // counts and eligible hint level, even without any new observation.
@@ -148,7 +207,21 @@ function audit({G,themes,store,enter,roundTrip,readModal,opened,reset}){
     assert.ok(!opened()&&!readModal().html.includes(l.need.say),key+' re-locked solved game');
     count++;
   }
-  assert.equal(count,themes.length===19?23:14);
+  for(const [theme,n,id] of [['14',2,'wound'],['17',3,'up']]){
+    const t=themes.find(v=>v.id.slice(0,2)===theme);
+    if(!t)continue;
+    store.clear();G.Save.load();G.Themes.choose([t.id,...themes.filter(v=>v!==t).slice(0,2).map(v=>v.id)]);
+    for(const m of G.ROOM_INDEX[t.id]){
+      if(m===n)break;
+      G.Save.theme(t.id).cleared[m]={stars:5,hints:0};
+    }
+    const c=enter(t.id,n),p=c.stage.props.find(o=>o.lock?.id===id);
+    assert.ok(G.Play.lockReady(p)&&!p.lock.need);
+    G.Play.examine(p);assert.ok(readModal().html.includes(p.look));
+    immediate++;
+  }
+  assert.deepEqual([count,early,others,oldSeen,immediate],themes.length===19?[33,10,6,6,2]:[19,5,2,2,1]);
+  console.log('190 first evidence / insufficient',early,'alternate',others,'legacy sightings',oldSeen,'immediate',immediate);
   console.log('evidence',count,'minimal routes + drafts + solved saves,',prefixes,'pending prefixes');
 }
 module.exports={paths,walk,audit};

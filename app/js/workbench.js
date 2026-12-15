@@ -63,6 +63,7 @@ G.Workbench=(()=>{
   // Folded questions orient the player, even when the first sentence is scenery.
   // The complete text, including any exceptions and figures, remains one tap away.
   const foldQuestions={
+    "12.7.height": "강물에서 고문실 채광창까지 몇 m인가?",
     "02.5.telegram": "종이와 가루는 어떻게 전해졌나?",
     "03.1.report": "그녀와 갱내등의 행방은?",
     "05.8.balcony": "두 사람이 본 것과 창에 남은 흔적으로 누군가 나간 길을 짚는다.",
@@ -222,7 +223,7 @@ G.Workbench=(()=>{
       leaf.append(child);
     }
     for(const child of Array.from(work.children)){
-      if(child===top||child.matches('.fw-field,.fw-foot,.fw-tip,.i186,.f-lab'))tray.append(child);
+      if(child===top||child.matches('.fw-field,.fw-foot,.fw-tip,.i186,.f-lab,.wb-record'))tray.append(child);
       else leaf.append(child);
     }
     const extras=document.createElement('div');extras.className='wb-content';
@@ -242,6 +243,13 @@ G.Workbench=(()=>{
     if(extras.querySelector('svg,.ve-reference,.ve-print,img,table'))leaf.classList.add('has-art');
     if(leaf.classList.contains('has-art'))work.classList.add('wb-illustrated');
     tray.append(msg);work.append(leaf,tray);work.classList.add('wb-open');
+    if(mode==='rebuild'&&tray.querySelector('.wb-record')){
+      // A restored answer belongs to the record page, never beside the live
+      // model's own submit button. Keep long feedback after the instrument.
+      const confirm=body.closest('#modal')?.querySelector('#modal-actions .primary');
+      if(confirm)confirm.hidden=true;
+      msg.before(tray.querySelector('.fw-tip'));
+    }
     pairModel(work,mode,c,L);
     const tower=tray.querySelector('.f-lab');
     if(tower){leaf.append(tower);work.classList.add('wb-tower')}

@@ -218,7 +218,7 @@ G.UI = (() => {
       queued = false;
       if (!body.offsetParent) return;
       // 설정 화면은 종이 줄이 없는 묶음 칸이라 맞추지 않는다(앞 창이 남긴 여백만 지운다)
-      if (body.closest('.modal.settings')) { for (const c of body.children) c.style.marginTop = ''; return; }
+      if (body.closest('.modal.settings,.modal.return-case')) { for (const c of body.children) c.style.marginTop = ''; return; }
       const cs = getComputedStyle(body), rule = parseFloat(cs.lineHeight), pad = parseFloat(cs.paddingTop) || 0;
       if (!(rule > 4)) return;
       for (const c of body.children) {
@@ -374,25 +374,42 @@ G.Screens = (() => {
     if (!last) return;
     const {t, r, save} = last, esc = G.UI.esc;
     const done = t.rooms.filter(x => save.cleared[x.n]).length;
-    const place = esc(t.title) + ' · ' + esc(r.title);
-    const info = '<div class="return-place">' + place + '</div><small>공간 ' +
-      t.rooms.length + '곳 중 ' + done + '곳 해결</small>';
+    const chapter=G.Themes.chapterOf(t.id,r.n);
+    const book=esc(t.title)+(chapter>=0?' · 제'+(chapter+1)+'장':'');
+    const state=save.states[r.n];
+    // A partial entry belongs to the player. Never read a solution, a prop
+    // name from an unopened lock, or the contents of the draft on this card.
+    const hasDraft=Object.entries(state.locks||{}).some(([key,l])=>
+      !state.flags?.[key+'_open']&&[l?.hand,l?.draft,l?.letters].some(a=>
+        Array.isArray(a)&&a.some(x=>typeof x==='string'&&x.trim())));
+    const info = '<div class="return-heading"><small>'+book+'</small><div class="return-place">'+
+      esc(r.title)+'</div><div class="return-status">공간 '+t.rooms.length+'곳 중 '+done+
+      '곳 해결'+(hasDraft?' <strong>작성 중인 답이 있어요</strong>':'')+'</div></div>';
     const clip=text=>{
       const plain=String(text||'').replace(/\s+/g,' ').trim();
       if(plain.length<=98)return esc(plain);
       const cut=plain.lastIndexOf(' ',96);
       return esc(cut>0?plain.slice(0,cut)+'…':plain);
     };
-    const roomEntries=(save.journal||[]).filter(e=>e.n===r.n&&e.name&&e.text);
-    const recent=roomEntries.at(-1);
-    const pins=save.states[r.n].pinned||[];
+    const entries=(save.journal||[]).filter(e=>e?.name&&e.text&&save.states[e.n]&&t.rooms.some(x=>x.n===e.n));
+    const roomEntries=entries.filter(e=>e.n===r.n);
+    // A newly entered room has no log yet. Keep the last actual observation
+    // with its original location rather than resetting to the opening hook.
+    const time=e=>Number(e?.updatedAt||e?.at)||0;
+    const recent=(roomEntries.length?roomEntries:entries).reduce((last,e)=>time(e)>=time(last)?e:last,null);
+    const pins=state.pinned||[];
     const marked=[...new Set(roomEntries.filter(e=>pins.includes(e.k?.split(':')[1])).map(e=>e.name))];
     const block=(tag,text)=>'<p><small>'+tag+'</small><br>'+text+'</p>';
-    const recap=recent?block('이곳에서 마지막으로 기록한 것 · '+clip(recent.name),clip(recent.text)):
+    const source=recent&&recent.n!==r.n?t.rooms.find(x=>x.n===recent.n):null;
+    const label=source?'직전 기록 · '+esc(source.title):'마지막 조사';
+    const recordTitle=recent?clip(recent.name):'';
+    const update=recent?.updatedAt?String(recent.text).trim().split('\n').pop():recent?.text;
+    const recap=recent?'<p class="return-last"><small>'+label+'</small><span class="return-source">'+
+        recordTitle+'</span>'+clip(update)+'</p>':
       block('사건의 발단',clip(t.hook)||'주변을 살펴보고 물건을 누르면 조사 기록이 남아요.');
     let button,extra;
     G.UI.modal({
-      cls:'return-case',title:'지난번엔 여기까지 왔어요',
+      cls:'return-case',title:'여기서 이어갈까요?',
       html:info+recap+(marked.length?block('수첩에 고정한 기록',clip(marked.join(' · '))):'')+
         '<details hidden><summary>사건 요약 다시 보기</summary><div></div></details>',
       actions:[{label:'서재로',quiet:true},{label:'이어하기',primary:true,keep:true,onClick:()=>{
@@ -969,6 +986,19 @@ G.Play = (() => {
   const flagBox = (f) => (f[0] === '$' ? [G.Save.theme(cur.themeId).flags, f.slice(1)] : [cur.st.flags, f]);
   // 자물쇠가 지금 보이는가: lock.if(조건식)가 없으면 늘 보이고, 있으면 그 조건이 참일 때만(조사 화면·결론 자물쇠 고르기)
   const lockOn = (p) => !!(p && p.lock) && (!p.lock.if || cond(p.lock.if));
+  // 말 걸기와 실제로 들은 증언을 구분한다. 상태를 되돌려도 관찰은 남는다.
+  // 이전 저장은 대화별 기록이 없어 그때 본 대상까지 인정한다. 새로 보기만 하면 false.
+  const observedKey = lock => 'observed:' + lock.id;
+  function noteObservation(p, action) {
+    const { stage, st } = cur;
+    for (const source of stage.props || []) {
+      const lock = source.lock, trace = lock?.need?.observe;
+      if (!trace || trace.at !== p._id) continue;
+      const key = observedKey(lock);
+      if (action && p.actions?.[trace.action] === action) st.flags[key] = true;
+      else if (!st.seen[p._id] && !(key in st.flags)) st.flags[key] = false;
+    }
+  }
   // 자물쇠의 need: { seen: [소품 id…], n, say } — 이 단서들 가운데 n 개(없으면 전부)를 살펴본 뒤에야 조사 화면에 문제(자물쇠)가 뜬다.
   // 그 전에는 물건을 보통처럼 살펴보고 say 를 덧붙인다(〈노란 방〉 방 1 현관문: 밖의 자국부터 보고 오라는 다르작, 2026-12-08 사용자 요청).
   // 이미 푼 자물쇠, 한 번이라도 문제를 열어 본 자물쇠(st.locks 기록)는 막지 않는다. 마지막 관문 목록은 별도로 계산한다.
@@ -984,6 +1014,11 @@ G.Play = (() => {
     // Check existing actions and permanent inventory before a new deduction.
     // A time-specific trace must be seen in the right phase. One-shot items
     // already in older saves still count even if no cards were recorded then.
+    if (nd.observe) {
+      const { at, or, alsoSeen } = nd.observe;
+      const observed = st.flags[observedKey(p.lock)] ?? st.seen[at];
+      if (!observed && !(or && cond(or)) && !(alsoSeen && st.seen[alsoSeen])) return false;
+    }
     if (nd.proof && !cond(nd.proof)) return false;
     if (nd.card && !G.Cards.list(cur.themeId).some(c => c.id === nd.card)) return false;
     if (nd.after) return !!st.flags[nd.after + '_open'];
@@ -1276,7 +1311,10 @@ G.Play = (() => {
       for (const line of lines) {
         if (!text.includes(line)) text += (text ? '\n' : '') + line;
       }
-      previous.text = text;
+      if(previous.text!==text){
+        previous.text=text;
+        previous.updatedAt=Date.now();
+      }
       return;
     }
     const text = lines.join('\n');
@@ -1299,6 +1337,7 @@ G.Play = (() => {
     if (!returning && st.held && !say && st.inv.includes(st.held) && useItem(p)) return;   // 맞지 않으면 든 채로 보통 조사
     if (p._clue === false && !say) return poke(p);   // 조사 문구가 없는 장식 소품: 들여다보기 + 반응 멘트
     const found = () => {};   // 처음 본 것만으로는 쿵이 없다(단서인지 알려 주지 않는다). 쿵은 행동으로 무엇을 해냈을 때(act·useItem)
+    noteObservation(p);
     const waiting = lockOn(p) && !st.flags[`${p.lock.id}_open`] && !needMet(p);   // 문제가 아직 뜨지 않는다(단서를 더 보고 와야)
     if (lockOn(p) && !st.flags[`${p.lock.id}_open`] && !waiting) {
       const openLock = () => G.Locks.open({ id: p._id, _id: p._id, model:p.model, name: G.Space.nameOf(p), lock: p.lock });
@@ -1600,6 +1639,7 @@ G.Play = (() => {
       if(!canRevisit(a.revisit))return;
       G.UI.hide(); G.Save.persist(); return G.Play.start(cur.themeId,a.revisit);
     }
+    noteObservation(p, a);
     G.Direction?.act(cur,p,a);apply(a); if (G.Cards) G.Cards.acted(cur, p, a); examine(p, a.say || '<p>…</p>', a.label); if (achieved(a) && !a.give && G.FX) G.FX.found(); }   // 물건을 얻으면 give 가 퐁을 낸다
   // 가방 속 물건을 직접 쓰는 행동
   function itemAct(id, a) {

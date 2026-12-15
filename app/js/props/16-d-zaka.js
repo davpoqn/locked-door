@@ -163,7 +163,7 @@
   // ======================================================================
   // 1. カフェ 白梅軒 — 上
   // ======================================================================
-  function nightViewTex() {      // 창밖: 길 건너 헌책방 줄의 밤 풍경(가운데가 古本屋, 안쪽에 障子)
+  function nightViewTex() {      // 지정석과 마주 보는 서쪽 창으로 헌책방과 안쪽 장지가 보인다.
     return TX('nightview', 512, 256, (x, w, h) => {
       const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#16181e'); g.addColorStop(0.6, '#24252a'); g.addColorStop(1, '#2e2a24');
       x.fillStyle = g; x.fillRect(0, 0, w, h);
@@ -173,12 +173,41 @@
         x.fillStyle = i === 2 ? 'rgba(234,196,118,.95)' : 'rgba(214,170,100,.45)'; x.fillRect(sx + 4, 104, sw - 8, 76);
         x.fillStyle = 'rgba(40,30,20,.6)'; for (let k = 0; k < 6; k++) x.fillRect(sx + 6 + k * (sw - 12) / 6, 108, 3, 70);
       });
-      x.fillStyle = 'rgba(70,52,34,.9)'; x.fillRect(206, 108, 60, 68); x.fillRect(296, 108, 14, 68);   // 古本屋 정면 책장
-      x.fillStyle = 'rgba(236,228,206,.9)'; x.fillRect(272, 120, 18, 44);                                // 無窓 障子
-      x.fillStyle = 'rgba(40,34,28,.8)'; for (let k = 0; k < 5; k++) x.fillRect(274 + k * 3.5, 132, 1.5, 18);
-      x.fillStyle = 'rgba(255,236,190,.9)'; x.beginPath(); x.arc(256, 100, 4, 0, 7); x.fill();
-      x.fillStyle = '#3a3128'; x.fillRect(0, 186, w, 70);                // 흙길
-      x.fillStyle = 'rgba(255,220,150,.12)'; x.fillRect(190, 186, 130, 40);
+      // The middle of the backdrop is occluded by the entrance panel.
+      // Keep the closed inner shoji and the old book stacks in the
+      // seated narrator's line of sight. No additional signs or people.
+      const r=rng(1516);
+      const rect=(a,b,u,v,c)=>{x.fillStyle=c;x.fillRect(a,b,u,v)};
+      rect(0,186,w,70,'#25232a');rect(16,32,180,154,'#1d1719');
+      rect(24,38,164,42,'#534238');
+      for(let a=25;a<186;a+=4)rect(a,38,2.7,42,'#141620');
+      rect(13,76,186,11,'#12141c');
+      for(let a=14;a<197;a+=6)rect(a,79,4,1.5,'#786456');
+      const gold=x.createLinearGradient(0,97,0,186);
+      gold.addColorStop(0,'#63452f');gold.addColorStop(.26,'#f9cb78');gold.addColorStop(1,'#93613a');
+      rect(20,97,170,81,gold);
+      for(const u of [25,145]){
+        rect(u,104,40,76,'#25191a');
+        for(let b=120;b<181;b+=14){
+          for(let a=u+2;a<u+37;){
+            const n=1+r()*2.8,h=7+r()*5;
+            rect(a,b-h,n,h,['#9c6e44','#644b39','#a55a42','#5c5549','#be985f'][Math.floor(r()*5)]);
+            if(r()>.35)rect(a,b-h+2,n,.7,'#efca8e');
+            a+=n+.65;
+          }
+          rect(u-1,b,42,1.2,'#967248');
+        }
+      }
+      rect(74,116,62,59,'#392519');rect(77,119,56,52,'#dcc590');
+      for(let a=82;a<134;a+=6)rect(a,119,1,52,'#755d40');
+      for(let b=127;b<171;b+=9)rect(77,b,56,1,'#785639');
+      rect(103,116,3,59,'#352219');rect(71,175,65,4,'#5f432f');
+      for(const a of [20,66,139,187])rect(a,94,3,90,'#281a18');
+      rect(10,182,193,3,'#483028');rect(14,186,180,2,'#967050');
+      const spill=x.createLinearGradient(0,186,0,242);
+      spill.addColorStop(0,'#d597489c');spill.addColorStop(1,'#7d584000');
+      rect(30,186,154,56,spill);
+      for(let i=0;i<175;i++)rect(15+r()*179,187+r()*46,3+r()*13,.9,i%2?'#14182444':'#f3c98525');
       x.fillStyle = '#0a0a0b'; x.fillRect(330, 20, 5, 170); x.fillStyle = 'rgba(255,230,170,.8)'; x.beginPath(); x.arc(342, 60, 3, 0, 7); x.fill();
     });
   }
@@ -194,7 +223,8 @@
     desc: '원작 上: 私의 지정석은 길에 면한 테이블, 창으로 큰길 건너 「丁度真向う」의 헌책방을 본다. 3間 앞면 — 서쪽 창(지정석 앞)·가운데 유리문·동쪽 창, 창대 0.75m·머리 2.5m, 녹색 페인트 틀과 판 징두리, 위 채광창에 거울상 금문자 「白梅軒」「洋食喫茶」(문구 둘째는 고증 추정). 창밖에 길 건너 헌책방 줄의 밤 풍경(가운데 古本屋의 노란 불빛과 안쪽 無窓 障子)을 그려 넣었다. 상태: o.view=false 면 창밖 그림을 뺀다(실제 거리 공간을 붙일 때).',
     build: (o = {}) => {
       const g = new THREE.Group(), W = 5.46, H = 3.0, fr = C.green;
-      add(g, B(W, H - 2.56, 0.12, C.cream, 0, 2.78, 0.06), B(0.3, 2.56, 0.12, C.cream, -2.58, 1.28, 0.06), B(0.3, 2.56, 0.12, C.cream, 2.58, 1.28, 0.06));
+      const plaster=0xae997d;
+      add(g, B(W, H - 2.56, 0.12, plaster, 0, 2.78, 0.06), B(0.3, 2.56, 0.12, plaster, -2.58, 1.28, 0.06), B(0.3, 2.56, 0.12, plaster, 2.58, 1.28, 0.06));
       [-1, 1].forEach((s) => {
         const cx = s * 1.48;
         add(g, B(1.9, 0.75, 0.1, C.wains, cx, 0.375, 0.05), S(0.8, 0.45, 0.012, 0x4f3420, cx - 0.47, 0.38, 0.106), S(0.8, 0.45, 0.012, 0x4f3420, cx + 0.47, 0.38, 0.106));
@@ -203,7 +233,7 @@
         add(g, glass(1.88, 1.76, 0.006, cx, 1.66, 0.05));
         g.add(aSheet(1.2, 0.3, glassLetterTex(s < 0 ? 'a' : 'b', s < 0 ? '하쿠바이켄' : '양식다방'), cx, 2.29, 0.056));
         g.add(Y(0.008, 0.008, 1.96, C.brass, cx, 2.5, 0.12, { rz: HP }));
-        [-1, 1].forEach((t) => g.add(B(0.16, 1.5, 0.03, 0xefece2, cx + t * 0.86, 1.72, 0.125, { t: 0.003 })));
+        [-1, 1].forEach((t) => g.add(B(0.16, 1.5, 0.03, 0xb7ae99, cx + t * 0.86, 1.72, 0.125, { t: 0.003 })));
       });
       add(g, B(W - 0.6, 0.06, 0.12, fr, 0, 2.53, 0.06), B(0.04, 2.5, 0.1, fr, -0.51, 1.25, 0.05), B(0.04, 2.5, 0.1, fr, 0.51, 1.25, 0.05));
       const d = grp(B(0.96, 2.2, 0.045, fr, 0, 1.1, 0, { t: 0.005 }), S(0.82, 0.78, 0.012, C.wains, 0, 0.5, 0.027), glass(0.8, 1.15, 0.006, 0, 1.5, 0.024), S(0.03, 0.22, 0.012, C.brass, 0.38, 1.05, 0.03));

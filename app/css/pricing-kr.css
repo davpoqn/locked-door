@@ -1,4 +1,6 @@
 .kr-preview .modal-body{background-image:none}
+.kr-pending .modal-actions{gap:6px;padding-inline:10px}
+.kr-pending.kr-holdings .modal-actions .btn{flex:1 0 auto;min-height:46px;padding:8px 6px;font-size:15px;word-break:keep-all}
 .kr-holdings .kr-special div{margin-top:4px;font-size:14px;color:#fff2d7}
 .kr-holdings .kr-sheet h4{font-family:"Gowun Batang","AppleMyungjo",serif;font-size:17px;margin:16px 0 4px;color:#4c3217}
 .kr-holdings .kr-sheet ul{list-style:none;padding:0;margin:0}

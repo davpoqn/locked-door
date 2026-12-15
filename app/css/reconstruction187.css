@@ -70,6 +70,18 @@
 }
 
 #modal .wb-open .r188 .r187-axes button{white-space:normal;line-height:1.15}
+/* Only the five physical reconstruction plates have these tap controls.
+   Keep the two signs of each adjustment in the same column at narrow widths. */
+#modal .wb-open .r188[data-surface] .r187-axes button{min-height:44px}
+#modal .wb-open .r188[data-surface] .r187-results{word-break:keep-all;font-variant-numeric:tabular-nums}
+@media (max-width:355px){
+  #modal .wb-open .r188[data-surface="cliff"] .r187-axes{
+    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,44px);grid-auto-flow:column
+  }
+}
+@media (orientation:landscape) and (min-width:700px) and (max-height:500px){
+  #modal .wb-open .r188[data-surface] .r187-actions button{grid-column:auto;min-height:44px;padding-inline:1px}
+}
 /* Hide only the redundant default instruction. Actual recorded guesses stay. */
 @media (max-height:620px){
   #modal .wb-open .fw-tip.r187-default{display:none}

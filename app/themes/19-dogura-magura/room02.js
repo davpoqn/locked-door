@@ -10,17 +10,17 @@ G.registerRoom('19-dogura-magura', 2, {
   place: '동 제1병동 복도',
   intro: '똑같은 청색 판문이 좌우로 다섯 개씩 마주 본 인조석 복도. 와카바야시가 앞장서 서쪽으로 걷는다.',
   view: 'top',
-  size: [18.2, 2.73], height: 3.6, cut: 'e',
+  size: [18.2, 2.73], height: 3.6, cut: 'w',
   floor: '#8d8a82', floorStyle: 'tile', floorTile: 1.82, wall: '#56605f', skirting: 0x3f4847,
   mood: 'lamp',
   ambience: ['clock', 'hum'],
   lights: [
-    { at: [1.5, 2.4, 1.37], color: '#fff4dc', power: 1.3, range: 8 },
-    { at: [9.1, 2.6, 1.37], color: '#ffaa5f', power: 0.6, range: 6 },
-    { at: [16.0, 2.6, 1.37], color: '#ffcf90', power: 0.9, range: 6 },
-    { at: [12.6, 2.6, 1.37], color: '#ffaa5f', power: 0.6, range: 6 },
+    { at: [1.5, 2.4, 1.37], color: '#d5ebf6', power: 1.3, range: 8 },
+    { at: [9.1, 2.6, 1.37], color: '#f4d1a2', power: 0.63, range: 6 },
+    { at: [16.55, 2.6, 1.37], color: '#ffda9d', power: 1.13, range: 5.4 },
+    { at: [12.6, 2.6, 1.37], color: '#daedf7', power: 0.78, range: 6 },
   ],
-  start: [15.8, 1.45],
+  start: [15.48, 0.73],
   props: [
     ...Array.from({ length: 20 }, (_, k) => ({ model: 'jinzoseki-floor', at: [0.91 + 1.82 * (k % 10), k < 10 ? 0.91 : 1.82], rot: 0, deco: true })),
     ...D2N.map((n, i) => ({

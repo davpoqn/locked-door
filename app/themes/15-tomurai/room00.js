@@ -50,6 +50,7 @@ G.registerRoom('15-tomurai', 0, {
         { label: '가슴께를 가만히 본다', if: 'has:rubbing&!got_envelope', give: 'envelope', say: '‘오사센 님께’. 낡은 갈색 봉투가 보였다. 노인은 눈길을 피하며 다시 품에 넣었다. "그건 나중에, 학생 양반."' },
       ],
       lock: {
+        need: { observe: { at: 'oldman', action: 0, or: 'untied' }, say: '차표 한 장으로는 사정까지 알 수 없다. 노인의 말이나 짐에서 실마리를 찾아보자.' },
         id: 'where', log: '승차권과 보따리, 노인의 말을 맞춰 보았다. 승차권은 H역행이고, 선향과 흰 초, 염주, 공물은 성묘 차림이다. 노인은 H에서 내려 성묘를 하러 간다.', type: 'choice', labels: ['내릴 곳', '용무'],
         slotOptions: [['H', 'B', 'N'], ['성묘', '귀향', '출근', '문병']],
         answer: ['H', '성묘'], maxTries: 3, button: '대답해 본다',

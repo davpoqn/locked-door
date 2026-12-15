@@ -28,7 +28,7 @@ const scenes=[
   [10,'memo','okamochi!','final'],[9,'hisdesk!','coin','final'],[12,'phone','genko','bellmean'],
   [10,'grille','bulb','loop']
 ];
-function cases(keep){
+function cases(keep,extras={}){
   const G={},grad={addColorStop(){}};
   const canvas=new Proxy({createLinearGradient:()=>grad,createRadialGradient:()=>grad},{get:(o,k)=>o[k]||(()=>{})});
   const env=vm.createContext({G,document:{createElement:()=>({getContext:()=>canvas})},THREE:require(path.join(app,'vendor/three.min.js'))});
@@ -40,26 +40,28 @@ function cases(keep){
   for(const theme of G.CATALOG.filter(t=>!t.tutorial)){
     const id=theme.id.slice(0,2);
     if(!keep('themes/'+theme.id)||(quick&&!['01','03'].includes(id)))continue;
-    const [n,first,next,lock]=scenes[+id-1];
-    run('themes/'+theme.id+'/index');run('themes/'+theme.id+'/room'+String(n).padStart(2,'0'));
-    const stage=G.ROOMS[theme.id][n],cat={};
-    for(const [i,p] of stage.props.entries()){
-      p._id=p.id||p.model+i;
-      const m=p.model.includes(':')?p.model:theme.id+':'+p.model;
-      cat[m]=G.Reactions.category(m);
+    run('themes/'+theme.id+'/index');
+    for(const [n,first,next,lock] of [scenes[+id-1],...(extras[id]||[])]){
+      run('themes/'+theme.id+'/room'+String(n).padStart(2,'0'));
+      const stage=G.ROOMS[theme.id][n],cat={};
+      for(const [i,p] of stage.props.entries()){
+        p._id=p.id||p.model+i;
+        const m=p.model.includes(':')?p.model:theme.id+':'+p.model;
+        cat[m]=G.Reactions.category(m);
+      }
+      const target=stage.props.find(p=>p.lock?.id===lock);
+      assert(target,theme.id+' missing lock');
+      const button=target.lock.button||'';
+      const physical=/자물쇠|금고|다이얼/.test((target.name||'')+' '+button)&&!/수첩|적는|말한|답한|셈/.test(button);
+      const c={themeId:theme.id,n,stage};
+      const device=G.Mechanism.type(c,target,G.Fieldwork.modeOf(c,target.lock));
+      const last=G.ROOM_INDEX[theme.id].at(-1)===n;
+      for(const key of [first,next]){
+        const p=stage.props.find(p=>p._id===key.replace('!',''));
+        assert(p&&(!key.endsWith('!')||p.actions?.length),theme.id+' '+key);
+      }
+      list.push({id,n,tid:theme.id,title:theme.title,stage,first,next,lock,cat,device,physical,last});
     }
-    const target=stage.props.find(p=>p.lock?.id===lock);
-    assert(target,theme.id+' missing lock');
-    const button=target.lock.button||'';
-    const physical=/자물쇠|금고|다이얼/.test((target.name||'')+' '+button)&&!/수첩|적는|말한|답한|셈/.test(button);
-    const c={themeId:theme.id,n,stage};
-    const device=G.Mechanism.type(c,target,G.Fieldwork.modeOf(c,target.lock));
-    const last=G.ROOM_INDEX[theme.id].at(-1)===n;
-    for(const key of [first,next]){
-      const p=stage.props.find(p=>p._id===key.replace('!',''));
-      assert(p&&(!key.endsWith('!')||p.actions?.length),theme.id+' '+key);
-    }
-    list.push({id,n,tid:theme.id,title:theme.title,stage,first,next,lock,cat,device,physical,last});
   }
   return list;
 }
@@ -170,7 +172,7 @@ async function audition(f,version,seconds,wantClip,maxVolume){
   const repeat=(t,key,seq)=>seq.forEach(dt=>at(t+dt,()=>visit(key)));
   const walk=(t,n)=>{for(let i=0;i<n;i++)at(t+i*.16,()=>{c.st.px+=(i<n/2?1:-1)*.19})};
   for(let i=1;i<seconds*5;i++)at(i/5,()=>{for(const tick of ticks.values())tick()});
-  if(custom)custom.schedule({G,c,d,f,beds,at,visit,seconds,open:v=>{open=v},trigger:v=>{trigger=v}});
+  if(custom)custom.schedule({G,c,d,f,beds,at,visit,seconds,hide,mute,open:v=>{open=v},trigger:v=>{trigger=v}});
   else for(let i=0;i<seconds/12;i++){
     const t=12*i;
     if(i>0)walk(t+.22,6);
@@ -213,15 +215,16 @@ async function audition(f,version,seconds,wantClip,maxVolume){
   }
   for(const [k,callbacks] of [...events].sort(([a],[b])=>a-b)){
     wait.push(ctx.suspend(k*128/rate).then(async()=>{
-      for(const [id,[due,fn]] of later)if(due<=time()){later.delete(id);fn()}
-      for(const fn of callbacks)fn();
-      G.Direction.frame(.16,time());
-      await ctx.resume();
+      try{
+        for(const [id,[due,fn]] of later)if(due<=time()){later.delete(id);fn()}
+        for(const fn of callbacks)fn();
+        G.Direction.frame(.16,time());
+      }finally{await ctx.resume()}
     }));
   }
   const res=await ctx.startRendering();await Promise.all(wait);
   const [l,r,b,s]=Array.from({length:4},(_,i)=>res.getChannelData(i));
-  if(custom)return custom.measure({G,l,r,b,s,recorded,tries,fired,solved,release,positions,rate,seconds});
+  if(custom)return custom.measure({G,l,r,b,s,f,recorded,tries,fired,solved,release,positions,rate,seconds});
   const toDb=x=>+(20*Math.log10(Math.max(1e-9,x))).toFixed(2);
   function rms(a,t,end){
     if(seconds<end)return null;
@@ -278,8 +281,8 @@ function prepare(keep,trimEdition,ids){
 async function test(review){
   const {keep,first11,trimEdition}=await import('./edition.mjs');
   if(subset)prepare(keep,trimEdition,first11);
-  const list=cases(subset?keep:()=>true);
-  assert.equal(list.length,quick?(subset?1:2):subset?11:19);
+  const list=cases(subset?keep:()=>true,review?.extras);
+  assert.equal(new Set(list.map(f=>f.id)).size,quick?(subset?1:2):subset?11:19);
   const temp=path.join(root,'_qa');
   fs.mkdirSync(temp,{recursive:true});fs.mkdirSync(destination,{recursive:true});
   const profile=fs.mkdtempSync(path.join(temp,'audio-'));
@@ -297,6 +300,10 @@ async function test(review){
     ws=new WebSocket(tab.webSocketDebuggerUrl);
     await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=no});
     const jobs=new Map();
+    ws.onclose=()=>{
+      for(const job of jobs.values())job.no(Error('Audio test browser disconnected'));
+      jobs.clear();
+    };
     ws.onmessage=e=>{
       const {id,result,error}=JSON.parse(e.data);
       if(!jobs.has(id))return;
@@ -305,7 +312,7 @@ async function test(review){
       else ok(result.result?.value);
     };
     send=(method,params={})=>new Promise((resolve,reject)=>{
-      const id=++serial,timer=setTimeout(()=>reject(Error('Timeout on '+method+' #'+id+' ('+params.expression?.slice(0,38)+')')),review?600000:120000);
+      const id=++serial,timer=setTimeout(()=>reject(Error('Timeout on '+method+' #'+id+' ('+params.expression?.slice(0,38)+')')),review?.timeout||(review?600000:120000));
       jobs.set(id,{ok:x=>{clearTimeout(timer);resolve(x)},no:x=>{clearTimeout(timer);reject(x)}});
       ws.send(JSON.stringify({id,method,params}));
     });

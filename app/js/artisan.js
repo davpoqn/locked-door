@@ -13,7 +13,7 @@ G.Artisan = (() => {
     '1.2': ['enamel',88,-15,-5], // 계단과 현관의 높이
     '1.3': ['linen',76,-14,-9], // 실험대 모서리·타일 반사
     '1.4': ['lamp',77,-17,7], // 방문과 바닥 흔적 보존
-    '1.5': ['oak',89,43,13,-24,.105], // 서까래 아래 빈 마루
+    '1.5': ['oak',77,41,22,-24,.129], // 서까래 아래 빈 마루
     '1.6': ['mist',100,39,5,-17], // 연못 가장자리와 수목
     '1.7': ['oak',89,-12,23], // 카운터와 벽걸이
     '1.8': ['leaf',94,36,-16,-13], // 오두막·골목의 높이
@@ -36,7 +36,7 @@ G.Artisan = (() => {
     '3.8': ['iron',103,-11,6], // 덤프장 먼 벽
     '3.9': ['iron',95,-10,0], // 승강기 상단
     '4.0': ['lamp',85,-13,0], // 불상 전시대
-    '4.1': ['paper',55,-20,-5], // 하숙방 창과 다다미
+    '4.1': ['paper',47,-18,5], // 하숙방 창과 다다미
     '4.2': ['linen',88,-14,-29], // 테이블과 방문객
     '4.3': ['paper',79,-20,7], // 미닫이와 방석
     '4.4': ['paper',78,-23,10], // 침실 서안
@@ -48,7 +48,7 @@ G.Artisan = (() => {
     '4.10': ['lamp',84,-16,-7], // 침대와 등잔
     '4.11': ['paper',89,47,-15,-12], // 칸막이와 인물
     '4.12': ['iron',106,-18,16], // 창고의 들보
-    '4.13': ['paper',49,-20,-10], // 첫 하숙방보다 잦아든 등빛
+    '4.13': ['paper',49,-22,-18], // 첫 하숙방보다 잦아든 등빛
     '5.0': ['oak',91,-15,12], // 사주와 책상
     '5.1': ['leaf',84,39,6,-13], // 베란다 차양
     '5.2': ['enamel',72,-16,18], // 진료대와 창가
@@ -70,15 +70,15 @@ G.Artisan = (() => {
     '6.2': ['blue',95,41,-18,-9], // 계단과 좁은 복도
     '6.3': ['lamp',84,46,-22,-17,.13], // 층계의 인물 겹침
     '6.4': ['iron',106,37,-8,-15], // 건물 입면
-    '6.5': ['linen',76,-18,8], // 침실 벽지와 사람
+    '6.5': ['linen',76,-18,2], // 침실 벽지와 사람
     '6.6': ['linen',84,-13,13], // 증인과 심리장
     '6.7': ['lamp',58,-18,12], // 탁상과 벽 수건
-    '6.8': ['oak',89,-18,-13], // 장인 옆 작업대
+    '6.8': ['oak',89,-24,19], // 장인 옆 작업대
     '6.9': ['blue',78,-14,-14], // 방문과 방주인
     '6.10': ['lamp',83,41,0,-18], // 중앙 통로와 무대
     '6.11': ['oak',84,-12,23], // 법정과 책상
     '6.12': ['lamp',69,-13,9], // 장관과 벽난로
-    '7.0': ['iron',96,-14,8], // 유리창과 사무원
+    '7.0': ['iron',96,-14,6], // 유리창과 사무원
     '7.1': ['blue',98,-14,-27], // 창과 테이블
     '7.2': ['paper',83,50,18,-22], // 입구와 다다미
     '7.3': ['paper',93,48,-10,-15], // 층계와 마루
@@ -98,7 +98,7 @@ G.Artisan = (() => {
     '8.4': ['paper',55,-21,-10], // 낮은 찻상과 사람
     '8.5': ['paper',51,-20,13], // 사부로 방의 등잔
     '8.6': ['blue',96,48,-10,-15], // 희미한 불빛의 바닥
-    '8.7': ['mist',89,51,-21,-15,.18], // 복도를 가리는 높은 벽
+    '8.7': ['mist',74,51,-21,-15,.18], // 복도를 가리는 높은 벽
     '8.8': ['paper',52,-20,-12], // 현장 검증과 목격자
     '8.9': ['paper',62,-23,-6], // 마지막 창살
     '9.0': ['oak',97,43,7,-16], // 복도 깊이
@@ -123,7 +123,7 @@ G.Artisan = (() => {
     '11.1': ['police',83,35,-12,-17], // 대문과 순사 옆얼굴
     '11.2': ['paper',80,49,6,-9], // 다실의 창호
     '11.3': ['leaf',90,41,-7,-12], // 정원과 대청
-    '11.4': ['paper',75,-22,-15], // 창과 서안
+    '11.4': ['paper',75,-23,-21], // 창과 서안
     '11.5': ['police',93,33,-11,4,0.065], // 돌담과 순사
     '11.6': ['police',80,-15,-2], // 경찰서 창구와 얼굴
     '11.7': ['paper',78,-23,14], // 화로와 미닫이
@@ -138,7 +138,7 @@ G.Artisan = (() => {
     '12.6': ['oak',84,49,15,-13], // 벽장 너머 서재
     '12.7': ['mist',104,38,-13,7], // 성채의 문과 우물
     '12.8': ['blue',99,42,15,-12], // 절벽 가장자리
-    '12.9': ['lamp',72,-16,-3], // 지하 테이블과 등
+    '12.9': ['lamp',75,-20,-8], // 지하 테이블과 등
     '12.10': ['lamp',64,-17,20], // 호텔 창가와 벽면
     '12.11': ['linen',83,44,7,-8], // 복도 원근
     '12.12': ['oak',95,-16,16], // 경찰청 책상
@@ -179,13 +179,13 @@ G.Artisan = (() => {
     '15.4': ['police',88,-13,-5], // 파출소 조명
     '15.5': ['iron',108,37,9,-16], // 축사 처마
     '15.6': ['blue',112,37,-17,-13], // 나무 아래 인물
-    '15.7': ['iron',93,-14,19], // 기관고 서류와 책상
+    '15.7': ['iron',93,-16,30], // 기관고 서류와 책상
     '15.8': ['paper',90,-19,-13], // 낮은 상과 장의사
-    '15.9': ['mist',92,-18,14], // 온실 유리와 인물
+    '15.9': ['mist',92,-18,-30], // 온실 유리와 인물
     '15.10': ['paper',61,-18,10], // 안방의 다다미와 사람
     '15.11': ['rail',93,-11,8], // 대합실 벤치
     '15.12': ['yard',96,48,-23,12,0.31], // 역 선로와 승강장
-    '16.1': ['lamp',49,-17,-1], // 찻집 창가 밝기
+    '16.1': ['lamp',47,-16,2], // 찻집 창가 밝기
     '16.2': ['blue',108,38,13,-9,0.19], // 큰길 맞은편 상점
     '16.3': ['lamp',65,-17,8], // 서가·책등·고서
     '16.4': ['paper',53,-21,11], // 안방의 짚결
@@ -208,7 +208,7 @@ G.Artisan = (() => {
     '18.0': ['leaf',96,40,-13,-15], // 대합 벤치와 버스 정류장
     '18.1': ['blue',96,-17,15], // 침대와 동행
     '18.2': ['linen',86,-13,-18], // 기둥과 출입문
-    '18.3': ['linen',85,52,-6,-6,.116], // 복도와 시민
+    '18.3': ['linen',77,54,24,-3,.13], // 복도와 시민
     '18.4': ['oak',82,-18,6], // 주방의 창빛
     '18.5': ['paper',89,-17,-17], // 침실 미닫이
     '18.6': ['lamp',80,-20,-18], // 서재의 방문객
@@ -217,9 +217,9 @@ G.Artisan = (() => {
     '18.9': ['blue',106,37,8,-13], // 정원 석등과 벤치
     '18.10': ['blue',78,-13,-6], // 식탁보 반사
     '18.11': ['paper',80,47,9,-10], // 여관 복도와 창호
-    '18.12': ['linen',83,-17,11], // 침실의 창
+    '18.12': ['linen',83,-12,7], // 침실의 창
     '19.1': ['ward',74,-18,-11], // 병실 벽과 침대
-    '19.2': ['ward',82,47,7,-14,.142], // 복도의 소실점
+    '19.2': ['ward',80,39,24,-21,.045], // 복도의 소실점
     '19.3': ['mist',82,-20,7], // 욕실 타일
     '19.4': ['blue',87,-14,-14], // 가림막과 벽 음영
     '19.5': ['linen',80,-12,0], // 교수실 아침의 원근
@@ -970,6 +970,19 @@ G.Artisan = (() => {
         if(r()<.17)pool(x,u+a*.56,v+b*.68,a*.45,b*.71,'#32413d52');
       }
       for(let i=0;i<92;i++)pool(x,w*r(),h,3+a*r(),h*r()*.32,'#16232347');
+      // Seepage through damaged lime joints leaves a pale mineral rim
+      // below a dark run. Different courses on each side of the vault.
+      for(let j=0;j<14;j++){
+        const u=r()*w,v=(courses-2-Math.floor(r()*7))*b;
+        const len=b*(1+2*r());
+        pool(x,u,v+len*.62,a*.93,len*1.24,'#0f292d64');
+        for(let i=0;i<26;i++){
+          const dx=u+(r()-.5)*a*.67;
+          const depth=len*Math.max(.23,1.2-Math.abs(dx-u)/a*2)*(.42+r()*.55);
+          pool(x,dx,v+depth*.44,1+r()*5,depth*.77,'#19272717');
+          x.fillStyle='#beaf902b';x.fillRect(dx,v+depth,1+r()*2,.5+r());
+        }
+      }
     }
     // Raking illumination and corner shadows vary with the existing practicals.
     const [W,D]=rm.size;
@@ -1991,8 +2004,17 @@ G.Artisan = (() => {
         x.fillStyle=col;x.fillRect(45,v,254,n);
       }
       x.restore();
-      for(const side of [false,true])faced(m,'ward-floor-'+(side?'s':'n')+bay,512,512,
-        ctx=>ctx.drawImage(x.canvas,0,side?256:0,512,512,0,0,512,512),0xb4bdc0);
+      for(const side of [false,true]){
+        faced(m,'ward-floor-'+(side?'s':'n')+bay,512,512,
+          ctx=>ctx.drawImage(x.canvas,0,side?256:0,512,512,0,0,512,512),0xacb9bc);
+        // View-dependent glints break up on the same terrazzo chips,
+        // including the overlapped half of each slab.
+        const finish=m.material;
+        if(finish.isMeshPhongMaterial){
+          finish.specular.setHex(0x555655);finish.shininess=18;
+          finish.specularMap=finish.map;
+        }
+      }
       m.material=stock.get('189/'+id);
     }
     // Supply depth at the source of a room's first impression. Only the
@@ -2124,16 +2146,151 @@ G.Artisan = (() => {
         });
       });
     }
+    function wardFinish(m,p,g,id){
+      const bay=Math.floor(p.at[0]/1.82);
+      if(id==='jinzoseki-floor'&&g.height===.028){
+        corridorStone(m,p.at[1]>1.37,bay%2);return;
+      }
+      if(!['ward7-wall','ward7-door'].includes(id))return;
+      const old=m.material.map,variant=(bay+(p.rot?2:0))%3;
+      if(g.depth===.15&&m.userData.wallLining&&old){
+        // The pour around the food hatch and the blind bays wrap at
+        // the same height. A ragged repainted edge marks cart wear.
+        const hatch=id==='ward7-door';
+        faced(m,'corridor-lime-'+Number(hatch)+variant,256,512,(x,w,h)=>{
+          const r=seed(406+variant*149);
+          x.drawImage(old.image,0,0,w,h);
+          x.fillStyle='#a2a79de0';x.fillRect(0,0,w,307);
+          x.fillStyle='#48676cb3';x.fillRect(0,307,w,205);
+          for(let i=0;i<122;i++){
+            pool(x,r()*w,r()*h,4+r()*13,6+r()*20,i%3?'#17292b1a':'#e7dfc527');
+          }
+          for(const [y,n,c] of [[304,3,'#2e4546'],[307,1,'#c0ac87'],[309,2,'#324445'],[491,4,'#1c3032']]){
+            x.fillStyle=c;x.fillRect(0,y,w,n);
+          }
+          for(let i=0;i<260;i++){
+            const a=r()*w,b=379+r()*17;
+            x.fillStyle=i%3?'#bac4b128':'#0f292732';x.fillRect(a,b,.7+r()*9,.4+r()*.6);
+          }
+          for(let i=0;i<95;i++)pool(x,r()*w,504-r()*11,5+r()*14,12+r()*27,'#1a232643');
+          if(hatch){
+            // Door recess and scuffs along the actual tray opening.
+            pool(x,86,368,94,198,'#10161cd0');
+            pool(x,199,486,58,50,'#0a1114c4');
+            for(let i=0;i<118;i++){
+              x.fillStyle=i%4?'#c4be9360':'#1f1d1e66';
+              x.fillRect(166+r()*62,467+r()*6,r()*6,.5+r());
+            }
+          }
+          for(let i=0;i<1750;i++){
+            x.fillStyle=i%4?'#161d211a':'#d2c6ac41';x.fillRect(r()*w,r()*h,.5+r(),.5+r());
+          }
+        });
+      }else if(id==='ward7-door'&&g.depth===.05&&g.height>1.98&&old){
+        faced(m,'blue-planks-'+variant,256,512,(x,w,h)=>{
+          const r=seed(678+variant*71);
+          x.fillStyle='#426478';x.fillRect(0,0,w,h);
+          x.globalAlpha=.38;x.drawImage(old.image,0,0,w,h);x.globalAlpha=1;
+          for(let i=0;i<790;i++){
+            x.fillStyle=i%3?'#071f321b':'#cde1de18';x.fillRect(r()*w,r()*h,.3+r(),r()*107);
+          }
+          for(let i=0;i<7;i++){
+            const u=Math.round(w*i/7);
+            x.fillStyle='#172533b0';x.fillRect(u,0,2,h);
+            x.fillStyle='#aec4c362';x.fillRect(u+2,0,1,h);
+          }
+          for(const [u,v] of [[224,211],[206,141],[24,56],[24,256],[24,457]]){
+            pool(x,u,v,46,42,'#14232aa3');
+            for(let i=0;i<36;i++){
+              x.fillStyle=i%2?'#dfbe8790':'#38282380';x.fillRect(u+r()*45-22,v+r()*26-13,r()*3+.5,r()*2+.5);
+            }
+          }
+          for(let i=0;i<88;i++)pool(x,r()*w,518-r()*27,8+r()*33,r()*28+6,'#1018234b');
+          for(let i=0;i<340;i++){
+            x.fillStyle=i%2?'#b6a18173':'#192e3270';x.fillRect(r()*w,460+r()*50,1+8*r(),.5+r());
+          }
+        });
+      }
+    }
     function interior(root,p){
       const id=p.model.split(':').pop();
       const study=theme===11&&rm.title==='판사의 서재';
       const ward=theme===19&&rm.title==='병동 복도';
-      if(!study&&!ward)return;
+      const attic=theme===1&&rm.title==='별채 다락'&&id==='attic-skylight';
+      const lodging=theme===4&&rm.title==='하숙 2층'&&id==='garasu-shoji'&&p.opts?.night;
+      const cellar=theme===12&&rm.title==='지하 방'&&id==='notebook-981'&&p.id==='page';
+      const landing=theme===18&&rm.title==='2층 복도'&&id==='yokan-stair';
+      if(!study&&!ward&&!attic&&!lodging&&!cellar&&!landing)return;
+      // Room 9 reuses the upright desk notebook. Here the authored
+      // object is a single fallen leaf. Keep its origin, identifier and
+      // pickup action, and leave the written desk notebook alone.
+      if(cellar){
+        const leaf=root.children.find(c=>Math.abs(c.rotation.x+.12)<.001);
+        if(leaf){
+          leaf.rotation.x=-Math.PI/2+.09;leaf.position.set(0,.004,.105);leaf.scale.z=.26;
+        }
+      }
       root.traverse(m=>{
         const g=m.geometry?.parameters,src=m.material;
         if(!m.isMesh||!g||!src?.color||m.userData.hull||m.userData.canopy||
            !m.visible||src.transparent||src.alphaMap||src.vertexColors||!m.geometry.attributes.uv)return;
-        if(ward&&id==='jinzoseki-floor'&&g.height===.028)corridorStone(m,p.at[1]>1.37,Math.floor(p.at[0]/1.82)%2);
+        if(ward)wardFinish(m,p,g,id);
+        if(cellar&&m.geometry.type==='PlaneGeometry'&&src.map){
+          faced(m,'dropped-leaf',160,210,(x,w,h,r)=>{
+            x.fillStyle='#baad96';x.fillRect(0,0,w,h);
+            for(let i=0;i<18;i++)pool(x,w*r(),h,12+r()*28,r()*43,'#765d3a45');
+            for(let v=21;v<185;v+=9){
+              x.fillStyle='#595149ac';
+              for(let u=14;u<w-16;u+=3+r()*6)x.fillRect(u,v+r()*1.8,3+r()*3,.9+r()*2);
+            }
+            x.fillStyle='#71594475';x.fillRect(0,102,w,2);
+            x.fillStyle='#f4e4cb97';x.fillRect(0,104,w,1);
+          });
+        }
+        if(attic&&g.depth===.02&&g.width>.54&&g.height>.7){
+          faced(m,'loft-shutter',192,256,(x,w,h,r)=>{
+            x.fillStyle='#925b39';x.fillRect(0,0,w,h);
+            for(let i=0;i<620;i++){
+              x.fillStyle=i%3?'#442c202d':'#eeb16d39';x.fillRect(r()*w,r()*h,.45+r(),r()*72);
+            }
+            for(let u=47;u<w;u+=48){
+              x.fillStyle='#371f19';x.fillRect(u,0,2,h);
+              x.fillStyle='#bf8256';x.fillRect(u+2,0,1,h);
+            }
+            for(const v of [58,211])pool(x,94,v,168,20,'#221317a6');
+          });
+        }
+        if(landing&&g.width===2&&g.depth===.75&&g.height>1.5&&src.map){
+          faced(m,'under-landing',256,208,(x,w,h,r)=>{
+            x.fillStyle='#8f826c';x.fillRect(0,0,w,h);
+            x.globalAlpha=.24;x.drawImage(src.map.image,0,0,w,h);x.globalAlpha=1;
+            x.fillStyle='#4f3527';x.fillRect(0,89,w,h-89);
+            for(let u=0;u<w;u+=32){
+              x.fillStyle='#2c2018';x.fillRect(u,90,2,118);
+              x.fillStyle='#a1775075';x.fillRect(u+2,90,1,118);
+            }
+            for(let i=0;i<720;i++){
+              x.fillStyle=i%2?'#351f152a':'#ba936823';x.fillRect(r()*w,93+r()*111,.66,r()*36);
+            }
+            for(const [v,n,c] of [[0,7,'#3e281ba6'],[82,7,'#39261c'],[83,2,'#947050'],[191,17,'#291b15']]){
+              x.fillStyle=c;x.fillRect(0,v,w,n);
+            }
+            pool(x,112,h,246,88,'#231719a8');
+          });
+        }
+        if(lodging&&m.geometry.type==='PlaneGeometry'&&g.width<1&&g.height<.85){
+          // Interior light falls away from the pendant into the paper.
+          const near=Math.abs(p.at[0]-m.parent.position.x-1.82)<.92;
+          faced(m,near?'lit-washi':'cool-washi',192,128,(x,w,h,r)=>{
+            const dusk=x.createLinearGradient(0,0,0,h);
+            dusk.addColorStop(0,near?'#6c6f74':'#454e62');dusk.addColorStop(.6,near?'#c7ae88':'#7a7672');dusk.addColorStop(1,'#786858');
+            x.fillStyle=dusk;x.fillRect(0,0,w,h);
+            for(let i=0;i<1280;i++){
+              x.fillStyle=i%2?'#28212927':'#e5dfb430';x.fillRect(r()*w,r()*h,.6+r()*2,.7);
+            }
+            for(const v of [0,h])pool(x,w*.5,v,w,13,'#241c227a');
+          });
+        }
         if(study&&id==='kabe'&&g.depth===.06&&g.height>2&&src.map){
           faced(m,'suna'+g.width,320,512,(x,w,h,r)=>{
             x.drawImage(src.map.image,0,0,w,h);

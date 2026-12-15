@@ -79,7 +79,7 @@ G.registerRoom('05-trent', 13, {
       ] },
     { id: 'keybox', model: 'key-box-pink-key', at: [1.75, 0.55], y: 0.76, rot: 0, if: 'desk.drawer', take: 'pinkkey', name: '열쇠 상자',
       look: '서랍에서 꺼낸 작은 열쇠 상자. 안에 분홍 테이프를 단 작은 열쇠 하나.' },
-    { id: 'ticket', model: 'harris-ticket', at: [1.05, 0.5], y: 0.8, rot: 10, name: '"조지 해리스" 명의 선실표',
+    { id: 'ticket', model: 'harris-ticket', at: [1.722, 0.172], y: 1.0805, rot: 10, name: '"조지 해리스" 명의 선실표',
       look: '월요일 정오 사우샘프턴발 아브르행 배의 갑판 선실표. 예약자 이름 George Harris. 마로가 일주일 전 런던에서 잡았고, 그 밤 맨더슨이 건넸다. 쓰지 않은 채 남았다.' },
     { id: 'kit', model: 'kit-bag-spectacles', at: [0.8, 1.5], rot: 20, name: '키트백과 가짜 안경',
       look: '그 밤 챙긴 키트백. 안에 가짜 안경(sham spectacles) — 변장하라는 지시를 따르려던 것. 차고에는 가명으로 맡기라, 파리에선 Hotel St. Petersbourg에 묵으라, 어떤 경우에도 연락하지 마라. 지시대로 했다면 이 모두가 도망친 도둑의 짐이 되었을 것이다.' },

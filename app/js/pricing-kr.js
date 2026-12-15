@@ -37,7 +37,7 @@ G.KR19 = (() => {
     G.Themes.all().some(t=>price('theme:'+t.id)));
 
   // This view also works offline. Opening it does not put a price list in front of a new reader.
-  function holdings(renew=true,failed=false) {
+  function holdings(renew=true,failed=false,status='') {
     const chosen=new Set(G.Themes.chosen());
     const books=G.Themes.all(), global=G.Shop.adFree(), free=G.Shop.picked();
     const open=books.filter(t=>chosen.has(t.id)||G.Shop.owns(t.id));
@@ -56,34 +56,45 @@ G.KR19 = (() => {
     const pending=free?G.Shop.pending():[];
     const waiting=pending.map(({sku,kind})=>line(title(sku),kind==='approval'?'승인 대기':kind==='owned'?'복원 필요':'결과 확인 중'));
     const expired=free?G.Shop.ended().map(sku=>line(title(sku),'이용 종료')):[];
+    const decisions=free?G.Shop.decisions().map(({sku,kind})=>line(title(sku),kind==='cancelled'?'결제 취소':'결제 제한')):[];
+    const approval=pending.some(p=>p.kind==='approval');
+    const guide=status==='failed'?'주문 상태를 확인하지 못했어요. 기존 내역은 그대로예요.':
+      status==='waiting'?'아직 결과를 알 수 없어요. 다시 결제하지 마세요.':
+      approval?'승인되면 자동으로 반영돼요.':'다시 결제하지 마세요.';
     let checking=false;
     const check=async()=>{
       if(checking)return;
       checking=true;
-      const ok=await G.Store.checkOwned();
+      const ok=await G.Store.checkOwned().catch(()=>false);
       if(!current)return;
       checking=false;
-      if(!ok)return G.UI.toast('스토어에 연결하지 못했어요. 기존 내역은 그대로예요.');
-      if(G.Shop.pending().length)G.UI.toast('아직 확인 중이에요. 다시 결제하지 마세요.');
-      holdings();
+      holdings(true,false,ok?'waiting':'failed');
     };
-    const retry=pending.length?{label:'상태 확인',onClick:check,keep:true}:failed?{label:'다시 확인',onClick:()=>holdings()}:null;
-    G.UI.modal({title:'내 책과 이용 내역',cls:'kr-preview kr-holdings',back,close:()=>{current=false},
+    const actions=pending.length?[
+      {label:'상태 확인',onClick:check,keep:true},
+      {label:'구매 복원',keep:true,onClick:()=>G.Shop.restore(()=>holdings())},
+      ...(options?[{label:'소장 안내',onClick:preview}]:[])
+    ]:[{label:'설정으로',onClick:back},...(failed?[{label:'다시 확인',onClick:()=>holdings()}]:
+      options?[{label:'소장 안내',onClick:preview}]:[])];
+    G.UI.modal({title:'내 책과 이용 내역',cls:'kr-preview kr-holdings'+(pending.length?' kr-pending':''),back,close:()=>{current=false},
       html:'<div class="kr-sheet"><div class="kr-special"><strong>열린 책 '+open.length+' / '+books.length+'권</strong>'+
         (open.length<books.length?'<div>'+next+'</div>':'')+'</div>'+
         (about?'<p>'+about+'</p>':'')+
-        (failed?'<p>가격을 불러오지 못했어요. 보유한 책은 그대로예요.</p>':'')+
+        (failed&&!waiting.length?'<p>가격을 불러오지 못했어요. 보유한 책은 그대로예요.</p>':'')+
         section('확인 중인 주문',waiting)+
+        (waiting.length?'<p role="status">'+guide+(approval&&status?' 가족에게 승인을 요청했다면 결과를 물어보세요.':'')+
+          '</p><p>스토어 구입 내역에 있다면 구매 복원을 눌러 주세요.</p>':'')+
+        section('최근 결제 결과',decisions)+
+        section('스토어에서 종료된 내역',expired)+
+        (expired.length?'<p>환불 여부는 스토어 구입 내역에서 확인하세요.</p>':'')+
         section('무료로 고른 책',open.filter(t=>chosen.has(t.id)).map(row))+
         section(full || '소장한 책',open.filter(t=>!chosen.has(t.id)).map(row))+
-        section('탐정의 기록과 의상',[...records,...outfits])+
-        section('스토어에서 종료된 내역',expired)+'</div>',
-      actions:[...(!retry||!options?[{label:'설정으로',onClick:back}]:[]),...(retry?[retry]:[]),...(options?[{label:'소장 안내',onClick:preview}]:[])]});
+        section('탐정의 기록과 의상',[...records,...outfits])+'</div>',actions});
     if(renew && eligible() && !simulated())G.Store.refresh().then(ok=>{
-      if(!current)return;
-      if(!ok)return holdings(false,true);
+      if(!current||checking)return;
+      if(!ok)return holdings(false,true,status);
       const body=document.querySelector?.('#modal-body'),top=body?.scrollTop;
-      holdings(false);
+      holdings(false,false,status);
       if(body)body.scrollTop=top;
     });
   }

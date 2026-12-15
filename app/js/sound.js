@@ -12,7 +12,9 @@ G.Sound = (() => {
   let answerUntil=-1,answerPaper=false;
   function spaceForAnswer(kind,duration){
     answerUntil=ctx&&duration>0?ctx.currentTime+duration:-1;
-    answerPaper=/^(verdict|paper|slip|book|trace|strips)$/.test(kind);
+    // The UI page would cover the return stroke or duplicate the slip
+    // already in the answer buffer. Protect only the brief answer window.
+    answerPaper=/^(verdict|paper|slip|book|trace|strips|lever|receipts|punch|tube|drape|beads|ink|sleeve)$/.test(kind);
     if(turn&&duration>0)settle(ctx.currentTime);
   }
   function settle(t){

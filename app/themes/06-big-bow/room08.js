@@ -5,7 +5,7 @@ G.registerRoom('06-big-bow', 8, {
   title: '크롤의 구둣방',
   intro: '12월 26일, 가랑비 내리는 마일 엔드 로드의 크롤 구둣방. 덴질 캔터콧이 담배를 피우는 사이 비에 젖은 톰 모틀레이크 씨가 들어왔다.',
   place: '크롤의 구둣방',
-  stand: [1.6, 2.8], face: 'n',   // 가게 가운데에서 작업대와 크롤 씨가 있는 북쪽을 본다
+  stand: [1.092, 2.89], face: 'n',   // 작업대 왼편에서 크롤 씨와 작업대가 함께 보이게 한다
   size: [4.2, 5.0], height: 3.0, cut: 'n',
   floor: '#6b5034', floorTile: 0.6, floorStyle: 'boards', wall: '#b8ae94', skirting: 0x3e2a1a,
   finish: { model: 'papered-wall', step: 1.0, sides: ['e', 's', 'w'], opts: { paper: 'lime', h: 3.0 } },
@@ -40,14 +40,14 @@ G.registerRoom('06-big-bow', 8, {
         prompt: '작업대 곁에서 수첩을 편다. 오늘 들은 세 마디는 누구를 가리켰나.<br>① 톰의 « She\'s dead! » ② 크롤 씨가 옮긴 « That man\'ll do mischief » 는 누가 누구를 두고 한 말인가 ③ 맥주를 산 "편집자"는 누구인가.<br><small>칸을 누르면 보기가 바뀐다.</small>',
         then: { set: 'heard.known', give: 'ticket', say: '크롤 씨가 입장권 한 장을 내밀었다. "톰이 두 장 보냈어. 넌 그분을 마지막 아침까지 모신 집 아이니 와야지. I am only a plain man, and I want to know — 누가 그분을 죽였는지."' },
       } },
-    { id: 'paper', model: 'pell-mell-press', at: [0.95, 0.95], y: 0.46, rot: 0, name: '작업대 위 신문',
+    { id: 'paper', model: 'pell-mell-press', at: [1.145, 1.08], y: 0.481, rot: 0, name: '작업대 위 신문',
       look: '크롤 씨가 아침에 보던 신문. 박싱 데이 특집 한 면이 펼쳐져 있다 — ‘구명정의 여걸들: 그레이스 달링’. 폭풍 치는 바다에서 아버지와 노를 저어 난파선 사람들을 구한 등대지기의 딸. 그녀는 그 뒤 몇 해 못 가 젊어서 죽었다는 대목에 크롤 씨가 손톱으로 줄을 그어 놓았다.' },
-    { id: 'bible', model: 'crowl-bible', at: [1.6, 1.15], y: 0.44, name: '크롤의 깨알 성경',
+    { id: 'bible', model: 'crowl-bible', at: [1.616, 1.16], y: 0.442, name: '크롤의 깨알 성경',
       look: '무신론자 크롤 씨가 늘 지니고 다니는 깨알 성경. 서로 어긋나는 구절마다 귀를 접어 두었다 — 잠언 26장 4절과 5절("미련한 자에게 대답하지 말라" / "미련한 자에게 대답하라"). "나는 평범한 사람이야. 그래서 알고 싶은 거지. 둘 중 어느 게 맞는지."' },
-    { model: 'cobbler-tools', at: [1.05, 1.15], y: 0.44, deco: true },
-    { model: 'paraffin-lamp', at: [1.85, 1.15], y: 0.48, opts: { lit: true }, deco: true },
-    { model: 'red-handkerchief', at: [1.9, 0.95], y: 0.44, deco: true },
-    { model: 'club-ticket', at: [1.75, 1.25], y: 0.44, if: '!heard.known', deco: true },
+    { model: 'cobbler-tools', at: [1.243, 1.495], y: 0.0125, deco: true },
+    { model: 'paraffin-lamp', at: [1.015, 0.996], y: 0.486, opts: { lit: true }, deco: true },
+    { model: 'red-handkerchief', at: [1.27, 1.01], y: 0.4825, rot: 90, deco: true },
+    { model: 'club-ticket', at: [1.573, 1.258], y: 0.401, if: '!heard.known', deco: true },
     { model: 'shop-clock', at: [0, 2.6], rot: 90, opts: { h: 12, m: 0 }, deco: true },
     { id: 'shelves', model: 'boot-shelves', at: [4.2, 2.3], rot: -90, name: '고친 장화 선반',
       look: '종이 꼬리표를 단 장화와 구두가 세 단에 줄지어 있다. 맨 끝에 "Grodman"이라 적힌 꼬리표 자리가 비어 있다. 오늘 내가 가져온 장화가 들어갈 자리다.' },
@@ -58,7 +58,7 @@ G.registerRoom('06-big-bow', 8, {
     { model: 'coal-scuttle', at: [3.8, 4.5], rot: 0, deco: true },
 
     // ── 사람 ──
-    { id: 'crowl', model: 'common:person', at: [1.4, 1.75], rot: 180, opts: { top: 'jacket', topColor: '#4a3a2a', bottom: 'pants', bottomColor: '#2e2a26', hair: 'buzz', hairColor: '#5a4a3a', skin: '#d8b48a', height: 1.6 }, name: '피터 크롤',
+    { id: 'crowl', model: 'common:person', at: [2.31, 1.66], rot: -90, opts: { top: 'jacket', topColor: '#4a3a2a', bottom: 'pants', bottomColor: '#2e2a26', hair: 'buzz', hairColor: '#5a4a3a', skin: '#d8b48a', height: 1.6 }, name: '피터 크롤',
       look: '작고 머리 큰 구두장이. 채식, 금주, 공화주의, 무신론 — 그런데 자기는 "유행(Fad)이 없다"고 자부한다. 입버릇 « I am only a plain man, and I want to know. »',
       looks: [{ if: 'talk2', text: '"톰이 그랬지, 꼭 1년 전 이 작업대 앞에서. « Crowl, that man\'ll do mischief. I don\'t like these kid-glove philanthropists… » 콘스턴트 씨 얘기였어. 그런데 금방 마음을 바꿨지. 그 뒤론 둘도 없는 친구였어. 질투는 오래 안 갔다고." 그 말에 덴질이 낮게 휘파람을 분다.' }],
       actions: [

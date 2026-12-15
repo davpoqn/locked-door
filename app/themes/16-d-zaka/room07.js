@@ -35,6 +35,7 @@ G.registerRoom('16-d-zaka', 7, {
       opts: { top: 'jacket', topColor: '#3a3530', bottom: 'pants', bottomColor: '#2b2722', hat: 'bowler', hatColor: '#1a1816', hair: 'short', height: 1.66 },
       name: '형사', look: '계단을 올라와 손전등으로 방을 훑는다. "앞으로든 뒤로든, 여기서 나갔다면 흔적이 남았을 텐데."',
       lock: {
+        need: { observe: { at: 'uramado', action: 0 }, say: '소리만 듣고는 거리가 어림되지 않는다. 뒤창에서 지붕 너머를 살펴보자.' },
         id: 'nikai', log: '2층 앞방과 뒷방을 살폈다. 앞 창 격자는 그대로이고 뒤 창 밖 기와에는 자국이 없으며, 지붕 위 퉁소는 과자 가게의 것이다.', type: 'choice', labels: ['앞 창 격자', '뒤 창 밖 기와', '지붕 위 퉁소'],
         slotOptions: [['그대로', '뜯겼다'], ['자국 없다', '자국 있다'], ['아사히야', '버선 가게', '시계방', '과자 가게']],
         answer: ['그대로', '자국 없다', '과자 가게'], maxTries: 3, button: '형사에게 말한다',

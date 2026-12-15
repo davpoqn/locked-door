@@ -11,12 +11,12 @@ for(const root of process.argv.slice(2)){
    {n:1,k:'1:a:',name:'의자',text:'남은 자국'}, {n:2,k:'2:b:',name:'비공개',text:'다른 방'}]};
  const button={isConnected:true},detail={},extra={hidden:true,querySelector:()=>detail};
  let modal,start,ready;
- const G={Themes:{all:()=>[t],locked:()=>false,solved:()=>false,roomData:()=>({})},
+ const G={Themes:{chapterOf:()=>0,all:()=>[t],locked:()=>false,solved:()=>false,roomData:()=>({})},
  Save:{data:{last:{theme:t.id}},theme:()=>save},UI:{esc:String,modal:m=>{modal=m;m.after({querySelector:()=>extra})},isOpen:()=>true,hide(){}},
  Inquiry:{rules:()=>[['pair','','비공개']],canRead:()=>false},loadRooms:(id,f)=>{ready=f},Play:{start:(id,n)=>start=[id,n]}};
  const ctx={G,api:{},current:'library',show(){},$:()=>({querySelector:()=>button})};
  vm.runInNewContext(screens.slice(screens.indexOf('function lastCase()'),screens.indexOf('function resumeAt('))+';afterDoor()',ctx);
- assert.match(modal.html,/의자/);assert.doesNotMatch(modal.html,/비공개/);
+ assert.match(modal.html,/제1장/);assert.match(modal.html,/의자/);assert.doesNotMatch(modal.html,/비공개/);
  const resume=modal.actions.find(a=>a.primary);
  resume.onClick();assert(!start);ready();assert.equal(button.disabled,false);assert.doesNotMatch(detail.innerHTML||'',/비공개/);
  resume.onClick();assert.deepEqual(start,['test',1]);

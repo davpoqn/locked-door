@@ -15,7 +15,7 @@ function info(id,t,active=true){
  return {customerInfo:{requestDate:clock(t),allPurchasedProductIdentifiers:[pid(id)],
    entitlements:{all:{one:entry},active:active?{one:entry}:{},verification:'VERIFIED'}}};
 }
-function install(short,storage=new Map()){
+function install(short,storage=new Map(),timers={}){
  const s={orders:0,restores:0,history:{customerInfo:{allPurchasedProductIdentifiers:[]}},mode:'ok',storage,callbacks:new Map(),alerts:[]};
  const G={RELEASE:true,KEYS:{rc:{ios:'mock'}},UI:{esc:String,isOpen:()=>!!s.view,toast:v=>s.alerts.push(v),
    modal:m=>{G.UI.hide();s.view=m},hide:()=>{const v=s.view;s.view=null;v?.close?.()}}};
@@ -43,7 +43,7 @@ function install(short,storage=new Map()){
  const c=vm.createContext({console,G,Capacitor:{isNativePlatform:()=>true,getPlatform:()=>'ios',Plugins:{Purchases:shop}},
    localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(s.full)throw Error('full');storage.set(k,v)},removeItem:k=>storage.delete(k)},
    addEventListener,document:{addEventListener,readyState:'loading',hidden:false,querySelector:()=>null},clearTimeout,
-   setTimeout:(fn,ms)=>setTimeout(fn,ms>=10000?45:Math.min(ms,4))});
+   setTimeout:(fn,ms)=>setTimeout(fn,ms>=10000?45:Math.min(ms,4)),...timers});
  c.window=c;modules.forEach(m=>m.runInContext(c));if(short)G.CATALOG=G.CATALOG.filter(t=>first11.has(t.id.slice(0,2)));
  vm.runInContext(themes,c);G.Save.load();
  const ids=G.Themes.all().map(t=>t.id);
@@ -51,8 +51,10 @@ function install(short,storage=new Map()){
  const buy=async sku=>{let ok;await G.Shop.buy(sku,v=>ok=v);s.last=s.view;G.UI.hide();return ok};
  const restore=async data=>{s.history=data;await G.Shop.restore();s.last=s.view;G.UI.hide()};
  const resume=async()=>{s.callbacks.get('visibilitychange')?.();await tick();await tick()};
- return {G,s,ids,buy,restore,resume,relaunch:()=>install(short,storage)};
+ return {G,s,ids,buy,restore,resume,relaunch:()=>install(short,storage,timers)};
 }
+export {install,info,clock,defer,tick,pid};
+if(process.argv[1]?.endsWith('check_store189.mjs')){
 let total=0,fail=0;
 for(const short of install(false).ids.length===19?[false,true]:[true]){
  const n=short?11:19;
@@ -167,3 +169,4 @@ for(const short of install(false).ids.length===19?[false,true]:[true]){
  });
 }
 console.log({total,fail});if(fail)process.exitCode=1;
+}

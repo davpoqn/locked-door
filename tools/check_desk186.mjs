@@ -298,7 +298,8 @@ try {
       scaling.forEach(([el,px])=>{el.dataset.testScaled='true';el.style.setProperty('font-size',(px*1.25)+'px','important')});
     };true`);
   await run('load186("02.4.glue",true);document.fonts.ready.then(()=>true)');
-  if(!before&&!(audit&&(quick||enlarged))){
+  const trial190=process.argv.includes('--trial190');
+  if(!trial190&&!before&&!(audit&&(quick||enlarged))){
     // Real touch, keyboard return, a half-assembled model, and reduced motion.
     await send('Emulation.setFocusEmulationEnabled',{enabled:true});
     const tap=async selector=>{
@@ -397,6 +398,11 @@ try {
     }
     const keys=ids.filter(k=>limit===19||first11.has(k.slice(0,2)));
     assert.equal(keys.length,limit===19?288:152);
+    if(trial190){
+      const {checkTrial190}=await import('./check_trial190.mjs');
+      await checkTrial190({run,size,sleep,send,capture,limit,keys,out});
+      continue;
+    }
     if(levels){
       const num=await run(`(()=>{
         let n=0;

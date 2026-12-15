@@ -392,6 +392,69 @@ function archivalFloor(x,rm,style,r){
       }
     }
   }
+  if(book===1&&rm.title==='별채 다락'){
+    // Dust survives under the low eaves. Keep the paper pair legible,
+    // with no drawn tracks or stand-in evidence.
+    for(const [a,b,u,v] of [[.55,2,.8,3],[4.6,.48,3,1.2],[.54,7.1,2.8,3.7],[5.1,8.7,4.5,3.3]]){
+      moss(a,b,u,v,'#37242dba');
+      for(let i=0;i<165;i++){
+        const t=a+(r()-.5)*u*1.4,z=b+(r()-.5)*v*1.4;
+        moss(t,z,.1+r()*.54,.03+r()*.1,i%3?'#3825213b':'#efd59c24');
+      }
+    }
+    // Shaded side of the stairwell and patina where the trunks sit.
+    moss(1.06,4.83,1.45,1.85,'#1e17209a');moss(5.05,.63,1.04,.72,'#221a19ce');
+    for(let i=0;i<120;i++){
+      const z=5.63+r()*3.89;
+      stroke(.53+r(),z,4.5+r()*1.6,z+.04*r(),i%3?'#22192515':'#d6b36b1c',r()*.018);
+    }
+  }
+  if(book===8&&rm.title==='이튿날 아침의 복도'){
+    // Reflected glazing below the two north-facing sliding panels.
+    // The narrow corridor and the closed room have different exposures.
+    box(0,.91,3.64,3.64,'#2323396e');
+    const fall=x.createLinearGradient(0,.91,0,4.55);
+    fall.addColorStop(0,'#28223827');fall.addColorStop(.58,'#1a1a2c12');fall.addColorStop(1,'#101527a1');
+    box(0,.91,3.64,3.64,fall);
+    x.save();x.beginPath();x.rect(0,.91,3.64,3.64);x.clip();x.transform(1,0,-.37,1,.46,0);
+    const shine=x.createLinearGradient(0,1.21,0,3.66);
+    shine.addColorStop(0,'#98a5b000');shine.addColorStop(.28,'#e3c99587');shine.addColorStop(1,'#deb77a00');
+    for(let i=0;i<4;i++){
+      box(.2+i*.86,1.21,.795,2.48,shine);
+      for(let j=0;j<2;j++)box(.2+i*.86+(j+1)*.26,1.52,.021,1.69,'#22222b32');
+    }
+    x.restore();
+    moss(.49,1.29,.91,1.77,'#1c152087');moss(3.44,2.8,.54,2.12,'#28182a80');
+  }
+  if(book===18&&rm.title==='2층 복도'){
+    // The two rooms behind the closed doors do not receive the direct
+    // light of the landing. Let the runner carry the sightline.
+    for(const north of [true,false]){
+      const z=north?0:6.37;
+      const shade=x.createLinearGradient(0,z,0,z+4.55);
+      for(const [f,c] of [[0,'#191524c6'],[.18,'#23203279'],[.75,'#34283455'],[1,'#161722cb']])shade.addColorStop(f,c);
+      box(0,z,3.64,4.55,shade);
+      moss(.23,z+2.17,1.47,3.26,'#17182a9c');moss(3.45,z+2.26,.66,3,'#16172989');
+    }
+    moss(5.34,3.36,1.84,2.16,'#33202198');
+  }
+  if(book===12&&rm.title==='지하 방'){
+    // Damp chalk and worn paving, strongest at the column feet and
+    // broken at the joints. This does not draw over the trap itself.
+    box(0,0,w,h,'#15232d52');
+    for(const p of rm.props)if(p.model==='vault-pillar'){
+      const [a,b]=p.at;
+      moss(a,b,1.38,1.38,'#0d1f24dc');
+      for(let i=0;i<74;i++){
+        const t=r()*tau,l=.58+r()*.42;
+        moss(a+Math.cos(t)*l,b+Math.sin(t)*l,.21,.13,i%4?'#13232a6e':'#9da4984e');
+      }
+    }
+    for(let i=0;i<76;i++){
+      const a=.91+2.65*r(),b=3.42+1.98*r();
+      moss(a,b,.26+r()*.26,.014+r()*.04,i%3?'#b3bdb542':'#38443d4d');
+    }
+  }
   if(wood||tile){
     for(let i=0;i<Math.floor(w*h*.92);i++){
       const u=r()*w,v=r()*h,angle=r()*tau,length=.028+r()**3*.19;
@@ -748,6 +811,27 @@ function archivalFloor(x,rm,style,r){
       ctx.fillStyle=edge;ctx.fillRect(0,0,512,48);ctx.rotate(Math.PI/2);ctx.translate(0,-512);
     }
     ctx.setTransform(1,0,0,1,0,0);
+    if(rm.theme==='19-dogura-magura'&&rm.title==='병동 복도'){
+      // Worn terrazzo scatters the four existing lights along the run.
+      // Leave the hard highlight to Phong. Keep the sheen behind contacts.
+      const r=random('ward-polish');
+      ctx.save();ctx.scale(512/w,512/d);
+      for(const light of rm.lights){
+        const [u,,v]=light.at;
+        const warm=light.color.startsWith('#f');
+        const tint=warm?'#f3c48c':'#a7cfda';
+        wash(ctx,u,v,2.18,.82,tint+'42');
+        wash(ctx,u,v,1.61,.31,tint+'45');
+        for(let j=0;j<97;j++){
+          const a=(r()-.5)*2.6,b=(r()-.5)*.61;
+          wash(ctx,u+a,v+b,.19+r()*.63,.007+r()*.018,j%4?tint+'2a':'#151f271a',.036*r()-.018);
+        }
+      }
+      // Dark, broken falloff from the foot of the iron cage.
+      wash(ctx,17.51,1.37,.9,.58,'#141c23a9');
+      for(let i=0;i<70;i++)wash(ctx,17.52-.58*r(),1.07+.6*r(),r()*.52,.008+r()*.03,'#0e181e27');
+      ctx.restore();
+    }
     const inv=group.matrixWorld.clone().invert(),m4=new THREE.Matrix4(),bb=new THREE.Box3();
     for(const e of visible){
       if(e.p.model==='common:person'&&e.group){

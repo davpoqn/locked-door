@@ -73,6 +73,7 @@ G.registerRoom('03-koki', 7, {
     { id: 'kikuchi', model: 'common:person', at: [0.7, 9.6], rot: 90, solid: false, opts: { top: 'jacket', topColor: '#5a4a3a', bottomColor: '#3a3128', skin: '#d79a7a', hair: 'short', hairColor: '#1d1712', height: 1.78 }, name: '기쿠치 기사',
       look: '기쿠치는 넋이 나간 듯, 선 채로 조는 듯 서 있다가 문득 맑은 눈으로 천반을 올려다본다. "상대가 바다라면 당해 낼 수 없지요. 하지만 소금물과 살인이 상관없는 건 아닙니다. 저 균열, 틈 안쪽까지 타 문드러진 것에 주의하세요."',
       lock: {
+        need: { proof: 'crack.lit|z3', say: '어둠 속에서는 그을음과 새로 난 자국을 구별하기 어렵다. 등불로 비춰 보자.' },
         id: 'inside', log: '7번 막장을 열고 등불로 살폈다. 세 구역 어디에도 미네키치의 뼈는 없었다. 천반 균열은 안쪽까지 타 있어 불이 나기 전에 이미 갈라져 있었고, 떨어지는 물은 짠 바닷물이다. 쇳소리는 레일을 가로지른 미네키치의 곡괭이에서 났다.', type: 'choice', button: '기쿠치에게 답한다', labels: ['미네키치의 뼈', '균열이 생긴 때', '떨어지는 물', '쇳소리의 정체'],
         slotOptions: [
           ['입구 쪽', '레일 가운데', '막장 가까이', '어디에도 없다'],

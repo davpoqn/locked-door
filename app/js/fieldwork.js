@@ -263,6 +263,107 @@ G.Fieldwork = (() => {
     }).join('');
   }
 
+  // Keep the two histories separate. The model owns its physical changes.
+  // The record page only handles values already transcribed by this player.
+  function trialControls(root,field,foot,labels,key){
+    const top=root.querySelector('.fw-top'),meter=top.querySelector('small');
+    const undo=foot.querySelector('[data-undo]'),clear=foot.querySelector('[data-clear]');
+    const classic=foot.querySelector('[data-classic]');
+    const back=field.querySelector('[data-unroll]'),ink=field.querySelector('[data-ink]');
+    back.textContent='모형 되돌리기';
+    back.setAttribute('aria-label','모형 되돌리기 · 마지막 조작 한 번');
+    clear.textContent='기록만 지우기';
+    const panel=document.createElement('section'),toggle=document.createElement('button');
+    panel.className='wb-record';panel.hidden=true;panel.id='trial-record-'+key;
+    panel.setAttribute('aria-label','내 가설 기록');
+    const note=document.createElement('p'),rows=document.createElement('dl'),row=document.createElement('div');
+    note.setAttribute('role','status');
+    rows.tabIndex=0;rows.setAttribute('aria-label','기록한 내용');
+    row.append(undo,clear);panel.append(rows,note,row,classic);
+    field.before(panel);
+    toggle.type='button';toggle.dataset.recordPage='';
+    toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
+    const name=document.createElement('span');name.textContent='기록·입력';
+    toggle.append(name,meter);foot.append(toggle);top.append(foot);
+    const primary=root.closest('#modal')?.querySelector('#modal-actions .primary');
+    let confirmable=false;
+    function update(values,prior,restored){
+      const filled=values.filter(v=>v!=null).length;
+      // A fresh record already received its verdict. Manual verification is
+      // only needed for a complete record restored without a submission.
+      confirmable=restored&&filled===values.length;
+      const actionFocused=document.activeElement===undo||document.activeElement===clear;
+      const canRestore=prior?.some(x=>x!=null);
+      undo.hidden=!canRestore;
+      undo.textContent=filled?'이전 기록 복원':'기록 되살리기';
+      clear.hidden=!filled;
+      row.hidden=clear.hidden&&undo.hidden;
+      ink.textContent=filled?'가설 바꾸기':'가설 기록';
+      ink.setAttribute('aria-label',filled?'가설 바꾸기 · 지금 모형으로 기록을 바꾸고 확인':'가설 기록 · 지금 모형을 기록하고 확인');
+      rows.replaceChildren();
+      rows.scrollTop=0;
+      rows.hidden=!filled;
+      if(filled)values.forEach((value,i)=>{
+        const dt=document.createElement('dt'),dd=document.createElement('dd');
+        dt.textContent=labels[i]||String(i+1);dd.textContent=value??'—';
+        rows.append(dt,dd);
+      });
+      note.textContent=filled?'모형은 유지돼요.':
+        canRestore?'기록만 지웠어요.':'아직 기록한 가설이 없어요.';
+      if(primary)primary.hidden=panel.hidden||!confirmable;
+      if(!panel.hidden&&actionFocused)toggle.focus({preventScroll:true});
+    }
+    function review(open){
+      panel.hidden=!open;field.hidden=open;
+      toggle.setAttribute('aria-expanded',String(open));
+      name.textContent=open?'모형으로':'기록·입력';
+      if(primary){primary.textContent='이 기록 확인';primary.hidden=!open||!confirmable}
+      if(open)stop();
+      toggle.focus({preventScroll:true});
+      top.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+    toggle.onclick=()=>review(panel.hidden);
+    root.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&!panel.hidden){
+        e.preventDefault();e.stopPropagation();review(false);
+      }
+    });
+    // Reuse the device's clicks so hold-to-repeat cannot change its limits,
+    // write an answer or operate checkboxes. End the repeat before releasing.
+    const axes=G.Recon187.info(key)[3];
+    let timer=0,pressed=null,swallow=null;
+    function stop(){clearTimeout(timer);pressed=null}
+    const steps=field.querySelectorAll('[data-less],[data-more],[data-change]');
+    for(const b of steps){
+      const pair=b.dataset.change?.split(':').map(Number);
+      if(pair&&(key==='11.6.shokai'||Math.abs(pair[1])!==1||axes[pair[0]][2]-axes[pair[0]][1]<5))continue;
+      function repeat(){
+        if(!pressed||pressed.b!==b||b.disabled||!b.isConnected||document.hidden||
+          !b.getClientRects().length||!panel.hidden||!b.contains(document.elementFromPoint(pressed.x,pressed.y)))return stop();
+        if(pair&&pressed.count>=axes[pair[0]][2]-axes[pair[0]][1])return stop();
+        pressed.count++;
+        swallow=b;b.click();
+        timer=setTimeout(repeat,120);
+      }
+      b.addEventListener('pointerdown',e=>{
+        if(e.button!==0||!e.isPrimary||b.disabled||pressed)return;
+        swallow=null;pressed={b,id:e.pointerId,x:e.clientX,y:e.clientY,count:0};
+        b.setPointerCapture(e.pointerId);timer=setTimeout(repeat,430);
+      });
+      b.addEventListener('pointermove',e=>{
+        if(pressed?.id!==e.pointerId)return;
+        if(Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)>14){swallow=b;stop()}
+      });
+      for(const event of ['pointerup','pointercancel','lostpointercapture']){
+        b.addEventListener(event,e=>{if(pressed?.id===e.pointerId)stop()});
+      }
+      b.addEventListener('click',e=>{
+        if(swallow===b&&e.detail){swallow=null;e.preventDefault();e.stopImmediatePropagation()}
+      },true);
+    }
+    return {update,dispose:stop};
+  }
+
   function bind(root,L,state,mode,onComplete) {
     let ready=false, revision=0;
     const tools=G.Field185;
@@ -273,9 +374,10 @@ G.Fieldwork = (() => {
     const N=L.labels.length, opt=i=>L.slotOptions?.[i]||L.options||[], labels=L.labels;
     const fixed=L.type==='choice';
     const title=L.measure?.title?L.measure.title:N===2&&L.id==='height'?'채광창 높이':({road:'역에서 해안까지',pack:'옷 더미',row:'거리 배치',genko:'원고 다섯 권',draw:'풍경 재구성',order:'소리의 순서',height:'신장 추정',sort:'두 시각의 흔적'})[L.id]||names[mode]||G.Workbench?.title(G.Play?.cur,L)||G.Studio.names[mode]||'사건 기록';
+    const validValue=(i,x)=>x!=null&&(fixed?opt(i).includes(x):L.type==='digits'?/^\d$/.test(x):/^[A-Z]$/.test(x));
     let v=Array.from({length:N},(_,i)=>{
       const x=Array.isArray(state.hand)?state.hand[i]:L.type==='text'?state.letters?.[i]?.toUpperCase():state.draft?.[i];
-      return x!=null&&(fixed?opt(i).includes(x):L.type==='digits'?/^\d$/.test(x):/^[A-Z]$/.test(x))?x:null;
+      return validValue(i,x)?x:null;
     });
     let active=0, tool=0, pressed=0, pendingToken=null, pendingSlot=null;
     const redo=()=>{const j=v.indexOf(null);active=j<0?0:j};
@@ -296,10 +398,22 @@ G.Fieldwork = (() => {
     const history=[];
     const snapshot=()=>JSON.stringify([v,state.cross||null]);
     let previous=snapshot();
+    const rebuild=mode==='rebuild';
+    let controls,restoredHand=true;
+    // A single reversible transcription survives closing the puzzle. Do not
+    // restore an unrelated history after editing in the original input view.
+    if(rebuild&&state.priorHand190){
+      const {from,to}=state.priorHand190;
+      if(JSON.stringify(v)===JSON.stringify(to)&&Array.isArray(from)&&from.length===N&&
+        from.some(x=>x!=null)&&from.every((x,i)=>x===null||validValue(i,x))){
+        history.push(JSON.stringify([from,state.cross||null]));
+      }else delete state.priorHand190;
+    }
+    const priorHand=()=>history.length?JSON.parse(history[history.length-1])[0]:null;
     const save=(restoring=false)=>{
       const current=snapshot();
       const rev=++revision;
-      if(ready && onComplete && current!==previous && !v.includes(null)){
+      if(ready && onComplete && current!==previous && !v.includes(null)&&!(restoring&&rebuild)){
         // Finish drawing the final frame before sealing the answer. Intermediate
         // frames of multi-slot gestures, cancelled drags and old desks never submit.
         queueMicrotask(()=>{if(ready&&rev===revision&&root.isConnected&&snapshot()===current)onComplete()});
@@ -310,6 +424,12 @@ G.Fieldwork = (() => {
       }
       previous=current;
       undo.disabled=!history.length;
+      if(rebuild){
+        restoredHand=restoring;
+        const from=priorHand();
+        if(from?.some(x=>x!=null))state.priorHand190={from,to:v.slice()};
+        else delete state.priorHand190;
+      }
       const msg=root.closest('#modal-body')?.querySelector('.lock-msg');
       if(msg){msg.textContent='';msg.className='lock-msg'}
       state.hand=v.slice();
@@ -719,6 +839,10 @@ G.Fieldwork = (() => {
         v[i]=w;
       }
       pendingSlot=pendingToken=null;
+      if(rebuild&&previous===snapshot()){
+        tip('이미 같은 가설을 기록했어요.');
+        return;
+      }
       redo();tick();draw();
       // The record and model share v. Reveal the remaining work only after a
       // deliberate transcription, never when looking around or on restored data.
@@ -726,8 +850,8 @@ G.Fieldwork = (() => {
     });
     const draw=()=>{
       if(mode==='rebuild'){
-        root.querySelector('.fw-tip').classList.toggle('r187-default',!v.some(Boolean));
-        tip(v.some(Boolean)?'내 기록 · '+v.map(w=>w??'—').join(fixed?' / ':''):'모형을 움직이고 가설을 기록하세요.');
+        controls?.update(v,priorHand(),restoredHand);
+        tip('');
       }
       else if(mode==='study'){
         layout('');tip(v.some(Boolean)?'기록한 가설 · '+v.map(w=>G.Studies186.label(key,c.st.inv,w)||'—').join(' / '):'대조한 뒤 가설을 기록하세요.');
@@ -764,11 +888,20 @@ G.Fieldwork = (() => {
       pendingSlot=pendingToken=null;pressed=0;
       save(true);draw();previous=snapshot();cue();
     };
-    foot.querySelector('[data-clear]').onclick=()=>{v.fill(null);experiment?.clear?.();delete state.cross;active=pressed=ledgerPage=0;pendingSlot=pendingToken=null;tick();draw()};
+    foot.querySelector('[data-clear]').onclick=()=>{
+      if(rebuild&&!v.some(x=>x!=null))return;
+      v.fill(null);
+      if(!rebuild)experiment?.clear?.();
+      delete state.cross;active=pressed=ledgerPage=0;pendingSlot=pendingToken=null;tick();draw()
+    };
+    if(rebuild&&root.ownerDocument){
+      controls=trialControls(root,field,foot,labels,key);
+      undo.disabled=!history.length;
+    }
     draw();previous=snapshot();ready=true;
-    const dispose=()=>{ready=false;obs.disconnect();apparatus?.stop();experiment?.dispose()};
+    const dispose=()=>{ready=false;obs.disconnect();apparatus?.stop();experiment?.dispose();controls?.dispose()};
     return {read:()=>v.includes(null)?null:v.slice(),dispose,win:()=>{
-      delete state.trial187;
+      delete state.trial187;delete state.priorHand190;
       dispose();root.classList.add('fw-win');root.inert=true;delete state.cross;delete state.model186;delete state.tower186;tip(drawer?'세 글자가 한 줄에 맞았다. 고리가 풀렸다.':tower?'빛과 소리가 그날 밤의 기록과 맞아떨어졌다.':({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
     }};
   }
