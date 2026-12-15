@@ -64,6 +64,15 @@ G.registerRoom('07-kotou-no-oni', 11, {
       lock: {
         id: 'third', log: '귀면와 없는 용마루 끝의 그림자를 두 자만큼 보정하고 어제의 각만큼 돌려 제3 꼭짓점을 셈했다. 방위 109°, 27.6 m의 자리는 숲 한가운데의 오래된 우물이었다.', type: 'digits', labels: ['방위 백', '방위 십', '방위 일', '거리 십', '거리 일', '거리 소수'], button: '제3 꼭짓점을 셈한다',
         answer: '109276', maxTries: 3,
+        measure: { title: '용마루의 그림자', fields: [['방위', '###°'], ['거리', '##.# m']] },
+        reference(c) {
+          if (!c?.st?.inv) return '';
+          const st=c.st, rows=[];
+          if(st.inv.includes('zu'))rows.push('어제의 축도 · 방향 차이 10° · 길이 3.4배<br>귀면와 높이 2자');
+          if(st.inv.includes('tape'))rows.push('줄자 눈금 · 1자 ≈ 30.3 cm');
+          if(st.seen?.stone)rows.push('오늘의 돌 표시 · 99° · 25.57 m');
+          return rows.length?'<div class="paper" style="font-size:15px;padding:10px">'+rows.join('<br>')+'</div>':'';
+        },
         prompt: '4행을 쓴 사람의 그날, <b>귀면와가 있던</b> 동남 용마루 끝의 그림자는 어디에 떨어졌나. 용마루 끝 밑에서의 <b>방위</b>(°, 정수)와 <b>거리</b>(m, 소수 한 자리)를 적는다.<br><small>수첩의 축도와 귀면와의 높이, 지금 그림자 끝의 거리·방위를 쓴다.</small>',
         then: { set: 'well_open', say: '방위 109°, 27.6 m. 줄자를 끌고 나침반을 보며 걸어가니 그 자리는 숲 한가운데 — 이끼 낀 돌 우물틀의 오래된 우물이었다. 모로토가 말없이 내 어깨를 쥐었다.' },
       } },

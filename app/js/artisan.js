@@ -783,6 +783,37 @@ G.Artisan = (() => {
   }
 
   function dress(rm,group,floor,scene,H,fp){
+    if(rm.theme==='13-kokushikan'&&rm.title==='앞뜰과 분수'){
+      const stone=relief(group,'Carved dripstones and rain chains');
+      const {box,line}=stone;
+      const rand=seed(1301);
+      for(const u of [1.6,14.4,16.6]){
+        for(const side of [-1,1]){
+          const px=u+side*.858;
+          for(let i=0;i<12;i++){
+            box(px,.63+i*.327,2.449,.137,.317,.099,0x706960,0,0,.72+rand()*.31);
+            box(px-side*.043,.63+i*.327,2.506,.019,.312,.022,0xa79b79);
+          }
+          for(const y of [.54,4.17])box(px,y,2.50,.212,.095,.17,0x968768);
+          line(px,4.21,2.492,u,4.86,2.492,.067,0x84795f);
+          line(px,4.28,2.48,u,4.93,2.48,.034,0xa59978);
+        }
+        for(const [y,m,d] of [[.485,1.95,.246],[.39,1.79,.153],[4.18,1.93,.16]]){
+          box(u,y,2.467,m,.07,d,0x8e8067);
+          box(u,y+.032,2.475,m+.018,.021,d+.018,0xb4a88e);
+        }
+        for(let i=0;i<22;i++){
+          const t=(i-10.5)*.075;
+          line(u+t,.36,2.54,u+t+.015*rand(),.35-rand()*.176,2.54,.008+rand()*.009,0x535139);
+        }
+      }
+      for(const px of [12.04,17.82]){
+        box(px,4.58,2.47,.11,9.03,.105,0x413c36);
+        for(let y=.29;y<9;y+=1.39)box(px,y,2.486,.174,.07,.142,0x947450);
+        box(px,.11,2.572,.136,.12,.24,0x544539);
+      }
+      stone.finish();
+    }
     if(garden(rm)){
       scene.fog=new T.Fog(0x9caca8,15,30);
       lane(rm,group,floor);

@@ -25,6 +25,20 @@ export function trimEdition(dir) {
     'const openings='+JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(literal)).filter(([key])=>include(key))),null,2)+';'));
   edit('js/fieldwork.js',s=>s.replace(/const plan = (\{[\s\S]*?\});/,(_,literal)=>
     'const plan = '+JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(literal)).filter(([key])=>include(key))),null,2)+';'));
+  // Inline only the retry cues for the books present in this edition.
+  const retryContext={G:{}};retryContext.window=retryContext;
+  for(const id of ['a','b','c'])edit('js/retries-'+id+'.js',s=>{
+    const context={G:{}};context.window=context;
+    vm.runInNewContext(s,context,{timeout:1500});
+    const lines=Object.entries(context.G.RetryLines).filter(([key])=>include(key)).map(([key,value])=>
+      JSON.stringify(key)+': '+(typeof value==='function'?value.toString():JSON.stringify(value)));
+    const snippet='G.RetryLines=Object.assign(G.RetryLines||{},{\n'+lines.join(',\n')+'\n});\n';
+    vm.runInNewContext(snippet,retryContext,{timeout:1500});
+    return snippet;
+  });
+  if(Object.keys(retryContext.G.RetryLines).length!==152)throw Error('Incorrect first11 retry coverage');
+  edit('js/workbench.js',s=>s.replace(/const titles=(\{[\s\S]*?\});/,(_,literal)=>
+    'const titles='+JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(literal)).filter(([key])=>include(key))),null,2)+';'));
   edit('themes/catalog.js',s=>{
     const context={G:{}};context.window=context;
     vm.runInNewContext(s,context,{timeout:1500});

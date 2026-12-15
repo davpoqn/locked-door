@@ -270,6 +270,33 @@ window.G.Living=(()=>{
     }
     const flash=patch('glow',0xf2c576,0,1,1,0,0);flash.visible=false;
     s.flash=flash;
+    // Disturbed dust in the light, or spray at the waterline. Single draw, no
+    // selection targets, no added colliders. Source follows the solved prop.
+    const spray=['water','coast','beacon'].includes(key);
+    const motes=48,xyz=new Float32Array(motes*3),phases=[];
+    const grain=own(new T.BufferGeometry());
+    const coords=new T.BufferAttribute(xyz,3);grain.setAttribute('position',coords);
+    const color=spray?0xc2e9e9:key==='ward'?0xb7d6d4:key==='pit'?0xe6b776:0xffe4a2;
+    const dust=own(new T.PointsMaterial({color,size:spray?.052:.04,depthWrite:false,
+      opacity:0,transparent:true,blending:T.AdditiveBlending,map:textures.get('glow')}));
+    const shower=new T.Points(grain,dust);shower.visible=false;shower.frustumCulled=false;
+    shower.userData.noPick=true;shower.userData.noMeasure=true;root.add(shower);
+    for(let i=0;i<motes;i++)phases.push([rand()*TAU,rand(),rand(),rand()]);
+    run.push(t=>{
+      const age=t-s.burst;
+      if(s.burst<0||age>1.4){shower.visible=false;return}
+      shower.visible=true;dust.opacity=.58*sin(PI*age/1.4);
+      for(let i=0;i<motes;i++){
+        const [a,start,rise,pace]=phases[i],u=Math.max(0,age-start*.16);
+        const radius=(.07+.55*pace)*(1-Math.exp(-u*2.6));
+        xyz[i*3]=radius*cos(a)+.08*sin(u*2.3+a)*u;
+        xyz[i*3+1]=spray?Math.max(-.04,u*(1.45+rise)-2.8*u*u):(.18+.56*rise)*u+.06*sin(a+u*4);
+        xyz[i*3+2]=radius*sin(a);
+      }
+      coords.needsUpdate=true;
+    });
+    s.shower=shower;
+    s.spray=spray;
     run.push(t=>{
       if(s.burst<0)return;
       const age=t-s.burst;
@@ -291,6 +318,7 @@ window.G.Living=(()=>{
     const x=e?.center.x??c.st.fpx??c.st.px,z=e?.center.z??c.st.fpz??c.st.py;
     if(!Number.isFinite(x+z))return;
     s.burst=s.t;s.flash.position.set(x,.042,z);
+    s.shower.position.set(x,s.spray?.13:Math.min(1.5,Math.max(.22,e?.center?.y||.48)),z);
   }
   return {start,frame,clear,solve,inspect:p=>active?.inspect?.(p)};
 })();

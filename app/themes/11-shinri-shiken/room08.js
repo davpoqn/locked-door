@@ -14,9 +14,25 @@
     [25, '', '상자', '책장', 1.0, '인형', 1.2], [26, '○', '범죄', '살인', 0.7, '경찰', 3.7], [27, '', '만족', '완성', 0.8, '가정', 2.0], [28, '', '여자', '정치', 1.0, '누이', 1.3],
     [29, '', '그림', '병풍', 0.9, '경치', 1.3], [30, '○', '훔치다', '돈', 0.7, '말', 4.1],
   ];
-  const TABLE = '<table style="font-size:12px;border-collapse:collapse"><tr><th>#</th><th></th><th>자극어</th><th>후키야 세이이치로</th><th>초</th><th>사이토 이사무</th><th>초</th></tr>'
-    + ROWS.map((r) => `<tr>${r.map((c) => `<td style="padding:1px 5px">${c}</td>`).join('')}</tr>`).join('') + '</table>';
-  const PAPER = `<div class="paper">연상 진단표 · 다이쇼 13년 12월 18일<br>${TABLE}○표는 범죄에 관계있는 단어. 실제로는 백 단어쯤을 두세 벌 쓰지만, 여기서는 간단히 보인다.</div>`;
+  // 응답과 초를 한 열로 묶어 좁은 화면에서도 두 피험자를 나란히 읽는다.
+  function record(rows) {
+    const column = (word,seconds) => '<td style="padding:5px 2px;vertical-align:top"><span>'+word+'</span><br><b>'+seconds.toFixed(1)+'초</b></td>';
+    return '<table style="width:100%;table-layout:fixed;font-size:15px;line-height:1.4;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums"><thead><tr><th scope="col" style="width:2.2em">번호</th><th scope="col">자극어</th><th scope="col">후키야</th><th scope="col">사이토</th></tr></thead><tbody>'+
+      rows.map(([n,mark,word,f,ft,s,st])=>'<tr style="border-top:1px solid #8a755b66;background:'+(mark?'#9474391c':'transparent')+'"><th scope="row" style="padding:5px 0">'+n+'</th><td style="padding:5px 1px;overflow-wrap:anywhere">'+mark+word+'</td>'+column(f,ft)+column(s,st)+'</tr>').join('')+'</tbody></table>';
+  }
+  const fold = (title,contents,open=false) => '<details'+(open?' open':'')+'><summary style="padding:11px 2px;cursor:pointer;font-weight:700;border-top:1px solid #91734b66">'+title+'</summary>'+contents+'</details>';
+  function groups() {
+    return [true,false].map(mark=>{
+      const rows=ROWS.filter(r=>!!r[1]===mark);
+      const total=rows.reduce((n,r)=>n+Math.round(r[4]*10),0)/10;
+      return fold((mark?'○ 사건 관련':'기타 단어')+' · '+rows.length+'개','<div style="padding:6px 0">후키야 합계 <b>'+total.toFixed(1)+'초</b> ÷ '+rows.length+'개</div>'+record(rows));
+    }).join('');
+  }
+  function sheet(desk) {
+    return '<div class="paper" style="font-size:15px;padding:10px;white-space:normal;text-align:left"><b>연상 진단표 · 12월 18일</b><br>○는 사건에 관계있는 말이다. 두 사람의 대답 아래에 반응 시간을 적었다.'+
+      groups()+fold('시험 순서 · 전체 '+ROWS.length+'개',record(ROWS),!desk)+'</div>';
+  }
+  const PAPER=sheet(false);
   const P = (id, at, rot, opts, extra) => Object.assign({ id, model: 'common:person', at, rot, solid: false, opts }, extra);
 
   G.registerRoom('11-shinri-shiken', 8, {
@@ -98,7 +114,11 @@
             ['돈', '화분', '범죄', '훔치다'],
           ],
           answer: ['화분의 지연이 번짐', '조금씩 빠르다', '0.7초', '화분'], maxTries: 3,
-          prompt: '선생께 올릴 메모(○ = 범죄에 관계있는 단어 8개, 나머지 22개는 무의미 단어).<br>① 사이토의 20번 ‘새→카나리아’가 3.6초나 걸린 까닭 ② 후키야가 ○ 단어에 답한 시간은 무의미 단어에 비해(평균으로) ③ 후키야가 무의미 단어 가운데 가장 빨리 답한 시간 ④ 그보다도 빨리 답한 ○ 단어.',
+          reference(c) {
+            if(!c?.st)return '';
+            return c.st.inv?.includes('rensou') || c.st.seen?.hyou ? sheet(true) : '<p>탁자 위 연상 진단 기록표를 조사하면 여기서도 묶음별로 펼쳐 볼 수 있다.</p>';
+          },
+          prompt: '선생께 올릴 메모에 사이토의 지연과 후키야의 평균·최단 시간을 적는다. ○는 사건 관련 단어, 나머지는 무의미 단어다.',
         } },
 
       // ── 사람 ──

@@ -1230,25 +1230,36 @@ G.Play = (() => {
   const asHtml = (t) => (!t ? '' : /^\s*</.test(t) ? t : `<p>${t}</p>`);
   const plain = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
 
-  function lookOf(p) {
-    let h = asHtml(typeof p.look === 'function' ? p.look(cur.st) : p.look);
-    (p.looks || []).forEach((l) => { if (!l.if || cond(l.if)) h += asHtml(l.text); });
-    return h || '<p>특별히 눈에 띄는 것은 없다.</p>';
+  function lookOf(p, record = false) {
+    // 조사창에 실제로 열리는 문단만 기록한다. 미리보기와 소품 정의 자체는 기록하지 않는다.
+    const visible = [asHtml(typeof p.look === 'function' ? p.look(cur.st) : p.look)];
+    (p.looks || []).forEach((l) => { if (!l.if || cond(l.if)) visible.push(asHtml(l.text)); });
+    if (record) journal(p, visible);
+    return visible.join('') || '<p>특별히 눈에 띄는 것은 없다.</p>';
   }
 
-  function journal(p, html) {
+  function journal(p, visible) {
     const { themeId, n } = cur;
     const save = G.Save.theme(themeId);
     save.journal = save.journal || [];
     const k = `${n}:${p._id}:${cur.st.phase || ''}`;
+    const lines = visible.filter(Boolean).map(plain).filter(s => s && s !== '특별히 눈에 띄는 것은 없다.');
+    if (!lines.length) return;
     const previous = save.journal.find(x => x.k === k);
     if (previous) {
-      if(previous.text?.endsWith('…') && plain(html).startsWith(previous.text.slice(0,-1)))previous.text=plain(html);
-      if (p.id === 'bush' && themeId === '01-yellow-room' && n === 1 && cur.st.flags['bush.open']) previous.text = plain(html);
+      // 판 181 이전의 잘린 기록도 복구한다. 상태가 바뀌어 사라진 옛 증언은 지우지 않는다.
+      let text = previous.text || '';
+      if (text.endsWith('…')) {
+        const full = plain(visible.join(''));
+        if (full.startsWith(text.slice(0,-1))) text = full;
+      }
+      for (const line of lines) {
+        if (!text.includes(line)) text += (text ? '\n' : '') + line;
+      }
+      previous.text = text;
       return;
     }
-    const text = plain(html);
-    if (!text || text === '특별히 눈에 띄는 것은 없다.') return;
+    const text = lines.join('\n');
     save.journal.push({ k, n, name: G.Space.nameOf(p) + (cur.st.phase && cur.stage.phases ? ` (${(cur.stage.phases.find((x) => x.id === cur.st.phase) || {}).label})` : ''), text, at: Date.now() });
   }
 
@@ -1274,12 +1285,11 @@ G.Play = (() => {
       // 묘사가 있는 자물쇠 물건은 먼저 살펴보고, 버튼으로 자물쇠를 연다
       if (!p.look && !p.looks) return openLock();
       st.seen[p._id] = true;
-      const look = lookOf(p);
-      journal(p, look);
+      const look = lookOf(p, true);
       if (G.Cards) G.Cards.seen(cur, p, cond);
       const got = G.Cards ? G.Cards.takeHtml() : '';
       const acts = [{ label: p.lock.button || '자물쇠 풀기', primary: true, onClick: openLock }];
-      (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => acts.push({ label: a.label, onClick: () => act(p, a) }));
+      (p.actions || []).filter((a) => (!a.if || cond(a.if)) && (a.revisit==null || canRevisit(a.revisit))).forEach((a) => acts.push({ label: a.label, onClick: () => act(p, a) }));
       if (isDoor(p)) acts.push({ label: DOOR_LABEL, onClick: () => openDoor(p) });
       G.Casebook?.actions(cur,p,acts);
       acts.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
@@ -1288,14 +1298,13 @@ G.Play = (() => {
       return found();
     }
     st.seen[p._id] = true;
-    const look = lookOf(p);
-    journal(p, look);
+    const look = lookOf(p, true);
     if (G.Cards) G.Cards.seen(cur, p, cond);
     const got = G.Cards ? G.Cards.takeHtml() : '';
     const actions = [];
     if (G.Post.isCase(cur) && G.Post.interact(cur,p,solve)) return;
     if (p.take && !st.flags['got_' + p.take]) actions.push({ label: '가져가기', primary: true, onClick: () => take(p) });
-    (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => actions.push({ label: a.label, primary: !!a.primary, onClick: () => act(p, a) }));
+    (p.actions || []).filter((a) => (!a.if || cond(a.if)) && (a.revisit==null || canRevisit(a.revisit))).forEach((a) => actions.push({ label: a.label, primary: !!a.primary, onClick: () => act(p, a) }));
     // 자유 탐색(시험)은 모든 문이 열려 있다. 다만 단서를 더 보고 오라는 문 앞에서는 앞세우지 않는다
     if (isDoor(p)&&!(waiting&&p.lock.need.requireCards)) actions.push({ label: DOOR_LABEL, primary: !waiting && !actions.some((a) => a.primary), onClick: () => openDoor(p) });
     G.Casebook?.actions(cur,p,actions);
@@ -1306,6 +1315,10 @@ G.Play = (() => {
       const cards=G.Cards.list(cur.themeId).filter(x=>p.lock.cards.includes(x.id));
       const progress = '<p class="trace-count">확인한 흔적　<b>'+cards.length+' / '+p.lock.cards.length+'</b>'+(cards.length===p.lock.cards.length && !st.flags.bootPair?'　·　장화 대조 필요':'')+'</p>';
       let line=p.lock.need.say;
+      if(p.lock.need.lastTrace && cards.length===p.lock.cards.length-1){
+        const missing=p.lock.cards.find(id=>!cards.some(card=>card.id===id));
+        line=p.lock.need.lastTrace[missing] || line;
+      }
       if(p.lock.need.proof && !st.flags[p.lock.need.proof] && cards.length===p.lock.cards.length){
         line=st.flags.bootSource ? '“본을 뜬 곳 말고 다른 자리에서도 같은 장화의 흔적이 보입니까?”' : '“발자국이 여럿이군요. 같은 장화가 남긴 자국이라는 증거가 있습니까?”';
       }
@@ -1549,7 +1562,17 @@ G.Play = (() => {
     if (G.FX) G.FX.item();
   }
   const achieved = (a) => !!(a && (a.set || a.give || a.toggle)) && !a.solve;
-  function act(p, a) { G.Direction?.act(cur,p,a);apply(a); if (G.Cards) G.Cards.acted(cur, p, a); examine(p, a.say || '<p>…</p>', a.label); if (achieved(a) && !a.give && G.FX) G.FX.found(); }   // 물건을 얻으면 give 가 퐁을 낸다
+  function canRevisit(n) {
+    if(!cur || !Number.isInteger(n) || n===cur.n)return false;
+    const save=G.Save.theme(cur.themeId);
+    return !!(save.cleared?.[n]||save.states?.[n]) && G.Sampler.canEnter(cur.themeId,n);
+  }
+  function act(p, a) {
+    if(a.revisit!=null){
+      if(!canRevisit(a.revisit))return;
+      G.UI.hide(); G.Save.persist(); return G.Play.start(cur.themeId,a.revisit);
+    }
+    G.Direction?.act(cur,p,a);apply(a); if (G.Cards) G.Cards.acted(cur, p, a); examine(p, a.say || '<p>…</p>', a.label); if (achieved(a) && !a.give && G.FX) G.FX.found(); }   // 물건을 얻으면 give 가 퐁을 낸다
   // 가방 속 물건을 직접 쓰는 행동
   function itemAct(id, a) {
     const it = item(id);
@@ -1620,7 +1643,8 @@ G.Play = (() => {
     G.Breakthrough.record(cur,p.lock);
     apply(p.lock.then || {});
     const extra=G.Breakthrough.valid(cur)?G.Breakthrough.intermediate(cur,p.lock):'';
-    examine(p, p.lock.then?.say || '잠금이 풀렸다.', '단서를 확인했다', extra);
+    const reaction=p.lock.then?.sayWhen?.find(row=>cond(row.if));
+    examine(p, reaction?.text || p.lock.then?.say || '잠금이 풀렸다.', '단서를 확인했다', extra);
   }
 
   const thumbHtml = (it) => (it && it.model ? `<img class="thumb-lg" src="${G.Thumb.url(itemModel(it))}" alt="">` : '');
@@ -1830,7 +1854,7 @@ G.Play = (() => {
     if (!cur) return;
     if (!cur.metric) return hintLegacy();
     const { themeId, n, stage, st } = cur;
-    const hs = stage.hints || [];
+    const hs = stage.hintsFor?.(st) || stage.hints || [];
     const gates = stage.demo ? [] : conclusionLocks(stage);
     if (!hs.length && !gates.length) return G.UI.modal({ title: '힌트', html: `<p>${stage.demo ? '시범 방에는 풀어야 할 퍼즐이 없습니다. 마음껏 조사해 보세요.' : '이 방에는 힌트가 없습니다.'}</p>` });
     st.hints = Math.min(st.hints || 0, hs.length);

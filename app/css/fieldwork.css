@@ -1,4 +1,16 @@
 /* 현장 작업대 */
+.lock-slots .lock-divider{flex:0 0 100%;box-sizing:border-box;font-size:14px;line-height:1.45;text-align:left;border-bottom:1px dashed currentColor;padding:.3em 0}
+.fw-work:has(.fw-fold){overflow:visible}
+.fw-field:has(.fw-fold)>.fw-bank{position:sticky;top:0;z-index:2;grid-template-columns:repeat(3,minmax(0,1fr))}
+.fw-fold{border-top:1px dashed #9c8261;padding-top:7px;text-align:left;scroll-margin-top:72px}
+.fw-fold>div:first-child{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.fw-fold>div:first-child span{font:600 12px monospace}
+.fw-fold details{font:500 13px/1.55 system-ui;color:#334d49}
+.fw-fold summary{cursor:pointer;padding:9px 0;text-decoration:underline;text-underline-offset:2px}
+.fw-fold details p{margin:0 0 6px;font:inherit}
+.fw-fold .fw-stamps{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+.fw-fold .fw-stamps button{scroll-margin-top:72px}
+@media(min-width:560px){.fw-fold .fw-stamps{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .modal.fw-modal #modal-pen,.modal.print-lab #modal-pen {display:none}
 .modal.fw-modal .modal-box {width:min(94vw,590px);max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 .modal.fw-modal .modal-body {padding:12px 13px;overscroll-behavior:contain;line-height:1.55;background:#efe7d5}

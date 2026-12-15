@@ -7,7 +7,7 @@ G.Breakthrough=(()=>{
     "03.1.report":["전표의 등 번호","걸이대의 빈자리","오시나는 갱 밖에 있다. 돌아오지 않은 건 사람이 아니라 그 사람의 등이었다."],
     "04.0.note":["진열장 속 얼굴","같은 쪽을 보는 두 사람","둘이 같은 방향을 보고 서 있었다. 유리 속 점은 여인의 오른뺨에 있다."],
     "05.0.wire":["시간표의 각주","전화를 받은 시각","그 시간에 탈 수 있는 건 자정발 완행뿐이다. 전보에 적을 도착 시각은 아침 일곱 시다."],
-    "06.1.rise":["시계와 종이 가리킨 6시 45분","불이 서기까지 15분","불이 붙은 시각에서 거꾸로 15분. 부인이 일어난 건 6시 반이다."],
+    "06.1.rise":["선반 시계가 가리킨 6시 45분","불이 서기까지 15분","불이 붙은 시각에서 거꾸로 15분. 부인이 일어난 건 6시 반이다."],
     "07.0.call":["종이에 찍힌 HIGUCHI","세 소리로 나눈 이름","히, 구, 치. 명부와 다른 그 이름에 하쓰요가 망설임 없이 대답했다."],
     "08.0.note0":["꼬리에 금이 셋인 화살표","이로하 순번","같은 표식만 좇자 벤치가 남았다. 쪽지의 세 줄을 잇자 오늘 밤의 예고가 됐다."],
     "09.0.plan":["문 너머의 목소리","복도 양쪽의 증언","서쪽 가운데는 에이다, 동쪽 가운데는 체스터. 문패가 없는 여섯 방에 주인이 돌아왔다."],
@@ -49,7 +49,7 @@ G.Breakthrough=(()=>{
     const sentences=full.match(/[^.!?。]+[.!?。](?:\s|$)|.+$/g)||[full];
     const lead=full.length<=115?full:sentences.slice(0,2).join('').trim();
     return '<section class="bt-panel">'+(pair?'<div class="bt-join"><span>'+esc(pair[0])+'</span><i></i><span>'+esc(pair[1])+'</span></div>':'')+
-      '<div class="bt-conclusion"><small>밝혀낸 사실</small><p>'+esc(pair?line:lead)+'</p></div>'+chain(c.themeId,c.n,l)+'</section>';
+      '<div class="bt-conclusion"><small>'+esc(l.conclusionTitle||'밝혀낸 사실')+'</small><p>'+esc(pair?line:lead)+'</p></div>'+chain(c.themeId,c.n,l)+'</section>';
   }
   function book(t,n,l){
     const c=G.Play.cur;

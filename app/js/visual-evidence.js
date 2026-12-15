@@ -302,33 +302,37 @@ G.VisualEvidence=(()=>{
   };
   const storeIcon=name=>svg(42,40,rect(0,0,42,40,'#f5e9c9',3)+g(21,20,facades[name]));
   function shops(c){
-    // 1인칭 목격자에게서 읽은 단편만 나타낸다. 완성된 거리의 순서는 그리지 않는다.
+    // 말한 사람의 좌우를 그대로 제시한다. 배달꾼의 말에는 방향이 없다.
     const rows=[];
     const sign=name=>name?facades[name]:text(0,6,'?',18);
-    const row=(names,caption)=>rows.push([names,caption]);
-    if(seen(c,'tokeiya'))row(['헌책방','시계방'],'시계방에서 길을 보면 헌책방이 오른쪽에 있다.');
-    if(seen(c,'tabiya'))row(['버선 가게','헌책방'],'버선 가게에서 길을 보면 헌책방이 왼쪽에 있다.');
-    // 배달원은 어느 쪽인지 말하지 않았다. 거리만 그린다.
-    if(seen(c,'demae'))row(['메밀국숫집',null,'헌책방'],'메밀국숫집과 헌책방은 한 집 건너다. 방향은 알 수 없다.');
+    if(seen(c,'tokeiya'))rows.push([['시계방','헌책방'],'시계방에서 길을 보면 헌책방이 오른쪽에 있다.']);
+    if(seen(c,'tabiya'))rows.push([['헌책방','버선 가게'],'버선 가게에서 길을 보면 헌책방이 왼쪽에 있다.']);
+    if(seen(c,'demae'))rows.push([['메밀국숫집',null,'헌책방'],'메밀국숫집과 헌책방은 한 집 건너다. 방향은 알 수 없다.']);
     if(!rows.length)return '';
-    return page(110,rows.map(([names],i)=>g(160+(i-(rows.length-1)/2)*105,55,
+    const note='가게 주인은 남쪽, 카페 손님은 북쪽을 본다. 그림은 가게 주인의 시점이다.';
+    const banner=(y,label)=>rect(2,y,316,26,ink,3)+text(160,y+18,label,14,paper);
+    return page(166,banner(2,'↓ 가게에서 길을 볼 때 · 남쪽')+
+      rows.map(([names],i)=>g(160+(i-(rows.length-1)/2)*105,83,
       rect(-50,-50,100,100,'#dfcfad',3)+(names.length===3
         ?g(0,-30,sign(names[0]),.84)+text(0,5,'?',15)+g(0,30,sign(names[2]),.84)+
           line('M-24 -28V28m-5 -5 5 5 5 -5M-29 -23l5 -5 5 5',ink,1.6)
-        :names.map((name,j)=>g((j-.5)*42,0,sign(name),.94)).join('')))).join(''),
-      rows.map(a=>a[1]).join(' '));
+        :names.map((name,j)=>g((j-.5)*42,0,sign(name),.94)).join('')))).join('')+
+      banner(138,'↑ 카페에서 가게를 볼 때 · 북쪽'),note+' '+rows.map(a=>a[1]).join(' '));
   }
   // 원문에서 확인된 잔존 글자와 재단면. 배치는 추리하기 전까지 비워 둔다.
   function strips(c){
     if(!has(c,'strips_flat'))return '';
+    // Each signature strip spans eight character cells, including leading blanks.
+    const signature=s=>times(8,j=>rect(3+8*j,102,7.6,17,'#ece1cd')+
+      text(7+8*j,115,s[j]||'',12,ink));
     const tornSide=(x,y,dy)=>times(14,i=>'L'+(x+((i*11)%7)-3)+' '+(y+dy*i));
     return page(152,[['Mr. Hora','Dear','',''],['use,','1876.','',''],['charming','','yours,','He'],['is, tend','','','hie Clav']].map(([a,b,d,e],i)=>
       g(7+78*i,6,path('M-2 2H72V140H-2Z','#bba271')+
         path('M0 0H70'+(i===1?'V129':tornSide(70,0,10))+'L70 133H0'+(i===0||i===2?'V0':tornSide(0,130,-10))+'Z','#fff9e8')+
         times(6,n=>line('M6 '+(24+n*19)+'h58','#d5c3a7',1))+
-        text(35,21,a,13)+text(35,40,b,14)+text(35,97,d,14)+text(35,116,e,14)+
+        text(35,21,a,13)+text(35,40,b,14)+text(35,97,d,14)+(e?signature(e.padStart(8,' ')):'')+
         dot(35,66,13,ink)+text(35,71,'ABCD'[i],16,paper))).join(''),
-        'A와 C는 왼쪽이 반듯하고 B는 오른쪽이 반듯하다. D는 양쪽 모두 찢어졌다. A는 Mr. Hora와 Dear, B는 use와 1876, C는 yours와 He, D는 hie Clav가 남아 있다.');
+        'A와 C는 왼쪽이 반듯하고 B는 오른쪽이 반듯하다. D는 양쪽 모두 찢어졌다. A는 Mr. Hora와 Dear, B는 use와 1876, C는 yours와 마지막 줄 여섯 칸을 비운 뒤 He, D는 마지막 줄 여덟 칸에 hie Clav가 남아 있다.');
   }
   const windowFrame=rect(-16,-18,32,36,wood)+rect(-13,-15,26,30,'#8fb3ba')+line('M0 -16V16M-14 0H14',wood,3);
   const pebbles=times(14,i=>dot((i*17)%44-20,(i*7)%30-14,i%3+2,i%2?'#877453':'#aa956e'));
@@ -378,14 +382,34 @@ G.VisualEvidence=(()=>{
     '18.7':['kose kando','route',routeMap],
     '19.5':['genko','genko',bookEnds]
   };
+  function manuscriptMemory(c){
+    // 교수실에서 이미 완성한 고리만 회상한다. 처음부터 다음 장면을 미리 보여 주지 않는다.
+    const saved=G.Save?.theme?.(c.themeId);
+    if(!saved?.states?.[5]?.flags?.genko&&!saved?.cleared?.[5])return '';
+    const labels=Object.keys(manuscripts),order=[];
+    let scene='chime';
+    for(let n=0;n<labels.length;n++){
+      const label=labels.find(key=>!order.includes(key)&&manuscripts[key][1]===scene);
+      if(!label)return '';
+      order.push(label);scene=manuscripts[label][2];
+    }
+    if(scene!=='chime')return '';
+    return '<details class="ve-recall"><summary>교수실에서 이은 원고 다섯 권 펼치기</summary>'+
+      '<ol>'+order.map(label=>{
+        const [,a,b]=manuscripts[label];
+        return '<li>'+cover(label)+'<span>'+esc(label)+'<br>'+esc(scenes[a][0]+' → '+scenes[b][0])+'</span></li>';
+      }).join('')+'</ol></details>';
+  }
   function clue(c,p){
     const k=keyOf(c),id=p.id||p._id;
+    if(k==='19.10'&&id==='bed')return manuscriptMemory(c);
     if(k==='01.1')return garden(c,id);
     const entry=exhibits[k];
     if(!entry||!entry[0].split(' ').includes(id))return '';
     return k==='19.5'?volumes():entry[2](c);
   }
   function desk(c,id){
+    if(keyOf(c)==='14.3'&&id==='hide'&&c.st?.flags?.sec5)return alley(c);
     const entry=exhibits[keyOf(c)];
     return entry?.[1]===id?entry[2](c):'';
   }
@@ -394,7 +418,7 @@ G.VisualEvidence=(()=>{
     const key=keyOf(c)+'.'+id;
     const add=(b,icon)=>b.insertAdjacentHTML('afterbegin','<span class="ve-icon">'+icon+'</span>');
     if(key==='13.6.rose'){
-      for(const pane of field.parentElement.querySelectorAll('[data-pane]')){
+      for(const pane of (field.closest?.('.fw-work')||field.parentElement).querySelectorAll('[data-pane]')){
         pane.classList.toggle('ve-active',+pane.dataset.pane===active);
       }
       return;

@@ -62,8 +62,14 @@ Langeroux · Dechaumont · Vorenglade · d’Albufex · Laybach · … · Victor
       } },
     { id: 'packet', model: 'maryland-packet', at: [9.82, 3.78], y: 1.12, rot: -90, if: '!torn', name: '뜯지 않은 노란 봉지',
       look: '노란 종이로 싼 작은 정육면체. 국가가 붙인 띠: « MANUFACTURES DE L’ÉTAT / MARYLAND — 40 GR. / CONTRIBUTIONS INDIRECTES », 풀칠과 붉은 봉인, 날짜 도장. 국가가 봉한 것을 누가 뜯겠는가.',
-      looks: [{ if: '$maryland&!torn', text: 'MARYLAND. "마리…" 도브레크가 3월 6일 아침 서재에서 20초 만에 챙겨 간 그 봉지다.' }],
+      looks: [
+        { if: '!$maryland&!has:marie', text: '봉인을 뜯기 전에 후작이 남긴 기록부터 확인하자. 지하 방의 걸상 곁에 떨어진 수첩 쪽을 챙겨야 한다.' },
+        { if: '!$maryland&has:marie', text: '후작의 수첩 쪽을 챙겼다. 도브레크의 서재로 돌아가 책상을 수색표와 견주고, 벽난로 선반 화병에서 그 낱말을 마저 확인하자.' },
+        { if: '$maryland&!torn', text: 'MARYLAND. "마리…" 도브레크가 3월 6일 아침 서재에서 20초 만에 챙겨 간 그 봉지다.' },
+      ],
       actions: [
+        { label: '수첩을 찾으러 지하 방으로', if: '!$maryland&!has:marie', revisit: 9 },
+        { label: '도브레크의 서재로', if: '!$maryland&has:marie', revisit: 3 },
         { label: '국가 띠를 찢는다', if: '$maryland&!torn', set: 'torn', say: '« Rien dans les mains, rien dans les poches… » 엄지로 띠를 찢고 노란 종이를 펼쳤다. 갈색 담뱃잎 더미.' },
       ] },
     { id: 'trunk', model: 'malle-cabine', at: [8.3, 3.0], rot: 0, state: { open: 'trunk.open' }, name: '칸 있는 트렁크',

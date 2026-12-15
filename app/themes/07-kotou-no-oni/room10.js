@@ -58,7 +58,20 @@ G.registerRoom('07-kotou-no-oni', 10, {
       lock: {
         id: 'zu', log: '이튿날 17시대의 그림자를 기다려 축도를 수첩에 적었다. 5시 25분, 각 10°, 그림자 비 3.4다. 해의 높이는 4행의 그날과 같고 그림자는 그날보다 10° 북쪽으로 비껴 있다.', type: 'digits', labels: ['시', '분(십)', '분(일)', '각(십)', '각(일)', '비(일)', '비(소수)'], button: '수첩에 축도를 적는다',
         answer: '5251034', maxTries: 3,
-        prompt: '수첩에 세 점의 축도를 적는다. ① 도리이의 그림자 끝이 돌 지장보살과 <b>같은 거리</b>에 온 시각(시·분), ② 그때 도리이 밑에서 본 그림자 끝과 지장보살 사이의 <b>각</b>(° 정수), ③ 그때 그림자 길이는 도리이 높이의 <b>몇 배</b>인가(소수 한 자리).',
+        measure: { title: '해안의 축도', fields: [['오후 시각', '#:##'], ['두 방위의 차', '##°'], ['길이의 비', '#.#배']] },
+        reference(c) {
+          if (!c?.st) return '';
+          const st=c.st, f=st.flags||{}, rows=[];
+          if(f.climbed)rows.push('도리이 높이 6.0 m<br>');
+          const marks=[['지장보살',20.4,109,'b.jizo'],['17:00',15.1,96,'b1700'],['17:15',17.9,97.5,'b1715'],['17:25',20.4,99,'b1725'],['17:35',23.3,100,'b1735']];
+          for(const [name,metres,angle,key] of marks) {
+            if(!f[key] && (key==='b.jizo' || !st.seen?.['s'+key.slice(1)]))continue;
+            const width=(100*metres/25).toFixed(1);
+            rows.push('<div style="display:grid;grid-template-columns:5em minmax(20px,1fr) 4.2em 3.6em;align-items:center;gap:3px;font-variant-numeric:tabular-nums"><b>'+name+'</b><span style="border-bottom:5px solid currentColor;opacity:.65;width:'+width+'%"></span><span>'+metres+' m</span><span>'+(f[key]?angle+'°':'—')+'</span></div>');
+          }
+          return rows.length?'<div class="paper" style="font-size:14px;padding:10px"><b>도리이에서 잰 거리와 방위</b><br>'+rows.join('')+'</div>':'';
+        },
+        prompt: '그림자 끝이 지장보살과 <b>같은 거리</b>에 온 오후 시각을 12시간제로 적는다. 그때 두 방위의 차는 몇 도인가? 그림자 길이는 도리이 높이의 몇 배인가? 배율은 소수 첫째 자리까지 쓴다.',
       } },
     { id: 'jizo', model: 'ishi-jizo', at: [23.26, 13.71], rot: -70, name: '언덕의 돌 지장보살',
       look: '에보시바위와 마주 보는 약간 높은 언덕. 옛날 섬을 한 바퀴 도는 사람길이 있던 흔적이 군데군데 있고, 지장보살은 그 길가에 이정표처럼 서 있다. 공양물도 없고 눈·코·입이 닳아 민얼굴. 넘어지지 않게 큰 돌을 대좌로 썼다. 이끼의 두께로 보아 도리이만큼 오래되었다. 바다 건너 도리이를 정면으로 마주 본다.',

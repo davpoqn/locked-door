@@ -41,7 +41,7 @@ G.registerRoom('12-crystal-stopper', 3, {
       actions: [
         { label: '서랍을 연다', if: '!drawer', set: 'drawer', say: '가짜 열쇠로 서랍 셋을 열었다. 서류철과 영수증 묶음. 프라스빌이 뒤진 그대로다.' },
         { label: '뜯지 않은 노란 봉지를 들어 본다', if: '!has:marie&!held', set: 'held', say: '국가 띠가 풀칠, 봉인, 날짜 도장까지 그대로다. 손바닥에 올려 흔들어 보니 담뱃잎 속에서 무언가 아주 작게 구른 것도 같다. 기분 탓일까. 국가가 봉한 것을 누가 뜯겠는가. 제자리에 놓았다.' },
-        { label: '수색표와 책상 위를 하나하나 견준다', if: 'has:marie&!cmp', set: 'cmp', say: '장부 셋, 잉크병, 우표 상자, 파이프 둘, 전화기, 단검, 공책, 금빛 마개 유리병, 탁상 등. 그리고 메릴랜드 봉지는 둘. 하나가 없다.' },
+        { label: '수색표와 책상 위를 하나하나 견준다', if: 'has:marie&!cmp', set: 'cmp', say: '장부 셋, 잉크병, 우표 상자, 파이프 둘, 전화기, 단검, 공책, 금빛 마개 유리병, 탁상 등. 그리고 메릴랜드 봉지는 둘. 하나가 없다. 벽난로 선반의 화병에서 같은 봉지의 띠를 읽어 보자.' },
       ],
       lock: {
         id: 'search', log: '도브레크의 서재가 다 뒤져도 없는 까닭을 편지와 수색표로 좁혔다. 마루와 벽, 천장, 서가는 모두 뒤졌으니 숨긴 곳은 책상 위다. 그 물건은 다른 것 속에 들어 있고, 프라스빌은 그것을 만졌다.', type: 'choice', labels: ['숨긴 곳', '그 물건은', '프라스빌은'],
@@ -70,6 +70,7 @@ G.registerRoom('12-crystal-stopper', 3, {
     { id: 'vase', model: 'tobacco-vase', at: [2.1, 5.72], y: 1.2, if: 'has:marie', name: '담배 봉지를 말리는 화병',
       look: '뜯은 메릴랜드 봉지들의 노란 띠마다 « MARYLAND — 40 GR. ». 도브레크는 늘 이 담배만 피운다.',
       looks: [{ if: '$maryland', text: 'Mary-land. 마리는 사람 이름이 아니었다. 도브레크가 20초 만에 가져간 것은 뜯지 않은 노란 봉지 하나다.' }],
+      actions: [{ label: '니스의 호텔로 돌아간다', if: '$maryland', revisit: 11 }],
       lock: {
         id: 'maryland', log: '서재 벽난로 선반의 노란 봉지에서 낱말을 읽었다. MARYLAND다.', type: 'text', labels: ['1', '2', '3', '4', '5', '6', '7', '8'], answer: 'MARYLAND', maxTries: 5, button: '낱말을 맞춘다',
         prompt: '지하 방에서 도브레크가 흘린 말은 « Marie… »에서 끊겼다. 그가 오늘 아침 이 책상에서 가져간 것의 이름을, 끊긴 말의 끝까지 적는다.',

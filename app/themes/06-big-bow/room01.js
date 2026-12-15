@@ -36,9 +36,13 @@ G.registerRoom('06-big-bow', 1, {
         { if: 'rise.known&has:candle_lit', text: '촛불을 들었다. 이제 올라가 콘스턴트 씨를 깨울 차례다.' },
       ],
       lock: {
-        id: 'rise', log: '부엌 선반 시계와 세인트 던스턴 종으로 지금이 6시 45분임을 확인했다. 불이 서기까지 15분이 걸리니 부인은 6시 30분에 일어난 것이다.', type: 'digits', labels: ['시', '분', '분'], answer: '630', maxTries: 3, button: '이모에게 답한다',
+        id: 'rise', log: '부엌 선반 시계가 가리킨 6시 45분에 불이 막 붙었다. 불이 서기까지 15분이 걸리니 부인은 6시 30분에 일어난 셈이다.', type: 'digits', labels: ['시', '분', '분'], answer: '630', maxTries: 3, button: '이모에게 답한다',
         prompt: '이모가 묻는다. "내가 대체 <b>몇 시에 일어난</b> 거니?"<br><small>시 한 자리, 분 두 자리.</small>',
-        then: { set: 'rise.known', say: '"여섯 시 반이에요. 시계가 맞아요. 종이 세 가락에서 멈췄거든요." 이모가 입술을 깨문다. "삼십 분이나! 평생 이런 적이 없는데. 이 안개가 사람을 짓누르는 거야."' },
+        then: {
+          set: 'rise.known',
+          say: '“여섯 시 반쯤이에요.” 이모가 선반 시계와 이제 막 붙은 불을 번갈아 본다. “불이 서는 데 딱 십오 분이니까… 삼십 분이나 늦었구나!”',
+          sayWhen: [{ if: 'bell', text: '“여섯 시 반이에요. 시계가 맞아요. 종이 세 가락에서 멈췄거든요.” 이모가 입술을 깨문다. “삼십 분이나! 평생 이런 적이 없는데. 이 안개가 사람을 짓누르는 거야.”' }],
+        },
       },
       actions: [{ label: '촛불을 들고 2층으로 올라간다', if: 'rise.known&has:candle_lit', solve: true, say: '이모가 주전자를 불 위에 올려놓고 내 뒤를 따라 나섰다. 촛불이 복도 벽에 흔들린다.' }] },
     { id: 'range', model: 'kitchen-range', at: [0, 1.6], rot: 90, opts: { lit: true }, name: '레인지와 선반 시계',

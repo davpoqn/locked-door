@@ -2,6 +2,10 @@
 // 書庫(1층 동쪽 날개)와 2층 뒤쪽 薬物室·張出縁 방을 裏階段 앞 복도로 이어 한 공간에 묶었다. 裏庭은 張出縁 방 창과 발코니에서 내려다본다.
 // 근거: design/puzzles/13-kokushikan.md 「방 9」, design/themes/13-kokushikan.md 「방 9」, 원작 三-一·三-二·六-二·七-一·七-二.
 // 검사: tools/puzzles/13-kokushikan/room09.py
+(() => {
+const quote='Quean locked in Kains. Jew yawning in knot. Knell karagoz! Jainists underlie below inferno.';
+const rows=['bcdfghjklmnpqrstvwxyz','pqrstvwxyzbnmlkjhgfde','aeiou','eioua'];
+const printRow=i=>[...rows[i]].join(' ');
 G.registerRoom('13-kokushikan', 9, {
   title: '도서실과 약품실',
   place: '서고와 약품실',
@@ -22,13 +26,13 @@ G.registerRoom('13-kokushikan', 9, {
     yfilter: { name: '노란 K2 필터', model: 'yellow-filter', look: '하타타로에게 빌린 황색 필터. 손에 든 채 무엇을 조사하면 이 노란 유리 너머로 본다.' },
     dance: { name: '홀바인 『죽음의 무도』(1538)', model: 'dance-of-death',
       look: `<div class="paper">해골이 기사를 꿰는 그림 위 여백에 디그스비의 영문 자필:
-<b>Quean locked in Kains. Jew yawning in knot. Knell karagoz! Jainists underlie below inferno.</b>
+<b>${quote}</b>
 
 아래 여백의 표(평문 → 암호):
-자음 b c d f g h j k l m n p q r s t v w x y z
-　　 p q r s t v w x y z b n m l k j h g f d e
-모음 a e i o u
-　　 e i o u a</div>` },
+자음 ${printRow(0)}
+　　 ${printRow(1)}
+모음 ${printRow(2)}
+　　 ${printRow(3)}</div>` },
     pkey: { name: '‘약품실’ 꼬리표 열쇠', icon: '🗝️', look: '깃발 도끼 모양 열쇠에 ‘약품실’ 꼬리표. 2층 뒤쪽 약품실 문을 연다.' },
     crestnote: { name: '홀바인 해독 메모', icon: '🗒️', look: 'CRESTLESS STONE — 문장 없는 돌. 열지 않는 방 벽난로, 오른쪽 아랫단에 문장 없는 돌이 하나 있었다.' },
   },
@@ -43,10 +47,20 @@ G.registerRoom('13-kokushikan', 9, {
       look: '표지는 레서, 속은 몰리에르 『타르튀프』 — 위선자의 희곡. 책장 가운데를 파낸 홈이 있다.',
       actions: [{ label: '펼친다', if: '!bopen', set: 'bopen', give: 'pkey', say: '홈 속에 깃발 도끼 모양 열쇠. 꼬리표에 ‘약품실’. 누군가 조롱하듯 여기 숨겼다.' }] },
     { id: 'desk', model: 'monogram-desk', at: [3.0, 5.0], rot: 0, name: '시즈코의 책상',
-      look: '튈르리식 모노그램 책상. 시즈코가 밤마다 아칸서스 촛대 하나만 켜고 저술하는 자리. 펼쳐 놓은 산테쓰의 일과 기록 한 줄: "디그스비는 문장마다 그 첫 글자만을 귀히 여겼다."',
+      look: '튈르리식 모노그램 책상. 시즈코가 밤마다 아칸서스 촛대 하나만 켜고 저술하는 자리. 펼쳐 놓은 산테쓰의 일과 기록에 이런 구절이 있다. "디그스비는 낱말마다 첫 글자만을 귀히 여겼다."',
       lock: {
         id: 'holbein', log: '홀바인 여백의 머리글자를 치환표로 풀었다. CRESTLESSSTONE이다.', type: 'text', labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'], answer: 'CRESTLESSSTONE', maxTries: 5, button: '해독을 적는다',
-        prompt: '『죽음의 무도』 여백의 영문을 아래 여백의 표로 푼다. 다 푼 말을 띄어쓰기 없이 적는다.',
+        reference(c) {
+          if (!c?.st) return '';
+          if (!c.st.inv?.includes('dance')) return '<p>종루의 해독 메모가 가리킨 곳을 조사하자. 『죽음의 무도』가 있어야 여백의 표를 펼칠 수 있다.</p>';
+          const line=(name,text)=>'<tr><th scope="row" style="width:3em">'+name+'</th>'+[...text].map(ch=>'<td style="padding:2px 0;text-align:center">'+ch+'</td>').join('')+'</tr>';
+          let tables='';
+          for(let i=0;i<rows.length;i+=2)for(let j=0;j<rows[i].length;j+=7){
+            tables+='<table style="width:100%;table-layout:fixed;font-size:16px;text-align:center;border-top:1px solid #9e805e;line-height:1.25"><tbody>'+line('평문',rows[i].slice(j,j+7))+line('암호',rows[i+1].slice(j,j+7))+'</tbody></table>';
+          }
+          return '<div class="paper" style="padding:10px;white-space:normal;text-align:left;font-size:15px"><b>『죽음의 무도』 여백</b><br>'+quote+'<br>'+tables+'</div>';
+        },
+        prompt: '『죽음의 무도』 영문에서 낱말마다 첫 글자를 하나씩 모은다. 여백의 표로 풀어 띄어쓰기 없이 적는다.',
         then: { give: 'crestnote', say: 'crestless stone — 문장 없는 돌. 열지 않는 방 벽난로의 그 돌이다.' },
       } },
     { model: 'acanthus-candlestick', at: [2.4, 5.0], y: 0.86, rot: 0, opts: { lit: true }, deco: true },
@@ -101,3 +115,4 @@ G.registerRoom('13-kokushikan', 9, {
     text: '레모네이드를 맛본 사람은 부인과 노부코 둘뿐이었다. 그 밤 노란 눈으로 발코니 아래를 걸은 사람은 노부코다. 다만 그것만으로는 아무도 죽이지 못한다.<br><br>2월 1일, 이슬비. 해마다 한 번 여는 공개 연주회의 초대장이 왔다. 레퍼토리 끝에 레베즈가 손수 쓴 한 줄 — "오늘 밤 왕관 핀으로 대답을 주시오. 노랑이면 예, 핏빛이면 아니오." 받는 이의 이름은 지워져 있었다.',
   },
 });
+})();

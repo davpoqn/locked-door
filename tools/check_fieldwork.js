@@ -26,6 +26,9 @@ if(desk.read())throw Error('initial');
 for(let i=0;i<ans.length;i++){
 const x=ans[i],idx=o(i)?.indexOf(x)
 switch(mode){
+case 'thread': click('[data-slot]',i);click('[data-tie]',idx);break;
+case 'press': click('[data-slot]',i);click('[data-seal]',idx);break;
+case 'splice': {click('[data-slot]',i);const el=$('.wb-shuttle');el.value=idx;el.oninput();click('[data-splice]');break}
 case 'faceprint':case 'cloth':case 'weekday':case 'doors':case 'wheel':click('[data-slot]',i);click('[data-pick]',idx);break;
 case 'tracks':click('[data-road="'+i+'"]',idx);break;
 case 'switches':click('[data-bar="'+i+'"]',idx);break;
@@ -42,7 +45,7 @@ case 'code':case 'ledger':click('[data-char="'+x+'"]');break;
 case 'signal':for(let j=0;j<parseInt(x);j++)click('[data-bell]');click('[data-set]');break;
 case 'scale':{let el=$('input');el.value=ans.join('');el.oninput();click('[data-set]');i=99;break}
 case 'panel':click('[data-cell]',l.id==='bar'?idx+3*o(1).indexOf(ans[1]):l.type==='digits'?4*(+x-1)+(+ans[1]-1):idx);i=99;break;
-case 'calendar':for(let j=1;j<+ans.slice(0,2).join('');j++)click('.fw-roller button',1);click('[data-day="'+Number(ans.slice(2).join(''))+'"]');i=99;break;
+case 'calendar':for(let jumps=0;jumps<12&&parseInt($('.fw-roller strong').textContent)!==+ans.slice(0,2).join('');jumps++)click('.fw-roller button',1);click('[data-day="'+Number(ans.slice(2).join(''))+'"]');i=99;break;
 case 'clock':case 'compass':{
 let size=1;if(l.type==='digits')size=ans.length===4||i%3!==0?2:1;
 const val=mode==='compass'?x:parseInt(ans.slice(i,i+size).join(''));
@@ -61,7 +64,7 @@ if(JSON.stringify(ans)!==JSON.stringify(desk.read()))throw Error('undo lost on r
 count++;
 }catch(e){fail.push([l.key,mode,e.message])}finally{desk?.dispose()}}
 } finally {G.Save.persist=persist;box.remove()}
-const expected=G.CATALOG.filter(t=>!t.tutorial).length===11?76:144;
+const expected=G.CATALOG.filter(t=>!t.tutorial).length===11?107:201;
 if(count!==expected || fail.length) throw Error(JSON.stringify({count,expected,fail}));
 console.log("Fieldwork passed",count);return [count,fail]
 })()

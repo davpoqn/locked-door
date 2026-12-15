@@ -45,3 +45,28 @@
   .fw-work>.ve-print{max-width:290px}
   .ve-genko .ve-icon{width:80px}
 }
+
+/* 14–19권의 조사 기록과 작업대 */
+.fw-work .w-summary,.fw-work .br-focus{margin:8px auto;text-align:center;font:650 14px/1.45 system-ui;color:#42331e}
+.fw-work .w-month{grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.fw-work .w-month b{font-size:13px;color:#493621}
+.fw-work .w-month .w-range:not(.ink){background:#f7da98;color:#41280c}
+.fw-work .w-month .w-start{outline:3px double #a64c30;outline-offset:-4px}
+.fw-work .br-desk,.fw-work .br-lesson{margin:8px;padding:8px;background:#f8edcf;border:1px solid #bba072;color:#392a15;font:500 14px/1.45 system-ui}
+.fw-work .br-desk summary,.ve-recall summary{padding:9px 3px;cursor:pointer;font-weight:700}
+.br-desk .br-legend{margin-bottom:6px;text-align:center}
+.br-desk .br-lines,.br-desk .br-groups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-block:6px}
+.br-desk .br-groups{grid-template-columns:repeat(3,minmax(0,1fr))}
+.br-desk button[aria-pressed="true"]{color:white;background:#21544e;text-decoration:underline;text-underline-offset:3px}
+.br-desk .br-chart{max-height:175px;overflow:auto;border:1px solid #a58c66;background:#fffaf0;touch-action:pan-y}
+.br-desk .br-chart table.tenji{width:100%;table-layout:fixed;margin:0;border-collapse:collapse;font:600 15px/1.3 system-ui;color:#312818}
+.br-desk .tenji th{position:sticky;top:0;color:#faefda;background:#314942;padding:4px}
+.br-desk .tenji td{border:1px solid #d5bb91;padding:3px 0;text-align:center;overflow-wrap:anywhere}
+.br-desk .tenji small{display:inline-block;color:#483415;font-size:13px}
+.br-desk .br-rules{margin:6px 0;font:500 13px/1.45 system-ui;color:#42331e}
+.br-desk .br-note{display:block;text-align:left}
+.br-desk .br-note input{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:3px;padding:6px;border:1px solid #95744f;background:#fffdf4;color:#322419;font:16px/1.4 system-ui;user-select:text;-webkit-user-select:text}
+.ve-recall{margin:8px 0;padding:4px 10px;border:1px solid #b89d6d;border-radius:5px;color:#372b20;background:#f7ecd1}
+.ve-recall ol{list-style:none;padding:0;margin:0}
+.ve-recall li{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px dashed #b89d6d;font-size:14px}
+.ve-recall svg{flex:none;width:35%;max-width:106px}

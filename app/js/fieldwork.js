@@ -55,6 +55,8 @@ G.Fieldwork = (() => {
   "02.6.paper": "ledger",
   "05.6.loan": "ledger",
   "07.0.books": "ledger",
+  "07.10.zu": "ledger",
+  "07.11.third": "ledger",
   "10.0.log": "eclipse",
   "11.6.shokai": "ledger",
   "13.4.dial": "ledger",
@@ -145,7 +147,62 @@ G.Fieldwork = (() => {
   "18.3.hide": "switches",
   "18.6.kazari": "wheel",
   "19.4.room6": "switches",
-  "19.7.statue": "wheel"
+  "19.7.statue": "wheel",
+  "01.2.card": "splice",
+  "01.9.gal": "thread",
+  "01.10.yard": "splice",
+  "02.3.third": "thread",
+  "02.4.chrono": "splice",
+  "03.5.lamp121": "thread",
+  "03.8.argument": "strike",
+  "04.3.up": "splice",
+  "04.11.planted": "press",
+  "05.4.returned": "press",
+  "05.8.balcony": "splice",
+  "05.11.manuscript": "strike",
+  "06.4.win": "splice",
+  "06.10.dark": "thread",
+  "06.11.door": "press",
+  "07.5.sand": "thread",
+  "07.6.night": "splice",
+  "07.8.house": "splice",
+  "08.5.gaku": "thread",
+  "08.6.night6": "splice",
+  "09.2.ada1": "thread",
+  "09.8.two": "press",
+  "10.3.memo": "thread",
+  "10.8.truth": "splice",
+  "11.1.genkan1": "press",
+  "11.7.sosaku7": "thread",
+  "12.1.room1": "thread",
+  "12.3.search": "press",
+  "12.6.order": "splice",
+  "12.12.verdict": "press",
+  "13.2.knights": "thread",
+  "13.5.arcade": "splice",
+  "13.10.concert": "splice",
+  "14.5.env": "thread",
+  "14.8.eye": "splice",
+  "14.10.dagger": "press",
+  "14.13.pil": "press",
+  "14.14.shot": "press",
+  "14.16.partner": "press",
+  "14.17.och": "press",
+  "15.0.where": "thread",
+  "15.7.fruit": "thread",
+  "15.8.flowers": "splice",
+  "16.7.nikai": "press",
+  "16.9.accuse": "splice",
+  "16.9.verdict": "strike",
+  "17.3.up": "splice",
+  "17.5.route": "thread",
+  "17.7.plan": "thread",
+  "18.5.tamao": "press",
+  "18.8.ch4a": "thread",
+  "19.3.mirror": "splice",
+  "19.8.reizou": "thread",
+  "19.9.date": "splice",
+  "19.10.loop": "thread"
 };
   const modeOf=(c,l)=>c && plan[c.themeId.slice(0,2)+'.'+c.n+'.'+l.id];
   const esc=x=>G.UI.esc(String(x??''));
@@ -210,15 +267,16 @@ G.Fieldwork = (() => {
     let ready=false, revision=0;
     const N=L.labels.length, opt=i=>L.slotOptions?.[i]||L.options||[], labels=L.labels;
     const fixed=L.type==='choice';
-    const title=N===2&&L.id==='height'?'채광창 높이':({road:'역에서 해안까지',pack:'옷 더미',row:'거리 배치',genko:'원고 다섯 권',draw:'풍경 재구성',order:'소리의 순서',height:'신장 추정',sort:'두 시각의 흔적'})[L.id]||names[mode]||G.Studio.names[mode];
+    const title=L.measure?.title?L.measure.title:N===2&&L.id==='height'?'채광창 높이':({road:'역에서 해안까지',pack:'옷 더미',row:'거리 배치',genko:'원고 다섯 권',draw:'풍경 재구성',order:'소리의 순서',height:'신장 추정',sort:'두 시각의 흔적'})[L.id]||names[mode]||G.Workbench?.title(G.Play?.cur,L)||G.Studio.names[mode]||'사건 기록';
     let v=Array.from({length:N},(_,i)=>{
-      const x=Array.isArray(state.hand)?state.hand[i]:state.draft?.[i];
+      const x=Array.isArray(state.hand)?state.hand[i]:L.type==='text'?state.letters?.[i]?.toUpperCase():state.draft?.[i];
       return x!=null&&(fixed?opt(i).includes(x):L.type==='digits'?/^\d$/.test(x):/^[A-Z]$/.test(x))?x:null;
     });
     let active=0, tool=0, pressed=0, pendingToken=null, pendingSlot=null;
     const redo=()=>{const j=v.indexOf(null);active=j<0?0:j};
     redo();
-    const visual=G.VisualEvidence?.desk(G.Play?.cur,L.id)||'';
+    const reference=L.reference?.(G.Play?.cur);
+    const visual=reference?'<div class="ve-reference">'+reference+'</div>':G.VisualEvidence?.desk(G.Play?.cur,L.id)||'';
     root.innerHTML='<div class="fw-top"><b>'+esc(title)+'</b><small></small></div>'+visual+'<p class="fw-tip" role="status"></p><div class="fw-field"></div><div class="fw-foot"></div>';
     const field=root.querySelector('.fw-field'), foot=root.querySelector('.fw-foot');
     const tip=t=>root.querySelector('.fw-tip').textContent=t;
@@ -243,7 +301,9 @@ G.Fieldwork = (() => {
       undo.disabled=!history.length;
       const msg=root.closest('#modal-body')?.querySelector('.lock-msg');
       if(msg){msg.textContent='';msg.className='lock-msg'}
-      state.hand=v.slice();if(fixed)state.draft=v.slice();progress();G.Save.persist()};
+      state.hand=v.slice();
+      if(L.type==='text')state.letters=v.map(x=>x??'');
+      else state.draft=v.slice();progress();G.Save.persist()};
     const tick=()=>{save();cue()};
     const chip=(i,name,attr='')=>btn('<small>'+esc(name??labels[i])+'</small>'+esc(v[i]??'—'),'data-slot="'+i+'" '+attr,(i===active?'now ':'')+(v[i]!=null?'ink':''));
     const tabs=()=>'<div class="fw-tabs">'+seq(N,i=>chip(i))+'</div>';
@@ -281,7 +341,7 @@ G.Fieldwork = (() => {
     }
     function timeline(){
       const stack=L.id==='pack', street=L.id==='row', books=L.id==='genko';
-      tip(books&&visual?'첫 장면과 끝 장면이 이어지도록 원고를 순서대로 누르거나 왼쪽 빈칸에 끌어 놓으세요.':'아래 조각을 빈자리에 끌어 놓거나 순서대로 누르세요. 놓은 두 조각은 끌어 서로 바꿀 수 있어요.');
+      tip(street?'가게 주인과 마주 보는 카페 창가에서 헌책방 양옆의 가게를 왼쪽부터 놓으세요.':books&&visual?'첫 장면과 끝 장면이 이어지도록 원고를 순서대로 누르거나 왼쪽 빈칸에 끌어 놓으세요.':'아래 조각을 빈자리에 끌어 놓거나 순서대로 누르세요. 놓은 두 조각은 끌어 서로 바꿀 수 있어요.');
       const order=Array.from({length:N},(_,i)=>stack?N-i-1:i);
       const tag=x=>books?'<i style="background:'+({'빨간 끈':'#9b301e','검은 끈':'#232021','파란 끈':'#276681','누런 끈':'#d2a344','흰 끈':'#fff'})[x]+'"></i>':'';
       const options=books?opt(0).slice():opt(0).slice().sort((a,b)=>a.localeCompare(b,'ko'));
@@ -303,12 +363,24 @@ G.Fieldwork = (() => {
         place?(pendingToken!=null?'선택한 쪽지를 놓을 칸을 누르세요.':pendingSlot!=null?'이 칸에 놓을 쪽지를 고르세요.':reverse?'위쪽 쪽지와 도면의 자리를 한 쌍씩 누르세요.':'쪽지와 방을 한 쌍씩 누르거나 쪽지를 끌어 놓으세요.'):'왼쪽 단서에서 오른쪽 근거까지 실을 이으세요. 양쪽을 차례로 눌러도 됩니다.');
       const bank=pool.map((x,j)=>btn(esc(x),'data-token="'+j+'"',(stamp&&tool===j?'now ':'')+(L.distinct&&v.includes(x)?'spent':''))).join('');
       const slots=seq(N,i=>chip(i));
+      // Keep a note open while comparing impressions. Only show evidence in the bag.
+      const folds=stamp&&L.sections?.map(({at,title,notes},j)=>{
+        const end=L.sections[j+1]?.at??N;
+        const rows=v.slice(at,end);
+        const c=G.Play?.cur;
+        const found=(notes||[]).filter(([id])=>c?.st?.inv?.includes(id)||c?.st?.flags?.['got_'+id]);
+        const wasOpen=field.querySelector('[data-ref="'+at+'"]')?.open;
+        const page=found.length?'<details data-free data-ref="'+at+'"'+(wasOpen?' open':'')+'><summary>가방 기록 대조</summary>'+
+          found.map(([id,note])=>'<p><b>'+esc(c.stage?.items?.[id]?.name||'수첩')+'</b> '+esc(note)+'</p>').join('')+'</details>':'';
+        return '<section class="fw-fold"><div><b>'+esc(title)+'</b><span>'+rows.filter(x=>x!=null).length+' / '+rows.length+'</span></div>'+
+          page+'<div class="fw-stamps">'+seq(rows.length,i=>chip(i+at))+'</div></section>';
+      }).join('');
       let map='';
       if(place){
         if(!reverse)map='<div class="fw-plan">'+[2,5,1,4,0,3].map(i=>chip(i)).join('')+'</div><div class="fw-bank">'+bank+'</div>';
         else map='<div class="fw-bank">'+slots+'</div><div class="fw-plan '+(L.id==='glue'?'paper':'shelf')+'">'+pool.map((x,j)=>btn('<small>'+esc(x)+'</small>'+esc(labels[v.indexOf(x)]||'·'),'data-token="'+j+'"',v.includes(x)?'ink':'')).join('')+'</div>';
       }
-      layout(map||(stamp?'<div class="fw-bank">'+bank+'</div><div class="fw-stamps">'+slots+'</div>':'<div class="fw-links"><div>'+slots+'</div><div>'+bank+'</div></div>'+threads));
+      layout(map||(stamp?'<div class="fw-bank">'+bank+'</div>'+(folds||'<div class="fw-stamps">'+slots+'</div>'):'<div class="fw-links"><div>'+slots+'</div><div>'+bank+'</div></div>'+threads));
       if(place){
         for(const el of field.querySelectorAll('[data-slot],[data-token]'))el.classList.toggle('now',el.dataset.slot!=null?+el.dataset.slot===pendingSlot:+el.dataset.token===pendingToken);
       }
@@ -443,14 +515,48 @@ G.Fieldwork = (() => {
       };sync();
     }
     function calendar(){
-      let month=+(v.slice(0,2).join(''))||1;
+      // 쇼와 9년의 기록. 시차나 일광절약시간이 날짜 계산에 개입하지 않는다.
+      const [sm,sd]=Number(G.Play?.cur?.n)===1?[2,11]:[3,18];
+      const day=(m,d)=>Date.UTC(1934,m-1,d)/86400000;
+      const start=day(sm,sd);
+      const daysIn=m=>day(m+1,1)-day(m,1);
+      // 기존 입력에서 덜 채운 두 자리를 한 자리로 읽거나 2월 31일을 3월로 넘기지 않는다.
+      // 화면에서만 유효하지 않은 칸을 비운다. 날짜를 새로 찍기 전까지 원래 초안은 둔다.
+      const pair=i=>v[i]==null||v[i+1]==null?null:Number(String(v[i])+v[i+1]);
+      const mm=pair(0),dd=pair(2);
+      const badMonth=mm!=null&&(mm<1||mm>12);
+      const badDay=dd!=null&&(dd<1||dd>(mm==null||badMonth?31:daysIn(mm)));
+      if(badMonth)v.fill(null);
+      else if(badDay)v.fill(null,2);
+      let month=pair(0)??sm;
       const drawMonth=()=>{
-        // 화환 두 건은 모두 쇼와 9년(1934)이다. 2월 말일을 넘겨 세는 달력이다.
-        const days=[31,28,31,30,31,30,31,31,30,31,30,31][month-1];
-        layout('<div class="fw-roller">'+btn('‹','aria-label="지난달"')+'<strong>'+month+'월</strong>'+btn('›','aria-label="다음 달"')+'</div><div class="fw-month">'+seq(days,i=>btn(i+1,'data-day="'+(i+1)+'"',+v.slice(0,2).join('')===month&&+v.slice(2).join('')===i+1?'ink':''))+'</div>');
-        field.querySelectorAll('.fw-roller button').forEach((b,i)=>b.onclick=()=>{month=(month+(i?12:10))%12+1;cue();drawMonth()});
-        field.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{v=(String(month).padStart(2,'0')+b.dataset.day.padStart(2,'0')).split('');tick();drawMonth()});
-      };tip('달력을 넘기고 해당 날짜에 도장을 찍으세요.');drawMonth();
+        const days=daysIn(month);
+        const offset=new Date(Date.UTC(1934,month-1,1)).getUTCDay();
+        const chosen=v.includes(null)?null:day(pair(0),pair(2));
+        const header=sm+'월 '+sd+'일이 첫날';
+        const pending=badMonth||badDay?'달력에 없는 날짜예요. 다시 짚으세요.':'내릴 날을 짚으세요';
+        const tally=chosen==null?pending:chosen<start?'화환을 달기 전입니다':(chosen-start+1)+'일째';
+        const grid=seq(7,i=>'<b aria-hidden="true">'+'일월화수목금토'[i]+'</b>')+
+          seq(offset,()=>'<span></span>')+seq(days,i=>{
+            const d=i+1,pos=day(month,d),picked=chosen===pos;
+            const cls=[pos===start?'w-start':'',chosen!=null&&pos>=start&&pos<=chosen?'w-range':'',picked?'ink':''].join(' ');
+            return btn(d,'data-day="'+d+'" aria-pressed="'+picked+'" aria-label="'+month+'월 '+d+'일'+(pos===start?' 화환을 단 날':'')+'"',cls);
+          });
+        layout('<div class="fw-roller">'+btn('‹','aria-label="지난달"')+'<strong aria-live="polite">'+month+'월</strong>'+btn('›','aria-label="다음 달"')+'</div>'+
+          '<div class="w-summary" role="status">'+header+' · '+tally+'</div><div class="fw-month w-month">'+grid+'</div>');
+        field.querySelectorAll('.fw-roller button').forEach((b,i)=>b.onclick=()=>{
+          month=(month+(i?12:10))%12+1;
+          cue();drawMonth();
+          field.querySelectorAll('.fw-roller button')[i].focus({preventScroll:true});
+        });
+        field.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{
+          const d=b.dataset.day;
+          v=(String(month).padStart(2,'0')+d.padStart(2,'0')).split('');
+          tick();drawMonth();
+          field.querySelector('[data-day="'+d+'"]').focus({preventScroll:true});
+        });
+      };
+      tip('단 날에 테두리가 있습니다. 달을 넘겨 내릴 날에 도장을 찍으세요.');drawMonth();
     }
     function scale(){
       const max=N===3?250:10**N-1,min=N===3?100:0;
@@ -471,19 +577,92 @@ G.Fieldwork = (() => {
     function signal(){
       tip('종을 필요한 횟수만큼 치고 한 묶음씩 기록하세요. 다섯 번부터는 연타입니다.');
       layout(tabs()+btn(svg(160,130,'<path d="M17 103Q33 92 38 52Q45 7 80 12Q117 9 122 52Q125 92 143 103Z" fill="#b17a37" stroke="#5d411d" stroke-width="5"/><path d="M23 94H137M42 42H118" stroke="#f2cf84" stroke-width="4"/>'+dots(80,111,10,'#714b23'))+'<b>'+(pressed>=5?'연타':pressed+'타')+'</b>','data-bell','fw-bell')+btn('한 묶음 기록','data-set','fw-set'));
-      bindSlots();field.querySelector('[data-bell]').onclick=()=>{pressed=Math.min(pressed+1,5);G.Sound.play('signalBell');draw()};
+      bindSlots();
+      undo.disabled=!pressed&&!history.length;
+      undo.textContent=pressed?'한 타 취소':'되돌리기';
+      field.querySelector('[data-set]').disabled=!pressed;
+      const bell=field.querySelector('[data-bell]');
+      bell.disabled=pressed>=5;
+      bell.setAttribute('aria-label','종 치기 · '+(pressed>=5?'연타':pressed+'타'));
+      bell.onclick=()=>{pressed=Math.min(pressed+1,5);G.Sound.play('signalBell');draw()};
       field.querySelector('[data-set]').onclick=()=>{if(!pressed)return;set(active,pressed===5?'연타':pressed+'타');pressed=0;draw()};
+    }
+    // 배운 점자만 표시한다. 다섯 줄의 메모는 추리 입력과 분리하여 방을 나가도 유지한다.
+    function attachBraille(){
+      const c=G.Play?.cur;
+      if(c?.themeId!=='17-nisen-douka'||c.n!==6||!['first','msg'].includes(L.id))return;
+      if(!c.st.flags?.got_tenji&&!c.st.inv?.includes('tenji')){
+        field.insertAdjacentHTML('beforebegin','<p class="br-lesson">점자표가 필요하면 안마사에게 배워 오세요.</p>');
+        return;
+      }
+      const sheet=c.stage.items?.angou?.look||'',lesson=c.stage.items?.tenji?.look||'';
+      const groups=sheet.match(/<div class="paper">([^<]+)<\/div>/)?.[1].split(',').map(x=>x.trim()).filter(Boolean);
+      const table=lesson.match(/<table class="tenji">[\s\S]*?<\/table>/)?.[0];
+      if(!table||groups?.length!==75)return;
+      const first=L.id==='first', last=first?7:75, count=first?1:5;
+      const scratch=c.st.brailleNotes ||= {};
+      const panel=document.createElement('details');
+      panel.className='br-desk'; panel.open=true;
+      panel.innerHTML='<summary>점자표와 해독 메모</summary>'+
+        '<div class="br-legend">왼쪽 ①나 ②무 ③아<br>오른쪽 ④미 ⑤타 ⑥불</div>'+
+        (first?'':'<div class="br-lines">'+seq(count,i=>btn((i+1)+'줄','data-line="'+i+'"'))+'</div>')+
+        '<div class="br-groups"></div><p class="br-focus" role="status"></p>'+
+        '<div class="br-chart" role="region" tabindex="0" aria-label="첫소리, 모음, 받침 점자표">'+table+'</div>'+
+        '<p class="br-rules">첫소리 ㅇ은 생략합니다. ⑥ 다음에 첫소리가 오면 된소리표, 모음이 오면 ㅅ입니다.</p>'+
+        '<label class="br-note"><span></span><input maxlength="80" type="text" autocomplete="off" placeholder="읽은 자모나 글자를 적으세요"></label>';
+      field.before(panel);
+      const bank=panel.querySelector('.br-groups');
+      const note=panel.querySelector('input'),desc=panel.querySelector('.br-focus');
+      let line=first?0:Math.max(0,Math.min(4,Number.isInteger(scratch.line)?scratch.line:0));
+      function select(idx){
+        const word=groups[idx];
+        const dots=[...word].map(x=>'①②③④⑤⑥'['나무아미타불'.indexOf(x)]).join('');
+        desc.textContent=(idx+1)+'번째 · '+word+' → '+dots;
+        bank.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.group===idx)));
+      }
+      function showLine(i){
+        line=i;
+        if(!first)scratch.line=i;
+        panel.querySelectorAll('[data-line]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.line===i)));
+        const from=15*i;
+        bank.innerHTML=groups.slice(from,Math.min(from+15,last)).map((word,j)=>
+          btn(esc(word),'data-group="'+(from+j)+'" aria-label="'+(from+j+1)+'번째 '+esc(word)+'"')).join('');
+        bank.querySelectorAll('button').forEach(b=>b.onclick=()=>select(+b.dataset.group));
+        panel.querySelector('.br-note span').textContent=(i+1)+'줄 메모';
+        note.value=typeof scratch[i]==='string'?scratch[i].slice(0,80):'';
+        select(from);
+      }
+      panel.querySelectorAll('[data-line]').forEach(b=>b.onclick=()=>{showLine(+b.dataset.line);G.Save.persist()});
+      note.oninput=()=>{scratch[line]=note.value.slice(0,80)};
+      note.onchange=()=>G.Save.persist();
+      showLine(line);
+    }
+    attachBraille();
+    // Labels and punctuation occupy no answer slots. Keep the stored digits
+    // and validation identical to the classic dial.
+    function measuredFields(){
+      let i=0;
+      const fields=L.measure.fields.map(([label,pattern])=>{
+        const cells=[...pattern].map(ch=>{
+          if(ch!=='#')return '<b aria-hidden="true">'+esc(ch)+'</b>';
+          const k=i++;
+          return btn(esc(v[k]??'·'),'data-slot="'+k+'" aria-label="'+esc(labels[k])+' '+esc(v[k]??'빈칸')+'" style="width:clamp(36px,10vw,46px);min-height:44px;font-size:19px"',(k===active?'now ':'')+(v[k]!==null?'ink':''));
+        }).join('');
+        return '<div role="group" aria-label="'+esc(label)+'" style="min-width:0"><small style="display:block;font-size:14px;padding:4px 0">'+esc(label)+'</small><span style="display:inline-flex;align-items:center;gap:3px">'+cells+'</span></div>';
+      }).join('');
+      return '<div class="fw-measures" style="display:flex;flex-wrap:wrap;justify-content:space-evenly;gap:7px">'+fields+'</div>';
     }
     function keys(){
       const letters=mode==='code';
       tip(letters?'활자를 눌러 문장을 조판하세요. 수정할 자리를 먼저 누를 수 있습니다.':'빈칸을 고르고 아래 숫자 키로 값을 찍으세요.');
-      layout((letters?'<div class="fw-type">'+seq(N,i=>btn(v[i]||'·','data-slot="'+i+'"',i===active?'now':''))+'</div>':tabs())+
+      layout((L.measure?measuredFields():letters?'<div class="fw-type">'+seq(N,i=>btn(v[i]||'·','data-slot="'+i+'"',i===active?'now':''))+'</div>':tabs())+
         '<div class="fw-keys '+(letters?'letters':'')+'">'+[...(letters?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'1234567890')].map(x=>btn(x,'data-char="'+x+'"')).join('')+'</div>');
       bindSlots();field.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{set(active,b.dataset.char);draw()});
     }
     const modes={route,timeline,stamp:board,link:board,place:board,cipher:trace,trail:trace,file:dossier,shutter:dossier,panel,clock:instrument,compass:instrument,calendar,scale,signal,ledger:keys,code:keys};
     const draw=()=>{
       if(modes[mode])modes[mode]();
+      else if(['thread','splice','press'].includes(mode))G.Workbench.render({mode,field,opt,v,active,labels,btn,esc,draw,set,layout,tip,bindSlots,tabs});
       else G.Studio.render({mode,v,opt,labels,active,set,draw,tip,field,layout,tabs,bindSlots,btn,esc,seq,wire,state,save,id:L.id});
       G.VisualEvidence?.decorate(field,G.Play?.cur,L.id,v,active);
       progress();lines()
@@ -493,6 +672,7 @@ G.Fieldwork = (() => {
     const undo=foot.querySelector('[data-undo]');
     undo.disabled=true;
     undo.onclick=()=>{
+      if(mode==='signal'&&pressed>0){pressed--;draw();cue();return}
       if(!history.length)return;
       const [before,cross]=JSON.parse(history.pop());
       const changed=v.findIndex((x,i)=>before[i]!==x);

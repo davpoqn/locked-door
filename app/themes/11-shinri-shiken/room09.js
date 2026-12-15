@@ -14,8 +14,8 @@
     [25, '', '상자', '책장', 1.0, '인형', 1.2], [26, '○', '범죄', '살인', 0.7, '경찰', 3.7], [27, '', '만족', '완성', 0.8, '가정', 2.0], [28, '', '여자', '정치', 1.0, '누이', 1.3],
     [29, '', '그림', '병풍', 0.9, '경치', 1.3], [30, '○', '훔치다', '돈', 0.7, '말', 4.1],
   ];
-  const TABLE = '<table style="font-size:12px;border-collapse:collapse"><tr><th>#</th><th></th><th>자극어</th><th>후키야 세이이치로</th><th>초</th><th>사이토 이사무</th><th>초</th></tr>'
-    + ROWS.map((r) => `<tr>${r.map((c) => `<td style="padding:1px 5px">${c}</td>`).join('')}</tr>`).join('') + '</table>';
+  const TABLE = '<table style="width:100%;table-layout:fixed;font-size:15px;line-height:1.4;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums"><thead><tr><th scope="col" style="width:2.2em">번호</th><th scope="col">자극어</th><th scope="col">후키야</th><th scope="col">사이토</th></tr></thead><tbody>'+
+    ROWS.map(([n,mark,word,f,ft,s,st])=>'<tr style="border-top:1px solid #8a755b66;background:'+(mark?'#9474391c':'transparent')+'"><th scope="row">'+n+'</th><td style="padding:5px 1px;overflow-wrap:anywhere">'+mark+word+'</td><td>'+f+'<br><b>'+ft.toFixed(1)+'초</b></td><td>'+s+'<br><b>'+st.toFixed(1)+'초</b></td></tr>').join('')+'</tbody></table>';
   const NOON = '@noon', DUSK = '@dusk';
   const P = (id, at, rot, opts, extra) => Object.assign({ id, model: 'common:person', at, rot, solid: false, opts }, extra);
   const KASAMORI = { top: 'coat', topColor: '#3a3530', bottomColor: '#2a2622', hair: 'short', hairColor: '#1a1816', glasses: true, height: 1.66 };
