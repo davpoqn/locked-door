@@ -233,9 +233,31 @@ G.Store = (() => {
     })();
     return iapInit;
   }
+  // The UI may time out before a deferred transaction is delivered. Only consume a
+  // dated, explicit grant for the same outstanding order, never a stale revocation,
+  // an empty list, or a historical product ID from a timed-out read.
+  async function readCustomer(request,limit) {
+    const awaiting=new Map((G.Shop?.pending?.()||[]).map(p=>[p.sku,p.at]));
+    const response=await within(request,limit);
+    if(response===false && awaiting.size){
+      Promise.resolve(request).then(r=>{
+        const info=r?.customerInfo;
+        if(!validInfo(info)||!Number.isFinite(Date.parse(info.requestDate)))return;
+        const grants=new Map(),statuses=accessOf(info);
+        for(const {sku,at} of G.Shop.pending()){
+          if(awaiting.has(sku)&&awaiting.get(sku)===at&&statuses.get(sku)?.active)grants.set(sku,statuses.get(sku));
+        }
+        if(!grants.size)return;
+        onAccess?.(grants);
+        onOwned?.([...grants.keys()]);
+        if(!document.hidden)G.KR19?.onResume?.();
+      }).catch(()=>{ /* keep the unresolved order */ });
+    }
+    return response?.customerInfo;
+  }
   async function loadOwned() {
     try {
-      const info=(await within(Purchases.getCustomerInfo(),readLimit))?.customerInfo;
+      const info=await readCustomer(Purchases.getCustomerInfo(),readLimit);
       if(!validInfo(info))return false;
       owned(info);
       return true;
@@ -352,7 +374,8 @@ G.Store = (() => {
       const ids = [r?.productIdentifier,r?.transaction?.productIdentifier].filter(Boolean);
       const tx = r?.transaction?.transactionIdentifier || '';
       const prior=G.Save?.data?.purchases?.[sku],at=Date.parse(r?.customerInfo?.requestDate);
-      if (pid!==PREFIX+'hint' && r?.customerInfo!=null && !validInfo(r.customerInfo))return {pending:'check'};
+      if (pid!==PREFIX+'hint' && (!ids.length || ids.some(id=>id!==pid) ||
+          (r?.customerInfo!=null && !validInfo(r.customerInfo))))return {pending:'check'};
       if (!r || failed(r.customerInfo) || ids.some(id=>id!==pid) || accessOf(r.customerInfo).get(sku)?.active===false ||
         !ids.length ||
         (prior?.inactive && (!Number.isFinite(at) || at<=prior.checkedAt || (tx && tx===prior.tx)))) return {error:'unconfirmed'};
@@ -367,15 +390,15 @@ G.Store = (() => {
       if(code==='20'||name==='PAYMENT_PENDING_ERROR')return {pending:'approval'};
       if(code==='6'||name==='PRODUCT_ALREADY_PURCHASED_ERROR')return {pending:'owned'};
       if(code==='10'||name==='NETWORK_ERROR')return {pending:'check'};
-      return { error:'purchase' };
+      return pid===PREFIX+'hint'?{error:'purchase'}:{pending:'check'};
     }
   }
   // 구매 복원: 되살린 비소모성 sku 목록, 실패하면 null
   async function restore() {
     if (!(await within(initIap(),readLimit))) return null;
     try {
-      const r = await within(Purchases.restorePurchases(),20000);
-      return validInfo(r?.customerInfo) ? owned(r.customerInfo, false) : null;
+      const info=await readCustomer(Purchases.restorePurchases(),20000);
+      return validInfo(info) ? owned(info, false) : null;
     } catch (e) { return null; }
   }
   const priceText = (sku) => { const p = products[pidOf(sku)]; return (p && p.priceString) || ''; };

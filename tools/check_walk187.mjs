@@ -66,7 +66,7 @@ try {
   await send('Page.navigate',{url:pathToFileURL(path.resolve('app/index.html')).href});
   for(let i=0;i<120&&!await run('!!(window.G?.Play && G.Save.data && G.Hero3D.ready)');i++)await sleep(120);
   await run('G.Intro3D.stop();G.UI.hide();const cv=document.getElementById("space");cv.replaceWith(cv.cloneNode());true');
-  const debug=`entries,room,W,D,FP,blocked,findPath,clearLine,inspectHere,walkTo,camT,PAN,project,stopApproach,lensCam,
+  const debug=`entries,room,W,D,FP,blocked,findPath,clearLine,inspectHere,approachObject,isClose:e=>canReach(e,...(fpMode()?[FP.stand.x,FP.stand.z,FP_REACH]:[st.px,st.py,.9])),walkTo,camT,PAN,project,stopApproach,lensCam,
     pending:()=>fpMode()?FP.target:target,
     reset(x,z){
       stopApproach();FP.stand.x=st.px=x;FP.stand.z=st.py=z;
@@ -152,7 +152,10 @@ try {
           }
           d.inspectHere(e);
           if(window.hitID!==e.id)row.fail.push([e.id,'inspect']);
-          d.reset(x,z);s.goTo(e.p);
+          d.reset(x,z);const already=d.isClose(e);
+          d.approachObject(e);
+          if(!already&&window.hitID)row.fail.push([e.id,'opened at a distance']);
+          const stepping=!!d.pending();
           if(d.pending())row.walked++;
           let frames=0,last=[x,z],cut=0;
           const crossed=new Set();
@@ -166,6 +169,11 @@ try {
             last=next;
           }
           row.steps+=frames;row.collisions+=cut;
+          if(stepping&&window.hitID)row.fail.push([e.id,'opened while walking']);
+          if(!window.hitID){
+            if(!d.isClose(e))row.fail.push([e.id,'too far after walk',xy()]);
+            d.approachObject(e,true);
+          }
           if(crossed.size)row.crossings.push([e.id,...crossed]);
           if(window.hitID!==e.id||cut)row.fail.push([e.id,'walk',cut,frames,xy()]);
           else row.passes++;
@@ -276,8 +284,20 @@ try {
       const summary={key,w,h,state};records.push(summary);
       await shot(prefix+'-room');
       if(process.argv.includes('--scan'))continue;
+      const tapThenInspect=async pt=>{
+        const id=JSON.stringify(pt[2]);
+        await tap(pt[0],pt[1]);
+        if(!await run('G.UI.isOpen()')){
+          const walk=await run('(()=>{const t=d.pending();if(t&&t.e?.id!=='+id+')return false;let n=0;while(d.pending()&&n++<1600)s.update(1/30,false);for(let i=0;i<12;i++)frame();return !d.pending()&&!G.UI.isOpen()&&d.isClose(d.entries.find(e=>e.id==='+id+'))})()');
+          assert(walk,prefix+' approach');
+          const next=await run('label()?.[2]==='+id+'?label():at('+id+')');
+          assert.ok(next,prefix+' no reached target '+id);
+          await tap(...next);
+        }
+        assert.ok(await run('G.UI.isOpen()'),prefix+' no inspection');
+      };
       if(interrupts){
-        const pt=state.hits[0];
+        const pt=state.hits.find(([x,y])=>x>=18&&y>=44&&x<=w-18&&y<=h-22)||state.hits[0];
         assert.ok(pt,prefix+' no point on first screen');
         const [x,y,id]=pt;
         await run(`window.lostTest=0;window.ownerTest=0;
@@ -286,24 +306,25 @@ try {
         // A parent overlay takes pointer capture before release. Neither up
         // nor cancel reaches the canvas. The next tap must be a new gesture.
         const finger=(type,dx)=>send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+dx,y}]});
-        await finger('touchStart',0);await finger('touchMove',2);
+        await finger('touchStart',0);await sleep(48);await finger('touchMove',2);await sleep(48);
         await check('ownerTest&&s.canvas.hasPointerCapture(ownerTest)');
         await run('s.canvas.parentElement.setPointerCapture(ownerTest);true');
         await finger('touchMove',4);await finger('touchEnd',0);
         const released=await run('[lostTest,!!G.UI.isOpen(),Boolean(d.pending())]');
         console.log(prefix,'capture after handoff',released);
         assert.deepEqual(released,[1,false,false]);
-        await tap(x,y);
+        await tapThenInspect(pt);
         assert.ok(await run('!!(G.UI.isOpen()&&q1(".hand-open"))'),prefix+' first tap after capture loss was dropped');
         assert.equal(await run('readTarget()'),await run('s.nameOf(d.entries.find(e=>e.id==='+JSON.stringify(id)+').p)'));
         await run('G.UI.dismiss();frame();true');
         summary.handoff=true;
+        await enter(key,true);
         if(state.floor){
           await tap(...state.floor);
           await check('d.pending()&&!G.UI.isOpen()');
           const reroute=await run('s.update(1/30,false);frame();survey().hits[0]');
           assert.ok(reroute);
-          await tap(...reroute);await check('!d.pending()&&G.UI.isOpen()');
+          await tapThenInspect(reroute);await check('!d.pending()&&G.UI.isOpen()');
           assert.equal(await run('readTarget()'),await run('s.nameOf(d.entries.find(e=>e.id==='+JSON.stringify(reroute[2])+').p)'));
           summary.interrupted=true;
         }
@@ -322,8 +343,8 @@ try {
       };
       const inspect=async(pt,label,takeShot=false)=>{
         assert.ok(pt,prefix+' no '+label+' point');
+        await tapThenInspect(pt);
         const before=await pose();
-        await tap(pt[0],pt[1]);
         const name=await run('readTarget()');
         const expect=await run('s.nameOf(d.entries.find(e=>e.id==='+JSON.stringify(pt[2])+').p)');
         assert.equal(name,expect,prefix+' '+label+' wrong target');
@@ -379,9 +400,9 @@ try {
       };
       const target={'1.1':'pin','13.3':'nook','16.2':'akechi','16.9':'akechi','15.0':'oldman','6.5':'purse','18.4':'table','11.9':'desk'}[key];
       const pt=state.hits.find(p=>p[2]===target);
-      await inspect(pt,'entry',true);
+      await inspect(pt,'entry',true);await enter(key,true);
       if(key==='1.1'){
-        await inspect(state.hits.find(p=>p[2]==='pout'),'blood print');
+        await inspect(state.hits.find(p=>p[2]==='pout'),'blood print');await enter(key,true);
       }
       if(key==='16.9'||key==='16.2'){
         await slide(pt,'face');

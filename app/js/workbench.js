@@ -249,6 +249,20 @@ G.Workbench=(()=>{
       const confirm=body.closest('#modal')?.querySelector('#modal-actions .primary');
       if(confirm)confirm.hidden=true;
       msg.before(tray.querySelector('.fw-tip'));
+      // Short landscape phones have space for the guide beside the model.
+      // Move the original nodes so the record, tab stops and live readout
+      // stay unique and no inputs are rebuilt during rotation.
+      const field=tray.querySelector('.r187'),guide=field.querySelector('.r187-instruction');
+      const narrow=window.matchMedia('(orientation:landscape) and (min-width:510px) and (max-width:699px) and (max-height:440px)');
+      work.layoutTrial=()=>{
+        if(narrow.matches===(top.parentNode===work))return;
+        const keyFocus=top.contains(document.activeElement)?document.activeElement:null;
+        if(narrow.matches){leaf.before(top);leaf.prepend(guide)}
+        else{tray.prepend(top);field.prepend(guide)}
+        keyFocus?.focus({preventScroll:true});
+        tray.scrollTop=0;
+      };
+      work.layoutTrial();
     }
     pairModel(work,mode,c,L);
     const tower=tray.querySelector('.f-lab');

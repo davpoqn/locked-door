@@ -121,6 +121,7 @@ for(const [key,[kind,item,other]] of Object.entries(checks)){
   }
   console.log('PASS',key,kind);passed++;
 }
-assert.equal(passed,Object.keys(cases.rush).length===87?8:4);
+// Later releases can add other reactions without changing these eight.
+assert.equal(passed,cases.rush['10.6.tsurube']?8:4);
 assert.deepEqual(errors,[]);
 console.log({passed,bursts,disposed});

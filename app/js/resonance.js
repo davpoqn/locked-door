@@ -6,6 +6,15 @@ G.Resonance=(()=>{
   // event -> preferred object(s), movement, sound, seconds from impact.
   // Only the solved object and already observed evidence are eligible.
   const cues={
+    // 191 · the motion bridges the submitted object and its actual next state.
+    '08.4.pack':['kouC','retie','cloth',.08],
+    '12.8.bar':['tunnel','bendBar','metal',.12],
+    '14.19.yuseo':['house','matEnvelope','paper',.07],
+    '15.7.fruit':['book','matchPod','book',.04],
+    '16.9.accuse':['bojima','stripeGap','cloth',.1],
+    '17.7.henso':['furugi','outfitSale','cloth',.06],
+    '18.8.scene':['k1','handPlan','paper',.06],
+    '19.5.genko':['genko','collate','strips',.09],
     // 190 · turning points and final deductions on already visible objects.
     '14.18.drift':['balloon','northwest','cloth',.06],
     '15.12.truth':['cab1','lastWreath','cloth',.1],
@@ -198,6 +207,19 @@ G.Resonance=(()=>{
   const stillHere=a=>visible(a.e)&&a.anchor===a.e.group&&
     (!a.wreath||a.g===a.wreath.group&&visible(a.wreath))&&(!a.item||owner.st.inv?.includes(a.item));
 
+  // These two objects are the immediate reward of a confirmed action. The
+  // actual transfer belongs to Play.unlocked. Do not pre-give the item or
+  // read an unopened letter. Only the temporary camera sees this copy.
+  function handoff(a,c,p){
+    const letter=a.kind==='matEnvelope';
+    const key=letter?'yuseo':'room-plan',held=c.stage.items?.[key];
+    if(p.lock.then?.give!==key||held?.model!==(letter?'jinjja-yuseo':'room-plan'))return false;
+    if(!viewProof(a,{held:{model:held.model,opts:letter?{open:false}:held.opts}},c))return false;
+    mechanics(a);
+    for(const tick of a.ticks)tick(0);
+    return a.ticks.length>0;
+  }
+
   // Model-local movement. Store a precise rest transform, even for an already
   // opened cabinet. Collision meshes, room transforms and state flags never move.
   function mechanics(a){
@@ -244,7 +266,186 @@ G.Resonance=(()=>{
         new THREE.MeshBasicMaterial({color:tint,transparent:true,depthWrite:false,side:THREE.DoubleSide})));
       m.position.set(x,y,z);return m;
     };
-    if(kind==='unfoldSheet'){
+    if(kind==='retie'){
+      // The detached lid goes over the same basket. No second bottle in
+      // the close-up once the original has been put in the player's bag.
+      const lid=parts.find(o=>o.isGroup&&near(o.position.z,-.5));
+      if(!lid||!e.opts?.open)return;
+      if(owner.st.flags.got_bin){
+        const empty=parts.find(o=>o.isGroup&&near(o.position.x,.3)&&near(o.position.z,-.16));
+        if(empty){const v=empty.visible;empty.visible=false;a.restore.push(()=>empty.visible=v)}
+      }
+      const slide=t=>smooth((t-.12)/.41),lower=t=>smooth((t-.44)/.19);
+      at([lid],'z',t=>.5*slide(t));
+      at([lid],'y',t=>.31*smooth(t/.19)-.18*lower(t));
+      for(const [i,x] of [-.2,.2].entries()){
+        const strap=slab(.022,.004,.46,x,.302,0,0x39344e);
+        a.ticks.push(t=>{const u=smooth((t-.55-i*.035)/.2);strap.scale.z=.001+u;strap.position.z=.23*(u-1)});
+      }
+      const cross=slab(.76,.004,.022,0,.305,0,0x39344e);
+      a.ticks.push(t=>{const u=smooth((t-.69)/.17);cross.scale.x=.001+u;cross.position.x=.38*(u-1)});
+      a.detail=[g,0,.213,-.044,.575];a.eye=[.12,.94,.63];
+    }else if(kind==='bendBar'){
+      // Match the two pieces of the open model. Keep the top end fixed.
+      const bar=parts.find(o=>near(o.position.x,-.15)&&near(o.position.y,1.375)&&near(o.position.z,-1.62));
+      if(!bar||e.opts?.cut)return;
+      fixed([bar],'scale','y',()=>.27/.51);
+      fixed([bar],'position','y',()=>1.465);
+      const tip=own(a,new THREE.Mesh(new THREE.CylinderGeometry(.0125,.0125,.203,12),
+        new THREE.MeshPhongMaterial({color:0xaa7551})));
+      a.ticks.push(t=>{
+        const angle=.9*smooth((t-.17)/.46)+.055*pulse((t-.57)/.24);
+        tip.rotation.x=-angle;
+        tip.position.set(-.15,1.33-.1015*Math.cos(angle),-1.62+.1015*Math.sin(angle));
+      });
+      a.detail=[g,-.08,1.334,-1.62,.49];a.eye=[-.46,.11,1];a.section=.36;
+    }else if(kind==='matEnvelope'){
+      // Only the sealed side of the actual inventory envelope is visible.
+      const envelope=parts[0];
+      if(!envelope)return;
+      const mat=paper(.53,.37,x=>{
+        x.fillStyle='#b68b5b';x.fillRect(0,0,384,224);
+        for(let j=0;j<56;j++)for(let i=0;i<24;i++){
+          x.fillStyle=(i+j)%2?'#cba375':'#9c744b';x.fillRect(i*16,j*4,15,3);
+        }
+        x.fillStyle='#51483a';x.fillRect(0,206,384,18);
+        x.fillStyle='#ba9656';x.fillRect(0,209,384,2);x.fillRect(0,219,384,2);
+      });
+      mat.position.set(-.13,.021,-.18);
+      // Follow the paper packet's own transform. Show its overlapping
+      // folds, not the writing on its other face.
+      const seam=paper(.119,.248,x=>{
+        x.fillStyle='#c19662';x.fillRect(0,0,384,224);
+        for(const [y,sign] of [[224,-1],[0,1]]){
+          x.beginPath();x.moveTo(0,y);x.lineTo(192,y+sign*56);x.lineTo(384,y);
+          x.strokeStyle='#80532f';x.lineWidth=4;x.stroke();
+          x.fillStyle='#e1ba83';x.fill();
+        }
+        for(let i=0;i<700;i++){
+          x.fillStyle=i%2?'#fff1bb33':'#73341522';
+          x.fillRect((i*97)%384,(i*i*29+13*i)%223,3,.6);
+        }
+      });
+      const face=seam.quaternion.clone();
+      const reveal=t=>smooth((t-.09)/.68);
+      at([envelope],'z',t=>-.11+.263*reveal(t));
+      at([envelope],'x',t=>.042*reveal(t));
+      turn([envelope],'y',t=>.12*reveal(t));
+      a.ticks.push(t=>{
+        mat.rotation.x=-Math.PI/2-.17*pulse(t);
+        seam.position.copy(envelope.position);seam.position.y=.0166;
+        seam.quaternion.copy(envelope.quaternion).multiply(face);
+      });
+      a.detail=[g,-.106,.013,.113,.33];a.eye=[.02,1,.28];
+    }else if(kind==='matchPod'){
+      // A split, hooked lobe of the bait settles on one eighth of the
+      // engraved fruit. Never illustrate bait that hasn't been collected.
+      if(!owner.st.inv?.includes('bait'))return;
+      const shape=new THREE.Shape();
+      shape.moveTo(0,0);shape.quadraticCurveTo(.008,.005,.018,.001);
+      shape.quadraticCurveTo(.022,.001,.020,.005);
+      shape.quadraticCurveTo(.025,-.001,.017,-.002);
+      shape.quadraticCurveTo(.009,-.005,0,0);
+      const lobe=own(a,new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.002,bevelEnabled:false}),
+        new THREE.MeshPhongMaterial({color:0x713b20,side:THREE.DoubleSide})));
+      lobe.rotation.x=-Math.PI/2;
+      a.ticks.push(t=>{
+        const u=smooth(t/.69);
+        lobe.position.set(-.1344+.054*(1-u),.039+.013*pulse(u),-.065+.031*(1-u));
+        lobe.rotation.z=-1.26*(1-u);
+      });
+      a.detail=[g,-.121,.04,-.063,.072];a.eye=[0,1,.17];
+    }else if(kind==='stripeGap'){
+      // Compare the actual indigo and white bands through a narrow gap.
+      // No witness, face or location is revealed by the comparison.
+      for(const side of [-1,1]){
+        const slat=slab(.044,.21,.013,.04+side*.034,.745,.084,0x583927);
+        at([slat],'x',t=>.081*smooth((t-.05)/.63));
+        const rim=slab(.002,.21,.002,.04+side*.014,.745,.091,0x926448);
+        at([rim],'x',t=>.081*smooth((t-.05)/.63));
+      }
+      const rule=paper(.277,.028,x=>{
+        x.fillStyle='#cead77';x.fillRect(0,0,384,224);
+        for(let i=0;i<44;i++){
+          x.fillStyle=i%2?'#733d1619':'#ffffcc1a';x.fillRect(0,5*i,384,2);
+        }
+        x.fillStyle='#593e28';
+        for(let i=0;i<46;i++)x.fillRect(i*8.4,1,i%5===0?2.4:1.5,i%5===0?136:75);
+        x.fillRect(0,184,384,5);
+      });
+      rule.rotation.set(0,0,0);rule.position.set(.082,.694,.095);
+      at([rule],'y',t=>-.06*(1-smooth(t/.35)));
+      a.detail=[g,.082,.745,.067,.153];a.eye=[0,.03,1];
+    }else if(kind==='outfitSale'){
+      // Only the striped garment, apron and rolled belts removed by the
+      // sold variant leave the stall. Keep the brown garment on the rail.
+      for(const [i,x] of [-.45,.3,.15,.28].entries()){
+        const acquired=parts.filter(o=>near(o.position.x,x)&&
+          (i===0?near(o.position.y,1.12):i===1?near(o.position.y,1.33)||near(o.position.y,1.54):near(o.position.y,.7)));
+        const u=t=>smooth((t-.06*i)/.63);
+        at(acquired,'z',t=>.35*u(t));
+        at(acquired,'x',t=>(i===0?.19:-.09)*u(t));
+        at(acquired,'y',t=>.12*pulse(u(t))-1.2*u(t)**2);
+      }
+      a.detail=[g,-.077,1.18,.407,.94];a.eye=[.045,.27,1];
+    }else if(kind==='handPlan'){
+      // The inspector gives the floor plan, without adding a route or
+      // a solution to the subsequent line-of-sight exercise.
+      const sheet=parts.find(o=>o.isMesh&&o.material?.map);
+      if(!sheet)return;
+      const plane=new THREE.PlaneGeometry(.364,.257,24,1);
+      sheet.geometry=plane;a.restore.push(()=>plane.dispose());
+      sheet.rotation.set(-Math.PI/2,0,0);
+      const p=plane.attributes.position,v=p.array.slice();
+      a.ticks.push(t=>{
+        const u=smooth(t/.7),angle=1.44*(1-u);
+        for(let i=0;i<p.count;i++){
+          const x=v[i*3];
+          p.setXYZ(i,x<0?x*Math.cos(angle):x,v[i*3+1],Math.max(-x,0)*Math.sin(angle));
+        }
+        p.needsUpdate=true;plane.computeVertexNormals();
+        sheet.position.z=-.16*(1-u);sheet.rotation.z=.27*(1-u);
+      });
+      a.detail=[g,0,.001,0,.242];a.eye=[0,1,.025];
+    }else if(kind==='collate'){
+      // Each volume owns its cover and both ties. Spread the stacks,
+      // then bring the first volume to the top of the ordered pile.
+      const order=e.opts?.order;
+      if(!Array.isArray(order)||order.length!==5||parts.length<20)return;
+      for(const [slot,vol] of order.entries()){
+        const book=parts.slice(4*slot,4*slot+4);
+        const ribbons=[0x262126,0xdd9d18,0xae3323,0xfffcf2,0x204777];
+        // The ordinary cover texture bears a large Roman numeral. Turn
+        // to the bound side here: it is the coloured strings, not printed
+        // answers, that carry the continuation from one volume to the next.
+        const face=book[1],angle=book[0].rotation.y;
+        const visible=face.visible;face.visible=false;a.restore.push(()=>face.visible=visible);
+        const bound=paper(.36,.254,x=>{
+          x.fillStyle='#ede1c2';x.fillRect(0,0,384,224);
+          x.fillStyle='#97674766';
+          for(let i=0;i<16;i++)x.fillRect(114+i*14,26,1,174);
+          for(let i=0;i<13;i++)x.fillRect(114,26+i*14,211,1);
+          for(let i=0;i<11;i++)for(let j=0;j<12-(i%4);j++)x.fillRect(307-14*i,30+j*14,6,6);
+          x.fillStyle='#563d29';x.fillRect(41,0,33,224);
+          x.fillStyle='#'+ribbons[vol].toString(16).padStart(6,'0');x.fillRect(44,0,27,224);
+          x.strokeStyle='#583a2c';x.lineWidth=3;
+          for(const dir of [-1,1]){
+            x.beginPath();x.ellipse(57+dir*18,62,20,11,-dir*.5,0,Math.PI*2);
+            x.stroke();x.fill();
+          }
+        });
+        bound.position.y=.03+.03*slot;bound.rotation.z=angle;
+        const tie=slab(.028,.032,.01,-.126,.0145+.03*slot,.13,ribbons[vol]);
+        tie.position.applyAxisAngle(new THREE.Vector3(0,1,0),angle);tie.rotation.y=angle;
+        book.push(bound,tie);
+        const start=slot%2?1:-1;
+        const out=t=>smooth(t/.33),back=t=>smooth((t-.44-.035*(4-vol))/.29);
+        at(book,'x',t=>(vol-2)*.368*(out(t)-back(t)));
+        at(book,'y',t=>.03*(4-vol-slot)*smooth((t-.26)/.28)+.065*pulse(back(t)));
+        at(book,'z',t=>start*.098*(out(t)-back(t)));
+      }
+      a.detail=[g,0,.084,0,.985];a.eye=[.02,1,.69];
+    }else if(kind==='unfoldSheet'){
       // Flatten the fold of the exact copy in the bag. The upper edge
       // has been trimmed nearly to the ruling, leaving no maker's mark.
       let sheet;
@@ -1283,7 +1484,7 @@ G.Resonance=(()=>{
     const result=body.querySelector('.lock-msg');
     const input=body.querySelector('.wb-tray,.dial-entry');
     const reading=body.querySelector('.wb-file,.dial-paper');
-    const keepQuestion=a.item||a.wreath||['northwest','readDots','datelines'].includes(a.kind);
+    const keepQuestion=a.item||a.wreath||a.handoff||['northwest','readDots','datelines','retie','bendBar','matchPod','stripeGap','outfitSale','collate'].includes(a.kind);
     const question=keepQuestion&&(reading||body.querySelector(':scope > p'));
     const place=()=>{
       const panel=body.getBoundingClientRect();
@@ -1365,6 +1566,10 @@ G.Resonance=(()=>{
       if(take.wreath)last.detail=take.wreath.id;
       if(reduced()||kind==='voice')return response;
       current=make(e,kind);current.key=key;current.staged=staged;
+      if(kind==='matEnvelope'||kind==='handPlan'){
+        current.handoff=true;
+        return response;
+      }
       if(!viewProof(current,take,c)){stop();last.staged=response.staged=false;return response}
       if(kind==='projection'||kind==='testimony')curtain(current);
       else {
@@ -1382,6 +1587,7 @@ G.Resonance=(()=>{
     if(!live(c)||!p?.lock||!a?.staged||a.key!==id(c,p)||a.shown||!stillHere(a)||reduced())return false;
     a.shown=true;a.duration=duration;
     try{
+      if(a.handoff&&!handoff(a,c,p)){stop();return false}
       const ok=closeup(a,body,duration);a.at=performance.now();
       if(ok&&last)last.presented=true;
       return ok;

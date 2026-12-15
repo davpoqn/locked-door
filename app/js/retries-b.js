@@ -47,7 +47,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   '09.9.final': G.RetryQuestion('‘#4’ 쪽으로 급히 떠나야 한다면 유언장의 어느 대목이 달라져야 할까?'),
   // 10
   '10.0.log': G.RetryQuestion('#period초 간격에 멈춘 빛은 #duration초. 이대로 초침을 옮기면 관측한 소등 시각과 맞나?'),
-  '10.1.roster': G.RetryQuestion('도모다는 ‘#1’, 가자마는 ‘#2’. 지금 대로라면 서로 볼 수 있었을까?'),
+  '10.1.roster': G.RetryQuestion('도모다는 ‘#1’, 가자마는 ‘#2’. 당직표의 근무지와 문패에 적힌 집을 섞지는 않았나?'),
   '10.2.order': G.RetryQuestion('‘#first’부터 ‘#last’까지. 한 사람의 마지막 기억과 다른 사람의 첫 기억이 겹치는 대목은 어디지?'),
   '10.3.memo': G.RetryQuestion('‘#2’ 순서로 바닥에 겹쳐 보자. 어느 흔적이 다른 흔적을 덮을까?'),
   '10.4.origin': G.RetryQuestion('‘#1’에서 바위를 옮겨 보자. 꼭대기까지 오르려면 어느 길을 지나야 할까?'),
@@ -70,7 +70,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   // 12
   '12.0.exit': G.RetryQuestion('‘#3’ 쪽으로 달려 나가 보자. ‘#2’에서 오는 경찰과 마주칠까?'),
   '12.0.placard': G.RetryQuestion('열쇠 ‘#1’을 구멍에 포개 보자. 끝이 걸리는 곳과 홈이 닿는 곳을 따로 봤나?'),
-  '12.1.panel': G.RetryQuestion('‘#1’을 밀어 보자. 판이 빠져나올 만큼 옆에 틈이 남을까?'),
+  '12.1.panel': G.RetryQuestion('‘#1’의 테두리와 울림을 각각 적어 보자. 한 가지 특징만 같은 판도 있지 않았나?'),
   '12.1.room1': G.RetryQuestion('통로는 ‘#1’, 몸집은 ‘#2’. 실제로 그 틈을 통과할 수 있을까?'),
   '12.2.climber': G.RetryQuestion('‘#1’에 멈춘 ‘#2’. 몸을 뻗으면 다음 발을 디딜 곳이 있을까?'),
   '12.3.search': G.RetryQuestion('‘#1’에 숨었다면 누군가 손을 댔을 때 무엇이 달라졌을까?'),
@@ -81,8 +81,8 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   '12.6.order': G.RetryQuestion('견본은 ‘#1’, 주문품은 ‘#2’. 겉에서 어느 쪽이 어느 것인지 가릴 수 있나?'),
   '12.7.height': G.RetryQuestion('높이를 #0으로 놓았다. 위에서 잰 거리와 아래에서 잰 거리를 이어 보자.'),
   '12.7.route': G.RetryQuestion('‘#2’에 ‘#1’ 쪽을 지나 보자. 어느 쪽 시야에 걸릴까?'),
-  '12.8.bar': G.RetryQuestion('‘#1’의 ‘#2’ 쪽을 비우면 남은 틈이 어떻게 생길까?'),
-  '12.8.letter': G.RetryQuestion('편지를 쓴 사람이 ‘#1’이라면 그 자리에서 어느 쪽에 말을 전할 수 있었을까?'),
+  '12.8.bar': G.RetryQuestion('‘#1’ 쪽에서 들은 울림과 ‘#2’ 쪽에서 느낀 감촉을 따로 떠올려 보자. 두 기록이 같은 자리에 모일까?'),
+  '12.8.letter': G.RetryQuestion('서명은 가리고 획의 끝을 보자. ‘#1’ 쪽 영수증과 편지에 같은 버릇이 보이나?'),
   '12.9.where': G.RetryQuestion('‘#1’ 쪽에서 본 불빛의 갓을 떠올리자. 기록에 적힌 모습과 같은가?'),
   '12.10.south': G.RetryQuestion('‘#1’에서 ‘#2’까지. 짐과 손님이 같은 열차에 올라야만 했을까?'),
   '12.11.stopper': G.RetryQuestion('‘#2’ 쪽에서 열면 ‘#3’ 크기의 물건이 빠져나올 공간이 있을까?'),

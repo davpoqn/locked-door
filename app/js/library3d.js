@@ -797,7 +797,6 @@ G.Library3D = (() => {
     setStudy(false);resetWorld();heroYaw=heroYawT=0;
     glow.material.opacity=.85;
     tween(.27,k=>{cv.style.opacity=String(.2+.8*k)});
-    snd('page');
     await booksOut(id,focusIdx);
   }
   function returnStudy(){
@@ -812,6 +811,7 @@ G.Library3D = (() => {
     refreshMarks(); books.forEach((bk) => refreshCover(bk));
     phase = 'out';
     RING.angle = RING.target = -focus * STEP;
+    G.Sound?.bookSound?.('bookFan');
     const jobs = books.map((bk, i) => wait(i * 0.045).then(() => alive(id) && flyOut(bk, id)));
     wait(0.5).then(() => { if (alive(id)) tween(0.9, (k) => { glow.material.opacity = 0.85 * (1 - k); }); });
     await Promise.all(jobs);
@@ -880,7 +880,7 @@ G.Library3D = (() => {
       bk.rotation.y = r0 + wrapA(0 - r0) * k; bk.scale.setScalar(lerp(s0, S, k));
     }, ease.io);
     if (!alive(id) || !open) return;
-    snd('flip');
+    G.Sound?.bookSound?.('bookCover');
     await tween(0.85, (k) => { bk.userData.pivot.rotation.y = -Math.PI * 0.93 * k; }, ease.back);
   }
 
@@ -917,9 +917,9 @@ G.Library3D = (() => {
     drawPage(bk.userData.page, p.head + (p.chTitle ? ` · ${p.chTitle}` : ''), '여기서 멈췄다', { sub: p.at });
     bk.userData.pageT.needsUpdate = true;
     buildRiffle(bk, p.done);
+    G.Sound?.bookSound?.('bookLeaves',riffle.length);
     await Promise.all(riffle.map((pg, j) => wait(j * (0.05 + j * 0.006)).then(() => {
       if (!alive(id)) return null;
-      if (j % 3 === 0) snd('flip');
       return tween(0.32 + j * 0.02, (k) => { pg.rotation.y = -Math.PI * (0.9 - j * 0.004) * k; }, ease.out);
     })));
     if (!alive(id)) return;
@@ -1666,7 +1666,7 @@ G.Library3D = (() => {
       ready.then(() => { if (!alive(id)) return; const ci = list.findIndex((t) => t.id === opts.close); if (ci >= 0) closeScene(ci); else ringNow(id, focusIdx); });
     } else if (opts.fanOut && !reduce) {
       // 확정한 첫 책이 앞에 오도록 기존 공중 펼침 연출을 한 번만 재생한다.
-      phase='arrive'; glow.material.opacity=.85; snd('page');
+      phase='arrive'; glow.material.opacity=.85;
       booksOut(id, focusIdx);
     } else if (!opts.open && !opts.browse) enterStudy(opts.walk);
     else {
@@ -1676,7 +1676,7 @@ G.Library3D = (() => {
     }
     frame();
   }
-  function stop() { G.Experience?.detach();firstTour=false;clearTimeout(moveTimer);setStudy(false);cv.style.opacity='';running = false; cancelAnimationFrame(raf); ++run; tweens = []; walking = false; hideSheets(); }
+  function stop() { G.Sound?.stopBooks?.();G.Experience?.detach();firstTour=false;clearTimeout(moveTimer);setStudy(false);cv.style.opacity='';running = false; cancelAnimationFrame(raf); ++run; tweens = []; walking = false; hideSheets(); }
   function screen(name) {
     if (name === 'library') return;
     if (running) stop();

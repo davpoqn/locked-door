@@ -64,6 +64,7 @@
       { id: 'hong', model: 'common:person', at: [13.6, 6.0], rot: 90, if: '@now', opts: { top: 'jacket', topColor: '#d8cfbc', bottom: 'pants', bottomColor: '#d8cfbc', ghost: true, height: 1.62 }, name: '홍서방이 섰던 벼랑 기슭',
         look: '홍서방은 여기, 벼랑 기슭에 서 있다가 짚인형처럼 허리를 꺾으며 떨어졌다고 했다.',
         lock: {
+          need: { proof: 'aim1|aim2', say: '기억 속의 풍경이 서로 다르다. 그날 증인이 본 장면부터 확인하자.' },
           id: 'shot', log: '그날 자정의 총알 길을 재었다. 숲에서 이 자리까지는 바위가 막고, 오상억의 자리에서 이 자리까지는 트여 있었다.', type: 'choice', labels: ['숲에서 이 자리까지', '오상억 자리에서 이 자리까지'],
           slotOptions: [['바위가 막는다', '트였다'], ['트였다', '바위가 막는다']],
           answer: ['바위가 막는다', '트였다'], maxTries: 3, button: '총알 길을 적는다',

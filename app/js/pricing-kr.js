@@ -54,7 +54,21 @@ G.KR19 = (() => {
     const back=()=>G.Screens.settings();
     const options=!failed&&(!renew||simulated())&&hasOffer();
     const pending=free?G.Shop.pending():[];
-    const waiting=pending.map(({sku,kind})=>line(title(sku),kind==='approval'?'승인 대기':kind==='owned'?'복원 필요':'결과 확인 중'));
+    const stamp=time=>{
+      const d=new Date(time),pad=n=>String(n).padStart(2,'0');
+      return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+pad(d.getHours())+':'+pad(d.getMinutes());
+    };
+    const waiting=pending.map(({sku,kind})=>{
+      const state=kind==='approval'?'승인 대기':kind==='owned'?'복원 필요':'결과 확인 중';
+      const checks=G.Shop.history(sku).map(h=>{
+        const action=h.kind==='status'?'상태 확인':'구매 복원';
+        const outcome=h.result==='waiting'?'응답 대기':h.result==='failed'?'조회 실패':'결과 미확정';
+        return '<div class="kr-note" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px">'+
+          '<b>'+action+' · '+outcome+'</b><time>'+stamp(h.time)+'</time></div>';
+      });
+      return '<li><strong>'+esc(title(sku))+'</strong><span>'+state+'</span>'+
+        (checks.length?'<div style="flex-basis:100%">'+checks.join('')+'</div>':'')+'</li>';
+    });
     const expired=free?G.Shop.ended().map(sku=>line(title(sku),'이용 종료')):[];
     const decisions=free?G.Shop.decisions().map(({sku,kind})=>line(title(sku),kind==='cancelled'?'결제 취소':'결제 제한')):[];
     const approval=pending.some(p=>p.kind==='approval');
@@ -65,7 +79,7 @@ G.KR19 = (() => {
     const check=async()=>{
       if(checking)return;
       checking=true;
-      const ok=await G.Store.checkOwned().catch(()=>false);
+      const ok=await G.Shop.checkOrders();
       if(!current)return;
       checking=false;
       holdings(true,false,ok?'waiting':'failed');
@@ -82,8 +96,8 @@ G.KR19 = (() => {
         (about?'<p>'+about+'</p>':'')+
         (failed&&!waiting.length?'<p>가격을 불러오지 못했어요. 보유한 책은 그대로예요.</p>':'')+
         section('확인 중인 주문',waiting)+
-        (waiting.length?'<p role="status">'+guide+(approval&&status?' 가족에게 승인을 요청했다면 결과를 물어보세요.':'')+
-          '</p><p>스토어 구입 내역에 있다면 구매 복원을 눌러 주세요.</p>':'')+
+        (waiting.length?'<p role="status">'+guide+(approval?' 가족 승인 결과는 요청받은 분에게 확인하세요.':'')+
+          '</p><p>스토어 구입 내역에 있다면 구매 복원을 누르세요. 기존 책과 의상은 그대로예요.</p>':'')+
         section('최근 결제 결과',decisions)+
         section('스토어에서 종료된 내역',expired)+
         (expired.length?'<p>환불 여부는 스토어 구입 내역에서 확인하세요.</p>':'')+

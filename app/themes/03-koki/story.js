@@ -310,7 +310,7 @@ G.registerStory('03-koki', (K) => {
           ${lump(940, 760, 20, 2)}${lump(1180, 764, 26, 6)}
           ${shimenawa(650, 1560, 560)}
           ${fig({ x: 230, y: 772, h: 330, hat: 'police', tool: 'saber' })}${fig({ x: 380, y: 772, h: 320, pose: 'raise', lamp: 'on' })}` }), '#100e0d') },
-    { cap: '봉인은 손대지 않은 그대로였다. 대신 이상한 것들이 남았다.', svg: () => page(`${DEF}<rect width="1600" height="900" fill="#e6d9bd"/>
+    { cap: '철문 앞에 다시 모였다. 문틈에 바른 점토는 한 곳도 갈라지지 않았다.', svg: () => page(`${DEF}<rect width="1600" height="900" fill="#e6d9bd"/>
         ${lens(330, 410, 0, traceSeal(330, 410), '한 번도 뜯기지 않은 봉인')}${lens(800, 410, 1, traceCoal(800, 410), '철문 앞에 떨어진 석탄 덩이')}${lens(1270, 410, 2, traceLamp(1270, 410), '봉인 밖에 굴러 있던 꺼진 등')}`, '#e6d9bd') },
     { cap: '계장은 갱에서 일하는 미네키치의 가족들을 의심했다. 이웃 갱에서도 기사를 불러왔다.', svg: () => page(office(), '#7a5434') },
     { cap: '', svg: () => page(`

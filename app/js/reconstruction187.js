@@ -6,18 +6,18 @@ G.Recon187=(()=>{
     '01.3.gap':['증언의 빈 시간','위아래 손잡이를 밀어 혼자였던 때를 남기세요.','위는 시작, 아래는 끝이에요. 가운데 끊긴 곳에서 저녁 기록이 밤 기록으로 넘어가요.',[['시작',0,15,1],['끝',0,15,10]]],
     '02.6.paper':['괘선 투과대','묶음을 넘기고 고백서를 밀어 괘선을 포개세요.','오른쪽 위 묶음을 눌러 원지를 바꿔요. 고백서를 위아래로 밀어 줄의 진하기를 비교하세요.',[['묶음',1,12,1],['원지의 줄',1,16,3]]],
     '03.3.lastSample':['기록지의 박자','첫 병을 밀고 받침을 벌려요. 아래에서 병 수를 정하세요.','위에서 첫 병을 잡고 가로로 옮기세요. 가운데 접힌 받침을 당기면 병 사이가 벌어져요.',[['첫 시각',0,20,2],['간격',1,15,5],['시료 수',1,6,2]]],
-    '04.4.peep':['천장 틈의 시야','천장 틈을 짚고 같은 밤을 두 시계로 재현하세요.','불을 끈 뒤 빛과 소리 중 어느 쪽의 기록이 남는지 비교하세요.',[['천장',0,3,1],['시계',0,1,1],['감각',0,1,1]]],
+    '04.4.peep':['천장 틈의 시야','틈을 옮겨 아래를 보고 시계와 감각을 바꿔 보세요.','왼쪽은 천장 네 칸이에요. 두 시계를 짚고 오른쪽 아래에서 빛과 소리를 비교하세요.',[['천장',0,3,1],['시계',0,1,1],['감각',0,1,1]]],
     '05.10.depart':['밤길의 주행계','거리 숫자를 위아래로 밀고 속도계 바늘을 돌려요.','각 숫자는 백·십·일의 자리예요. 도착 시각에서 주행 시간만큼 되짚어 보세요.',[['거리',1,200,100],['시속',10,50,25]]],
     '06.9.window':['두 열차 사이','위아래 표를 밀고 마차 두 대의 간격을 맞춰 보세요.','위는 역 도착, 아래는 열차 출발이에요. 마차를 밀면 왕복에 걸리는 시간이 함께 달라져요.',[['역에 있던 때',0,15,1],['다음 열차',0,30,17],['편도',0,15,4]]],
     '07.12.cut':['사라진 실의 길이','실타래를 돌려 감고 실 끝을 쓸어 가닥을 벌리세요.','주운 실과 대조한 다음 아래 그림을 짚어 원인도 바꿔 보세요.',[['되감기',0,10,4],['단면',0,5,3],['원인',0,2,1]]],
-    '08.8.akechi8':['태엽과 빈 방','태엽을 감은 때를 옮기며 벨과 정지 시각을 비교하세요.','방 안에서 병이 이동한 경로와 드나든 곳을 짚고 금연 기간을 거꾸로 세세요.',[['태엽',0,3,1],['병',0,2,0],['경로',0,3,0],['금연',0,2,1]]],
+    '08.8.akechi8':['태엽과 빈 방','태엽을 돌리고 방에서 통로와 병을 짚어 보세요.','오른쪽 위는 통로, 아래는 병이 움직인 길이에요. 왼쪽 달력을 밀어 금연한 날도 바꿔 보세요.',[['태엽',0,3,1],['병',0,2,0],['경로',0,3,0],['금연',0,2,2]]],
     '09.3.report':['눈길의 겹자국','뒤축을 누르고 앞코를 늘려 보세요. 눈과 두 줄도 겹쳐 보세요.','오른쪽 위는 젖은 발의 동선이에요. 왼쪽 아래 눈을 쓸고 두 발자국을 포개 보세요.',[['밑창',0,2,1],['길이',0,12,4],['길',0,2,0],['눈',0,1,0],['겹침',0,2,0]]],
-    '10.4.origin':['바위와 등탑','돌을 해안 단면 위에 옮겨 표면과 놓였던 자리를 대조하세요.','끌어올리기와 계단으로 옮기기 두 길을 직접 그어 보세요.',[['돌의 자리',0,4,3],['운반 경로',0,1,1]]],
+    '10.4.origin':['바위와 등탑','아래 표본을 밀어 돌을 견주고 등탑에 올려 보세요.','표본은 조사한 만큼 보여요. 탑 왼쪽으로 당겨 올리거나 오른쪽 계단을 따라가 보세요.',[['돌의 자리',0,4,3],['운반 경로',0,1,1]]],
     '11.6.shokai':['압수품 정산대','띠지의 번호를 대조하고 합산할 것만 아래로 옮기세요.','묶음을 누르거나 쟁반으로 끌어 놓으세요. 다시 올리면 합계에서 빠져요.',[['묶음',0,4,0],['장부',0,31,0]]],
     '12.7.height':['망루의 단면','평지와 방, 창을 위아래로 옮겨 높이를 맞춰 보세요.','평지를 옮기면 방과 창도 따라가요. 방은 평지에서, 창은 방바닥에서 잰 높이예요.',[['평지',0,90,85],['고문실',-60,60,-15],['채광창',-20,20,0]]],
     '13.4.dial':['밀랍 인형의 보행','자에서 보폭을 맞추고 마루를 톡톡 짚어 걸으세요.','인형 앞을 짚으면 걷고 뒤를 짚으면 물러나요. 문턱에 닿는 발을 살펴보세요.',[['보폭',1,20,12],['걸음',0,20,3]]],
     '14.15.wait':['네거리 신호기','두 손잡이를 당겨 멈춘 때와 출발한 때를 맞춰요.','왼쪽은 정지, 오른쪽은 출발이에요. 시계 둘레에 두 순간 사이의 시간이 남아요.',[['정지 시작',0,16,3],['재출발',0,16,6]]],
-    '15.5.how':['우리 앞의 진흙길','자리와 이동 방식을 바꿔 보세요.','남은 부스러기까지 대조해 지난밤의 상황을 재현하세요.',[['통과',0,2,2],['이동',0,2,0],['먹이',0,2,2]]],
+    '15.5.how':['우리 앞의 진흙길','문을 밀고 흙길에 발자국과 먹이를 대 보세요.','맨 위는 조사한 길, 그 아래는 예상한 자국이에요. 맨 아래에서 먹이와 부스러기도 견줘 보세요.',[['통과',0,2,2],['이동',0,2,0],['먹이',0,2,2]]],
     '16.1.when':['길 건너 격자','잔을 짚고 시계 테두리를 돌려요. 격자도 밀어 보세요.','테두리의 구슬로 한 잔에 걸린 시간을 바꿔요. 안쪽 바늘이 가리키는 시각을 확인하세요.',[['마신 잔',1,6,1],['한 잔',1,6,3],['안방 불',0,1,0]]],
     '17.1.amount':['급료 봉투와 빈 가방','톡 누르면 한 다발, 길게 밀면 다섯 다발씩 옮겨요.','오른쪽으로 밀어 꺼내고 왼쪽으로 밀어 돌려놔요. 지급한 돈과 가방에 남은 돈을 따로 세어 보세요.',[['20엔권',0,24,0],['10엔권',0,24,0],['5엔권',0,24,0]]],
     '18.7.route':['신사 뒤 갈림길','두 매듭을 갈림길에 걸고 머문 시간을 더하세요.','푸른 끈은 가는 길, 금색 끈은 오는 길이에요. 아래 시계를 밀어 머문 시간을 넣으세요.',[['갈 때',0,1,0],['올 때',0,1,0],['머문 시간',0,15,0]]],
@@ -155,16 +155,57 @@ G.Recon187=(()=>{
         break;
       }
       case '04.4.peep':{
-        const x=49+a%2*70,y=30+Math.floor(a/2)*55;
-        art=repeat(4,j=>rect(14+j%2*70,4+Math.floor(j/2)*55,68,53,'#664835','#b68d64'))+
-          (seen.desk?rect(31,77,37,16,brown,cream):'')+(seen.wine?dot(57,84,3,rust):'')+
-          dot(x,y,18,'#ffeda02e',cream)+line('M'+(x-12)+' '+y+'h24',gold,3)+
-          dot(235,44,34,cream,gold)+group(235,44,line('M0 -25V0',brown,2),b?0:60)+group(235,44,line('M0 -17V0',brown,3),b?270:275)+
-          (d?rect(178,88,118,24,'#071415',shade)+dot(237,101,4,shade):line('M185 100h20l7 -11l7 20l8 -14l6 7h52',mint,2));
-        trial=take(0,a)+' · '+take(1,b)+' · '+take(2,d);
+        // The opening moves over the model. No object is painted through
+        // the boards, and a prop needs its own observation and a location.
+        const cx=gesture?.peepX??(41+a%2*74),cy=gesture?.peepY??(43+Math.floor(a/2)*74);
+        const boards=repeat(4,j=>group(5+(j%2)*74,6+Math.floor(j/2)*74,
+          rect(0,0,72,72,'#664534','#ad865e')+
+          repeat(4,n=>line('M4 '+(10+16*n)+'q16 -6 33 0t31 -1','#865d3e',1.6))+
+          line('M12 36Q38 31 60 36',navy,3)+dot(6,6,1.6,navy,shade)+dot(66,66,1.6,navy,shade)));
+        const desk=seen.desk||seen.tea;
+        const under=rect(4,5,149,150,'#9a8258',shade)+
+          repeat(4,n=>line('M4 '+(6+37*n)+'h148','#685633',3))+
+          (seen.desk?rect(18,100,43,30,brown,cream):'')+
+          (desk&&seen.book?rect(23,105,16,19,cream,brown)+line('M31 106v16',rust,1.5):'')+
+          (seen.tea?dot(48,123,8,'#943c2d',brown)+dot(48,124,4,cream):'')+
+          (desk&&seen.wine?dot(50,108,7,'#692537',cream)+dot(52,106,2,gold,brown):'');
+        const pair=seen.ghostR?[10,0]:seen.clock2120?[20,10]:null;
+        const face=(x,j)=>group(x,45,
+          (j?rect(-32,-35,64,70,brown,shade)+line('M0 22v13',gold,3):dot(0,-28,7,navy,gold))+
+          dot(0,0,26,cream,brown)+repeat(12,k=>group(0,0,line('M0 -24v3',brown,1.6),k*30))+
+          (pair?group(0,0,line('M0 4V-19',brown,2),pair[j]*6)+group(0,0,line('M0 2V-13',navy,4),270+pair[j]*.5)+dot(0,0,2):
+            text(0,6,'?',brown,18))+
+          text(0,47,j?'괘종':'회중시계',cream,14));
+        const heard=seen.clock2310||has('k1');
+        const below=d?
+          line('M172 127Q192 102 212 127Q192 152 172 127Z',cream,2)+dot(192,127,7,mint):
+          line('M177 125C172 94 223 108 202 132Q197 136 195 142Q183 149 184 135M184 125Q185 114 195 121Q201 126 192 130',cream,2.5);
+        art=boards+'<defs><clipPath id="peep191"><circle cx="'+cx+'" cy="'+cy+'" r="31"/></clipPath></defs>'+
+          '<g clip-path="url(#peep191)">'+under+'</g>'+dot(cx,cy,32,'none',cream)+
+          face(197,0)+face(276,1)+line('M'+(b?253:174)+' 97h46',gold,3)+
+          rect(162,104,152,50,'#081819',shade,5)+below+
+          (d&&seen.futon?rect(226,112,79,34,'#030609',shade)+line('M265 113v32',shade,2):
+            !d&&heard?repeat(3,j=>line('M'+(239+j*18)+' 117q12 10 0 20',mint,2)):
+            text(264,135,'?',cream,18));
+        trial=['북서','북동','남서','남동'][a]+' · '+(b?'괘종':'회중시계')+' · '+(d?'빛':'소리');
         record=[take(0,a),take(1,b),take(2,d)];
-        marks=[flagText(f['v.test'],'판자 바로 아래를 벗어나면 틈은 보이지 않았다.'),flagText(seen.ghostR||seen.clock0317,'집 시계는 십 분 늦다.'),flagText(seen.futon,'덧문을 닫고 불을 껐다.')];
-        select=(x,y)=>x<165?[0,(x>=83?1:0)+(y>=58?2:0)]:y<81?[1,1-b]:[2,1-d];
+        marks=[flagText(f['v.test'],'옆으로 비키면 틈이 가려졌다.'),
+          flagText(seen.ghostR,'귀가할 때 회중시계는 9시 10분, 괘종은 9시였다.'),
+          flagText(!seen.ghostR&&(seen.clock0317||seen.clock2120),'괘종은 십 분 늦었다.'),
+          flagText(seen.futon,'덧문을 닫고 불을 껐다.'),flagText(heard,'편지에 괘종이 울린 일이 적혀 있다.')];
+        tool={
+          surface:'peep',
+          actions:[['천장 칸',0,1,true],['시계',1,1,true],['빛과 소리',2,1,true]],
+          demo:'M115 42H46l7 -6m-7 6 7 6',
+          move:(s,u,v)=>{
+            if(s.x<158){
+              s.peepX=clamp(u,37,121);s.peepY=clamp(v,38,122);
+              return [0,(u<78?0:1)+(v<80?0:2)];
+            }
+            if(s.y<101)return [1,u<237?0:1];
+            return [2,s.drag?(u<s.x?0:1):1-d];
+          }
+        };
         break;
       }
       case '05.10.depart':{
@@ -284,22 +325,72 @@ G.Recon187=(()=>{
         break;
       }
       case '08.8.akechi8':{
-        const starts=[-210,480,1140,1330],t=starts[a],ends=t+1800;
-        const bell=360+720*Math.ceil((t-360)/720);
+        // A half-day alarm fires only once. The evening and morning
+        // candidates use the observed stopped minute and the 30-hour spring.
+        const start=[-110,610,1140,1330][a],stop=start+1800;
+        const bell=360+720*Math.ceil((start-360)/720);
         const when=t=>['일','월','화'][Math.floor(t/1440)]+' '+clock(t%1440);
-        const x=t=>17+(t+300)*.079;
-        const end=when(ends);
-        const loc=[[180,85],[254,76],[196,111],[234,57]][d],origin=[[270,95],[180,104],[234,57]][b];
-        art=span(x(t),x(ends),30,gold)+rule(31,21)+dot(x(t),29,7,rust)+
-          (seen.desk?text(79,16,'정지 '+end)+dot(x(bell),30,6,mint)+text(237,16,'벨 '+when(bell),mint):'')+
-          grid(173,54,130,60)+rect(219,90,29,16,brown)+line('M'+origin+'L234 95',mint,3)+dot(...origin,5,cream)+dot(...loc,8,rust)+
-          repeat(3,j=>rect(12+50*j,69,46,31,j===e?brown:navy,shade)+text(35+50*j,90,
-            ['입주',f.q4?'사흘':'일요일','하루'][j],cream,14));
-        trial=take(0,a)+' · '+take(1,b)+' · '+take(2,d)+' · '+take(3,e);
+        const dates=['토요일 밤','일요일 아침','일요일 저녁 7시','일요일 밤'];
+        const wind=group(34,47,
+          dot(0,0,28,brown,gold)+repeat(12,j=>group(0,0,line('M0 -27v4',cream),j*30))+
+          group(0,0,line('M0 4V-19',gold,4)+dot(0,-16,7,navy,gold)+dot(0,0,4,cream),a*90));
+        const day=group(5,100,rect(0,0,134,55,'#dbcbad',brown,5)+
+          repeat(3,j=>rect(9+42*j,4,31,4,brown,brown))+
+          text(67,30,['입주일','일요일','어제'][e],brown,15)+
+          (e?repeat(3,j=>rect(43+j*17,37,13,11,e===1||j===2?brown:'none',brown,1)):
+            line('M42 42h50',shade)));
+        // The apparent knot and the nails above the pillow are observations.
+        // A generic upper point represents an untested ceiling hypothesis.
+        const known=f.knocked,hasCase=seen['case']||f.q3;
+        const roof=known?251:223;
+        const [ex,ey]=[[157,68],[296,65],[195,17],[roof,17]][d];
+        const bx=hasCase?251:229,by=126;
+        const from=b===0?[184,116]:b===1?[159,66]:[ex,ey];
+        const drop=b===2;
+        const dx=drop?ex:bx;
+        const tt=gesture?.toss??0.55;
+        const bottleX=from[0]+(dx-from[0])*tt,bottleY=from[1]+(by-from[1])*tt;
+        const path='M'+from[0]+' '+from[1]+'L'+dx+' '+by;
+        art=grid(4,4,135,91)+wind+
+          text(98,22,'종',mint,14)+text(98,40,seen.desk?when(bell):'?',cream,15)+
+          text(98,63,'정지',mint,14)+text(98,82,seen.desk?when(stop):'?',cream,15)+day+
+          rect(146,5,170,149,'#253f3e',shade)+
+          repeat(4,j=>rect(149+j*41,9,40,15,brown,gold))+
+          (known?repeat(4,j=>dot(155+j*41,16,2,cream)+dot(181+j*41,16,2,cream))+
+            line('M241 17q-2 -6 5 -5q6 -6 10 0q8 3 2 7q-17 5 -17 -2Z',gold,1,navy):'')+
+          rect(151,38,21,65,brown,shade)+rect(284,43,26,41,navy,mint)+line('M297 43v41M284 63h26',mint)+
+          (seen.door?line('M153 70h17m-9 -6v12',cream,3):'')+
+          (seen.win?line('M289 60l15 8m-15 0 15 -8',cream,2):'')+
+          (seen.futon?rect(156,121,74,26,'#c6ba97',brown,4)+rect(208,124,19,20,cream,brown,5):'')+
+          (hasCase?rect(bx-17,125,34,19,'#693526',gold)+
+            repeat(4,j=>line('M'+(bx-12+j*8)+' 128v13',seen['case']&&j<2?gold:cream,4)):'')+
+          line('M'+ex+' '+(ey+14)+'v-13m-5 5 5 -5 5 5',cream,2)+
+          line(path,mint,2)+group(bottleX,bottleY,
+            line('M-4 -14H4V-8L8 -4V10H-8V-4L-4 -8Z',cream,1.5,'#537678')+
+            rect(-6,-2,12,7,cream,'none'),drop?130:0);
         record=[take(0,a),take(1,b),take(2,d),take(3,e)];
-        marks=[flagText(seen.desk,'태엽 30시간 · 4시 10분 정지.'),flagText(f.q1,'월요일 아침 6시 벨이 울렸다.'),flagText(f.q4,'수요일까지 꼬박 사흘이다.')];
-        select=(x0,y)=>y<52?[0,starts.map(x).map(h=>Math.abs(h-x0)).reduce((best,q,j,arr)=>q<arr[best]?j:best,0)]:
-          x0<164?[3,Math.floor((x0-10)/46)]:i===1?[1,Math.floor((x0-170)/44)]:[2,Math.floor((x0-170)/33)];
+        trial=dates[a]+' · '+['직접 넣음','경찰이 옮김','낙하'][b]+' · '+['입구','창','판자',known?'옹이':'천장 틈'][d]+' · 금연 '+['입주일','일요일','어제'][e];
+        marks=[flagText(seen.desk,'자명종은 30시간 가며 처음 오는 6시에 울린다. 바늘은 4시 10분에 멎었다.'),
+          flagText(f.q1,'월요일 아침 6시 벨이 울렸다.'),flagText(f.q2,'화요일 아침에 시계가 서 있었다.'),
+          flagText(f.q3,'경찰은 처음 본 그대로 기록했다.'),flagText(known,'판마다 못이 박혀 있었다. 베개 위에 옹이가 있었다.'),
+          flagText(f.q4,'수요일까지 꼬박 사흘이다.')];
+        tool={
+          surface:'alarm',
+          actions:[['태엽',0,1,true],['병',1,1,true],['통로',2,1,true],['금연',3,1,true]],
+          demo:'M34 19a28 28 0 0 1 28 28l-6 -7m6 7 6 -7',
+          move:(s,u,v)=>{
+            if(s.x<143){
+              if(s.y>=96)return [3,(e+(s.drag&&u<s.x?2:1))%3];
+              if(!s.drag)return [0,(a+1)%4];
+              const angle=Math.atan2(v-47,u-34)-Math.atan2(s.y-47,s.x-34);
+              return [0,(a+4+Math.round(2*angle/Math.PI))%4];
+            }
+            if(s.y<103)return [2,v<51?(u<220?2:3):(u<228?0:1)];
+            if(!s.drag)return [1,(b+1)%3];
+            s.toss=clamp(1-Math.hypot(u-bx,v-by)/125,.08,.96);
+            return [1,v<78?2:u<223?0:1];
+          }
+        };
         break;
       }
       case '09.3.report':{
@@ -349,16 +440,61 @@ G.Recon187=(()=>{
         break;
       }
       case '10.4.origin':{
-        const heights=[91,39,70,98,78],pos=[32,89,150,207,260],x=pos[a],y=heights[a];
-        const facts=[f.t_barn&&'따개비와 해초',f.t_top&&'젖은 안산암과 마른 자리',f.t_rub&&'기단 옆 돌무더기',f.t_beach&&'둥글게 닳은 돌',f.t_peb&&'바위 발치 파편'];
-        art=line('M2 109L42 91L70 40L100 40L126 82L149 72L173 109L215 100L258 77L316 79V118H2Z',shade,2,'#3d5148')+
-          line('M277 82L282 20H305L310 82Z',gold,2,brown)+rect(278,8,30,13,cream)+
-          repeat(5,j=>group(pos[j],heights[j],facts[j]?j===3?dot(0,-6,7,shade,cream):line('M-10 0l6 -12l12 3l2 9Z',cream,1,shade):dot(0,-6,4,navy,shade)))+
-          line(b?'M'+x+' '+y+'L272 81L290 78V28':'M'+x+' '+y+'L291 14',mint,2)+dot(x,y-9,9,rust);
-        trial=take(0,a)+' · '+take(1,b);
+        // Only touched surfaces have a rubbing. The reference stone is
+        // described at room entry, before any shoreline observation.
+        const known=[f.t_barn||f.t_low,f.t_top,f.t_rub,f.t_beach,f.t_peb];
+        const sites=['물가','바위 위','탑 기단','해변','바위 발치'];
+        const notes=['따개비와 해초','젖은 돌과 마른 자리','소금꽃이 핀 마른 돌','둥글게 닳은 돌','주먹만 한 파편'];
+        const stone=(x,y,j)=>{
+          const round=j===3,dry=j===2;
+          const wet=repeat(3,n=>line('M'+(-17+15*n)+' '+(-6+n%2*8)+'l3 6',mint,2));
+          const patch=round?dot(0,0,23,shade,cream):
+            line('M-33 12L-27 -12L-6 -24L20 -18L31 3L18 20H-15Z',cream,1.5,dry?'#948268':'#48605d')+
+            line('M-27 -12L-7 6L20 -18M-7 6L18 20',navy,2);
+          if(j===4)return group(x,y,repeat(4,n=>group(-14+28*(n%2),-12+23*(n>>1),
+            line('M-8 4L-2 -7L7 -3L9 5Z',cream,1,shade)+dot(-1,1,1.5,mint))));
+          const overlay=j===0?repeat(8,n=>dot(-18+12*(n%4),-8+16*(n>>2),4,cream)+dot(-18+12*(n%4),-8+16*(n>>2),1,navy))+
+            line('M-28 3q-13 8 -4 18t-3 9',mint,3):
+            dry?repeat(7,n=>line('M'+(-19+6*n)+' '+(-9+n*7%17)+'l4 5m-4 0 4 -5',cream,1.5)):
+            round?line('M-20 -8Q0 -3 21 -7',cream,1.5):wet;
+          return group(x,y,patch+overlay);
+        };
+        const u=gesture?.lift??0.52;
+        const loadX=b?238+52*u:239,loadY=b?114-70*u:124-94*u;
+        const cord=has('rope')?line('M239 23L239 '+loadY,gold,4)+line('M239 23H302',cream):line('M239 23V'+loadY,cream);
+        const steps=repeat(5,j=>line('M'+(230+j*14)+' '+(134-j*18)+'h14v-18',cream,2));
+        art=grid(4,5,198,91)+line('M104 9V93',shade,2)+
+          text(53,24,'등실',cream,15)+stone(54,59,-1)+text(153,24,sites[a],cream,14)+
+          (known[a]?stone(153,59,a):text(152,65,'?',cream,24))+
+          rect(4,101,198,54,brown,shade)+
+          repeat(5,n=>group(24+n*39,128,
+            rect(-16,-19,32,38,'#302e26',shade)+
+            (known[n]?'<g transform="scale(.39)">'+stone(0,0,n)+'</g>':text(0,5,'?',cream,15))))+
+          line('M'+(gesture?.lens??24+a*39)+' 113v-10',gold,3)+
+          rect((gesture?.lens??24+a*39)-17,107,34,42,'none',gold,4)+
+          rect(209,5,107,150,navy,shade)+
+          line('M262 136L269 37H296L307 136Z',shade,2,brown)+
+          rect(261,20,42,17,cream,gold)+line('M260 19l22 -11 22 11Z',gold,2,brown)+
+          (b?steps:cord)+
+          group(loadX,loadY,line('M-16 0L-9 -12L9 -9L16 7H-11Z',cream,1.5,shade)+
+            (b?line('M0 8v8m-6 -4h12m-6 4 -5 5m5 -5 5 5',gold,2):line('M-11 6L0 -14L11 6',gold,2)))+
+          text(265,151,b?'계단':'인양',cream,14);
+        trial=sites[a]+' · '+(b?'메고 올라감':'끌어올림');
         record=[take(0,a),take(1,b)];
-        marks=[facts[a],flagText(has('rope'),'굵은 밧줄 끝과 훨씬 가는 끈이 서로 이어졌다.')];
-        select=(x,y)=>x>274?[1,y>56?1:0]:[0,Math.round((x-32)/57)];
+        marks=[flagText(known[a],notes[a]),flagText(has('rope'),'굵은 밧줄과 가는 끈이 서로 이어졌다.')];
+        tool={
+          surface:'stone',
+          actions:[['이전 자리',0,-1],['다음 자리',0,1],['운반 방식',1,1,true]],
+          demo:'M141 126H82l8 -7m-8 7 8 7',
+          move:(s,u,v)=>{
+            if(s.x<206){
+              s.lens=clamp(s.y>=97?u:24+39*a+u-s.x,24,180);
+              return [0,!s.drag&&s.y<97?(a+1)%5:Math.round((s.lens-24)/39)];
+            }
+            s.lift=clamp((135-v)/108,0,1);
+            return [1,s.drag?(u<263?0:1):1-b];
+          }
+        };
         break;
       }
       case '11.6.shokai':{
@@ -507,17 +643,60 @@ G.Recon187=(()=>{
         break;
       }
       case '15.5.how':{
-        // The dial starts with the faintest trail. Keep the model and saved answer labels aligned.
-        const trail=[1,0,2][b];
-        const tracks=(x,y,j)=>group(x,y,j===0?dot(0,0,3,mint)+dot(6,0,3,mint):j===1?boot(0,0,false,rust):line('M-7 -9v19M7 -9v19',cream,2));
-        art=rect(10,8,95,101,brown,gold)+repeat(6,j=>line('M'+(19+j*15)+' 12v91','#b98559',5))+
-          (a===0?line('M77 54q15 -23 20 1',mint,3):a===1?line('M12 55H56l6 9l5 -16l5 7h30',gold,5):line('M24 31Q85 -16 126 35',mint,3))+
-          grid(112,8,197,101)+repeat(5,j=>(trail===1?'':tracks(125+j*40,40,trail))+boot(129+j*40,78,true))+
-          repeat(8,j=>dot(124+j*24,97-(j%3)*6,d===0?3:5,d===0?(j%2?'#d58578':'#719aba'):d===1?'#a17f49':'#cabf83'));
-        trial=take(0,a)+' · '+take(1,trail)+' · '+take(2,d);
+        // Keep the saved permutation. The upper strip is the actual mud,
+        // the lower one is a rubbing predicted by the chosen way of travelling.
+        const trail=[1,0,2][b],crumb=seen.crumbp||has('crumbs');
+        const path=(j,shift)=>repeat(4,n=>group(22+n*38+shift,0,
+          group(0,-8,boot(0,0,false,cream),90)+(j===0?dot(0,7,3,gold)+dot(0,13,3,gold):'')))+
+          (j===2?line('M4 -17H157M4 17H157',mint,2):'');
+        const food=(i,actual)=>repeat(9,n=>{
+          const x=7+n*7,y=-5+n*11%13;
+          if(i===1)return dot(x,y,5,'#94724f','#ac8e5e');
+          if(i===2)return group(x,y,dot(0,0,4,'#e9c07b',brown)+line('M0 -2v4',brown));
+          return group(x,y,line('M-3 2L-1 -4L4 0L1 3Z',brown,1,
+            actual||has('crumbs')?(n%2?'#f08676':'#8fc6f4'):'#deaa62'),n*36);
+        });
+        const slide=gesture?.gate??(a===0?25:0);
+        const leaf=repeat(5,j=>rect(6+16*j,34,13,84,'#875b3a',brown,1)+line('M'+(11+16*j)+' 38v72','#ad7447'));
+        art=rect(4,6,102,148,'#463629',shade)+
+          rect(9,34,92,84,navy,shade)+group(-slide*.2,0,leaf)+
+          line('M9 52H82M9 95H82','#c49360',5)+
+          rect(87,30,12,92,brown,cream)+
+          (a===0?group(73,74,line('M0 0H20q7 0 3 6H19',cream,4)+dot(0,0,4,gold),-67):
+           a===1?line('M45 75h22l5 -6m8 16 3 -7h13',cream,5)+line('M69 82l-5 8m15 -21 3 -7',gold,2):
+           line('M17 63Q35 -17 89 30l-2 -10m2 10 -10 1',cream,3))+
+          text(54,143,['고리','빗장','담 너머'][a],cream,15)+
+          rect(111,6,205,98,brown,shade)+line('M116 55H310',shade)+
+          text(133,34,'현장',cream,14)+text(133,85,'모형',cream,14)+
+          (seen.prints?group(151,30,path(0,0)):text(232,36,'?',cream,18))+
+          group(151,79,path(trail,gesture?.trailShift??0))+
+          rect(111,108,205,46,'#493c2b',shade)+
+          (crumb?group(160,132,food(0,true)):text(192,136,'?',cream,18))+
+          line('M234 114v34',shade,2)+text(133,136,'흙',cream,14)+
+          group(240,132,food(d,false),gesture?.pour??0);
         record=[take(0,a),take(1,trail),take(2,d)];
-        marks=[flagText(seen.prints,'발굽과 구두가 나란하다. 바퀴 자국은 없다.'),flagText(seen.crumbp||has('crumbs'),'진흙에 두 빛깔 부스러기가 남았다.')];
-        select=(x,y)=>x<107?[0,Math.floor(y/40)]:[y<77?1:2,Math.floor((x-110)/66)];
+        trial=['고리 풀기','빗장 부수기','넘기'][a]+' · '+['짊어짐','걸음','수레'][b]+' · '+['과자','쌀겨 죽','콩'][d];
+        marks=[flagText(seen.prints,'발굽과 구두가 나란했고 바퀴 자국은 없었다.'),
+          flagText(crumb,'진흙에 붉고 푸른 부스러기가 남았다.'),flagText(seen.trough2,'저녁에 준 죽이 말라붙어 있었다.')];
+        tool={
+          surface:'mud',
+          actions:[['문',0,1,true],['발자국',1,1,true],['먹이',2,1,true]],
+          demo:'M164 82h88l-8 -6m8 6 -8 6',
+          move:(s,u,v)=>{
+            if(s.x<108){
+              if(!s.drag)return [0,(a+1)%3];
+              s.gate=clamp(s.y-v,0,32);
+              return [0,v<28?2:v<s.y-14?0:1];
+            }
+            const dir=s.drag&&u<s.x?-1:1;
+            if(s.y<106){
+              s.trailShift=clamp((u-s.x)/5,-9,9);
+              return [1,(b+3+dir)%3];
+            }
+            s.pour=clamp((u-s.x)/5,-9,9);
+            return [2,(d+3+dir)%3];
+          }
+        };
         break;
       }
       case '16.1.when':{
@@ -698,7 +877,8 @@ G.Recon187=(()=>{
       <button type="button" data-more aria-label="한 눈금 늘리기">＋</button></div>
       <div class="r187-actions"><button type="button" data-unroll>조작 취소</button><button type="button" data-ink>가설 기록</button></div>`;
     const q=s=>region.querySelector(s);
-    q('.r187-instruction').textContent=instruction;
+    const coach=G.Experience?.rehearsal?.(c,k);
+    q('.r187-instruction').textContent=coach?.first||instruction;
     const svg=q('svg'),hint=q('.r187-results'),range=q('input'),take=q('[data-ink]'),back=q('[data-unroll]');
     const log=document.createElement('details');
     log.className='r187-observed';
@@ -768,7 +948,7 @@ G.Recon187=(()=>{
       if(!m.marks.length)log.hidden=true;
       else{
         log.hidden=false;
-        log.children[1].textContent=m.marks.join(' ');
+        log.children[1].textContent=m.marks.join(' ')+(coach?' '+coach.compare:'');
       }
       version++;
     }

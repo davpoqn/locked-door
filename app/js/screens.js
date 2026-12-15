@@ -406,7 +406,7 @@ G.Screens = (() => {
     const update=recent?.updatedAt?String(recent.text).trim().split('\n').pop():recent?.text;
     const recap=recent?'<p class="return-last"><small>'+label+'</small><span class="return-source">'+
         recordTitle+'</span>'+clip(update)+'</p>':
-      block('사건의 발단',clip(t.hook)||'주변을 살펴보고 물건을 누르면 조사 기록이 남아요.');
+      block('사건의 발단',clip(t.hook)||'물건에 다가가서 조사하면 기록이 남아요.');
     let button,extra;
     G.UI.modal({
       cls:'return-case',title:'여기서 이어갈까요?',
@@ -1022,6 +1022,9 @@ G.Play = (() => {
     if (nd.proof && !cond(nd.proof)) return false;
     if (nd.card && !G.Cards.list(cur.themeId).some(c => c.id === nd.card)) return false;
     if (nd.after) return !!st.flags[nd.after + '_open'];
+    // 최소 관찰은 질문을 허용할 뿐, 모든 근거를 찾았다는 할 일 안내를 띄우지 않는다.
+    // 같은 사실을 증언과 기록 어느 쪽으로 먼저 확인해도 인정한다.
+    if (nd.anySeen && !nd.anySeen.some(id => st.seen[id]) && !(nd.orProof && cond(nd.orProof))) return false;
     const ids = nd.seen || [];
     return ids.filter((id) => st.seen[id]).length >= (nd.n || ids.length);
   }
@@ -1124,7 +1127,7 @@ G.Play = (() => {
           ? '좌우로 밀어 방향을 바꾸고, 물건을 누르면 바로 조사합니다.'
           : '<b>← →</b>(또는 A·D)를 누르거나 좌우로 끌어 방향을 바꾸고, 물건을 클릭하면 바로 조사합니다.<br>가방 <b>I</b> · 수첩 <b>M</b> · 펜 <b>P</b>')
         : (coarse
-          ? '<b>바닥</b>을 누르면 걷고, <b>물건</b>을 누르면 바로 조사해요. 화면을 끌어 둘러보세요.'
+          ? '먼 곳을 누르면 걸어가요. 가까이서 <b>물건이나 이름</b>을 누르면 조사해요.'
           : '<b>WASD</b> 또는 방향키로 움직이고, 물건 가까이에서 <b>E</b>(또는 스페이스)로 조사합니다. 물건을 클릭해도 되고, 휠로 확대합니다.<br>가방 <b>I</b> · 수첩 <b>M</b> · 펜 <b>P</b>');
       G.UI.modal({
         title: metric ? (stage.place || stage.title || '') : `${n}. ${stage.title || ''}`,
@@ -1159,7 +1162,7 @@ G.Play = (() => {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     if (fp && !told.fp) {   // 1인칭을 처음 만나면 조작 안내(들어올 때 띄우는 것과 같은 글)
       told.fp = true; G.Save.persist();
-      G.UI.toast(`<small>${coarse ? '<b>바닥</b>을 누르면 걷고 <b>물건</b>을 누르면 바로 조사해요. 화면을 끌면 둘러봐요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.'}</small>`, 6000);
+      G.UI.toast(`<small>${coarse ? '먼 물건은 눌러서 다가가요. 가까이서 다시 누르면 조사해요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 가까이서 물건을 클릭하면 조사합니다.'}</small>`, 6000);
     } else G.UI.toast(`<small>${fp ? '1인칭으로 봅니다' : '위에서 내려다봅니다'}${coarse ? '' : ' · V'}</small>`, 1400);
   }
 
@@ -1200,8 +1203,8 @@ G.Play = (() => {
     if (!told[tk]) {
       const coarse = window.matchMedia('(pointer: coarse)').matches;
       const how = view === 'fp'
-        ? (coarse ? '<b>바닥</b>을 누르면 걷고 <b>물건</b>을 누르면 바로 조사해요. 화면을 끌면 둘러봐요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 물건을 클릭하면 조사합니다.')
-        : (coarse ? '바닥은 이동 · 물건은 조사<br>끌어서 둘러보고 두 손가락으로 확대해요.' : '가고 싶은 곳을 클릭하면 걸어갑니다(WASD도 됩니다). 끌면 지도가 움직입니다. 물건을 클릭하거나 E로 조사합니다.');
+        ? (coarse ? '먼 물건은 눌러서 다가가요. 가까이서 다시 누르면 조사해요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 가까이서 물건을 클릭하면 조사합니다.')
+        : (coarse ? '먼 곳을 누르면 걸어가요.<br>가까이서 물건이나 이름을 눌러 조사하세요.' : '가고 싶은 곳을 클릭하면 걸어갑니다(WASD도 됩니다). 끌면 지도가 움직입니다. 물건을 클릭하거나 E로 조사합니다.');
       setTimeout(() => { if (!live() || told[tk] || G.Space.mode!==view) return; told[tk]=true; G.Save.persist(); G.UI.toast(`<small>${how}</small>`, 3500); }, at);
       at += 3800;
     }

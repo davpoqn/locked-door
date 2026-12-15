@@ -97,6 +97,13 @@ G.Music = (() => {
       hold(p,t);p.setTargetAtTime(value,t,.28);
     }
   }
+  // Target a low partial of the score that masks the material. Values are
+  // [centre Hz, added peaking cut in dB]. No extra bed, master or cue gain.
+  const contactBands={
+    cloth:[583,2.7],drape:[554,4.4],rope:[727,2.2],tide:[623,4.2],
+    book:[544,3.4],paper:[658,3.2],slip:[689,2.5],sleeve:[608,3.1],
+    receipts:[582,2.8],ink:[665,2.6],filament:[484,4],bead:[749,1.8]
+  };
   // A single, non-stacking envelope driven by actual audible contacts.
   // It runs on the audio clock, with no JS timer or background polling.
   function focus(kind,space,delay=0,answer=false){
@@ -109,7 +116,9 @@ G.Music = (() => {
     lastFocus=t;
     const depth=(answer?1.15:paper?1.08:latch?.88:.73)*(/^(mine|hall|vault)$/.test(space)?1.05:1);
     const tunnel=space==='mine'&&alternate(want);
-    const off=Math.max(heldUntil,on+(paper?.58:latch?.79:kind==='bell'?.62:.33)+(answer?.19:0));
+    const cut=alternate(want)&&contactBands[kind];
+    const span=kind==='tide'?.48:kind==='filament'?.32:paper?.58:latch?.79:kind==='bell'?.62:.33;
+    const off=Math.max(heldUntil,on+span+(answer?.19:0));
     if(!answer&&on<t+.001&&off===heldUntil&&heldUntil-t>.14)return;
     heldUntil=off;
     const move=(p,dip,normal)=>{
@@ -119,11 +128,14 @@ G.Music = (() => {
       p.setValueAtTime(dip,off);
       p.setTargetAtTime(normal,off,answer?.3:repeated?.46:.234);
     };
-    move(foreground.gain,10**(-depth*row[2]/20),1);
+    // The quiet edge of a sheet can be masked by the score's lower
+    // harmonics too. Leave the cue and all other materials unchanged.
+    const edge=cut&&/^(paper|book|slip|sleeve|rope|tide|filament)$/.test(kind);
+    move(foreground.gain,10**(-(depth*row[2]+(edge?1.35:0))/20),1);
     if(!notch)return;
     const band=tunnel?(latch?325:435):alternate(want)?row[0]:690;
-    notch.frequency.setTargetAtTime(paper?Math.max(825,band):band,t,repeated?.094:.016);
-    move(notch.gain,-row[1]*depth*(tunnel&&!paper?1.47:1),0);
+    notch.frequency.setTargetAtTime(cut?cut[0]:paper?Math.max(825,band):band,t,repeated&&!answer?.094:.016);
+    move(notch.gain,-row[1]*depth*(tunnel&&!paper?1.47:1)-(cut?cut[1]:0),0);
   }
   // 소리 장치: 효과음(G.Sound)과 같은 것을 쓴다. 첫 입력 뒤에 생긴다.
   function audio() {

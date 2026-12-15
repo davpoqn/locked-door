@@ -284,7 +284,7 @@ G.registerStory('14-main', (K) => {
         ${note(620, 330, 1.2)}${note(980, 300, 1)}${note(700, 250, 0.8)}${vignette}`) },
 
     // 5. 그날 밤(2) — 밴드 옆의 주홍 어릿광대
-    { cap: '그때, 아무도 초대하지 않은 주홍 어릿광대가 밴드 옆에 나타났다가 사라졌다.', svg: () => page(`${hallBg()}
+    { cap: '밴드 옆에 주홍 어릿광대가 나타났다가 사라졌다. 누가 청한 손님일까?', svg: () => page(`${hallBg()}
         ${chand(980, 150, 0.8)}
         ${band(620, 560, 650)}
         <path d="M1040 0H1170L1300 760H900Z" fill="#ffe3a0" opacity=".2"/><ellipse cx="1110" cy="760" rx="170" ry="30" fill="#ffe3a0" opacity=".35"/>

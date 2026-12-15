@@ -39,8 +39,8 @@ G.registerRoom('12-crystal-stopper', 7, {
       look: '철판을 두르고 못을 박은 육중한 문. 안쪽에 녹슨 빗장, 그 위에 새 사슬과 자물쇠. 사냥 손님 말고는 아무도 드나들지 못한다. 오른쪽 탑 곁 성벽 틈으로는 이 마당까지만 들어올 수 있다.' },
     { id: 'bush', model: 'laurel-bush', at: [8.0, 9.6], rot: 30, name: '별장 곁 월계수 덤불',
       look: '세바스티아니 별장 곁의 짙은 월계수·회양목 덤불. 몸을 숨기기 좋다.',
-      looks: [{ if: 'heard', text: '엿들은 말: « Ce soir… à dix heures, je reviendrai… » « La trappe est là… » 후작은 밤 열 시에 다시 온다.' }],
-      actions: [{ label: '덤불에 숨어 기다린다', if: '!heard', set: 'heard', say: '말발굽 소리. 키 크고 창백한 신사가 승마 채찍으로 장화 목을 치며 세바스티아니와 걷는다.<br>« Ce soir… à dix heures, je reviendrai… »<br>« La trappe est là… »<br><br>낮엔 절벽 길까지 몰이꾼과 사냥개로 찬다.' }],
+      looks: [{ if: 'heard', text: '사냥 날 오후, 덤불에서 들은 후작의 말이다. 그날 밤 열 시에 다시 오겠다고 했다.<br><br>« Ce soir… à dix heures, je reviendrai… »<br>« La trappe est là… »' }],
+      actions: [{ label: '덤불에 숨어 기다린다', if: '!heard', set: 'heard', say: '오후의 말발굽 소리. 키 크고 창백한 신사가 채찍으로 장화 목을 치며 세바스티아니와 걷는다.<br><br>« Ce soir… à dix heures, je reviendrai… »<br>« La trappe est là… »<br><br>낮엔 절벽 길까지 몰이꾼과 사냥개로 찬다.' }],
       lock: {
         need: { after: 'height', say: '거리가 맞지 않으면 오갈 수 없는 길이다. 단면도에 적힌 치수를 다시 보자.' },
         id: 'route', log: '모르트피에르 성채에 들어갈 길을 따졌다. 정문은 사슬로 잠기고 아들 셋이 지키니, 강 쪽 절벽으로 밤 열 시에 들어가기로 했다.', type: 'choice', labels: ['들어갈 길', '때'],

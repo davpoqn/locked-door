@@ -44,6 +44,7 @@ G.registerRoom('12-crystal-stopper', 8, {
       ],
       use: { shrub: { set: 'hung', say: '잘린 창살 틈에 관목 사다리를 매어 아래로 풀어 내렸다. 끝이 고문실 바닥에 닿았다.' } },
       lock: {
+        need: { proof: 'tap&feel', say: '울림은 쇠마다 다르고 끝에 닿는 감촉도 다르다. 둘을 나란히 견줘 보자.' },
         id: 'bar', log: '창살 셋 중 녹슨 것을 가렸다. 소리가 둔하고 녹 비늘이 선 왼쪽 창살의 아래 끝이 무르니, 그곳을 줄로 자르기 시작했다.', type: 'choice', labels: ['자를 창살', '자를 곳'], slotOptions: [['왼쪽', '가운데', '오른쪽'], ['위', '아래']],
         answer: ['왼쪽', '아래'], maxTries: 3, button: '줄질을 시작한다',
         prompt: '소리가 퍼지지 않게, 한 번에 끝내야 한다. <b>어느 창살을, 어디서 자를까.</b>',

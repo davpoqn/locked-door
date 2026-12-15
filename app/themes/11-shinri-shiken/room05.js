@@ -10,7 +10,7 @@
 
   G.registerRoom('11-shinri-shiken', 5, {
     title: '신사 돌담길',
-    intro: '12월 6일 토요일 오후 세 시. 노파 집에서 오백 미터쯤 떨어진 신사의 돌담 길. 사건 당일 ‘――정’에서 오천이백사십 엔이 든 지갑을 주워 신고한 사이토의 친구, 후키야 세이이치로의 산책길이다.',
+    intro: '12월 6일 토요일 오후 세 시. 노파 집에서 오백 미터쯤 떨어진 신사 돌담길. 사이토의 친구 후키야 세이이치로가 산책하는 길이다. 11월 5일 그는 ‘――정’에서 오천이백사십 엔이 든 지갑을 주웠다고 신고했다.',
     place: '신사 돌담길',
     size: [20, 9], height: 3.0, cut: 's', outdoor: true,
     floor: '#a08a66', floorStyle: 'earth', floorTile: 1.0,
@@ -79,7 +79,7 @@
         if: NIGHT, name: '노점 상인',
         look: '머리에 수건을 동여맨 방물 상인. 손님을 받으며 쉴 새 없이 떠든다.',
         looks: [{ if: 'q_shonin', text: '수첩: 상인 — 대형 지폐 지갑은 이번 가을 잿날 장마다 수십 개. 정찰대로 잔돈을 놓고 말없이 가는 손님은 하룻밤에도 수십. 얼굴은 보지 않는다.' }],
-        actions: [{ label: '지갑과 칼을 사 간 손님을 묻는다', if: '!q_shonin', set: 'q_shonin', say: '"그건 무리한 말씀입죠. 이 지갑은 가을 들어 장 설 때마다 수십 개는 팔았어요. 칼도 마찬가지고요. 이렇게 붐비는 때 정찰대로 잔돈을 모전 위에 놓고 말없이 집어 가는 손님은, 하룻밤에도 수십이에요. 값을 깎거나 말을 거는 손님이면 몰라도, 그런 손님 얼굴은 보지도 않습니다."' }],
+        actions: [{ label: '지갑과 칼을 사 간 손님을 묻는다', if: '!q_shonin', set: 'q_shonin', say: '잿날 장의 노점 상인이 손사래를 친다. “가을 들어 장이 설 때마다 이 지갑만 수십 개씩 팔았습죠. 칼도 마찬가지고요.<br><br>이렇게 붐빌 때 정찰대로 잔돈을 모전 위에 놓고 말없이 집어 가는 손님이 하룻밤에도 수십입니다. 값을 깎거나 말을 거는 손님이면 몰라도, 그런 손님 얼굴은 보지도 않습죠.”' }],
       }),
       P('kyaku1', [15.6, 3.1], 0, { top: 'coat', topColor: '#5a4a3a', bottom: 'skirt', bottomColor: '#3a3028', hair: 'bob', hairColor: '#1e1814', height: 1.5 }, { if: NIGHT, deco: true }),
       P('kyaku2', [17.9, 3.0], 0, { top: 'jacket', topColor: '#2e3440', bottomColor: '#262a32', hat: 'boater', hair: 'short', hairColor: '#1a1816', height: 1.66 }, { if: NIGHT, deco: true }),

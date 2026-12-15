@@ -3,6 +3,23 @@
 // exist on a real menu, every prefix must still withhold the conclusion.
 const assert=require('node:assert/strict');
 const recent={
+  '05.1.road':'bayE',
+  '05.2.habits':'stock:0',
+  '15.7.shop':'receipt',
+  '12.1.panel':'win:0 cdoor:0',
+  '12.8.bar':'tunnel:1 tunnel:2',
+  '14.8.trace':'floor:0',
+  '14.12.photo':'watch:0',
+  '14.13.eye':'stairs:0',
+  '14.14.shot':'oh:0',
+  '14.17.seat':'corner',
+  '14.19.yuseo':'house:0',
+  '01.6.larsan6':'cane:0 shoe',
+  '02.2.night':'molly',
+  '03.4.alibi':'nlog',
+  '10.1.roster':'tower',
+  '16.3.shoji':'shoji:1',
+  '19.7.statue':'miroku:1',
   '01.7.inn':'counter:0 fire:0 bag:watch:1 cat',
   '03.7.inside':'crack:mylamp',
   '04.6.plan':'shizuko:0',
@@ -17,6 +34,16 @@ const recent={
 // Different first observations, including turning the clock back, moving
 // furniture back and closing the door. No earlier attempt at a lock.
 const alternate={
+  '05.1.road':['manager','cupples:0'],
+  '15.7.shop':['ledger'],
+  '12.1.panel':['cdoor:0 win:0'],
+  '12.8.bar':['tunnel:2 tunnel:1'],
+  '14.14.shot':['rocks:3'],
+  '14.17.seat':['mid:0'],
+  '01.6.larsan6':['bike cane:0','boot cane:0'],
+  '02.2.night':['kate','thomas','rec:take'],
+  '03.4.alibi':['junsa','nurse'],
+  '10.1.roster':['h2','mitamura'],
   '01.7.inn':['counter:0 fire:0 bag:watch:2 cat bag:watch:3'],
   '03.7.inside':['z3:mylamp'],
   '13.2.knights':['anatomy','kn_l:0 kn_l2:0'],
@@ -24,6 +51,23 @@ const alternate={
   '16.5.uraguchi':['door:0 door:1'],
 };
 const insufficient={
+  '05.1.road':'cupples',
+  '05.2.habits':'stock',
+  '15.7.shop':'phone1',
+  '12.1.panel':'cdoor:0',
+  '12.8.bar':'tunnel:2',
+  '14.8.trace':'floor:1',
+  '14.12.photo':'watch',
+  '14.13.eye':'table',
+  '14.14.shot':'hong',
+  '14.17.seat':'mid',
+  '14.19.yuseo':'house',
+  '01.6.larsan6':'shoe',
+  '02.2.night':'gryce',
+  '03.4.alibi':'board',
+  '10.1.roster':'azumaya',
+  '16.3.shoji':'shoji:0',
+  '19.7.statue':'miroku:2',
   '01.7.inn':'counter:0 fire:0 bag:watch:0 win',
   '03.7.inside':'crack',
   '04.6.plan':'shizuko',
@@ -38,7 +82,6 @@ const insufficient={
 const paths={
   ...recent,
   '01.2.card':'sabots:0 lavdoor:0 dust vwin',
-  '01.6.larsan6':'cane:0',
   '04.0.note':'ccase:0 woman:0',
   '04.8.owner':'driver:2 driver:1',
   '05.12.reread':'esc:0 mabel:0',
@@ -101,13 +144,24 @@ function audit({G,themes,store,enter,roundTrip,readModal,opened,reset}){
     if(!t)continue;
     const p=G.ROOMS[t.id][n].props.find(v=>v.lock?.id===id),l=p.lock;
     const label=G.Studies186.info(key)?'관찰 대조하기':l.button||'자물쇠 풀기';
-    const fresh=()=>{
+    const fresh=(earlyReceipt=false)=>{
       store.clear(); G.Save.load();
       assert.ok(G.Themes.choose([t.id,...themes.filter(v=>v!==t).slice(0,2).map(v=>v.id)]));
       const progress=G.Save.theme(t.id);
       for(const m of G.ROOM_INDEX[t.id]){
         if(m===n)break;
         progress.cleared[m]={stars:5,hints:0};
+      }
+      if(key==='15.7.shop'){
+        // Arrive by the real telephone route before testing the receipt gate.
+        enter(t.id,n);
+        if(earlyReceipt)walk(G,key,readModal,undefined,'receipt');
+        roundTrip();enter(t.id,4);
+        walk(G,key,readModal,undefined,'ando:1');
+        roundTrip();enter(t.id,n);
+        walk(G,key,readModal,undefined,'phone0:ando-reply');
+        assert.ok(G.Play.cond(p.if),key+' phone not available');
+        roundTrip();
       }
       return enter(t.id,n);
     };
@@ -122,6 +176,7 @@ function audit({G,themes,store,enter,roundTrip,readModal,opened,reset}){
       assert.equal(!!button,live,key+' button');
       assert.equal(modal.html.includes(l.need.say),!live,key+' wait line');
       if(live){
+        if(l.need.anySeen)assert.notEqual(G.Play.todoOf()?.p,p,key+' one trace is not the whole case');
         button.onClick();
         assert.equal(opened(),l,key+' wrong destination');
       }else{
@@ -180,6 +235,11 @@ function audit({G,themes,store,enter,roundTrip,readModal,opened,reset}){
         legacy.st.seen[l.need.observe.at]=true;
         resume();inspect(true);oldSeen++;
       }
+      if(key==='15.7.shop'){
+        // Reading the original paper before leaving to speak with the witness
+        // must work just as well as getting it when the call is over.
+        fresh(true);resume();inspect(true);
+      }
       if(key==='12.9.where'){
         fresh();walk(G,key,readModal);
         const progress=G.Save.theme(t.id);
@@ -207,6 +267,35 @@ function audit({G,themes,store,enter,roundTrip,readModal,opened,reset}){
     assert.ok(!opened()&&!readModal().html.includes(l.need.say),key+' re-locked solved game');
     count++;
   }
+  // Both binary questions already include the observation. Do not turn
+  // either into a mandatory survey of every other object in the room.
+  const main14=themes.find(v=>v.id.startsWith('14-'));
+  if(main14)for(const [n,id] of [[14,'trapl'],[18,'cut']]){
+    const t=main14;
+    store.clear();G.Save.load();G.Themes.choose([t.id,...themes.filter(v=>v!==t).slice(0,2).map(v=>v.id)]);
+    for(const m of G.ROOM_INDEX[t.id]){
+      if(m===n)break;
+      G.Save.theme(t.id).cleared[m]={stars:5,hints:0};
+    }
+    const c=enter(t.id,n),p=c.stage.props.find(o=>o.lock?.id===id);
+    if(id==='trapl'){
+      assert.equal(G.Play.cond(p.if),false);
+      walk(G,id,readModal,undefined,'rocks:0');
+      assert.equal(G.Play.cond(p.if),false);
+      roundTrip();enter(t.id,n);
+      walk(G,id,readModal,undefined,'trap0:0');
+      roundTrip();enter(t.id,n);
+      assert.ok(G.Play.cond(p.if));
+    }
+    reset();assert.ok(G.Play.lockReady(p));
+    G.Play.examine(p);
+    assert.ok(readModal().html.includes(p.look));
+    const label=id==='cut'?'관찰 대조하기':p.lock.button;
+    readModal().actions.find(a=>a.label===label).onClick();
+    assert.equal(opened(),p.lock);
+  }
+  if(main14)console.log('191 both binary observation routes, including phase save, passed');
+  if(themes.some(t=>t.id.startsWith('15-')))console.log('191 receipt before the phone call, passed');
   for(const [theme,n,id] of [['14',2,'wound'],['17',3,'up']]){
     const t=themes.find(v=>v.id.slice(0,2)===theme);
     if(!t)continue;
@@ -220,8 +309,8 @@ function audit({G,themes,store,enter,roundTrip,readModal,opened,reset}){
     G.Play.examine(p);assert.ok(readModal().html.includes(p.look));
     immediate++;
   }
-  assert.deepEqual([count,early,others,oldSeen,immediate],themes.length===19?[33,10,6,6,2]:[19,5,2,2,1]);
-  console.log('190 first evidence / insufficient',early,'alternate',others,'legacy sightings',oldSeen,'immediate',immediate);
+  assert.deepEqual([count,early,others,oldSeen,immediate],themes.length===19?[49,27,22,7,2]:[23,10,9,3,1]);
+  console.log('191 first evidence / insufficient',early,'alternate',others,'legacy sightings',oldSeen,'immediate',immediate);
   console.log('evidence',count,'minimal routes + drafts + solved saves,',prefixes,'pending prefixes');
 }
 module.exports={paths,walk,audit};

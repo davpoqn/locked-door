@@ -61,6 +61,7 @@ G.registerRoom('15-tomurai', 7, {
     { id: 'phone1', model: 'wall-phone', at: [7.2, 1.2], rot: -90, if: 'noB', name: '철도 전화와 전화번호부',
       look: 'H시 장의사 셋: 짓포샤(기관고 뒤) · 마쓰바야(역 앞) · 교쿠센도(혼마치). 가타야마는 피해 기관차 쪽에서 거꾸로 짚어 본다.',
       lock: {
+        need: { anySeen: ['ledger', 'receipt'], orProof: 'has:receipts', say: '번호부에는 여러 가게가 실렸다. 거래 당시의 종이에 남은 글씨와 맞춰 보자.' },
         id: 'shop', log: '444호 화환 영수증의 가게는 짓포샤다.', type: 'choice', labels: ['가게'],
         slotOptions: [['짓포샤', '마쓰바야', '교쿠센도']],
         answer: ['짓포샤'], maxTries: 2, button: '번호를 짚는다',

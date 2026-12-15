@@ -14,15 +14,20 @@ G.Sound = (() => {
     answerUntil=ctx&&duration>0?ctx.currentTime+duration:-1;
     // The UI page would cover the return stroke or duplicate the slip
     // already in the answer buffer. Protect only the brief answer window.
-    answerPaper=/^(verdict|paper|slip|book|trace|strips|lever|receipts|punch|tube|drape|beads|ink|sleeve)$/.test(kind);
+    answerPaper=/^(verdict|paper|slip|book|trace|strips|lever|receipts|punch|tube|drape|beads|ink|sleeve|tide|filament)$/.test(kind);
     if(turn&&duration>0)settle(ctx.currentTime);
   }
-  function settle(t){
+  // The UI can close while its recorded page is still landing. Hand over
+  // to a real prop on contact. Steps and ambient layers never cut a page.
+  function yieldPage(){
+    if(ctx&&turn)settle(ctx.currentTime,.032);
+  }
+  function settle(t,release=.043){
     const old=turn;
     if(!old)return;
     const level=old.g.gain.value;
     old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(level,t);
-    old.g.gain.setTargetAtTime(0,t,.043);
+    old.g.gain.setTargetAtTime(0,t,release);
     old.src.stop(t+.203);
     turn=null;
   }
@@ -33,6 +38,7 @@ G.Sound = (() => {
     return pending;
   }
   function retire(){
+    stopBooks();
     if(pending){
       pending.gain.setValueAtTime(0,ctx.currentTime);
       pending.disconnect();pending=null;
@@ -163,11 +169,13 @@ G.Sound = (() => {
   // Intro Foley. Render short stereo clips once, with identical transients on every device.
   // Individual animation cues trigger separate clips so a slow frame cannot advance the final catch.
   const foleyCache = new Map(), activeFoley = new Set();
-  function makeFoley(name) {
-    const rate=44100, seconds={coat:.58,land:.57,brassDust:1.12,keyform:.93,grip:1.86,pass:.54}[name];
+  function makeFoley(name,take=0,count=8) {
+    const leaf=count-1,travel=leaf*(.05+leaf*.006)+.32+leaf*.02;
+    const rate=44100, seconds={coat:.58,land:.57,brassDust:1.12,keyform:.93,grip:1.86,pass:.54,
+      bookFan:1.39,bookCover:.73,bookLeaves:travel+.04}[name];
     const clip=ctx.createBuffer(2,Math.ceil(rate*seconds),rate);
     const l=clip.getChannelData(0),r=clip.getChannelData(1);
-    let seed=4829;
+    let seed=4829+take*619;
     function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
     function layer(start,dur,pan,draw){
       const begin=Math.round(start*rate),n=Math.min(Math.round(dur*rate),l.length-begin);
@@ -206,7 +214,48 @@ G.Sound = (() => {
       });
       return true;
     }
-    if(name==='coat'){
+    if(name==='bookFan'){
+      // Lift the whole row together. The 45 ms visual stagger does not
+      // trigger a sound per book. The cloth rub travels across the shelf.
+      const shift=take*.012;
+      texture('page',.002,15.6+shift,.697,.86,.12,.055,.22,-.19);
+      texture('page',.224,16.043+shift,.838,.81,.092,.146,.31,.16);
+      texture('page',.632,10.14+shift,.55,.89,.064,.117,.201,.22);
+      rub(.034,.443,386,184,.132,-.04,.4,.82);
+      rub(.245,.665,327,849,.067,.12,.46,.84);
+      rub(.654,.55,1044,317,.046,.21,.39,.72);
+    }else if(name==='bookCover'){
+      // Reuse the body of a real bound volume at the end of page.mp3.
+      // The cover reaches the open angle at 0.327 s of the 0.85 s back-ease.
+      texture('page',.003,15.943+take*.014,.359,.782,.115,.017,.12,.076);
+      texture('page',.086,16.27+take*.01,.304,.78,.086,.077,.116,-.152);
+      rub(.01,.304,322,532,.113,.041,.54,.77);
+      rub(.131,.236,638,219,.106,-.14,.42,.88);
+      const seat=.326;
+      texture('page',seat-.064,14.813,.31,.74,.182,.026,.127,-.177);
+      mode(seat,134+take*4,.049,.064,-.116,.006);
+      mode(seat+.007,273+take*5,.035,.044,-.117,.004);
+      mode(seat+.012,467,.018,.019,-.12,.003);
+      rub(seat-.006,.122,678,182,.157,-.148,.108,.76);
+      texture('page',seat+.037,1.444,.28,.74,.056,.031,.137,-.146);
+    }else if(name==='bookLeaves'){
+      // A continuous slip of paper, one source and one decelerating arc.
+      // Use only the sliding parts of three takes, away from their snaps.
+      const offsets=[1.31,6.129,10.278];
+      texture('page',.002,10.133,.716,.874,.105,.048,.228,.086);
+      rub(0,travel*.92,648,1370,.061,.036,.36,.83);
+      for(let j=0;j<count;j++){
+        const u=j/leaf,pan=.2-.43*u;
+        const at=.016+j*(.05+j*.006)+rand()*.012;
+        const d=.15+.117*u+.024*rand();
+        const pressure=.55+.45*Math.sin(Math.PI*u);
+        const off=offsets[(take+j)%3]+rand()*.102;
+        texture('page',at,off,d,.864+rand()*.216,.072*pressure,.047,.096,pan);
+        rub(at,d,834+rand()*392,431,.048*pressure,pan,.31,.77);
+      }
+      texture('page',travel-.351,1.473+take*.027,.304,.85,.061,.057,.161,-.19);
+      rub(travel-.277,.247,603,224,.069,-.15,.36,.79);
+    }else if(name==='coat'){
       rub(0,.39,1020,270,.052,-.18,.47);
       rub(.11,.38,710,190,.087,.18,.4);
     }else if(name==='land'){
@@ -239,6 +288,19 @@ G.Sound = (() => {
       }
     }else if(name==='pass'){
       rub(0,.36,1270,460,.157,-.22,.4);
+    }
+    if(name.startsWith('book')){
+      // Felted shelf and leather absorb the top edge. Keep the return short
+      // and dry, well away from the intro hall's long ringing reflections.
+      for(const a of [l,r]){
+        let hi=0,lo=0;
+        const k=name==='bookCover'?.19:name==='bookFan'?.23:.284;
+        for(let i=0;i<a.length;i++){
+          hi+=k*(a[i]-hi);lo+=.012*(hi-lo);
+          a[i]=.52*Math.tanh((hi-lo)*2.1)*Math.min(1,i/120,(a.length-i)/1490);
+        }
+      }
+      return clip;
     }
     if(name==='grip'){
       // Long, diffuse returns from the hall, kept below the direct sound.
@@ -280,6 +342,42 @@ G.Sound = (() => {
       src.stop(now+.045);
     }
     activeFoley.clear();
+  }
+
+  // These three gestures belong only to the 3D library. Clue pages, story
+  // illustrations and manual record turns still have their own paths.
+  let volumeVoice=null;
+  const bindingCache=new Map(),lastTake=new Map();
+  function stopBooks(){
+    if(!volumeVoice||!ctx)return;
+    const {src,bus}=volumeVoice,now=ctx.currentTime;
+    volumeVoice=null;
+    bus.gain.setTargetAtTime(0,now,.009);
+    src.stop(now+.052);
+  }
+  function bookSound(name,count=8){
+    if(document.hidden||!unlocked||!ctx||muted()||!['bookFan','bookCover','bookLeaves'].includes(name))return;
+    try{
+      resume();
+      if(volumeVoice?.name===name&&ctx.currentTime-volumeVoice.at<.36)return;
+      // A long history slows to isolated sheets. Let the initial group
+      // settle, instead of repeating clicks for the rest of the history.
+      const n=name==='bookLeaves'?Math.max(8,Math.min(12,count|0)):8;
+      const take=((lastTake.get(name)??-1)+1)%3;
+      lastTake.set(name,take);
+      const key=[name,n,take,!!buffers.page].join(':');
+      if(!bindingCache.has(key)){
+        if(bindingCache.size>=12)bindingCache.delete(bindingCache.keys().next().value);
+        bindingCache.set(key,makeFoley(name,take,n));
+      }
+      if(turn)yieldPage();
+      stopBooks();
+      const src=ctx.createBufferSource(),bus=ctx.createGain();
+      src.buffer=bindingCache.get(key);src.connect(bus);bus.connect(direct());
+      const head=volumeVoice={name,src,bus,at:ctx.currentTime};
+      src.onended=()=>{if(volumeVoice===head)volumeVoice=null;src.disconnect();bus.disconnect()};
+      src.start(head.at);
+    }catch{ /* An unavailable audio device cannot interrupt the opening. */ }
   }
 
   const SOUNDS = {
@@ -801,7 +899,7 @@ G.Sound = (() => {
   }
 
   return {
-    play, setMute, stopIntro, setVolume, ambience, measure, spaceForAnswer, KINDS: AMB_KINDS.slice(),
+    play, bookSound, stopBooks, setMute, stopIntro, setVolume, ambience, measure, spaceForAnswer, yieldPage, KINDS: AMB_KINDS.slice(),
     foleyBus:()=>unlocked&&ctx?.state==='running'&&!muted()&&!document.hidden?{ctx,out,buffers}:null,
     get volume() { return vol(); },
     context: () => (unlocked ? ctx : null), tryStart,   // 배경음악(G.Music)이 같은 소리 장치를 쓴다

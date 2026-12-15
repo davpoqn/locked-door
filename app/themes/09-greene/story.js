@@ -230,7 +230,7 @@ G.registerStory('09-greene', (K) => {
         <g fill="#fff4d6">${[752, 778, 800, 822, 848].map((x, i) => `<ellipse cx="${x}" cy="${i % 2 ? 300 : 284}" rx="5" ry="10"/>`).join('')}<circle cx="752" cy="240" r="9" fill="${WARM}"/><circle cx="800" cy="234" r="9" fill="${WARM}"/><circle cx="848" cy="240" r="9" fill="${WARM}"/></g>`)}`) },
 
     // 6. 그날 밤: 몇 분 뒤 에이다의 방
-    { cap: '두 번째 소리는 막내 에이다의 방에서 났다. 등을 다친 에이다는 목숨을 건졌다.', svg: () => page(`${DEF}${room('url(#sb-gr-flower)', `
+    { cap: '두 번째 소리에 사람들이 막내의 방으로 달려갔다. 등을 다친 에이다는 목숨을 건졌다.', svg: () => page(`${DEF}${room('url(#sb-gr-flower)', `
         <circle cx="760" cy="290" r="400" fill="url(#sb-lamp)" opacity=".7"/>
         ${nightWin(1362, 300, 70, 250, '#6f8a5a')}
         <rect x="180" y="400" width="104" height="342" fill="#3a3226"/><rect x="174" y="392" width="116" height="10" fill="#3d1b12"/>

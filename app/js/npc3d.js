@@ -188,9 +188,84 @@
     if (mat.updateVRMMaterials) { mat.shouldApplyUniforms = true; mat.updateVRMMaterials(0); }
   }
 
+  // The stock robe binds individual cuffs to the upper arm. Reuse the
+  // two isolated sleeve islands, their vertex slots and the original rig.
+  // Keep the source VRM and all other instances untouched.
+  const cafeCloth=new WeakMap();
+  function fitYukata(m){
+    const source=m.geometry;
+    if(cafeCloth.has(source))return cafeCloth.get(source);
+    const bone=id=>m.skeleton.bones.findIndex(b=>b.name===id);
+    const sides=['L','R'].map(side=>['UpperArm','LowerArm'].map(name=>bone('J_Bip_'+side+'_'+name)));
+    if(sides.flat().some(k=>k<0)||!source.index)return source;
+    const pos=source.attributes.position,ix=source.index.array,link=new Map();
+    for(let i=0;i<ix.length;i+=3){
+      const tri=[ix[i],ix[i+1],ix[i+2]];
+      for(const v of tri){
+        if(!link.has(v))link.set(v,new Set());
+        for(const j of tri)link.get(v).add(j);
+      }
+    }
+    const islands=[-1,1].map(side=>{
+      const first=Array.from(link.keys()).find(v=>side*pos.getX(v)>.6&&pos.getY(v)>1.29);
+      if(first===undefined)return [];
+      const visits=new Set([first]);
+      for(const v of visits)for(const other of link.get(v))visits.add(other);
+      return Array.from(visits);
+    });
+    // Do not retopologize an updated asset with a different construction.
+    if(islands.some((vs,i)=>vs.length!==226||vs.some(v=>pos.getX(v)*(i?1:-1)<.09)))return source;
+    const sleeves=new Set(islands.flat()),indices=[];
+    for(let i=0;i<ix.length;i+=3)if(!sleeves.has(ix[i]))indices.push(ix[i],ix[i+1],ix[i+2]);
+    const cloth=source.clone(),{position:p,skinIndex:joint,skinWeight:weight}=cloth.attributes;
+    const one=weight.normalized?weight.array.BYTES_PER_ELEMENT===1?255:65535:1;
+    const tint=new THREE.BufferAttribute(new Float32Array(3*p.count).fill(1),3);
+    // Cotton at the shoulder, ease around the elbow, then a turned
+    // cuff. Radii are in metres in this model's T pose.
+    const rings=[
+      [.114,.043,.054],[.145,.064,.074],[.168,.074,.081],
+      [.203,.078,.084],[.267,.073,.082],[.324,.069,.077],
+      [.364,.067,.076],[.398,.066,.075],[.447,.063,.073],
+      [.506,.060,.069],[.551,.055,.063],[.572,.055,.063],
+      [.578,.052,.059],[.563,.048,.054]
+    ];
+    for(let arm=0;arm<2;arm++){
+      const sign=arm?1:-1,vs=islands[arm],[upper,lower]=sides[arm];
+      const add=(a,b,c)=>sign>0?indices.push(a,b,c):indices.push(a,c,b);
+      for(let k=0;k<rings.length;k++){
+        const [u,ry,rz]=rings[k],elbow=Math.min(1,Math.max(0,(u-.296)/.147));
+        const mix=Math.round(one*elbow*elbow*(3-2*elbow));
+        for(let j=0;j<16;j++){
+          const idx=vs[16*k+j],a=j*Math.PI/8,co=Math.cos(a),si=Math.sin(a);
+          const sag=.009*Math.sin(Math.PI*k/13);
+          const ripple=1+.036*Math.sin(5*a+k*.31)+.017*Math.cos(3*a-k*.7);
+          const y=1.394+Math.max(0,.36-u)*.082+ry*co*ripple-sag;
+          const z=-.006-.018*elbow+rz*si*ripple;
+          p.setXYZ(idx,sign*u,y,z);joint.setXYZW(idx,upper,lower,0,0);
+          weight.setXYZW(idx,one-mix,mix,0,0);
+          const tone=(k===13 ? .35 : k===12 ? .69 : k===11 ? .83 : .97)+.04*Math.sin(4*a-k*.25);
+          tint.setXYZ(idx,tone,tone,tone);
+          for(const attrs of Object.values(cloth.morphAttributes))for(const attr of attrs){
+            if(cloth.morphTargetsRelative)attr.setXYZ(idx,0,0,0);
+            else attr.setXYZ(idx,sign*u,y,z);
+          }
+          if(k===0)continue;
+          const prev=16*(k-1),next=(j+1)%16;
+          add(vs[prev+j],vs[prev+next],idx);add(idx,vs[prev+next],vs[prev+16+next]);
+        }
+      }
+    }
+    cloth.setIndex(indices);
+    for(const part of cloth.groups){part.start=0;part.count=indices.length}
+    cloth.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(p.count*3),3));
+    cloth.setAttribute('color',tint);
+    cloth.computeVertexNormals();cloth.computeBoundingBox();cloth.computeBoundingSphere();
+    cafeCloth.set(source,cloth);return cloth;
+  }
   function dress(holder, s) {
     const B0 = base[s.k]; if (!B0) return false;
     const preview = !!holder.userData.npcPreview;
+    const cafe=!!holder.userData.cafeHost&&s.top==='kimono'&&!preview;
     const meta = B0.meta;
     const model = cloneSkinned(B0.vrm.scene);
     model.rotation.y = Math.PI;   // VRM 0.x 는 -z 를 본다 → 방 소품의 앞(+z)으로
@@ -217,6 +292,8 @@
       if (part) m.visible = part.startsWith('Skin_') ? !hide.has(part) : want.has(part);
       if (!m.visible) return;
       m.userData.noMeasure = true; m.castShadow = true; m.receiveShadow = false;
+      const robe=cafe&&part==='Top_kimono'&&[].concat(m.material).some(mt=>mt.name==='npc_top');
+      if(robe)m.geometry=fitYukata(m);
       const morph = !!m.morphTargetInfluences;
       const swap = (mt) => {
         if (ghostMat) { const g = mt.name && mt.name.includes('(Outline)') ? hullOff : ghostMat; if (morph && g === ghostMat) { const gm = g.clone(); gm.morphTargets = true; return gm; } return g; }
@@ -226,6 +303,10 @@
         // MToon 재질도 분리해야 두 장면의 그림자 uniform 배열이 섞이지 않는다.
         if (!custom && !preview) return mt;
         if (!matCache.has(mt)) {
+          if(robe&&mt.name==='npc_top'&&m.geometry.attributes.color){
+            const cloth=new THREE.MeshPhongMaterial({name:mt.name,color:0xa4aaac,side:THREE.DoubleSide,skinning:true,morphTargets:morph,vertexColors:true,specular:0x040404,shininess:8});
+            matCache.set(mt,cloth);return cloth;
+          }
           const c = mt.clone(); if (custom && !mt.name.includes('(Outline)')) tint(c, colors[nm]);
           // 재질 복제(cloneUniforms)는 그림(texture)까지 복제해 사람마다 같은 그림이 GPU 에 따로 올라갔다(방을 떠나도 남음, 12-14). 원래 그림을 같이 쓴다
           if (mt.uniforms && c.uniforms) for (const k in c.uniforms) { const o = mt.uniforms[k]; if (o && o.value && o.value.isTexture) c.uniforms[k].value = o.value; }
@@ -287,12 +368,13 @@
     // Turn the whole stance slightly, keeping the pivot between the feet.
     const reading=holder.userData.studyHost && !preview;
     if(reading)model.rotation.y+=.69;
+    if(cafe)model.rotation.y+=1.83;
     // Face the visitor from beside the instrument or desk. Retain the
     // authored interaction pivot, marker, collision box and preview pose.
     const turn=preview ? 0 : holder.userData.hostTurn||0;
     if(turn)model.rotation.y+=turn;
     const idle = {
-      reading,
+      reading,cafe,
       side: reading ? 1 : seed < .5 ? 1 : -1, pace: 1.27 + seed * .44,
       drop: wide ? 1.26 : 1.33,
       bend: s.top === 'police' ? .215 : .26 + seed * .095,
@@ -301,7 +383,8 @@
     holder.userData.npc = { model, B, s, idle, ph: seed * 10, look: 0, lookY: 0, lookX: preview ? .24 : 0, blinkT: 1 + Math.random() * 3, blink: 0, rest: {} };
     holder.userData.npc.listening=listening;
     holder.userData.npc.focus=reading ? .7 : 0;
-    if(reading)holder.userData.npc.lookY=.35;
+    if(cafe)holder.userData.npc.lookY=.33;
+    else if(reading)holder.userData.npc.lookY=.35;
     else if(turn)holder.userData.npc.lookY=Math.sign(turn)*.21;
     if (B.lH) holder.userData.npc.rest.lH = B.lH.quaternion.clone();
     if (B.rH) holder.userData.npc.rest.rH = B.rH.quaternion.clone();
@@ -319,6 +402,7 @@
     if (o._npcPreview) holder.userData.npcPreview = true;
     else if(who)holder.userData.hostTurn=welcomeTurns[who.theme+'/'+G.Play?.cur?.n+'/'+who.id];
     if(who?.theme==='16-d-zaka' && /^akechi2?$/.test(who.id) && G.Play?.cur?.n===9)holder.userData.studyHost=true;
+    if(who?.theme==='16-d-zaka'&&who.id==='akechi'&&G.Play?.cur?.n===1)holder.userData.cafeHost=true;
     const s0 = { h: o.height || (o.bottom === 'skirt' ? 1.58 : 1.72) };
     // 자리 상자(안 보임): 방이 크기를 재고 부딪힘을 잡는 데 쓴다(팔 벌린 T자 모양으로 재지 않게)
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, s0.h, 0.32), hullOff);
@@ -360,6 +444,14 @@
     // 팔꿈치가 몸통보다 약간 뒤에 있고 손은 그보다 앞으로 온다. 긴 소매는 옆선에서 띄운다.
     const lead = sg === idle.side;
     const lift = lead ? .12 * settle : 0;
+    if(idle.cafe){
+      upper?.rotation.set(.033+.01*breath,0,sg*((sg>0?1.314:1.28)+.013*shift));
+      lower?.rotation.set(0,-sg*((sg>0 ? .26 : .23)+.035*settle),sg*.045);
+      if(wrist&&rest){
+        wrist.quaternion.copy(rest);wrist.rotateX(sg*.14);wrist.rotateY(sg*.07);
+      }
+      return;
+    }
     if(idle.reading){
       // Offset elbows and relax the fingers along the sleeve. One hand
       // comes forward without reversing the wrist or rotating the legs.

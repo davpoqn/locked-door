@@ -186,8 +186,9 @@ G.Space = (() => {
       }
       if (pts.size === 1) {
         // Bind the tap to what was under the finger before the camera or actor moved.
+        const reached=(!target&&!FP.target)?aimE:null;
         stopApproach();
-        downAt = { owner:room,fp:fpMode(),hit:label?{e:label}:pickAt(e.clientX,e.clientY),slop:e.pointerType==='touch'?12:6,x: e.clientX, y: e.clientY, yaw: FP.yaw, pitch: FP.pitch, cx: camT.x, cz: camT.z, moved: false };
+        downAt = { reached, label, owner:room,fp:fpMode(),hit:label?{e:label}:pickAt(e.clientX,e.clientY),slop:e.pointerType==='touch'?12:6,x: e.clientX, y: e.clientY, yaw: FP.yaw, pitch: FP.pitch, cx: camT.x, cz: camT.z, moved: false };
       }
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; downAt = null; FP.drag = null; PAN.drag = false; }
     }
@@ -238,7 +239,7 @@ G.Space = (() => {
       if (downAt && downAt.owner===room && downAt.fp===fpMode() && pts.has(e.pointerId) && pts.size === 1) {
         const dx = e.clientX - downAt.x, dy = e.clientY - downAt.y;
         if (!downAt.moved && Math.hypot(dx, dy) < downAt.slop && !G.UI.blocking()) {
-          onTapAt(downAt.x,downAt.y,downAt.hit);
+          onTapAt(downAt.x,downAt.y,downAt.hit,downAt.reached,downAt.label);
           if (G.UI.blocking()) opened={owner:room,x:e.clientX,y:e.clientY,time:performance.now()};
         }
       }
@@ -1186,12 +1187,13 @@ G.Space = (() => {
     const inp = frozen ? { x: 0, y: 0 } : G.Input.dir();
     let mx = 0, mz = 0, mag = 1;
     if (inp.x || inp.y) {
-      target = null; mag = Math.min(1, Math.hypot(inp.x, inp.y));   // 토글은 민 만큼 빠르게
+      aimE=null;target = null; mag = Math.min(1, Math.hypot(inp.x, inp.y));   // 토글은 민 만큼 빠르게
       PAN.on = false;   // 키보드로 걸으면 카메라가 다시 탐정을 따라간다
       const v = new V(inp.x, 0, inp.y).applyAxisAngle(UP, -viewAng);   // 화면 방향 → 방 좌표 방향
       mx = v.x; mz = v.z;
     } else if (target && !frozen) {
-      if (target.e && canReach(target.e,st.px,st.py,target.extended ? .9 : REACH)) { const e = target.e; target = null; onExamine(e.p); return; }
+      if (target.e && (!target.e.visible || !entries.includes(target.e) || target.e.behindDoor)) { stopApproach(); return; }
+      if (target.e && atSpot(target,st.px,st.py) && canReach(target.e,st.px,st.py,target.extended ? .9 : REACH)) { arrive(target); return; }
       // 길찾기로 얻은 꺾이는 점들을 차례로 지나 목표로 간다
       while (target.path && target.path.length && Math.hypot(target.path[0].x - st.px, target.path[0].z - st.py) < 0.008) target.path.shift();
       const w = target.path && target.path.length ? target.path[0] : target;
@@ -1199,7 +1201,8 @@ G.Space = (() => {
       if (d < 0.008) target = null; else { mx = dx / d; mz = dz / d; }
       if (target) {
         // 마지막 한 걸음은 남은 거리로 제한해 낮은 프레임에서도 목표를 지나치지 않는다.
-        const far = target.e ? Math.max(0,dist(target.e)-REACH) : Math.hypot(target.x-st.px,target.z-st.py);
+        const far = target.spot ? Math.max(0,Math.hypot(target.spot.x-st.px,target.spot.z-st.py)-.64) :
+          target.e ? Math.max(0,dist(target.e)-REACH) : Math.hypot(target.x-st.px,target.z-st.py);
         const pace=target.path?.length>1?1: .48+.52*clamp(far/.46,0,1);
         mag = Math.min(pace + .43 * clamp((far-1.25)/2,0,1),d/Math.max(.001,SPEED*dt));
       }
@@ -1230,19 +1233,20 @@ G.Space = (() => {
     for (const e of entries) {
       if (!e.interactive || !e.visible) continue;
       const d = dist(e);
-      if (d >= REACH || !canReach(e,st.px,st.py,REACH)) continue;
-      const s = d - (e === aimE ? 1 : 0) - (lockLive(e) ? 0.3 : 0);
+      if (!canReach(e,st.px,st.py,e===aimE ? .9:REACH)) continue;
+      const s = d - (e === aimE ? 2 : 0) - (lockLive(e) ? 0.3 : 0);
       if (s < best) { best = s; near = e; }
     }
   }
 
   // ---------- 1인칭: 걷기·둘러보기·손 뻗어 조사 ----------
   // 토글·WASD 로 걷고(앞뒤·옆걸음), 화면을 끌거나 ← → 로 몸을 돌린다. 가까운 물건은 그 자리에서 손을 뻗어 조사하고,
-  // 먼 물건이나 바닥을 누르면 그쪽으로 걸어간다(물건이면 닿는 거리에서 바로 조사).
+  // 먼 물건을 누르면 조사 가능한 거리까지만 다가간다.
   const fpDist = (e) => boxDist(reachBox(e), FP.stand.x, FP.stand.z);
   const _fw = new V(), _rt = new V();
   function updateFp(dt, frozen) {
     const inp = frozen ? { x: 0, y: 0, turn: 0 } : G.Input.fp();
+    if(inp.turn||inp.x||inp.y)aimE=null;
     if (inp.turn && !FP.drag) { FP.yaw = FP.yawT = FP.yawT - inp.turn * dt * 1.9; FP.target = null; }
     _fw.set(-Math.sin(FP.yaw), 0, -Math.cos(FP.yaw)); _rt.set(Math.cos(FP.yaw), 0, -Math.sin(FP.yaw));
     let mx = 0, mz = 0, mag = 0;
@@ -1252,12 +1256,13 @@ G.Space = (() => {
       mx = _rt.x * inp.x - _fw.x * inp.y; mz = _rt.z * inp.x - _fw.z * inp.y;   // inp.y 가 음수면 앞으로
     } else if (FP.target && !frozen) {
       const t = FP.target;
-      if (t.e && canReach(t.e,FP.stand.x,FP.stand.z,t.extended ? FP_REACH : .9)) { FP.target = null; examineFp(t.e); }
+      if (t.e && (!t.e.visible || !entries.includes(t.e) || t.e.behindDoor)) { stopApproach(); return; }
+      if (t.e && atSpot(t,FP.stand.x,FP.stand.z) && canReach(t.e,FP.stand.x,FP.stand.z,t.extended ? FP_REACH : .9)) { arrive(t); }
       else {
         while (t.path && t.path.length && Math.hypot(t.path[0].x - FP.stand.x, t.path[0].z - FP.stand.z) < 0.008) t.path.shift();
         const w = t.path && t.path.length ? t.path[0] : t;   // 길찾기로 꺾는 점이 있으면 그 점부터
         const dx = w.x - FP.stand.x, dz = w.z - FP.stand.z, d = Math.hypot(dx, dz);
-        if (d < 0.008) { FP.target = null; if (t.e && canReach(t.e,FP.stand.x,FP.stand.z,FP_REACH)) examineFp(t.e); }
+        if (d < 0.008) { FP.target = null; if (t.e && canReach(t.e,FP.stand.x,FP.stand.z,FP_REACH)) arrive(t); }
         else {
           mx = dx / d; mz = dz / d; mag = Math.min(1,d/Math.max(.001,FP_SPEED*dt));
           // 걸어가는 쪽으로 천천히 몸을 돌린다
@@ -1288,7 +1293,7 @@ G.Space = (() => {
         FP.stuck = moved < step * 0.2 ? FP.stuck + dt : 0;
         if (FP.stuck > 0.35) {
           const t = FP.target; FP.target = null; FP.stuck = 0;
-          if (t.e && canReach(t.e,FP.stand.x,FP.stand.z,FP_REACH)) examineFp(t.e);
+          if (t.e && canReach(t.e,FP.stand.x,FP.stand.z,FP_REACH)) arrive(t);
           else G.UI.toast('길이 막혀 있어요. 다른 쪽에서 다가가 보세요.');
         }
       }
@@ -1699,9 +1704,7 @@ G.Space = (() => {
     }
     return c;
   }
-  // A tap uses the same accessible space as walking, without moving the camera,
-  // queuing a second interaction or teleporting through a wall.
-  // Returning to a desk must pass the same check as tapping it in the room.
+  // Restoring an already opened desk only checks access. A new scene tap must walk.
   function mayInspect(e){
     if(!e?.interactive || !e.visible || e.behindDoor)return false;
     const fp=fpMode(), x=fp?FP.stand.x:st.px,z=fp?FP.stand.z:st.py;
@@ -1714,12 +1717,66 @@ G.Space = (() => {
       return;
     }
     stopApproach();aimE=e;
-    if(fpMode())FP.reachT=0;
+    if(fpMode()){
+      // A turn toward the destination must not continue behind an open notebook.
+      st.yaw=FP.yawT=FP.yaw;
+      st.viewPitch=FP.pitchT=FP.pitch;
+      FP.reachT=0;
+    }else if(!PAN.on){
+      // Keep the exact view the player tapped when the notebook opens.
+      const pos=roomG.localToWorld(new V(st.px,0,st.py));
+      Object.assign(PAN,{on:true,x:camT.x,z:camT.z,px:pos.x,pz:pos.z});
+    }
     onExamine(e.p);
   }
-  function onTapAt(x, y, first) {
+  // Walking never records a clue. Only an intentional second tap can open it.
+  function arrive(t) {
+    const e=t.e;
+    stopApproach();
+    if(!e?.visible||!entries.includes(e)||e.behindDoor)return;
+    if(!t.walkOnly)return fpMode()?examineFp(e):onExamine(e.p);
+    aimE=near=e;
+    if(!fpMode()){
+      const dx=e.center.x-st.px,dz=e.center.z-st.py;
+      if(Math.hypot(dx,dz)>.03){faceToken(dx,dz);tokDir=[dx,dz]}
+    }
+  }
+  // A trail can span several metres. Approach the tapped print, not the
+  // closest corner of the bounding box for the entire trail.
+  const atSpot=(t,x,z)=>!t.spot||Math.hypot(t.spot.x-x,t.spot.z-z)<=.68;
+  function approachObject(e,confirmed=false,point=null) {
+    if(!room||!e?.interactive||!e.visible||!entries.includes(e)||G.UI.blocking())return;
+    if(e.behindDoor)return G.UI.toast('문이 잠겨 있어 안쪽은 살펴볼 수 없어요.',1600);
+    const fp=fpMode(),x=fp?FP.stand.x:st.px,z=fp?FP.stand.z:st.py;
+    const t={e,x:e.center.x,z:e.center.z,walkOnly:true};
+    if(!confirmed&&point&&floorDetail(e))t.spot=roomG.worldToLocal(point.clone());
+    if(atSpot(t,x,z)&&canReach(e,x,z,fp?FP_REACH:confirmed ? .9 : REACH)){
+      // Ground traces share the walking plane. A first step on one should not
+      // steal the floor tap, even if the detective already stands beside it.
+      if(!confirmed&&floorDetail(e))return arrive(t);
+      return inspectHere(e);
+    }
+    stopApproach();
+    t.path=findPath(t,x,z);
+    if(!t.path&&t.spot){
+      // An elevated stair or an obstacle may rule out the exact spot.
+      t.spot=null;t.extended=false;t.path=findPath(t,x,z);
+    }
+    if(!t.path)return G.UI.toast('여기서는 닿지 않아요. 다른 쪽을 살펴보세요.',1600);
+    if(!t.path.length&&canReach(e,x,z,fp?FP_REACH:.9))return arrive(t);
+    aimE=e;
+    if(fp)FP.target=t;
+    else {target=t;PAN.on=false;}
+    const end=t.path[t.path.length-1];
+    if(end){t.mark=end;showMark(end.x,end.z)}
+  }
+  const floorDetail=e=>e.p.model?.endsWith('boot-prints')||e.p.model==='pavilion-steps'||
+    (flat(e)&&e.box.max.y<.22&&e.p.model!=='common:person');
+  function onTapAt(x, y, first, reached, label) {
     if (!room || G.UI.blocking()) return;
-    const hit = pickTap(x,y,first);
+    // Preserve a clear patch of floor even inside a nearby prop's hit slop.
+    const hit = label ? {e:label} : first?.x!==undefined ? first : pickTap(x,y,first);
+    const confirm=!!label||!!(hit.e && hit.e===reached);
     if(hit.e && (!hit.e.visible||!hit.e.group.visible||!entries.includes(hit.e)))return;
     if(hit.e?.interactive){
       const ring=$('touch-focus');
@@ -1733,7 +1790,7 @@ G.Space = (() => {
       // 키보드로 걷는 동안 탭으로 목적지를 덮어쓰지 않는다.
       const manual=G.Input.fp();
       if (manual.x || manual.y || manual.turn) {
-        if (hit.e && fpDist(hit.e)<=FP_REACH) fpUse(hit.e);
+        if (hit.e?.interactive && fpDist(hit.e)<=FP_REACH) approachObject(hit.e,confirm);
         return;
       }
       const walk = (x,z) => {
@@ -1745,22 +1802,22 @@ G.Space = (() => {
         FP.target=t; showMark(t.x,t.z);
       };
       if (!hit.e) { if (hit.x !== undefined) walk(hit.x, hit.z); return; }
-      if(hit.e.interactive)return inspectHere(hit.e);
+      if(hit.e.interactive)return approachObject(hit.e,confirm,hit.point);
       const lp = hit.point ? roomG.worldToLocal(hit.point.clone()) : null;
       const base = (room.eye || 1.6) - 1.6;   // 걷는 면 높이(눈높이를 올린 방은 그만큼 높은 면을 걷는다)
       if (lp && Math.abs(lp.y-base)<.2) walk(lp.x, lp.z);
-      else fpUse(hit.e);
+      else if(lp)walk(lp.x,lp.z);
       return;
     }
     target=null; stuck=0; if(mark)mark.visible=false;
     const inRoom = (x, z, e) => ({ x: clamp(x, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp(z, RADIUS + 0.05, D - RADIUS - 0.05), e });
     if (hit.e) {
-      if(hit.e.interactive)return inspectHere(hit.e);
+      if(hit.e.interactive)return approachObject(hit.e,confirm,hit.point);
       if(flat(hit.e)&&hit.point){
         const pt=roomG.worldToLocal(hit.point.clone());
         walkTo(inRoom(pt.x,pt.z,null));return;
       }
-      if (canReach(hit.e,st.px,st.py,REACH)) { onExamine(hit.e.p); return; }
+      // Decoration is never an investigation target, even at arm’s length.
       // 단서가 아닌 장식(깔개·자갈·나무·담장 등)을 멀리서 누르면 그 물건 한가운데가 아니라 누른 자리의 땅으로 걷는다.
       // 2026-12-10 시험: 덤불 오른쪽 땅을 눌렀는데 장식의 한가운데(별채 벽 쪽)로 갔다.
       const g = groundAt(x, y) || (hit.point && roomG.worldToLocal(hit.point.clone()));
@@ -1847,7 +1904,7 @@ G.Space = (() => {
       if (blocked(t.x, t.z)) { t.x = cx(goal); t.z = cz(goal); }   // 누른 자리가 막혀 있으면 가장 가까운 빈 칸으로
     }
     const box = t.e && reachBox(t.e);
-    const isGoal = t.e ? (k) => ok(k) && canReach(t.e,cx(k),cz(k),reach) : (k) => k === goal;
+    const isGoal = t.e ? (k) => ok(k) && atSpot(t,cx(k),cz(k)) && canReach(t.e,cx(k),cz(k),reach) : (k) => k === goal;
     const h = t.e ? (k) => Math.max(0, boxDist(box, cx(k), cz(k)) - reach) : (k) => Math.hypot(cx(k) - cx(goal), cz(k) - cz(goal));
     let s = cellOf(startX, startZ);
     if (blocked(startX, startZ)) { const q = freeNear(startX, startZ); if (q) s = cellOf(q[0], q[1]); }   // 가구·사람 속에 끼었으면 가장 가까운 빈 자리에서 길을 찾는다(빠져나가는 첫걸음은 1인칭 tick 의 free 가 허용)
@@ -1912,7 +1969,7 @@ G.Space = (() => {
     const p = findPath(t);
     if(!p){target=null;return G.UI.toast('길이 막혀 있어요. 가까운 곳을 눌러 보세요.',1600);}
     target=t; stuck=0; t.path=p;
-    if (!t.e) showMark(t.x, t.z);
+    if (!t.e) { PAN.on=false;showMark(t.x, t.z); }
   }
   // 누른 땅 자리에 작은 금빛 고리를 띄운다(걸어가는 동안 깜박이고, 닿으면 사라진다)
   let mark = null;
@@ -1927,7 +1984,8 @@ G.Space = (() => {
   function tickMark(dt, time) {
     if (!mark || !mark.visible) return;
     const goal=fpMode()?FP.target:target;
-    const on=goal && !goal.e && Math.hypot(goal.x-mark.position.x, goal.z-mark.position.z)<.001;
+    const point=goal?.mark||(!goal?.e&&goal);
+    const on=point && Math.hypot(point.x-mark.position.x, point.z-mark.position.z)<.001;
     if (on) { mark.material.opacity = 0.6 + 0.3 * Math.sin(time / 150); mark.scale.setScalar((fpMode() ? .51 : 1) * (1 + 0.08 * Math.sin(time / 150))); } else {
       mark.material.opacity -= dt * 3;
       if (mark.material.opacity <= 0) mark.visible = false;
@@ -2001,12 +2059,13 @@ G.Space = (() => {
       lab.classList.toggle('walking',!!moving);
       if(lab._entry!==shown){
         lab._entry=shown;
-        lab.onclick=shown?ev=>{if(!ev.detail&&entries.includes(shown)&&shown.visible)shown.interactive?inspectHere(shown):goToEntity(shown);}:null;
+        lab.onclick=shown?ev=>{if(!ev.detail&&entries.includes(shown)&&shown.visible)shown.interactive?approachObject(shown,true):goToEntity(shown);}:null;
       }
       if (shown && !focusE && !G.FREE && !G.UI.blocking()) {
         const sp = project(roomG.localToWorld(new V(shown.center.x, shown.top + (fp ? 0.05 : 0.12), shown.center.z)));
         const r = canvas.getBoundingClientRect();
-        const txt = (moving?'› '+nameOf(shown.p):nameOf(shown.p)) + (fp && FP.ap && FP.ap.e === shown ? ' · 눌러서 조사' : '');
+        const poised=!moving&&shown===aimE&&canReach(shown,fp?FP.stand.x:st.px,fp?FP.stand.z:st.py,fp?FP_REACH:.9);
+        const txt = moving?'› '+nameOf(shown.p):nameOf(shown.p)+(poised?' · 조사':fp && FP.ap && FP.ap.e === shown?' · 눌러서 조사':'');
         if (lab.textContent !== txt) lab.textContent = txt;
         lab.hidden = sp.behind;
         // 화면 끝의 물건이어도 이름표가 접히지 않게 이름표 폭의 절반만큼 안으로 당긴다(2026-12-10 시험: "현관/계단/과/자갈/길")
@@ -2016,6 +2075,16 @@ G.Space = (() => {
         const guide=$('post-guide');
         if (guide && !guide.hidden) sp.y=Math.max(sp.y,guide.getBoundingClientRect().bottom+lab.offsetHeight+6);
         personTag(shown,lab,sp,r,hw);
+        if(!fp&&token&&shown===aimE&&!sp.behind){
+          const foot=project(roomG.localToWorld(token.position.clone()));
+          const hat=project(roomG.localToWorld(token.position.clone().add(new V(0,1.93,0))));
+          const above=hat.y-Math.max(18,(foot.y-hat.y)*.16);
+          if(Math.abs(foot.x-sp.x)<hw+15&&sp.y>above&&sp.y-lab.offsetHeight<foot.y+5){
+            const top=r.top+lab.offsetHeight+12;
+            if(above>=top)sp.y=above;
+            else if(foot.y+lab.offsetHeight+8<r.bottom-15)sp.y=foot.y+lab.offsetHeight+8;
+          }
+        }
         lab.style.left = sp.x + 'px'; lab.style.top = sp.y + 'px';
       } else lab.hidden = true;
     }
@@ -2055,7 +2124,7 @@ G.Space = (() => {
         el = document.createElement('button');
         el.type = 'button'; el.className = 'lock-tag';
         el._entry=e;
-        el.addEventListener('click', ev=>{if(!ev.detail&&entries.includes(e)&&e.visible)inspectHere(e)});
+        el.addEventListener('click', ev=>{if(!ev.detail&&entries.includes(e)&&e.visible)approachObject(e,true)});
         host.appendChild(el); lockTags.set(e, el);
       }
       const txt = `🔒 ${nameOf(e.p)}`;
@@ -2192,6 +2261,7 @@ G.Space = (() => {
       const pt = FP.mouse && !FP.drag ? FP.mouse : { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       const hit = G.UI.blocking() || FP.drag || (FP.blend > 0.02 && FP.blend < 0.98) ? {} : pickAt(pt.x, pt.y);
       near = hit.e && !hit.e.p.finish ? hit.e : (FP.ap && hit.e === FP.ap.e ? hit.e : null);
+      if(!FP.target&&aimE?.visible&&canReach(aimE,FP.stand.x,FP.stand.z,FP_REACH))near=aimE;
       // 책상 앞에서는 시선 정중앙의 먼 의자보다 바로 아래의 책상이 우선이다.
       if (!near?.interactive && !G.UI.blocking() && !FP.drag && !FP.mouse && !FP.ap) {
         const lower = pickAt(pt.x, pt.y + r.height * .21).e;
@@ -2642,8 +2712,7 @@ G.Space = (() => {
     const e = open && p && room ? magPick(MAG.x, MAG.y) : null;
     MAG.hit = null;
     if (!e || G.UI.blocking()) return;
-    if (fpMode()) examineFp(e);   // 1인칭: 돋보기로 찾은 것은 멀어도 그 자리에서 손을 뻗어 조사
-    else onExamine(e.p);
+    approachObject(e,aimE===e);
   }
   // 본 화면 카메라 자리에서, 손가락을 지나는 시선 쪽으로 화각만 좁혀(망원) 렌즈에 그린다
   const _md = new V();

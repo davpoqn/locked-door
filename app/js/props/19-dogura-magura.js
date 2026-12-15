@@ -378,21 +378,41 @@
     },
   });
 
-  const plateTex = (num) => tex('plate-' + num, 96, 360, (x, w, h) => {
-    x.fillStyle = '#ecebe3'; x.fillRect(0, 0, w, h); speck(x, w, h, 40, '#9a968a', 1.2, 3, 0.05, 0.18);
-    x.fillStyle = '#16161a';
-    if (num === 7) { x.font = `bold 12px ${FG}`; vtext(x, '정신과 동 제1병동', w / 2, 22, 12, { gap: 1.05 }); x.font = `bold 46px ${FG}`; vtext(x, '제7호실', w / 2, 160, 46, { gap: 1.02 }); }
-    else { x.font = `bold 12px ${FG}`; vtext(x, '정신과 동 제1병동', w / 2, 22, 12, { gap: 1.05 }); x.font = `bold 50px ${FG}`; vtext(x, '6호실', w / 2, 172, 50, { gap: 1.05 }); }
-    x.strokeStyle = 'rgba(60,60,60,.35)'; x.lineWidth = 3; x.strokeRect(2, 2, w - 4, h - 4);
+  const plateTex = (num) => tex('ward-faced-' + num, 192, 320, (x, w, h) => {
+    // The same inscription, with the ward number occupying the field of
+    // the sign. The small department heading is for inspection distance.
+    x.fillStyle='#e7e3d3';x.fillRect(0,0,w,h);
+    x.strokeStyle='#47504c';x.lineWidth=3;x.strokeRect(5,5,w-10,h-10);
+    x.fillStyle='#131d20';x.textAlign='center';x.textBaseline='middle';
+    x.font='bold 21px '+FG;
+    x.fillText('정신과 동 제1병동',96,39,166);
+    x.font='bold 224px Arial, sans-serif';
+    x.fillText(String(num),num===7?103:96,164,137);
+    if(num===7){x.font='bold 22px '+FG;x.fillText('제',26,94)}
+    x.font='bold 34px '+FG;x.fillText('호실',96,274);
   });
   R('ward-nameplate', {
-    name: '병실 표찰 ‘제7호실’', room: '2 병동 복도', kind: 'wall', size: [0.085, 0.3, 0.014],
-    desc: '문 옆의 길이 1척쯤의 흰 페인트 표찰, 고딕체 검은 글씨로 작게 「精、東、第一病棟」, 그 아래 크게 「第七号室」 — 환자 이름표는 없다(구간 2). 세로 30cm 나무판, 나사 둘, 중심 높이 1.6m(고증 추정). 상태: o.num = 6 이면 6호실 표찰 「六号室」.',
+    name: '병실 표찰 ‘제7호실’', room: '2 병동 복도', kind: 'wall', size: [0.19, 0.314, 0.104],
+    desc: '문 옆의 길이 1척쯤의 흰 페인트 표찰, 고딕체 검은 글씨로 작게 「精、東、第一病棟」, 그 아래 크게 「第七号室」 — 환자 이름표는 없다(구간 2). 세로 약 31cm 나무판, 나사 둘, 중심 높이 1.6m(고증 추정). 상태: o.num = 6 이면 6호실 표찰 「六号室」.',
     build: (o = {}) => {
       const g = grp(), n = o.num === 6 ? 6 : 7;
-      g.add(B(0.085, 0.3, 0.01, K.whiteP, 0, 1.6, 0.005));
-      g.add(S(0.08, 0.295, plateTex(n), 0, 1.6, 0.0105));
-      [1.735, 1.465].forEach((y) => g.add(C(0.005, 0.005, 0.004, K.brassD, 0, y, 0.012, { rx: PI / 2, seg: 8, t: 0.001 })));
+      const k='wardFace'+n,face=plateTex(n);
+      const finish=MC[k]||(MC[k]=new THREE.MeshPhongMaterial({
+        color:0xa9ada7,map:face,emissive:0x424344,emissiveMap:face,specular:0x040404,shininess:12
+      }));
+      // A shallow bevel presents the enamel to both the standing eye
+      // and the overhead camera. The back stays flush with the wall.
+      const offset=(x,y)=>(.095+x)*.36+(.157-y)*.067;
+      const mount=(part,back)=>{
+        const geo=part.geometry,points=geo.attributes.position;
+        for(let i=0;i<points.count;i++)if(!back||points.getZ(i)>0)
+          points.setZ(i,points.getZ(i)+offset(points.getX(i),points.getY(i)));
+        geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
+        g.add(part);
+      };
+      mount(B(.19,.314,.01,0x65645a,0,1.6,.005,{ink:false}),true);
+      mount(SM(.185,.309,finish,0,1.6,.011),false);
+      [1.741,1.459].forEach(y=>g.add(C(.005,.005,.004,K.brassD,0,y,.012+offset(0,y-1.6),{rx:PI/2-.067,rz:.345,seg:8,t:.001})));
       // Mount both plates over the 15 cm lining, not behind it.
       for(const part of g.children)part.position.z+=.151;
       return g;

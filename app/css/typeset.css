@@ -11,6 +11,14 @@ html[lang="ko"] body .ko-group {
   line-height:inherit;
 }
 
+/* Keep number, counter and particle on one line even inside a balanced caption. */
+html[lang="ko"] body .ko-group.ko-unit {
+  display:inline;
+  white-space:nowrap!important;
+  text-wrap:nowrap!important;
+  pointer-events:none;
+}
+
 /* Deliberately unspaced ciphertext remains a single line, without inserting clues. */
 html[lang="ko"] body .ko-strip {
   display:block; width:100%; min-width:0; max-width:100%;

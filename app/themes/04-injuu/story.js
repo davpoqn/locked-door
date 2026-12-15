@@ -217,7 +217,7 @@ G.registerStory('04-injuu', (K) => {
         ${qnote(445, 356, 690, '남편에겐 숨긴 옛일')}`, BG) },
 
     // 4 협박장: 밤, 일본관 침실. 편지는 그녀의 그 밤을 분 단위로 알고 있다
-    { cap: '이듬해 2월, 협박장이 왔다. 그 밤 그녀가 한 일이 분 단위로 적혀 있었다.', dark: true, svg: () => page(`
+    { cap: '이듬해 2월에 받았다는 협박장. 그 밤 시즈코의 행적이 분 단위로 적혀 있었다.', dark: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2320"/>
         <rect width="1600" height="100" fill="#4a3a2c"/>${Array.from({ length: 17 }, (_, i) => `<rect x="${i * 100}" y="0" width="5" height="100" fill="#33281e"/>`).join('')}<rect y="96" width="1600" height="22" fill="#2f241b"/>
         <rect y="118" width="1600" height="566" fill="#6a5c48"/>

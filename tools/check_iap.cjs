@@ -88,9 +88,17 @@ const run=async()=>{
   };
   const pack=G.KR19.packs[0];
   for(outcome of ['cancel','network','wrong','empty']){
+    // Independent devices: a missing or mismatched result must not invite a retry.
+    storage.clear(); G=app();const before=calls;
     assert.equal(await buy(pack),false);
+    assert.equal(calls,before+1);
     assert(!G.Shop.has(pack));
+    assert.equal(G.Shop.canBuy(pack),outcome==='cancel');
+    if(outcome!=='cancel'){
+      G=app();assert.equal(await buy(pack),false);assert.equal(calls,before+1);
+    }
   }
+  storage.clear();G=app();
   outcome='success';
   let n=calls;
   assert.equal(await buy('pack:3:01_02_03'),false); // Unlisted.

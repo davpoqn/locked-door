@@ -403,7 +403,7 @@ G.registerStory('16-d-zaka', (K) => {
     } },
 
     // 8. 엇갈린 증언
-    { cap: '헌책방 앞을 지나던 학생 둘이 같은 남자를 보았다. 그런데 옷 빛깔을 두고 말이 달랐다.', dark: true, svg: () => {
+    { cap: '헌책방 앞을 지나던 학생 둘이 격자 안을 보았다. 그런데 옷 빛깔을 두고 말이 달랐다.', dark: true, svg: () => {
       const bub = (x, y, w, t, dark, tx, ty) => `<g filter="url(#sb-cut)"><path d="M${x - w / 2 + 16} ${y - 40}H${x + w / 2 - 16}Q${x + w / 2} ${y - 40} ${x + w / 2} ${y - 24}V${y + 24}Q${x + w / 2} ${y + 40} ${x + w / 2 - 16} ${y + 40}H${tx + 26}L${tx} ${ty}L${tx - 4} ${y + 40}H${x - w / 2 + 16}Q${x - w / 2} ${y + 40} ${x - w / 2} ${y + 24}V${y - 24}Q${x - w / 2} ${y - 40} ${x - w / 2 + 16} ${y - 40}Z" fill="${dark ? INK : PAPER}" stroke="${dark ? PAPER : INK}" stroke-width="3"/></g>
         <text x="${x}" y="${y + 11}" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="32" fill="${dark ? PAPER : INK}">${t}</text>`;
       return page(`${sky(220, 230, 9)}
@@ -423,7 +423,7 @@ G.registerStory('16-d-zaka', (K) => {
     } },
 
     // 9. 남은 것들
-    { cap: '범인은 연기처럼 사라지고, 이상한 흔적만 남았다.', svg: () => {
+    { cap: '창가와 골목 어귀, 지붕 위. 가게를 빠져나가는 사람을 봤다는 이는 없었다.', svg: () => {
       const lens = (x, y, inner) => { const id = uid('ln'); return `<g filter="url(#sb-cut)"><path d="M${x + 150} ${y + 150}L${x + 240} ${y + 260}" stroke="#5a3a1c" stroke-width="34" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="215" fill="${GOLD}"/></g><clipPath id="${id}"><circle cx="${x}" cy="${y}" r="196"/></clipPath><g clip-path="url(#${id})">${inner}</g>`; };
       const r = rnd(71);
       const powder = Array.from({ length: 70 }, () => { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 95; return `<circle cx="${n(345 + Math.cos(a) * d)}" cy="${n(440 + Math.sin(a) * d * 0.8)}" r="${n(1.5 + r() * 3)}" fill="#f6f2e6" opacity="${n(0.55 + r() * 0.4)}"/>`; }).join('');

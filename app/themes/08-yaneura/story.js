@@ -404,7 +404,7 @@ G.registerStory('08-yaneura', (K) => {
     { cap: '카페에서 들은 아케치의 범죄 이야기. 그 뒤 사부로는 ‘범죄 흉내’에 빠졌다.', svg: () => page(cafe()) },
     { cap: '4월 16일 아침, 벽장 위 칸에서 자던 사부로의 머리 위 천장판이 들썩였다.', sfx: 'thud', svg: () => page(closetRoom()) },
     { cap: '판을 젖히자 종유동 같은 천장 위가 열렸다. ‘천장 위의 산책’의 시작이었다.', svg: () => page(atticDay()) },
-    { cap: '밤이면 그는 천장판 틈으로 남의 방을 내려다보았다. 아무도 위를 보지 않았다.', dark: true, svg: () => page(nightSection()) },
+    { cap: '밤마다 그는 천장판 틈으로 남의 방을 내려다보았다. 아직 누구와도 눈이 마주치지 않았다.', dark: true, svg: () => page(nightSection()) },
     { cap: '아사쿠사의 골목과 벽장 천장에, 이상한 것들이 남아 있었다.', svg: () => page(clues(), '#e6d9bd') },
     { cap: '', svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-cork)"/><rect width="1600" height="900" fill="none" stroke="#5a3a1c" stroke-width="40"/>

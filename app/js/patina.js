@@ -300,22 +300,24 @@ G.Patina=(()=>{
     x.fillStyle=shade;x.fillRect(0,0,w,b);
     return texture(x);
   }
-  function boards(x,r,w,h,m,d){
+  function boards(x,r,w,h,m,d,loft){
     const unit=h/Math.max(5,Math.round(d/.23));
     for(let y=0,i=0;y<h-.1;y+=unit,i++){
-      const l=w/Math.max(1,m/1.95);
-      for(let u=-(i%3)*l/3;u<w;u+=l){
+      // Repaired boards of varying length under the eaves. Independent
+      // seed keeps the dust, light pools and other rooms unchanged.
+      const l=w/Math.max(1,m/(loft?1.72+loft()*1.32:1.95));
+      for(let u=loft?-loft()*l:-(i%3)*l/3;u<w;u+=l){
         x.save();x.beginPath();x.rect(u,y,l,unit);x.clip();
         x.fillStyle=r()>.5?'#efb1751a':'#2d160f2a';x.fillRect(u,y,l,unit);
         const knot=u+l*(.15+r()*.7),cy=y+unit*.45;
-        if(r()>.52)wash(x,knot,cy,unit*.45,unit*.15,'#25170cc7');
+        if(r()>(loft ? .83 : .52))wash(x,knot,cy,unit*.45,unit*.15,loft?'#35221571':'#25170cc7');
         for(let j=0;j<19;j++){
           const yy=y+r()*unit,bend=(yy>cy?1:-1)*unit*.21;
           x.lineWidth=.25+r()*.8;x.strokeStyle=j%3?'#27160f42':'#f9d29636';x.beginPath();x.moveTo(u,yy);
           x.bezierCurveTo(knot-unit,yy,knot-unit*.44,yy+bend,knot,yy+bend);
           x.bezierCurveTo(knot+unit*.5,yy+bend,knot+unit,yy,u+l,yy+unit*.07);x.stroke();
         }
-        x.strokeStyle='#1c120ca6';x.lineWidth=1.8;x.strokeRect(u,y,l,unit);
+        x.strokeStyle=loft?'#20191971':'#1c120ca6';x.lineWidth=loft?1.42:1.8;x.strokeRect(u,y,l,unit);
         x.fillStyle='#ffe5bc42';x.fillRect(u+1,y+1,l-1,.8);
         x.fillStyle='#251712b5';x.fillRect(u+3,y+unit*.26,1.6,1.6);x.fillRect(u+3,y+unit*.78,1.6,1.6);
         x.restore()
@@ -659,7 +661,7 @@ function archivalFloor(x,rm,style,r){
     const [m,d]=rm.size,w=m>10?1024:768,h=d>10?1024:768;
     const r=random(rm.title+' ground'),x=canvas(w,h),soil=style==='earth'||style==='gravel'||style==='grass';
     x.fillStyle=css(rm.floor||'#544734');x.fillRect(0,0,w,h);
-    if(style==='boards')boards(x,r,w,h,m,d);
+    if(style==='boards')boards(x,r,w,h,m,d,rm.theme==='01-yellow-room'&&rm.title==='별채 다락'?random('loft-boards'):null);
     else if(!soil){
       const n=Math.max(1,Math.round(m/(rm.floorTile||1))),k=Math.max(1,Math.round(d/(rm.floorTile||1)));
       for(let a=0;a<n;a++)for(let b=0;b<k;b++){

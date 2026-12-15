@@ -5,7 +5,7 @@ G.registerRoom('06-big-bow', 5, {
   title: '2층 앞 침실',
   intro: '오후 2시, 11번지 2층 침실. 경찰과 의사가 다녀가고 콘스턴트 씨가 옮겨진 뒤, 그로드먼 씨가 수첩을 내민다.',
   place: '콘스턴트의 침실',
-  stand: [1.9, 0.75], face: 'e',   // 북쪽 벽 곁에서 창과 침대·화장대가 있는 동쪽을 본다 (QA 11/27: 그로드먼이 눈앞 오른쪽을 반쯤 가려 0.5 m 물렸다)
+  stand: [2.25, 0.83], face: 'e',   // 북쪽 벽 곁에서 창과 침대·화장대가 있는 동쪽을 본다 (QA 11/27: 그로드먼이 눈앞 오른쪽을 반쯤 가려 0.5 m 물렸다)
   size: [4.6, 3.6], height: 2.6, cut: 'w',
   floor: '#a98456', floorTile: 0.6, floorStyle: 'boards', wall: '#c8b68c', skirting: 0x4e3420,
   finish: { model: 'papered-wall', step: 1.0, sides: ['n', 'e', 's'], opts: { paper: 'sprig', h: 2.6 } },

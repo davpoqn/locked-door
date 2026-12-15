@@ -5,7 +5,7 @@ G.registerRoom('06-big-bow', 8, {
   title: '크롤의 구둣방',
   intro: '12월 26일, 가랑비 내리는 마일 엔드 로드의 크롤 구둣방. 덴질 캔터콧이 담배를 피우는 사이 비에 젖은 톰 모틀레이크 씨가 들어왔다.',
   place: '크롤의 구둣방',
-  stand: [1.092, 2.89], face: 'n',   // 작업대 왼편에서 크롤 씨와 작업대가 함께 보이게 한다
+  stand: [1.04, 2.48], face: 'n',   // 작업대 왼편에서 크롤 씨와 작업대가 함께 보이게 한다
   size: [4.2, 5.0], height: 3.0, cut: 'n',
   floor: '#6b5034', floorTile: 0.6, floorStyle: 'boards', wall: '#b8ae94', skirting: 0x3e2a1a,
   finish: { model: 'papered-wall', step: 1.0, sides: ['e', 's', 'w'], opts: { paper: 'lime', h: 3.0 } },
@@ -60,7 +60,7 @@ G.registerRoom('06-big-bow', 8, {
     // ── 사람 ──
     { id: 'crowl', model: 'common:person', at: [2.31, 1.66], rot: -90, opts: { top: 'jacket', topColor: '#4a3a2a', bottom: 'pants', bottomColor: '#2e2a26', hair: 'buzz', hairColor: '#5a4a3a', skin: '#d8b48a', height: 1.6 }, name: '피터 크롤',
       look: '작고 머리 큰 구두장이. 채식, 금주, 공화주의, 무신론 — 그런데 자기는 "유행(Fad)이 없다"고 자부한다. 입버릇 « I am only a plain man, and I want to know. »',
-      looks: [{ if: 'talk2', text: '"톰이 그랬지, 꼭 1년 전 이 작업대 앞에서. « Crowl, that man\'ll do mischief. I don\'t like these kid-glove philanthropists… » 콘스턴트 씨 얘기였어. 그런데 금방 마음을 바꿨지. 그 뒤론 둘도 없는 친구였어. 질투는 오래 안 갔다고." 그 말에 덴질이 낮게 휘파람을 분다.' }],
+      looks: [{ if: 'talk2', text: '피터 크롤이 작업대를 짚는다. “꼭 1년 전, 톰이 여기서 콘스턴트 씨를 두고 이랬지.<br><br>« Crowl, that man’ll do mischief. I don’t like these kid-glove philanthropists… »<br>크롤, 저 사람 사고를 칠걸세. 난 저렇게 손에 흙 한 점 안 묻히는 자선가가 싫어…….<br><br>헌데 금방 마음을 바꿨지. 그 뒤론 둘도 없는 친구였어. 질투는 오래 안 갔다고.” 덴질이 낮게 휘파람을 분다.' }],
       actions: [
         { label: '톰이 콘스턴트 씨를 어떻게 여겼는지 묻는다', if: '!talk2', set: 'talk2', say: '크롤 씨가 망치를 내려놓는다.' },
         { label: '그로드먼 씨 장화를 맡기고 나온다', if: 'heard.known', solve: true, say: '장화를 맡기고 가게를 나섰다. 처마 밑에서 그 "편집자"가 덴질에게 무어라 속삭이는 게 보였다.' },

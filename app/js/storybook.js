@@ -131,11 +131,112 @@ G.Storybook = (() => {
   function load(id, done) {
     if (G.STORIES[id] || loaded[id] === 'none') return done();
     const s = document.createElement('script');
-    s.src = `themes/${id}/story.js?v=187`;
+    s.src = `themes/${id}/story.js?v=191`;
     s.onload = () => done(); s.onerror = () => { loaded[id] = 'none'; done(); };
     document.head.appendChild(s);
   }
   const has = (id, cb) => load(id, () => cb(!!G.STORIES[id]));
+  // 그림책 문구만 다룬다. 어절 사이의 실제 공백은 복사·낭독을 위해 남겨 둔다.
+  function captionText(el, text) {
+    if (!el) return;
+    if (text != null) el.innerHTML = text;
+    if (!el.textContent) return;
+    if (el.childElementCount) {
+      // 진상 쪽의 제목과 줄바꿈은 두고 본문에만 같은 규칙을 적용한다.
+      const tail=el.lastChild;
+      if (tail?.nodeType===3 && tail.previousSibling?.localName==='br') {
+        const body=document.createElement('span');
+        body.textContent=tail.data;
+        tail.replaceWith(body);
+        captionText(body);
+      }
+      return;
+    }
+    // 짧은 문장은 한 줄로, 긴 문장은 아래 구절을 보존해 나눈다.
+    const sentence = /([.!?。！？]+[”’」』"]*)([ \t]+)/;
+    const unit = /(?:^|[ \t])([“‘"「『]?(?:(?:그|이|저|한|두|세|네|몇|첫|다섯|일곱|열|다른|같은|새|지난|어느|다음|작은|낡은|붉은|젊은|늙은|검은|흰|유일한|가장) [가-힣0-9]{1,8}|(?:오전|오후|밤|아침|새벽|낮) (?:[가-힣0-9]{1,4} 시|[0-9]+시)(?: [가-힣0-9]{1,4} 분| 반)?|[0-9]+(?:년|월) [0-9]+(?:월|일)|[가-힣]{1,7} (?:씨|부인|교수|박사|경부|형사|영감|장수|경사|소장|군|양|선생|아가씨|시절|직후|무렵|사이|근처|앞|위|밖|옆|곁|밑|안|뒤|때)(?:이|가|은|는|도|의|에|을|를|부터|까지|에서|에게|으로|로|이다|였다)?)["”’」』.,!?…]*)(?=[ \t]|$)/gu;
+    const parts = el.textContent.split(sentence);
+    const frag = document.createDocumentFragment();
+    for (let i=0;i<parts.length;i+=3) {
+      const line = document.createElement('span');
+      line.className='sb-sentence';
+      const s=parts[i]+(parts[i+1]||'');
+      let pos=0;
+      for (const m of (G.Typeset?.matches?.(s,unit) ?? s.matchAll(unit))) {
+        const at=m.index+m[0].length-m[1].length;
+        const group=document.createElement('span');
+        group.className=m.unit?'ko-group ko-unit':'ko-group'; group.textContent=m[1];
+        line.append(s.slice(pos,at),group);
+        pos=at+m[1].length;
+      }
+      line.append(s.slice(pos));frag.append(line,parts[i+2]||'');
+    }
+    el.replaceChildren(frag);
+  }
+  function portraitCaption(pc,scene) {
+    const text=document.createElement('span');
+    text.className='sb-caption';
+    captionText(text,scene?.cap);
+    pc.replaceChildren(text);
+    if(scene?.cast?.length) {
+      const list=document.createElement('span');
+      list.className='pcast';
+      for(const {name,line} of scene.cast) {
+        const row=document.createElement('span'),who=document.createElement('b'),role=document.createElement('span');
+        row.className='cast-person';who.className='cast-name';role.className='cast-role';
+        who.textContent=name;role.textContent=line;
+        row.append(who,' ',role);list.append(row);
+      }
+      pc.append(list);
+    }
+    pc.classList.toggle('with-cast',!!scene?.cast?.length);
+    pc.scrollTop=0;
+    pc.classList.toggle('dark',!!scene?.dark);
+    pc.classList.remove('on');void pc.offsetWidth;pc.classList.add('on');
+  }
+  // 인물 관계도는 작품마다 초상 크기가 다르다. 세대가 다른 줄은 별도로 둔다.
+  // SVG 원래 좌표계에서 같은 줄 초상의 중심과 명패·설명 기준선만 맞춘다.
+  function alignPortraits(pg) {
+    pg.querySelector('.cap')?.classList.add('with-cast');
+    const portraits=[];
+    for(const plate of pg.querySelectorAll('svg g > rect[rx="4"]')) {
+      const name=plate.nextElementSibling;
+      if(name?.localName!=='text')continue;
+      const x=+name.getAttribute('x'),y=+name.getAttribute('y');
+      const head=Array.from(plate.parentElement.children).find(p=>p.localName==='ellipse'&&+p.getAttribute('cx')===x&&+p.getAttribute('ry')>50);
+      if(!head)continue;
+      const cy=+head.getAttribute('cy');
+      if(y<=cy||y-cy>220)continue;
+      // 고운바탕 한글은 전각이다. 긴 이름에만 명패 양쪽 여유를 둔다.
+      const room=+plate.getAttribute('width')-12;
+      const length=[...name.textContent].reduce((w,ch)=>w+(/[가-힣]/.test(ch)?1:/\s/.test(ch) ? 0.3 : 0.65),0);
+      if(length*(+name.getAttribute('font-size'))>room) {
+        name.setAttribute('textLength',room);
+        name.setAttribute('lengthAdjust','spacingAndGlyphs');
+      }
+      portraits.push({plate,name,cy,y});
+    }
+    const rows=[];
+    for(const p of portraits.sort((a,b)=>a.cy-b.cy)){
+      const row=rows[rows.length-1];
+      if(!row||p.cy-row[0].cy>32)rows.push([p]);else row.push(p);
+    }
+    rows.forEach((row,i)=>{
+      const center=row[0].cy;
+      const baseline=center+Math.max(...row.map(p=>p.y-p.cy));
+      for(const p of row){
+        const group=p.plate.parentElement;
+        group.setAttribute('data-sb-row',i);
+        const dy=center-p.cy,shift=baseline-p.y-dy;
+        if(dy)group.setAttribute('transform','translate(0 '+dy+') '+(group.getAttribute('transform')||''));
+        if(Math.abs(shift)<.01)continue;
+        for(let tag=p.plate;tag&&(tag===p.plate||tag.localName==='text');tag=tag.nextElementSibling){
+          if(tag.hasAttribute('y'))tag.setAttribute('y',+tag.getAttribute('y')+shift);
+        }
+      }
+    });
+  }
+
   let css = false;
   function addCss() {
     if (css) return; css = true;
@@ -162,8 +263,70 @@ G.Storybook = (() => {
 #sb .dots { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 6px; }
 #sb .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(239,228,204,.25); }
 #sb .dots i.on { background: #c9a24f; }
-#sb .gos { position: absolute; left: 50%; top: 72%; transform: translateX(-50%); display: flex; gap: 14px; white-space: nowrap; }
-#sb .gos .go { white-space: nowrap; font-size: clamp(13px, 1.8vw, 20px); padding: .55em 1.4em; }
+#sb > .gos[hidden], #sb .gos [hidden], #sb.sb-last .skip[hidden], #sb.sb-last .back, #sb.sb-last .turnhint, #sb.sb-last .pg .cap { display:none !important; }
+/* The last leaf is an illustration, never a clipping mask for the controls.
+   The caption can scroll on short screens. Both choices stay on the paper's
+   safe side of the home indicator and outside the page-turn hit region. */
+#sb.sb-last {
+  --sb-head:calc(max(10px,env(safe-area-inset-top,0px)) + 54px);
+  --sb-foot:calc(max(8px,env(safe-area-inset-bottom,0px)) + clamp(26px,40vh - 210px,180px));
+  box-sizing:border-box;display:grid;justify-items:center;align-content:end;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,max-content) auto;
+  gap:clamp(10px,2vh,20px);
+  padding:var(--sb-head) max(12px,env(safe-area-inset-right,0px)) var(--sb-foot) max(12px,env(safe-area-inset-left,0px));
+}
+#sb.sb-last.truth { --sb-head:max(12px,env(safe-area-inset-top,0px)) }
+#sb.sb-last :is(.skip,.tolib) { min-height:44px }
+#sb.sb-last > div.book {
+  position:relative;grid-area:1/1;justify-self:start;align-self:start;top:50%;left:50%;
+  width:min(97%,65vh);width:min(97%,65dvh)
+}
+#sb.sb-last > .pcap.on {
+  display:block;grid-area:2/1;position:static;transform:none;animation:none;opacity:1;
+  min-width:0;min-height:0;max-height:none;width:min(100%,520px);box-sizing:border-box;padding-block:2px;
+  overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;word-break:keep-all;overflow-wrap:normal
+}
+#sb.sb-last > section.gos {
+  grid-area:3/1;display:grid;gap:8px;position:relative;z-index:7;
+  width:min(100%,310px);max-width:100%;grid-template-columns:minmax(0,1fr);
+  text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:normal
+}
+#sb.sb-last > .gos .go {
+  box-sizing:border-box;min-height:46px;width:100%;margin:0;
+  font:700 clamp(16px,2vw,19px)/1.35 "Gowun Batang",serif;white-space:normal;
+  word-break:keep-all;overflow-wrap:normal;touch-action:manipulation
+}
+#sb.sb-last > .gos .go:focus-visible { outline:2px solid #fff0ce;outline-offset:2px }
+#sb.sb-last > .gos .go[data-choice=erase] { background:#632f21;color:#ffead3;box-shadow:inset 0 0 0 1.5px #e2a07d }
+#sb.sb-last > .gos .warn { color:#ffdbb5;font-weight:700;font-size:16px;line-height:1.35;margin:0 }
+#sb.sb-last.dive > .gos { visibility:hidden }
+@media (orientation:portrait) and (max-height:660px){
+  #sb.sb-last {
+    grid-template-rows:minmax(0,1fr) auto auto;gap:7px;
+  }
+  #sb.sb-last > div.book {
+    height:min(100%,calc((100vw - 24px) * .545));width:auto;aspect-ratio:16/9;
+  }
+  #sb.sb-last > .pcap.on {
+    line-height:1.34;max-height:min(28vh,calc(100vh - var(--sb-head) - var(--sb-foot) - 245px));
+  }
+}
+@media (orientation:landscape) and (min-width:510px){
+  #sb.sb-last {
+    grid-template-columns:minmax(0,53fr) minmax(0,47fr);
+    grid-template-rows:minmax(0,1fr) auto;gap:10px 16px;align-content:stretch;
+  }
+  #sb.sb-last > div.book {grid-area:1/1/3/2;width:97%;max-width:calc((100vh - var(--sb-head) - var(--sb-foot) - 8px) * 16 / 9)}
+  #sb.sb-last > .pcap.on {grid-area:1/2;text-align:center;line-height:1.48;align-self:end;max-height:100%}
+  #sb.sb-last > section.gos {grid-area:2/2}
+}
+@media (orientation:landscape) and (min-width:510px) and (max-height:360px){
+  #sb.sb-last:not(.truth){padding-top:max(10px,env(safe-area-inset-top,0px));grid-template-columns:minmax(0,49fr) minmax(0,51fr);row-gap:6px}
+  #sb.sb-last > .pcap.on{line-height:1.34}
+  #sb.sb-last:not(.truth) > .ui{right:50%}
+  #sb.sb-last:not(.truth) > div.book{top:calc(50% + 27px)}
+}
 #sb .go.alt { background: rgba(20,14,10,.75); color: #efe4cc; box-shadow: 0 0 0 1.5px #c9a24f inset; }
 #sb .go { border: 0; border-radius: 999px; background: linear-gradient(#e7c06a, #c9973a); color: #2a1a06; font: inherit; font-weight: 700;
   padding: .6em 1.8em; font-size: clamp(14px, 2vw, 22px); box-shadow: 0 3px 0 #6e4d17; cursor: pointer; }
@@ -183,7 +346,7 @@ G.Storybook = (() => {
 #sb .turnhint.fade { opacity:0 }
 #sb .turnhint[hidden], #sb .fold[hidden] { display:none }
 @media (orientation:portrait) {
-  #sb.guided .pcap { top:calc(40% + 94vw * 9 / 32 + 36px) }
+  #sb.guided .pcap { --caption-gap:36px; }
 }
 @media (orientation:landscape) {
   #sb.guided .book { width:min(94vw,calc((100vh - 98px) * 16 / 9)); }
@@ -191,15 +354,45 @@ G.Storybook = (() => {
 }
 #sb .tolib { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); border: 1px solid rgba(201,162,79,.6); background: rgba(20,14,10,.6); color: #efe4cc; border-radius: 999px; padding: 8px 16px; min-height: 40px; font: inherit; font-size: 14px; cursor: pointer; }
 #sb .pcap { display: none; }
+#sb .sb-sentence { display:inline-block; vertical-align:top; max-width:100%; word-break:keep-all; overflow-wrap:normal; text-wrap:balance; }
+#sb .sb-sentence .ko-group { display:inline-block; white-space:nowrap; }
+@media (orientation: landscape) {
+  #sb .cap { box-sizing:border-box; width:max-content; max-width:min(90%,calc(100vw - 242px)); padding:.25em .6em; line-height:1.3; }
+  #sb .cap.with-cast { top:1.2%; max-width:min(97%,calc(100vw - 214px)); padding:.12em .38em; line-height:1.2; }
+  #sb.guided .cap.with-cast .sb-sentence { display:inline; }
+}
 @media (orientation: portrait) {
   #sb .pg .cap { display: none; }
   #sb .book { top: 40%; }
-  #sb .pcap { display: block; position: absolute; left: 50%; top: calc(40% + 94vw * 9 / 32 + 22px); transform: translateX(-50%); width: min(90vw, 520px); text-align: center; font-size: 19px; line-height: 1.6; color: #efe4cc; text-wrap: balance; opacity: 0; }
+  #sb .pcap { display:block; position:absolute; left:50%; top:calc(40% + 94vw * 9 / 32 + var(--caption-gap,22px)); transform:translateX(-50%);
+    width:min(90vw,520px); max-height:calc(60% - 94vw * 9 / 32 - var(--caption-gap,22px) - max(8px,env(safe-area-inset-bottom,0px)) - 18px);
+    overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y pinch-zoom; text-align:center; font-size:clamp(17px,5.2vw,19px); line-height:1.4; color:#efe4cc; text-wrap:balance; opacity:0; }
   #sb .pcap.on { animation: sb-pcap .7s ease .35s forwards; }
-  /* 인물 관계도: 그림 속 이름·설명(5 px 남짓)이 안 읽혀 그림 아래에 한 줄씩(2026-12-10 시험) */
-  #sb .pcast { display: block; margin-top: 10px; font-size: 14px; line-height: 1.45; text-align: left; }
-  #sb .pcast span { display: block; margin: 3px 0; }
-  #sb .pcast b { color: #f3d08a; margin-right: 4px; }
+  #sb .sb-caption { display:block; }
+  /* 이름과 설명은 각각 한 열을 공유한다. 설명이 두 줄일 때에도 이름은 첫 줄에 맞춘다. */
+  #sb .pcast { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:baseline; gap:.26em 1em;
+    margin:.75em auto 0; width:max-content; max-width:100%; font-size:14px; line-height:1.4; text-align:left; }
+  #sb .cast-person { display:contents; }
+  #sb .cast-name { white-space:nowrap; color:#f3d08a; }
+  #sb .cast-role { min-width:0; word-break:keep-all; overflow-wrap:normal; text-wrap:balance; }
+}
+@media (orientation: portrait) and (max-height:620px) {
+  #sb .pcap.with-cast { --caption-gap:13px; width:94vw; line-height:1.28; }
+  #sb.guided .pcap.with-cast { transition:top .5s .65s, max-height .5s .65s; }
+  #sb .pcast { margin-top:.45em; gap:.14em .66em; line-height:1.26; }
+  #sb .cast-name { max-width:6.6em; white-space:normal; overflow-wrap:normal; text-wrap:balance; }
+}
+/* 키가 작은 전화에서는 그림 위 여백에 문단을, 아래에는 인물 표 전체를 놓는다. */
+@media (orientation:portrait) and (min-height:540px) and (max-height:620px) and (max-aspect-ratio:2/3) {
+  #sb .pcap.with-cast, #sb.guided .pcap.with-cast { overflow:visible; transition:none; }
+  #sb .pcap.with-cast .sb-caption { position:absolute; left:0; right:0; bottom:calc(100% + 94vw * 9 / 16 + var(--caption-gap) + 6px);
+    max-height:calc(40vh - 94vw * 9 / 32 - max(10px,env(safe-area-inset-top,0px)) - 54px); line-height:1.15; padding-bottom:4px; box-sizing:border-box; overflow-y:auto; }
+  #sb .pcast { max-height:inherit; overflow-y:auto; margin-top:0; }
+}
+@media (orientation: portrait) and (max-width:299px) {
+  #sb .pcast { display:block; width:100%; }
+  #sb .cast-person, #sb .cast-role { display:block; }
+  #sb .cast-person + .cast-person { margin-top:.5em; }
 }
 @keyframes sb-pcap { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { #sb .pg, #sb .book { transition: none; } }`;
@@ -224,6 +417,52 @@ G.Storybook = (() => {
       }
     } catch (e) { /* 소리 없음 */ }
   }
+  function lastActions(root,opts){
+    const bar=document.createElement('section');
+    bar.className='gos';bar.hidden=true;
+    bar.setAttribute('aria-label','마지막 장');
+    root.append(bar);
+    const add=(choice,title,alt=false)=>{
+      const b=document.createElement('button');
+      b.type='button';b.className=alt?'go alt':'go';b.dataset.choice=choice;
+      b.textContent=title;bar.append(b);return b;
+    };
+    let pending=false,ask=()=>{};
+    if(opts.truth||opts.again)add('close',opts.truth?(opts.truthLabel||'이어서 조사'):'덮기');
+    else if(!opts.resume)add('start','조사 시작');
+    else{
+      const resume=add('resume','여기서부터 이어하기'),restart=add('restart','처음부터 다시하기',true);
+      const warning=document.createElement('p');
+      warning.id='sb-erase-warning';warning.className='warn';warning.setAttribute('role','alert');
+      warning.textContent='진행 기록이 지워집니다';bar.append(warning);
+      const erase=add('erase','지우고 다시 시작'),cancel=add('cancel','취소',true);
+      erase.setAttribute('aria-describedby',warning.id);
+      // Cancel occupies the restart position. A repeated tap or key must
+      // never turn the request for a warning into permission to erase.
+      ask=(on,focus=false)=>{
+        pending=on;
+        resume.hidden=restart.hidden=on;
+        warning.hidden=erase.hidden=cancel.hidden=!on;
+        if(focus)(on?cancel:restart).focus({preventScroll:true});
+      };
+      ask(false);
+    }
+    return {
+      show(on){
+        if(pending)ask(false);
+        root.classList.toggle('sb-last',on);bar.hidden=!on;
+      },
+      cancel(){if(!pending)return false;ask(false,true);return true},
+      choose(button,finish){
+        if(bar.hidden||button.hidden||!bar.contains(button))return;
+        const choice=button.dataset.choice;
+        if(choice==='restart'||choice==='cancel')return ask(choice==='restart',true);
+        if(choice==='erase'){if(pending)finish('restart');return}
+        if(!pending)finish(choice);
+      }
+    };
+  }
+
   // 그림책을 펼친다. 마지막 장의 "조사 시작"(또는 건너뛰기 뒤 그 단추)을 누르면 책 속으로 들어가며 done().
   function open(id, done, opts = {}) {
     load(id, () => {
@@ -239,10 +478,13 @@ G.Storybook = (() => {
       const pages = scenes.map((s, i) => {
         const el = document.createElement('div'); el.className = 'pg'; el.style.zIndex = scenes.length - i;
         const drawn = G.StoryKit.svgWithCast(s.svg); s.cast = s.people ? s.people.map(([name,line]) => ({name,line})) : drawn.cast;
-        el.innerHTML = drawn.svg + (s.cap ? `<div class="cap${s.dark ? ' dark' : ''}">${s.cap}</div>` : '') + (s.last ? `<div class="gos">${opts.truth ? `<button class="go" data-choice="close">${opts.truthLabel || '이어서 조사'}</button>` : opts.again ? '<button class="go" data-choice="close">덮기</button>' : opts.resume ? '<button class="go" data-choice="resume">여기서부터 이어하기</button><button class="go alt" data-choice="restart">처음부터 다시하기</button>' : '<button class="go" data-choice="start">조사 시작</button>'}</div>` : '') + '<div class="shade"></div>';
+        el.innerHTML = drawn.svg + (s.cap ? `<div class="cap${s.dark ? ' dark' : ''}">${s.cap}</div>` : '') + '<div class="shade"></div>';
+        if (s.cap) captionText(el.querySelector('.cap'));
+        if (s.cast.length) alignPortraits(el);
         book.appendChild(el); dots.appendChild(document.createElement('i'));
         return el;
       });
+      const actions=lastActions(root,opts),skip=root.querySelector('.skip');
       const backEl = root.querySelector('.back'), hintEl = root.querySelector('.turnhint');
       let at = 0, timer = 0, auto = false, closed = false;
       // All previews and storybooks share one flag. A single picture cannot be turned.
@@ -258,10 +500,15 @@ G.Storybook = (() => {
         G.Save.persist();
       }
       const show = (hold) => {
+        const ending=at===pages.length-1;
+        actions.show(ending);
+        skip.hidden=pages.length===1;
+        skip.textContent=ending?'‹ 이전 장':'건너뛰기 ›';
+        if(ending)root.querySelector('.pcap').scrollTop=0;
         pages.forEach((p, i) => { p.classList.toggle('now', i === at); p.classList.toggle('turned', i < at); });
         [...dots.children].forEach((d, i) => d.classList.toggle('on', i === at));
         // 세로 화면: 그림 속 글 띠 대신 그림 아래에 크게(.pcap)
-        { const pc = root.querySelector('.pcap'), sc = scenes[at]; if (pc) { pc.innerHTML = ((sc && sc.cap) || '') + (sc && sc.cast && sc.cast.length ? `<span class="pcast">${sc.cast.map((c) => `<span><b>${c.name}</b> ${c.line}</span>`).join('')}</span>` : ''); pc.classList.toggle('dark', !!(sc && sc.dark)); pc.classList.remove('on'); void pc.offsetWidth; pc.classList.add('on'); } }
+        portraitCaption(root.querySelector('.pcap'),scenes[at]);
         backEl.classList.toggle('on', at > 0);
         fold.hidden=at>=pages.length-1;
         if(at>0)fadeHint();
@@ -292,13 +539,22 @@ G.Storybook = (() => {
           root.remove(); removeEventListener('keydown', key); if (done) done(choice);
         }, 1300);
       };
-      const key = (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); } if (e.key === 'ArrowLeft') prev(); if (e.key === 'Escape') { at = pages.length - 1; show(); } };
+      const key = (e) => {
+        if(closed)return;
+        if(e.target?.closest?.('.gos')&&(e.key===' '||e.key==='Enter')){
+          if(e.repeat)e.preventDefault();
+          return;
+        }
+        if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}
+        if(e.key==='ArrowLeft')prev();
+        if(e.key==='Escape'&&!actions.cancel()){at=pages.length-1;show()}
+      };
       addEventListener('keydown', key);
       // 한 번 민 뒤 iOS가 합성하는 click은 페이지를 또 넘기지 않는다.
       let start = null, blockClick = false;
       root.addEventListener('pointerdown', e => {
         blockClick=false;
-        if(!e.isPrimary || e.button!==0 || e.target.closest('.ui,.go,.tolib')) { start=null; return; }
+        if(!e.isPrimary || e.button!==0 || e.target.closest('.ui,.gos,.tolib')) { start=null; return; }
         start={x:e.clientX,y:e.clientY,id:e.pointerId};
       });
       root.addEventListener('pointercancel', () => {start=null;blockClick=true});
@@ -318,14 +574,11 @@ G.Storybook = (() => {
         if (closed || e.target.closest('.ui, .tolib')) return;
         if (e.target.closest('.fold')) return next();
         const btn = e.target.closest('.go');
-        if (btn) {
-          // 처음부터 다시하기는 한 번 더 눌러 확인한다(진행이 지워진다)
-          if (btn.dataset.choice === 'restart' && !btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = '한 번 더 누르면 진행이 지워집니다'; return; }
-          return finish(btn.dataset.choice);
-        }
+        if(btn)return actions.choose(btn,finish);
+        if(e.target.closest('.gos'))return;
         if (e.clientX < innerWidth * 0.3) prev(); else next();
       });
-      root.querySelector('.skip').onclick = () => { at = pages.length - 1; show(); };
+      skip.onclick=()=>{if(closed)return;if(at===pages.length-1)return prev();at=pages.length-1;show()};
       if(opts.preview)root.querySelector('.tolib').textContent='‹ 줄거리로';
       root.querySelector('.tolib').onclick = () => finish('library');
       requestAnimationFrame(() => root.classList.add('in'));

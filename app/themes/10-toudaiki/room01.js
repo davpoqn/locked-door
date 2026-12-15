@@ -83,6 +83,7 @@ G.registerRoom('10-toudaiki', 1, {
     { id: 'azumaya', model: 'common:person', at: [14.4, 16.0], rot: 180, solid: false, opts: { top: 'coat', topColor: '#3b3a36', bottomColor: '#2a2a28', hat: 'hunting', hatColor: '#4a4238', hairColor: '#2a2420', glasses: true, height: 1.72 }, name: '아즈마야 소장',
       look: '임해 시험소 소장. 외투 깃을 세우고 탑을 올려다본다. "자, 여섯 사람. 그때 저마다 어디 있었다고 하던가?" 수첩과 연필을 내민다.',
       lock: {
+        need: { anySeen: ['tower', 'radio', 'h1', 'h2', 'h3', 'mitamura', 'sano', 'aki', 'kazama'], say: '사는 곳과 그때 머문 곳은 다를 수 있다. 당직 기록이나 현장의 목소리부터 짚어 보자.' },
         id: 'roster', log: '가자마는 불이 꺼졌을 때 자신과 딸 미도리가 북쪽 관사에 있었다고 말했다. 당직패와 문패, 나머지 증언으로 미루어 도모다는 등실에, 아키는 가운데 관사에, 미타무라는 무전실에, 사노는 남쪽 관사에 있었던 듯하다.', type: 'choice', button: '수첩에 적는다', labels: ['도모다', '가자마', '미도리', '아키', '미타무라', '사노'],
         options: ['등실', '북쪽 관사', '가운데 관사', '남쪽 관사', '무전실', '창고'],
         answer: ['등실', '북쪽 관사', '북쪽 관사', '가운데 관사', '무전실', '남쪽 관사'], maxTries: 3,

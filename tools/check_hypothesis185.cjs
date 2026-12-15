@@ -37,7 +37,11 @@ const test=(t,n,l)=>{
     if(!k)skeletons.add(out);
     total++;
   }
-  assert(vars.size>1,key+' does not react to choices');
+  // These comparisons must not single out a true statement or echo a binary answer.
+  if(['01.6.larsan6','14.14.trapl','14.18.cut'].includes(key)){
+    assert.equal(vars.size,1,key+' must keep the question neutral');
+    assert(!/참|거짓|#\d/.test([...vars][0]),key+' highlights one verdict');
+  }else assert(vars.size>1,key+' does not react to choices');
 };
 for(const t of G.CATALOG.filter(t=>!t.tutorial&&!t.legacy)){
   const pre='themes/'+t.id+'/';

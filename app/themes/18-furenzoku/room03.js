@@ -78,7 +78,7 @@ G.registerRoom('18-furenzoku', 3, {
       opts: { top: 'jacket', topColor: '#3a3a40', bottom: 'pants', bottomColor: '#2a2a2e', hair: 'short', hairColor: '#151312', glasses: true, height: 1.7 },
       name: '우타가와 가즈마', look: '밤새 못 잔 얼굴.',
       actions: [
-        { label: '밤에 들은 소리를 묻는다', say: '"11시 15분 다마오의 노래 무렵부터 아침까지 내 방에 있었네. 폭포 소리에 다른 건 몰라도, 1시쯤 옆방 문에 열쇠를 꽂는 소리가 두 번 났어. 그 뒤로는 한숨도 못 잤는데 아무 소리도 없었네."' },
+        { label: '밤에 들은 소리를 묻는다', say: '가즈마가 간밤 일을 들려준다. “11시 15분 다마오가 노래할 무렵부터 아침까지 내 방에 있었네. 폭포 소리에 딴 건 몰라도, 1시쯤 옆방 문에 열쇠 꽂는 소리가 두 번 났어. 그 뒤론 한숨도 못 잤는데 아무 소리도 못 들었네.”' },
         { label: '아야카를 묻는다', say: '"아야카는 밤새 내 방에서 잤네. 내가 깨어 있었으니 틀림없어." 가즈마는 그 말을 두 번 했다.' },
       ] },
     { id: 'hacchou', model: 'common:person', at: [6.4, 8.1], rot: 180, solid: false,

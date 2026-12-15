@@ -135,6 +135,26 @@ G.Foley=(()=>{
       ring(t+.008,f*1.59,.008,l*.033,-.14);
       rasp(t+.012,.062,380,2270,l*.147,.17);
     }
+    // A short stroke across the weave. Sliding faster excites the finer
+    // fibres, with the lower band trailing the loaded fold. No page sample.
+    function weave(t,len,force,returning=false){
+      const pos=Math.round(t*rate),n=Math.round(len*rate);
+      let low=0,mid=0,high=0,drag=0,fold=0,wear=0;
+      for(let i=0;i<n;i++){
+        const x=i/n,u=returning?1-x:x;
+        const push=Math.min(1,x*8)*(1-x*x)*(1-x*x);
+        const velocity=.4+2.2*u*(1-u)+.28*u;
+        const noise=2*r()-1;
+        wear=.992*wear+.008*noise;
+        low+=.052*(noise-low);
+        mid+=(.104+.083*velocity)*(noise-mid);
+        high+=(.188+.194*velocity)*(noise-high);
+        const pressure=(mid-low)+.44*velocity*(high-mid);
+        drag+=.153*(pressure-drag);
+        fold+=.091*(drag-fold);
+        data[pos+i]+=force*push*(.94+wear*3.3)*(.36*pressure+1.36*drag-.65*fold);
+      }
+    }
     if(step){
       const soft=['earth','grass','carpet','tatami','sand','snow','pine','mud'].includes(floor);
       const toe=.073+r()*.038;
@@ -247,6 +267,16 @@ G.Foley=(()=>{
         ring(hit+.017,1107,.049,.027);ring(hit+.105,340,.052,.044,.07);
         rasp(hit+.097,.085,246,1990,.147);
       }
+    }else if(kind==='paperEdge'){
+      // Find the edge before lifting the sheet. A touch should still be
+      // legible if a second action interrupts the longer recorded turn.
+      const press=.018+r()*.021;
+      rasp(.002,.109,267,1768,.209,.24);
+      ring(press,364,.027,.062,.085);
+      ring(press+.007,671,.018,.047,-.15);
+      scatter(press+.015,.075,12,426,2015,.105,.051);
+      sample('page',press+.046,[1.38,5.99,10.25][variant%3],.178,.095,.926);
+      rasp(press+.109,.17,174,1318,.165,.21);
     }else if(kind==='slip'){
       // A receipt between the fingertips. A full page-turn would obscure
       // a clue collected while inspecting this small object.
@@ -276,6 +306,22 @@ G.Foley=(()=>{
           }
         }
       }else scatter(.026,.191,31,170,2520,.098,.047);
+    }else if(kind==='tide'){
+      // The surface in the rock pocket surges and drains. Keep the soft
+      // suction after the crest audible without a synthetic musical note.
+      rasp(.004,.402,154,1327,.36,.4);
+      scatter(.026,.215,25,485,2240,.091,.069);
+      for(const t of [.027,.12,.166,.265,.346]){
+        const f=485+r()*420;
+        drop(t,f,.43+r()*.28);
+        ring(t+.008,f,.027,.051,-.36);
+      }
+      rasp(.275,.355,159,1372,.292,.283);
+      scatter(.35,.15,14,372,2122,.093,.09);
+      const drain=.465+r()*.036;
+      ring(drain,633,.033,.071,-.38);drop(drain+.011,1275,.56);
+      ring(drain+.068,835,.022,.039,-.26);
+      rasp(drain+.044,.205,262,1362,.175,.31);
     }else if(kind==='water'){
       rasp(.013,.46,340,2120,.175,.17);
       scatter(.015,.32,47,740,3700,.036,.051);
@@ -291,6 +337,19 @@ G.Foley=(()=>{
       }
       if(porcelain)rasp(.038,.15,310,2270,.17,.18);
       else wood(.016,.31);
+    }else if(kind==='filament'){
+      // A small contact in the pendant fitting and a brief, damped
+      // vibration in the glass. Only for a visible lamp, never the wall.
+      metal(.003,.51);
+      ring(.011,466,.029,.071,.08);rasp(.023,.093,375,2104,.13);
+      ring(.039,944,.066,.039,.014);
+      ring(.045,949,.105,.016);ring(.052,1508,.043,.016);
+      const seat=.162+r()*.013;
+      rasp(seat,.051,232,2868,.239);
+      ring(seat+.004,396,.046,.077,.054);
+      ring(seat+.011,716,.074,.034);
+      ring(seat+.036,1360,.082,.018);
+      rasp(seat+.075,.183,192,1514,.144,.35);
     }else if(kind==='hinge'||kind==='switch'||kind==='clockwork'){
       if(kind==='clockwork'){
         let t=.003;
@@ -514,17 +573,22 @@ G.Foley=(()=>{
       ring(back+.02,1554,.084,.022);
       wood(back+.008,.42);scatter(back+.081,.109,12,423,2520,.067,.042);
     }else if(kind==='drape'){
-      // Weight travels down the curtain pleats. The fabric loses tension
-      // at the end of the projection, without the ring of a glass pane.
-      for(let i=0;i<5;i++){
-        const t=i*.052+r()*.013;
-        rasp(t,.23,98,841,.244+i*.05,.44);
-        scatter(t,.105,11,327,1785,.078,.091);
-      }
-      slide(.086,.258,345,.032);
-      rasp(.251,.317,117,1052,.443,.218);
-      ring(.279,357,.05,.037,-.13);ring(.283,539,.041,.023,-.09);
-      scatter(.364,.15,21,342,1345,.13,.078);
+      // The light clears the curtain at 325 ms (50 ms cue lead-in).
+      // The header stops first; the heavier lower fold comes to rest later.
+      weave(.003,.233,.186);weave(.122,.247,.242);
+      scatter(.102,.152,15,312,1583,.064,.073);
+      slide(.13,.18,351,.027);
+      weave(.247,.228,.346);
+      ring(.274,379,.045,.046,-.085);ring(.282,613,.034,.031,-.121);
+      const roll=.372+r()*.026;
+      weave(roll,.294,.191,true);
+      rasp(roll+.037,.26,132,1072,.164,.19);
+      scatter(roll+.062,.165,15,246,1335,.066,.085);
+    }else if(kind==='fingerCloth'){
+      // A second touch puts a finger back on the weave. Do not restart
+      // a whole pull on every tap.
+      weave(.002,.133+r()*.044,.139,variant%2===0);
+      rasp(.029,.097,200,1172,.122,.34);
     }else if(kind==='fingerGlass'||kind==='fingerMetal'||kind==='fingerWood'){
       // A second finger on the same surface shortens its free vibration.
       // Keep the identity of the object without a fresh full ring per tap.
@@ -540,11 +604,9 @@ G.Foley=(()=>{
       if(paper){
         leaf(.001,1,false);
       }else{
-        // Fold, then brush in the opposite direction, with no paper crack.
-        for(const t of [.006,.193]){
-          rasp(t,.293,90,872,.264,.31);
-          scatter(t+.013,.158,24,430,2420,.058,.053);
-        }
+        weave(.004,.214,.27);
+        scatter(.024,.073,11,379,1620,.084,.063);
+        weave(.167+r()*.024,.212,.168,true);
       }
     }else if(kind==='glass'){
       rasp(0,.04,950,6300,.23);
@@ -642,7 +704,7 @@ G.Foley=(()=>{
     const trim=kind==='glass'||kind==='china'?.84:kind==='metal'||kind==='bell'?.92:1;
     // Shape the leading edge only on bright materials, after the dry and
     // room returns have met. Preserve the low mechanical body and pitch.
-    const fibre=/^(slip|book|paper|trace|strips|verdict|receipts|drape|sleeve)$/.test(kind);
+    const fibre=/^(slip|book|paper|paperEdge|trace|strips|verdict|receipts|drape|sleeve)$/.test(kind);
     const hard=/^(stone|metal|plate|crossbar|key|glass|hinge|china|unlock|punch|bead|beads|tube|lever)$/.test(kind);
     const softEdge=fibre?.64:hard?.52:0;
     let last=0,edge=0;
@@ -728,7 +790,8 @@ G.Foley=(()=>{
     if(contact&&mode!=='pair')contactAt=now;
     const variant=nextTake(kind,step);
     const layers=(buffers.step?1:0)|(buffers.page?2:0)|(buffers.door_open?4:0)|(buffers.key_turn?8:0);
-    const take=mode==='repeat'&&quick?({glass:'fingerGlass',tubeTap:'fingerGlass',pane:'fingerGlass',china:'fingerGlass',
+    const take=mode==='glance'&&/^(paper|slip|book)$/.test(kind)?'paperEdge':
+      mode==='repeat'&&quick?({cloth:'fingerCloth',glass:'fingerGlass',tubeTap:'fingerGlass',pane:'fingerGlass',china:'fingerGlass',
       metal:'fingerMetal',wood:'fingerWood',paper:'slip',book:'slip'})[kind]||kind:kind;
     const key=take+':'+variant+':'+space+':'+layers;
     let buf=bank.get(key);
@@ -761,6 +824,7 @@ G.Foley=(()=>{
     reflections(ctx,out);
     if(returns.length)gainNode.connect(returns[0]);
     source.onended=()=>{playing.delete(source);source.disconnect();air?.disconnect();gainNode.disconnect();stereo?.disconnect()};
+    if(contact&&!win&&mode!=='pair')G.Sound?.yieldPage?.();
     const start=ctx.currentTime+delay;
     playing.set(source,{gainNode,start,contact,kind,win});source.start(start);
     if(win&&G.Music?.focusAnswer)G.Music.focusAnswer(kind,space,delay);
@@ -974,6 +1038,7 @@ G.Foley=(()=>{
     const m=shortName(p),verb=a?.label||'';
     if(m==='orsat'&&!/밸브|나사|스위치/.test(verb))return 'tubeTap';
     if(m==='soroban')return 'bead';
+    if(m==='ward7-wall'&&p.opts?.glass&&p.opts.window!==false&&!verb)return 'pane';
     if(!verb&&(m==='shikishima'||m==='maryland-packet'))return 'slip';
     if(m==='ticket-gate'&&/가위|개찰기/.test(verb))return 'metal';
     if(m==='yang-deulchang'&&!verb&&p.opts?.curtain==='closed')return 'cloth';
@@ -987,7 +1052,7 @@ G.Foley=(()=>{
   // A glance at a closed drawer must not sound like it opened. Likewise a
   // clock case can be touched without setting its hands in motion.
   const glance=kind=>({drawer:'wood',door:'wood',screen:'paper',clockwork:'wood',switch:'metal'}[kind]||kind);
-  function contact(p,kind,gain,delay=0,win=false){
+  function contact(p,kind,gain,delay=0,win=false,mode='touch'){
     const e=objects.get(p);
     if(!kind||hidden(e))return false;
     const pos=e&&G.RoomTone?.location?.(e,G.RoomTone.listener(owner,scene));
@@ -1000,7 +1065,7 @@ G.Foley=(()=>{
         verdict:1.18,china:1.22,paper:1.19,iron:1.18})[kind]||1;
       return play(kind,gain*(.78+.22*near)*detail,pan,delay,near,'win');
     }
-    return play(kind,gain*(.52+.48*near),pan,delay,near);
+    return play(kind,gain*(.52+.48*near),pan,delay,near,mode);
   }
   function inspect(c,p){
     if(owner!==c||!p||hidden(objects.get(p))||performance.now()<quietUntil)return;
@@ -1008,7 +1073,7 @@ G.Foley=(()=>{
     if(p===lastTouch&&now-atTouch<1150)return;
     lastTouch=p;atTouch=now;
     const kind=glance(contactMaterial(p));
-    contact(p,kind,/^(metal|stone|paper|cloth|rope|earth|leaves)$/.test(kind)?.468:.417);
+    contact(p,kind,/^(metal|stone|paper|cloth|rope|earth|leaves)$/.test(kind)?.468:.417,0,false,'glance');
   }
   function act(c,p,a){
     if(owner!==c||hidden(objects.get(p)))return;
@@ -1053,7 +1118,7 @@ G.Foley=(()=>{
       if(/^(wood|metal|pane|china|stone)$/.test(kind))play(kind,.51,.041,.148,1,'pair');
       return ok;
     }
-    return play(kind,name==='tap'?.41:.62,0,0,1,again&&gap<485?'repeat':'touch');
+    return play(kind,name==='tap'?.41:.62,0,0,1,again&&gap<485?'repeat':name==='tap'?'glance':'touch');
   }
   function solve(c,p,phys,impact){
     if(owner!==c)return;
@@ -1077,6 +1142,8 @@ G.Foley=(()=>{
     if(!p?.model)return kind;
     const model=shortName(p);
     if(kind==='glass'&&model==='orsat')return 'tube';
+    if(kind==='water'&&model==='cave-pocket')return 'tide';
+    if(kind==='switch'&&model==='bare-bulb')return 'filament';
     if(kind==='wood'&&model==='soroban')return 'beads';
     if(kind==='paper'&&model==='yotaku')return 'receipts';
     if(kind==='paper'&&model==='shikishima')return 'sleeve';

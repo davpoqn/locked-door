@@ -310,7 +310,7 @@ G.registerStory('10-toudaiki', (K) => {
     // 5. 그날 밤(1) — 멈춘 불빛
     { cap: '그날 밤 자정 무렵, 바다를 쓸던 불빛이 이쪽을 향해 멈추더니 꺼져 버렸다.', svg: () => page(capeScene({ beam: 'stopped', extra: watch(1380, 760, 104) })) },
     // 6. 그날 밤(2) — 캄캄한 탑, 유리 깨지는 소리
-    { cap: '캄캄해진 탑 위에서 유리가 깨졌다. 가자마가 불렀지만 도모다는 대답이 없었다.', dark: true, svg: () => page(`${DEF}
+    { cap: '가자마는 유리 깨지는 소리에 잠을 깼다고 했다. “도모다 군!” 대답이 없었다.', dark: true, svg: () => page(`${DEF}
         <rect width="1600" height="900" fill="url(#sb-td-sky)"/>${fog(31, 200, 600, 12, 0.2)}
         ${tower(1180, 830, 560)}
         <g fill="#e8f0f4">${(() => { const r = rnd(61); let s = ''; for (let i = 0; i < 26; i++) { const a = r() * Math.PI * 2, d = 70 + r() * 150, x = 1180 + Math.cos(a) * d, y = 360 + Math.sin(a) * d * 0.8, z = 6 + r() * 12; s += `<path d="M${x.toFixed(0)} ${y.toFixed(0)}l${z.toFixed(0)} ${(-z * 0.6).toFixed(0)}l${(z * 0.3).toFixed(0)} ${z.toFixed(0)}Z" transform="rotate(${(r() * 90).toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})"/>`; } return s; })()}</g>

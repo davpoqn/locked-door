@@ -193,7 +193,7 @@ G.registerStory('02-leavenworth', (K) => {
             <rect x="976" y="604" width="26" height="14" fill="#1c1c1f"/><rect x="1010" y="613" width="44" height="5" fill="#eee5cd"/></g>` })) },
 
     // 5. 그 밤(2) — 한 지붕 아래, 아무도 듣지 못했다
-    { cap: '그 밤, 같은 지붕 아래 누구도 총소리를 듣지 못했다.', svg: () => page(`
+    { cap: '그날 밤 총소리를 들었다는 사람은 그 집에 하나도 없었다.', svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-night)"/>${stars(30, 41, 140)}${moon(170, 70)}
         <rect y="790" width="1600" height="110" fill="#141a26"/>
         <g filter="url(#sb-cut)" fill="#241a15"><rect x="420" y="70" width="44" height="60"/><rect x="1150" y="66" width="44" height="64"/></g>

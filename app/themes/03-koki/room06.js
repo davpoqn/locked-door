@@ -68,7 +68,7 @@ G.registerRoom('03-koki', 6, {
     { model: 'tub', at: [7.2, 1.3], y: 0.156, rot: 90, opts: { load: true, no: '9' }, deco: true },
     { model: 'tub', at: [9.2, 1.3], y: 0.156, rot: 90, opts: { load: true, no: '31' }, deco: true },
     { id: 'women', model: 'common:person', at: [3.4, 2.25], rot: 0, solid: false, opts: { top: 'tshirt', topColor: '#6a5a48', bottom: 'skirt', bottomColor: '#4a3e32', skin: '#c99a76', hair: 'ponytail', hairColor: '#1a1410', height: 1.52 }, name: '탄차 곁의 운반부들',
-      look: '"감독님이오? 20분쯤 전에 지나가셨어요. 오른손에 칼집째 든 단도, 왼손에 켠 등을 들고요. 등을 든 사람이 저쪽 7번 막장 앞까지 가는 걸 다들 봤어요. 그 뒤로 이쪽으로 돌아온 사람은 없고요. 저 끝은 물 마시는 곳, 막다른 데예요. 거기서 더 갈 데가 없지요."' },
+      look: '탄차 곁의 운반부들이 입을 모았다. “감독님이 여기 지나가신 건 20분쯤 전이에요. 오른손에 칼집째 든 단도, 왼손에 켠 등을 들고요.<br><br>등을 든 사람이 저쪽 7번 막장 앞까지 가는 걸 다들 봤어요. 이리로 돌아온 사람은 못 봤고요. 저 끝은 물 마시는 곳이에요. 거기서 길이 끝나요.”' },
     { model: 'common:person', at: [5.4, 2.25], rot: 0, solid: false, opts: { top: 'tshirt', topColor: '#5e5246', bottom: 'skirt', bottomColor: '#3e352c', skin: '#c99a76', hair: 'bob', hairColor: '#1a1410', height: 1.5 }, deco: true },
     { model: 'common:person', at: [7.0, 0.4], rot: 180, solid: false, opts: { top: 'tshirt', topColor: '#6a5a48', bottom: 'skirt', bottomColor: '#4a3e32', skin: '#c99a76', hair: 'long', hairColor: '#1a1410', height: 1.48 }, deco: true },
     { model: 'common:person', at: [9.4, 2.25], rot: 0, solid: false, opts: { top: 'tshirt', topColor: '#54493e', bottom: 'skirt', bottomColor: '#3a3128', skin: '#c99a76', hair: 'ponytail', hairColor: '#2a1e16', height: 1.55 }, deco: true },

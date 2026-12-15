@@ -193,7 +193,7 @@ G.registerStory('06-big-bow', (K) => {
         ${fog(780, 120, 0.5)}`) },
 
     // 6. 그날 아침(3) — 부서진 문
-    { cap: '부서진 문 너머로 침대에 누운 콘스턴트 씨가 보였다. 어디에도 흉기는 없었다.', dark: true, svg: () => pg(upstairs({ broken: true,
+    { cap: '문이 부서졌다. 침대에 누운 콘스턴트 씨가 보였다. 흉기는 눈에 띄지 않았다.', dark: true, svg: () => pg(upstairs({ broken: true,
         people: nephew(380, 742, 250, 'shock') + aunt(560, 742, 300, 'shock') + grodman(730, 742, 320, 'shock', false, false),
         fx: `<g filter="url(#sb-cut)">${person({ kind: 'man', x: 1424, y: 630, h: 250, rot: -90 })}</g><path d="M1250 662C1250 606 1290 592 1340 594C1400 596 1436 604 1442 626L1442 662Z" fill="#e2dccd" filter="url(#sb-cut)"/><path d="M1262 640C1320 630 1390 632 1440 640" stroke="#c9c1ae" stroke-width="3" fill="none"/>
           <text x="1300" y="520" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="170" fill="#fff4d6" opacity=".22">?</text>` })) },

@@ -146,6 +146,9 @@ async function audition(f,version,seconds,wantClip,maxVolume){
         if(trigger==='prop')fired++;
         if(trigger==='answer')solved++;
         if(trigger)recorded.push([trigger,+at.toFixed(3)]);
+        // A probe can zero just one family's input. Keep the exact same
+        // scheduled nodes, automation, reverb graph and seeded performance.
+        if(custom?.silence?.(f,trigger))source.disconnect();
       }
       return play(at,...args);
     };
@@ -319,7 +322,12 @@ async function test(review){
     const run=expression=>send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
     const samples=Object.fromEntries(['step','door_open','page','key_turn'].map(k=>[k,pcm(path.join(full,'sfx',k+(k==='key_turn'?'.wav':'.mp3')))]));
     const sources=[scripts(priorJs),scripts(path.join(app,'js'))];
-    await run('window.scripts188='+JSON.stringify(sources)+';window.samples188='+JSON.stringify(samples)+';window.compare188='+audition.toString()+';true');
+    await run('window.scripts188='+JSON.stringify(sources)+';window.samples188={};window.compare188='+audition.toString()+';true');
+    // Keep each decoded-sample transfer small during simultaneous local QA.
+    for(const [name,data] of Object.entries(samples)){
+      for(let i=0;i<data.length;i+=192000)
+        await run('window.samples188.'+name+(i?'+=':'=')+JSON.stringify(data.slice(i,i+192000))+';true');
+    }
     if(review)return await review({run,list,app,ff,destination,subset,quick,root});
     const cols='version,id,room,space,events,ambient,seconds,inputs,foley_sources,answers,loop_starts,peak_loops,prop_dBFS,music_dBFS,answer_dBFS,score_on_answer_dBFS,peak_dBFS,muted_fx,unmuted_fx,hidden_fx,visible_fx,post_return_hit';
     const lines=[cols],fail=[];

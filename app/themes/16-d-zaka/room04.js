@@ -73,7 +73,7 @@ G.registerRoom('16-d-zaka', 4, {
       opts: { top: 'jacket', topColor: '#1f2a44', bottom: 'pants', bottomColor: '#1f2a44', hat: 'kepi', hatColor: '#1f2a44', hair: 'short', height: 1.68 },
       name: 'K경찰서 사법 주임', look: '정복 차림. 연필로 수첩에 받아 적는다.',
       actions: [{ label: '본 대로 진술한다', if: '!got_techou', give: 'techou',
-        say: '8시쯤 격자가 닫혔고 그때 불이 켜져 있었다고 말했다. 주임이 엄지 지장을 받고 쪽지 한 장을 찢어 준다. "주인이 돌아왔소. 전등을 평소 어떻게 쓰는지 물어봐 주시오."' }] },
+        say: '나는 사법 주임에게 “8시쯤 격자가 닫혔습니다. 그때 불이 켜져 있었지요” 하고 말했다.<br><br>주임은 내 엄지 지장을 받고 쪽지 한 장을 찢어 주었다. “주인이 돌아왔소. 전등을 평소 어떻게 쓰는지 물어봐 주시오.”' }] },
     { id: 'kobayashi', model: 'common:person', at: [1.35, 1.6], rot: 90, solid: false,
       opts: { top: 'jacket', topColor: '#151312', bottom: 'pants', bottomColor: '#eeeae0', hair: 'short', hairColor: '#151312', height: 1.64 },
       name: '고바야시 형사', look: '검은 알파카 상의에 흰 바지. 말단 회사원 같은 차림인데, 검사도 서장도 안중에 없다.',

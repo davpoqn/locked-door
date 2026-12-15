@@ -32,7 +32,7 @@ G.registerRoom('14-main', 2, {
     { id: 'knife', model: 'bisu', at: [2.353, 0.782], y: 0.725, rot: 0, opts: { wrapped: true }, name: '손수건에 싼 비수',
       look: '내가 손수건으로 칼자루를 쥐고 뽑아 화장대에 둔 비수. "경찰이 올 때까지 누구든 이 칼에 손대지 마시오." 칼자루에는 헝겊으로 감아 쥔 듯한 결이 남았다.',
       actions: [{ label: '손수건을 펼쳐 칼날을 본다', if: '!blade', set: 'blade', say: '날이 시퍼런 외날 비수. 피는 칼끝에서 한 치 남짓까지만 묻었고, 그 위는 깨끗하다. 칼은 그만큼만 들어갔다.' }] },
-    { id: 'kit', model: 'bunchup', at: [2.075, 0.625], y: 0.72, rot: 150, name: '분갑과 무대 물감',
+    { id: 'kit', model: 'bunchup', at: [2.05, 0.604], y: 0.72, rot: 0, name: '분갑과 무대 물감',
       look: '흰 분 한 통과 빨강·파랑·노랑 물감 접시. 무용가의 무대 화장 도구다. 접시 뚜껑이 모두 열려 있다.' },
     { id: 'wardrobe', model: 'ot-jang', at: [0.35, 2.6], rot: 90, state: { open: '$dohwa' }, name: '양복장',
       look: '공작부인의 무대 의상을 넣어 두는 양복장. 잠겨 있고, 열쇠는 부인이 가지고 있다.',

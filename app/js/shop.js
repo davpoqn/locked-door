@@ -68,8 +68,39 @@ G.Shop = (() => {
   }
   const orders = kinds => Object.entries(journal).filter(([s,record])=>
     record && !has(s) && kinds.includes(record.kind) &&
-    (G.Store?.pidOf(s)||G.Store?.packBooks(s)?.length)).map(([sku,v])=>({sku,kind:v.kind}));
+    (G.Store?.pidOf(s)||G.Store?.packBooks(s)?.length)).map(([sku,v])=>({sku,kind:v.kind,at:v.at}));
   const pending = () => orders(['approval','owned','check']);
+  // Store only the two most recent manual checks per outstanding order, never
+  // a receipt, error text, account or transaction identifier. No expiry by date.
+  function checking(kind){
+    const tracked=[];
+    const attempt={time:Date.now(),result:'waiting'};
+    for(const {sku} of pending()){
+      if(updateOrder(sku,{...journal[sku],[kind]:attempt}))tracked.push(sku);
+    }
+    return ok=>{
+      for(const sku of tracked){
+        // A newer attempt or a receipt may already have replaced this entry.
+        if(journal[sku]?.[kind]!==attempt)continue;
+        updateOrder(sku,{...journal[sku],[kind]:{...attempt,result:ok?'open':'failed'}});
+      }
+    };
+  }
+  function history(sku){
+    const entries=[];
+    for(const kind of ['status','restore']){
+      const check=journal[sku]?.[kind];
+      if(Number.isFinite(check?.time)&&['waiting','failed','open'].includes(check.result))
+        entries.push({kind,time:check.time,result:check.result});
+    }
+    return entries.sort((a,b)=>b.time-a.time);
+  }
+  async function checkOrders(){
+    const finish=checking('status');
+    const ok=await G.Store.checkOwned().catch(()=>false);
+    finish(ok);
+    return ok;
+  }
   const decisions = () => orders(['cancelled','notAllowed']);
   const ended = () => Object.entries(G.Save.data?.purchases||{}).filter(([s,v])=>
     v?.inactive && v.wasHeld && !pending().some(p=>p.sku===s) && (G.Store?.pidOf(s)||G.Store?.packBooks(s)?.length)).map(([s])=>s);
@@ -206,9 +237,9 @@ G.Shop = (() => {
         if(marker && journal[sku]?.at!==marker.at)return;
         if(r.ok&&!has(sku))G.Save.addPurchase(sku,{tx:r.tx,store:G.Store.platform,checkedAt:r.checkedAt});
         if(!marker)return;
-        if(r.pending&&!has(sku))updateOrder(sku,{...marker,kind:r.pending});
+        if(r.pending&&!has(sku))updateOrder(sku,{...journal[sku],kind:r.pending});
         else if(background && !has(sku) && (r.error==='purchase'||r.error==='unconfirmed'))
-          updateOrder(sku,{...marker,kind:'check'});
+          updateOrder(sku,{...journal[sku],kind:'check'});
         else if(background && !has(sku) && (r.cancelled||r.error==='notAllowed'))
           updateOrder(sku,{...marker,kind:r.cancelled?'cancelled':'notAllowed'});
         else settle(sku);
@@ -270,6 +301,7 @@ G.Shop = (() => {
 
   // 스토어가 "이 사람이 산 것"이라고 알려 준 비소모성(theme·all·record)을 저장에 되살린다. 새로 되살린 개수를 돌려준다.
   const observed = new Map();
+  let restoreNotice=null;
   function revive(skus) {
     let n = 0;
     const purchases=G.Save.data.purchases ||= {};
@@ -280,6 +312,7 @@ G.Shop = (() => {
     }
     if(n)G.Save.persist();
     for(const s of skus)if(has(s))settle(s);
+    restoreNotice?.();
     return n;
   }
   // An explicit inactive receipt overrides historical product IDs, even on a later restore.
@@ -296,10 +329,13 @@ G.Shop = (() => {
       purchases[sku]={...item,checkedAt:at,inactive:!active,wasHeld:!!(active||item?.wasHeld||(item&&!item.inactive))};
       // CustomerInfo describes rights, not the outcome of a pending order. Device and
       // server clocks also need not agree. Only a grant or the order callback settles it.
-      if(active)settle(sku);
       changed=true;
     }
-    if(changed){G.Save.persist();G.Atelier?.syncDress?.();}
+    if(changed){
+      G.Save.persist();
+      for(const [sku,{active}] of statuses)if(active&&has(sku))settle(sku);
+      G.Atelier?.syncDress?.();
+    }
   }
   if (G.Store) { G.Store.onOwned = revive; G.Store.onAccess = access; }
 
@@ -311,16 +347,27 @@ G.Shop = (() => {
     if(busy)return;
     busy=true;
     const previouslyHeld=new Set(Object.keys(G.Save.data?.purchases||{}).filter(has));
+    const checkingSkus=pending().map(p=>p.sku);
+    const finish=checking('restore');
     const close = wait('이용 내역을 확인하고 있어요.',done);
     return G.Store.restore().catch(()=>null).then((skus) => {
       busy=false;
       if(skus!==null)revive(skus);
+      finish(skus!==null);
       if(!close())return;
-      if (skus === null) {
+      if (skus === null && !checkingSkus.some(has)) {
         let retry=false;
-        return G.UI.modal({title,cls:'shop',html:'<p>스토어에 연결하지 못했거나 내역을 확인할 수 없어요. 기존 이용 내역은 그대로예요.</p>',
-          actions:[{label:'설정으로',quiet:true},{label:'다시 복원',onClick:()=>{retry=true;restore(done)},keep:true}],
-          close:()=>{if(!retry)done()}});
+        G.UI.modal({title,cls:'shop',html:'<p>스토어에 연결하지 못했거나 내역을 확인할 수 없어요. 기존 이용 내역은 그대로예요.</p>'+
+            (picked()&&checkingSkus.length?'<p>응답이 늦을 수 있어요. 다시 결제하지 마세요.</p>':''),
+          actions:[{label:'돌아가기',quiet:true},{label:'다시 복원',onClick:()=>{retry=true;restore(done)},keep:true}],
+          close:()=>{restoreNotice=null;if(!retry)done()}});
+        // Only replace our own open failure prompt. Never interrupt another screen.
+        if(checkingSkus.length)restoreNotice=()=>{
+          if(!checkingSkus.some(has))return;
+          retry=true;
+          note(title,'늦게 도착한 이용 내역을 반영했어요.'+(pending().length?' 확인 중인 주문이 더 있어요.':''),done);
+        };
+        return;
       }
       // A listener or another read may have reconciled newer data during this restore.
       const held=Object.keys(G.Save.data?.purchases||{}).filter(s=>has(s)&&!s.startsWith('hint:')&&!s.startsWith('answer:'));
@@ -333,5 +380,5 @@ G.Shop = (() => {
     });
   }
 
-  return { owns, adFree, canBuy, picked, pending, decisions, ended, offerPrice, scope, showAd, buy, restore, has, betweenStages, price, priceText, won, label, get dev() { return dev; } };
+  return { owns, adFree, canBuy, picked, pending, history, checkOrders, decisions, ended, offerPrice, scope, showAd, buy, restore, has, betweenStages, price, priceText, won, label, get dev() { return dev; } };
 })();

@@ -4,7 +4,7 @@ G.registerRoom('07-kotou-no-oni', 0, {
   title: '회사 사무실',
   intro: '1924년 9월 25일 오후 다섯 시. 나는 회계원 미노우라다. 같은 회사에서 일하는 하쓰요에게 아홉 달째 말을 못 걸고 있다.',
   place: '회사 사무실',
-  stand: [7.38, 3.53], face: 'w',   // 동쪽 트인 바닥에서 창가 타자기와 장부 책상이 있는 서쪽을 본다
+  stand: [6.85, 3.52], face: 'w',   // 동쪽 트인 바닥에서 창가 타자기와 장부 책상이 있는 서쪽을 본다
   size: [8.0, 6.0], height: 3.3, cut: 's',
   floor: '#6a5a48', floorTile: 0.6, floorStyle: 'tile', wall: '#d8d0bc', skirting: 0x5a4532,
   mood: 'dusk',
@@ -67,7 +67,7 @@ HIGUCHI HIGUCHI HIGUCHI HIGU…</div>
 백의 자리 — 윗알이 가름대로 내려왔고, 아랫알은 모두 아래에
 십의 자리 — 윗알은 위에, 아랫알 둘이 가름대에
 일의 자리 — 윗알이 내려왔고, 아랫알 셋이 가름대에</div>` },
-    { id: 'ledger', model: 'sales-ledger', at: [4.755, 3.695], y: 0.71, rot: 0, name: '출납장',
+    { id: 'ledger', model: 'sales-ledger', at: [4.776, 3.746], y: 0.71, rot: 82, name: '출납장',
       look: '오늘 치 수출 송장의 합계를 옮겨 적는 칸만 비어 있다. "주판 그대로 장부에 옮겨 적고 퇴근하게." 계장의 말이다.',
       looks: [{ if: 'books_done', text: '합계 칸에 ‘금 일천오백이십팔 엔’을 적고 도장을 찍었다. 장부를 덮었다.' }],
       lock: {
@@ -75,7 +75,7 @@ HIGUCHI HIGUCHI HIGUCHI HIGU…</div>
         prompt: '주판에 놓인 합계를 엔 단위로 출납장에 옮겨 적는다.',
         then: { set: 'books_done', say: '장부를 덮었다. 계장이 모자를 집어 들며 "수고했네" 한다. 창가의 타자 소리는 아직 그치지 않았다.' },
       } },
-    { id: 'techo', model: 'techo-notebook', at: [5.04, 3.54], y: 0.71, rot: 9, name: '내 수첩',
+    { id: 'techo', model: 'techo-notebook', at: [5.084, 3.502], y: 0.71, rot: 18, name: '내 수첩',
       look: '갈색 가죽 수첩. 소설 줄거리와 연극 표, 그리고 쓰다 만 시 몇 줄. 그녀에 관해 적은 것은 아직 이름 하나뿐이다 — 기자키 하쓰요.' },
   ],
   solution: '출납장 1528(1·5·2·8). 부르는 이름은 히·구·치 — 히구치. 그녀는 명부의 성(기자키)이 아닌 이 이름에 망설임 없이 대답한다.',

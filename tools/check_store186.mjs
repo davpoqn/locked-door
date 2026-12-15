@@ -98,7 +98,8 @@ await scenario('stale price after failed refresh',async()=>{
 });
 await scenario('transaction mismatch and replay',async()=>{
  const {test,buy,G}=run(false);test.mode='wrong';assert.equal(await buy('outfit:1'),false);
- test.mode='inactive';assert.equal(await buy('outfit:1'),false);
+ assert(!G.Shop.canBuy('outfit:1'));
+ test.mode='inactive';assert.equal(await buy('outfit:2'),false);assert.equal(test.orders,2);
  test.mode='ok';test.tx='replay';
  assert.equal(await buy('hint:01-yellow-room:1:2'),true);assert.equal(await buy('hint:01-yellow-room:1:3'),false);
  assert(!G.Shop.has('hint:01-yellow-room:1:3'));

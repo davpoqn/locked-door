@@ -13,7 +13,7 @@ G.Artisan = (() => {
     '1.2': ['enamel',88,-15,-5], // 계단과 현관의 높이
     '1.3': ['linen',76,-14,-9], // 실험대 모서리·타일 반사
     '1.4': ['lamp',77,-17,7], // 방문과 바닥 흔적 보존
-    '1.5': ['oak',77,41,22,-24,.129], // 서까래 아래 빈 마루
+    '1.5': ['oak',77,52,16,-13,.005], // 서랍장과 침대 사이 바닥
     '1.6': ['mist',100,39,5,-17], // 연못 가장자리와 수목
     '1.7': ['oak',89,-12,23], // 카운터와 벽걸이
     '1.8': ['leaf',94,36,-16,-13], // 오두막·골목의 높이
@@ -62,7 +62,7 @@ G.Artisan = (() => {
     '5.10': ['iron',90,-13,13], // 차체 결
     '5.11': ['lamp',87,42,-9,-9], // 양쪽 객실 경계
     '5.12': ['oak',83,-11,19], // 피아노와 방문객
-    '5.13': ['lamp',77,-20,-12], // 서랍과 아파트
+    '5.13': ['lamp',77,-14,-4], // 서랍과 아파트
     '5.14': ['blue',91,38,12,-19], // 울타리와 잔디
     '5.15': ['linen',86,-17,9], // 창가와 웨이터
     '5.16': ['lamp',48,-13,-4], // 홀 원근과 종업원
@@ -70,15 +70,15 @@ G.Artisan = (() => {
     '6.2': ['blue',95,41,-18,-9], // 계단과 좁은 복도
     '6.3': ['lamp',84,46,-22,-17,.13], // 층계의 인물 겹침
     '6.4': ['iron',106,37,-8,-15], // 건물 입면
-    '6.5': ['linen',76,-18,2], // 침실 벽지와 사람
+    '6.5': ['linen',76,-23,2], // 침실 벽지와 사람
     '6.6': ['linen',84,-13,13], // 증인과 심리장
     '6.7': ['lamp',58,-18,12], // 탁상과 벽 수건
-    '6.8': ['oak',89,-24,19], // 장인 옆 작업대
+    '6.8': ['oak',89,-26,24], // 장인 옆 작업대
     '6.9': ['blue',78,-14,-14], // 방문과 방주인
     '6.10': ['lamp',83,41,0,-18], // 중앙 통로와 무대
     '6.11': ['oak',84,-12,23], // 법정과 책상
     '6.12': ['lamp',69,-13,9], // 장관과 벽난로
-    '7.0': ['iron',96,-14,6], // 유리창과 사무원
+    '7.0': ['iron',96,-17,6], // 유리창과 사무원
     '7.1': ['blue',98,-14,-27], // 창과 테이블
     '7.2': ['paper',83,50,18,-22], // 입구와 다다미
     '7.3': ['paper',93,48,-10,-15], // 층계와 마루
@@ -154,7 +154,7 @@ G.Artisan = (() => {
     '13.10': ['lamp',90,40,-16,-13], // 예배당 좌석과 단상
     '13.11': ['blue',88,39,8,-14], // 묘소의 백석
     '14.1': ['gala',87,-11,0], // 악단 뒤 무대막·금장·모직
-    '14.2': ['blue',79,47,17,-9], // 화장대와 옷장 경계
+    '14.2': ['blue',79,52,17,-9,0], // 화장대와 옷장 경계
     '14.3': ['blue',105,43,12,-13,0.26], // 골목 담장과 밤의 원근
     '14.4': ['oak',93,-18,9], // 의자와 문틀
     '14.5': ['linen',91,40,-13,-15], // 강당 단상과 좌우 객석
@@ -257,7 +257,8 @@ G.Artisan = (() => {
     const key=parseInt(rm.theme,10)+'.'+n,raw=shots[key];
     if(!raw)return null;
     const [tone,power,angle,pan,depth=0,zoom]=raw;
-    return {tone,power:power/100,angle,pan,depth,zoom,wide:wideClose[key]||1,wideAngle:key==='15.1'?26:angle};
+    const wideAngle=key==='15.1'?26:key==='1.5'?46:angle;
+    return {tone,power:power/100,angle,pan,depth,zoom,wide:wideClose[key]||1,wideAngle};
   }
   // Always start with the phase's original light values. Never change the
   // on/off state or bake a temporary source (e.g. a torch) into a surface.
@@ -970,18 +971,16 @@ G.Artisan = (() => {
         if(r()<.17)pool(x,u+a*.56,v+b*.68,a*.45,b*.71,'#32413d52');
       }
       for(let i=0;i<92;i++)pool(x,w*r(),h,3+a*r(),h*r()*.32,'#16232347');
-      // Seepage through damaged lime joints leaves a pale mineral rim
-      // below a dark run. Different courses on each side of the vault.
-      for(let j=0;j<14;j++){
-        const u=r()*w,v=(courses-2-Math.floor(r()*7))*b;
-        const len=b*(1+2*r());
-        pool(x,u,v+len*.62,a*.93,len*1.24,'#0f292d64');
-        for(let i=0;i<26;i++){
-          const dx=u+(r()-.5)*a*.67;
-          const depth=len*Math.max(.23,1.2-Math.abs(dx-u)/a*2)*(.42+r()*.55);
-          pool(x,dx,v+depth*.44,1+r()*5,depth*.77,'#19272717');
-          x.fillStyle='#beaf902b';x.fillRect(dx,v+depth,1+r()*2,.5+r());
-        }
+      // Capillary damp rises from the footing, without discrete marks
+      // at reading height. Preserve the mortar lines and stone relief.
+      const tide=x.createLinearGradient(0,h-4.7*b,0,h);
+      for(const [y,c] of [[0,'#21373700'],[.46,'#1229292a'],[.84,'#13292c65'],[1,'#0a181980']])tide.addColorStop(y,c);
+      x.fillStyle=tide;x.fillRect(0,h-4.7*b,w,4.7*b);
+      const phase=r()*6;
+      for(let u=0;u<w;u+=a*.26){
+        const rise=(1.4+.6*Math.sin(phase+u/a)+.22*Math.cos(u/a*2.4))*b;
+        pool(x,u,h,.87*a,rise*1.43,'#0e22242c');
+        pool(x,u,h-rise,a*.59,b*.45,'#a9997217');
       }
     }
     // Raking illumination and corner shadows vary with the existing practicals.

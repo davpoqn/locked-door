@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export async function checkTrial190({run,size,sleep,send,capture,limit,keys,out}){
+  if(process.argv.includes('--no-photos'))capture=async()=>{};
   const which=await run(JSON.stringify(keys)+'.filter(k=>G.Recon187.info(k))');
   assert.equal(which.length,limit);
   await send('Emulation.setFocusEmulationEnabled',{enabled:true});
@@ -21,7 +22,7 @@ export async function checkTrial190({run,size,sleep,send,capture,limit,keys,out}
     }
     const grow=()=>{
       large187();
-      for(const e of list('.wb-record :is(p,dt,dd,button),.fw-top b,.fw-top small')){
+      for(const e of list('.wb-record :is(p,dt,dd,button),.fw-top b,.fw-top small,.wb-relation')){
         e.dataset.testScaled='true';
         e.style.setProperty('font-size',1.25*parseFloat(getComputedStyle(e).fontSize)+'px','important');
       }
@@ -33,7 +34,7 @@ export async function checkTrial190({run,size,sleep,send,capture,limit,keys,out}
       const buttons=list(scope).filter(visible);
       const missing=buttons.filter(b=>!hit(b)).map(b=>b.innerText||b.ariaLabel);
       const wide=[],split=[];
-      for(const e of [root,...list('.wb-open :is(.fw-top,.r187,.r187-instruction,.r187-results,.wb-record,dt,dd,button)')]){
+      for(const e of [root,...list('.wb-open :is(.fw-top,.r187,.r187-instruction,.r187-results,.wb-record,dt,dd,button,.wb-next,.wb-relation)')]){
         if(!visible(e))continue;
         if(e.scrollWidth>e.clientWidth+2)wide.push([e.className||e.tagName,e.scrollWidth-e.clientWidth]);
         for(const t of e.childNodes){
@@ -92,7 +93,12 @@ export async function checkTrial190({run,size,sleep,send,capture,limit,keys,out}
   }
   await run('('+helpers.toString()+')();true');
   const rows=[];
-  if(!process.argv.includes('--touch-only'))for(const [w,h,dpr] of [[320,568,2],[390,844,2],[844,390,1]]){
+  if(process.argv.includes('--states191')){
+    const {checkTrial191}=await import('./check_trial191.mjs');
+    await checkTrial191({run,send,sleep,size,capture,which,out,limit});
+    if(process.argv.includes('--states-only'))return;
+  }
+  if(!process.argv.includes('--touch-only'))for(const [w,h,dpr] of [[320,568,2],[390,844,2],[844,390,1],[568,320,2]]){
     await size(w,h,dpr);await sleep(135);
     for(const large of [false,true]){
       for(const key of which){
@@ -168,7 +174,7 @@ export async function checkTrial190({run,size,sleep,send,capture,limit,keys,out}
     assert.equal(await run('lock190().rechecks'),ticks);
     await tap('[data-classic]');
     assert.ok(await run('!!q186(".dial")&&!q186(".r187")'));
-    for(const [w,h]of [[320,568],[844,390]]){
+    for(const [w,h]of [[320,568],[844,390],[568,320]]){
       await size(w,h,2);await sleep(120);
       await run('load186("09.3.report",true);scale190();true');
       await capture('snow-'+w+'-125');

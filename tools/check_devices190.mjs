@@ -99,7 +99,7 @@ try {
   await send('Emulation.setFocusEmulationEnabled',{enabled:true});
   await run(read('js/reconstruction187.js')+'\n;true');
   const capture=async file=>{
-    if(!file.startsWith('190-')||process.env.RECON190_NOMEDIA==='1'||file.endsWith('-390'))return;
+    if(!file.startsWith(process.env.RECON191==='1'?'191-':'190-')||process.env.RECON190_NOMEDIA==='1'||file.endsWith('-390'))return;
     if(dom){
       // Rasterize the live modal markup on a canvas without a compositor.
       // The output is labeled separately from actual browser screenshots.
@@ -138,7 +138,11 @@ try {
     const env={run,send,size,sleep,capture,limit};
     await checkRecon187(env);
     env.keys=await run('Object.keys(cases187).sort()');
-    await hands(env);
+    if(process.env.RECON191==='1'){
+      const {plates191}=await import('./check_plates191.mjs');
+      await hands(env,plates191);
+    }
+    if(process.env.RECON191!=='1'||process.env.RECON190_FAST!=='1')await hands(env);
     if(process.env.RECON190_FAST!=='1'){
       await checkHands188(env);await checkHands189(env);
       const field=await run(fs.readFileSync('tools/check_fieldwork.js','utf8'));
@@ -157,10 +161,10 @@ try {
   if(path.dirname(profile)===os.tmpdir()&&path.basename(profile).startsWith('plate190-'))
     await fs.promises.rm(profile,{recursive:true,force:true,maxRetries:12,retryDelay:250});
 }
-async function hands({keys,run,send,sleep,capture,size,limit}){
+async function hands({keys,run,send,sleep,capture,size,limit},plates191){
   // Every target is a physical quantity. Transcription and judgment are
   // still passed through the original lock and its own option dictionary.
-  const tests={
+  const tests=plates191||{
     '01':[[[34,16,85,16],[217,143,102,143]],[[4,10],[4,5]],[3,11],/산책|자크|산지기/],
     '03':[[[30,29,65,29],[64,77,91,77],[185,135]],[[8,5,2],[8,8,2],[8,8,4]],[6,10,5],/분석지|기구|10시 38분/],
     '05':[[[86,83,86,59],[141,95,141,23],[219,29,202,46]],[[120,25],[126,25],[126,20]],[118,23],/84마일|99마일|수첩/],
@@ -168,7 +172,7 @@ async function hands({keys,run,send,sleep,capture,size,limit}){
     '14':[[[80,134,95,134],[240,134,285,134],[240,134,285,134]],[[4,6],[4,9],[4,12]],[2,9],/교통순경|40초씩/]
   };
   const subset=keys.filter(k=>tests[k.slice(0,2)]);
-  assert.equal(subset.length,limit===19?5:2);
+  assert.equal(subset.length,limit===19?(plates191?4:5):2);
   await size(390,844);await sleep(140);
   for(const key of subset){
     const id=key.slice(0,2),k=JSON.stringify(key),[paths,positions,,secret]=tests[id];
@@ -190,6 +194,7 @@ async function hands({keys,run,send,sleep,capture,size,limit}){
       })()`);
       const event=(type,u,v)=>send('Input.dispatchTouchEvent',{type,touchPoints:u==null?[]:[{id:1,x:dx+sx*u,y:dy+sy*v}]});
       await event('touchStart',a,b);
+      if(plates191&&end==='touchCancel')await sleep(560);
       if(x!=null)await event('touchMove',x,y);
       if(outside)await event('touchMove',155,174);
       await event(end);
@@ -197,6 +202,21 @@ async function hands({keys,run,send,sleep,capture,size,limit}){
     };
     await load();
     const initial=await view();
+    if(plates191){
+      const wrong=[];
+      for(const v of tests[id][2]){
+        await load();
+        await run('turn187('+k+','+JSON.stringify(v)+');true');
+        wrong.push(await view());
+        await run('q186(".r188 [data-ink]").click();true');
+        assert.ok(await run('!q186(".lock-msg.ok")&&!!Object.values(G.Play.cur.st.locks)[0].rechecks'),key+' wrong verdict');
+        await run('load187('+k+',true,JSON.parse(JSON.stringify(G.Play.cur.st)));true');
+        assert.deepEqual(await trial(),v,key+' wrong draft');
+        assert.equal(await view(),wrong.at(-1),key+' wrong image');
+      }
+      assert.notEqual(wrong[0],wrong[1],key+' identical wrong drawings');
+      await load();
+    }
     await drag(paths[0],'touchCancel');
     assert.equal(await view(),initial,key+' cancel image');assert.equal(await trial(),null,key+' cancelled state');
     await drag(paths[0],'touchEnd',true);
@@ -226,7 +246,8 @@ async function hands({keys,run,send,sleep,capture,size,limit}){
     await size(w,h);await sleep(130);
     for(const key of subset){
       const k=JSON.stringify(key),id=key.slice(0,2);
-      await run('load187('+k+',true);turn187('+k+','+JSON.stringify(tests[id][2])+');true');
+      for(const [index,value] of (plates191?tests[id][2]:[tests[id][2]]).entries()){
+      await run('load187('+k+',true);turn187('+k+','+JSON.stringify(value)+');true');
       await sleep(50);
       const box=await run(`(()=>{
         const rect=s=>q186(s).getBoundingClientRect();
@@ -259,7 +280,10 @@ async function hands({keys,run,send,sleep,capture,size,limit}){
         return [svg.y,svg.height,ink.bottom,rect('.fw-foot').top,scroller.scrollHeight,scroller.clientHeight].map(Math.round);
       })()`);
       console.log(w,key,box);
-      await capture('190-'+id+'-'+w);
+      if(plates191){
+        if(w===320||w===844&&index===1)await capture('191-'+id+'-'+(index?'B':'A')+'-'+w);
+      }else await capture('190-'+id+'-'+w);
+      }
     }
   }
 }

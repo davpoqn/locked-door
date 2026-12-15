@@ -50,7 +50,7 @@
         } },
       { id: 'veilp', model: 'heukjang-yangbok', at: [10.9, 12.5], y: 0.9, rot: 0, take: 'veil', name: '뒷좌석의 그물 베일 모자', look: '운전수가 "손님이 두고 내린 것"이라며 내놓았다.' },
       { id: 'driver', model: 'common:person', at: [11.2, 13.4], rot: 90, opts: { top: 'jacket', topColor: '#3a3a3c', bottom: 'pants', bottomColor: '#3a3a3c', hat: 'cap', hatColor: '#2a2a2a', height: 1.68 }, name: '택시 운전수',
-        look: '"어젯밤 그 신사요? 신호 바뀌기 전에 여기서 내려서는 옆을 천천히 지나던 다른 택시로 옮겨 탔소. 부인은 그대로 계셨는데, 청운정 자하문 고개 아래까지 모시라고 해서 거기 내려 드렸소. 그 모자는 그때 두고 내린 거요. 부인은 고개를 걸어 올라갑디다."' },
+        look: '운전수가 간밤에 차를 멈춘 자리를 가리켰다. “그 신사 말이오? 신호가 바뀌기 전에 여기서 내리더니 옆을 천천히 지나던 다른 택시로 옮겨 탔소.<br><br>부인은 그대로 내 차에 계셨지. 청운정 자하문 고개 아래까지 모시라기에 거기 내려 드렸소. 그 모자를 두고 내린 것도 그때요. 부인은 고개를 걸어 올라갑디다.”' },
       { id: 'cop', model: 'common:person', at: [9.3, 8.0], rot: -90, opts: { top: 'coat', topColor: '#26303a', bottom: 'pants', bottomColor: '#26303a', hat: 'kepi', hatColor: '#26303a', height: 1.7 }, name: '교통순경',
         look: '"어젯밤 여덟 시요? 택시 둘이 거의 붙어서 건넜지요. 앞 택시에서 신사가 내려 뒤 택시로 옮겨 타더군요. 뒤 택시 뒷좌석엔 검은 양장 부인이 쓰러지듯 기대 있었고." 그는 그게 이상한 일인 줄 몰랐다.' },
       { id: 'taxi2', model: 'taxi-1930', at: [5.0, 13.0], rot: 180, opts: { color: 0x3a3a3c }, name: '세브란스 쪽으로 가는 택시', look: '세브란스병원 쪽으로 천천히 내려가는 택시. 어젯밤 둘째 택시도 이 길로 앞서 갔다.' },

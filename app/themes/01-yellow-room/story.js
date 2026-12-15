@@ -61,7 +61,7 @@ G.registerStory('01-yellow-room', (K) => {
     { cap: '문을 부수고 들어갔을 때, 방 안엔 쓰러진 마틸드뿐이었다.', svg: () => page(interior({ broken: true, dark: true,
         people: person({ kind: 'man', x: 760, y: 742, h: 300, acc: 'prof', pose: 'point' }) + person({ kind: 'man', x: 640, y: 742, h: 270, acc: 'cap', pose: 'shock' }),
         fx: person({ kind: 'woman', x: 1250, y: 738, h: 280, rot: -90 }) + `<text x="1210" y="380" font-family="Gowun Batang" font-weight="700" font-size="150" fill="#fff4d6" opacity=".18">?</text>` })) },
-    { cap: '범인은 사라지고, 이상한 흔적만 남았다.', svg: () => page(`
+    { cap: '문밖의 두 사람이 방 안을 살폈다. 사내의 모습은 보이지 않았다.', svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/>
         ${[[330, 430, 'wall'], [800, 430, 'boards'], [1270, 430, 'earth']].map(([x, y, k], i) => `
           <g filter="url(#sb-cut)"><path d="M${x + 150} ${y + 150}L${x + 240} ${y + 260}" stroke="#5a3a1c" stroke-width="34" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="215" fill="${GOLD}"/></g>
