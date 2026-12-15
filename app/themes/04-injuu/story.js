@@ -198,7 +198,7 @@ G.registerStory('04-injuu', (K) => {
         ${willow(-20, 240, -10, 5, '#1c2a20')}`) },
 
     // 2 사람들(1): 사무카와 ― 시즈코 ― 로쿠로
-    { cap: '실업가의 아내 시즈코. 우에노 박물관에서 탐정소설가인 나를 알아보았다.', svg: () => page(`
+    { cap: '박물관에서 한 여인이 나를 알아보았다.', people: [['사무카와', '탐정소설을 쓰는 나'], ['오야마다 시즈코', '내 소설의 독자'], ['오야마다 로쿠로', '시즈코의 남편인 사업가']], svg: () => page(`
         ${paperBg()}
         ${link(330, 330, 800, 330, '애독자')}${link(800, 330, 1270, 330, '부부')}
         ${cam(330, 330, P.samu, '사무카와', '밝은 작풍의 탐정소설가|이 이야기의 ‘나’')}
@@ -207,7 +207,7 @@ G.registerStory('04-injuu', (K) => {
         ${qnote(800, 600, 690, '옷깃 사이로 보인 붉은 자국?')}`, BG) },
 
     // 3 사람들(2): 시즈코 ? 히라타 이치로 ? 오에 슌데이 ― 혼다
-    { cap: '편지에 적힌 이름은 시즈코의 옛 연인 히라타 이치로. 그는 지금 누구일까?', svg: () => page(`
+    { cap: '시즈코는 옛 연인이 보낸 편지라고 했다.', people: [['히라타 이치로', '시즈코의 옛 연인'], ['오에 슌데이', '좀처럼 모습을 보이지 않는 작가'], ['혼다', '작가를 찾아다니는 잡지사 기자']], svg: () => page(`
         ${paperBg()}
         ${link(250, 330, 640, 330, '옛 연인', true)}${link(640, 330, 1010, 330, '같은 사람?', true)}${link(1010, 330, 1380, 330, '담당 기자')}
         ${cam(250, 330, P.shiz, '시즈코', '오야마다 부인', 0.8)}
@@ -242,7 +242,7 @@ G.registerStory('04-injuu', (K) => {
           <text x="1430" y="812" text-anchor="end" font-family="Nanum Pen Script" font-size="44" fill="${RED}">복수자로부터</text></g>`, '#2a2320') },
 
     // 5 천장 위의 소리: 일본관 단면. 아래는 시즈코의 거실, 위는 어두운 천장 속(아무도 그리지 않는다)
-    { cap: '“이 집 안에 히라타 씨가 있어요.” 옷장 위 천장에서 딸깍, 딸깍 소리가 났다.', svg: () => page(`
+    { cap: '시즈코의 말로는 그날 밤 옷장 위 천장에서 시계 소리가 났다.', svg: () => page(`
         <defs><linearGradient id="sb-ij-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aabbf"/><stop offset="1" stop-color="#e3d6ba"/></linearGradient></defs>
         <rect width="1600" height="900" fill="url(#sb-ij-day)"/>
         <rect y="812" width="1600" height="88" fill="#5d5346"/>
@@ -381,9 +381,9 @@ G.registerStory('04-injuu', (K) => {
         ${kimonoW({ x: 1236, y: 884, h: 470, flip: true, color: KI, check: KID })}`) },
 
     // 11 빈 진상 페이지
-    { cap: '이 책엔 아직 빈 페이지가 다섯 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '다섯 장의 수첩을 펼친다. 시즈코가 한 말과 내가 직접 본 것을 가려 적어야겠다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
-        ${['유리 속의 여인', '집 안의 눈', '천장 위의 자국', '강에서 온 것', '그늘의 짐승'].map((t, i) => { const x = 190 + i * 305; return `
+        ${['수첩 속의 인상', '집 안의 눈', '천장 위의 자국', '의견서를 쓰기까지', '다시 세는 증거'].map((t, i) => { const x = 190 + i * 305; return `
           <g filter="url(#sb-cut)"><rect x="${x - 120}" y="200" width="240" height="320" rx="6" fill="#e6d9bd"/></g><rect x="${x - 104}" y="216" width="208" height="288" fill="none" stroke="${GOLD}" stroke-width="3"/>
           <text x="${x}" y="400" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="120" fill="#c9b892">?</text>
           <text x="${x}" y="572" text-anchor="middle" font-family="Gowun Batang" font-size="26" fill="${PAPER}">${t}</text>`; }).join('')}`, '#2a2018') },

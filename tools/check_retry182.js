@@ -12,7 +12,11 @@ for(const {id:t} of G.CATALOG.filter(t=>!t.tutorial)){
    const L=obj.lock,key=t.slice(0,2)+'.'+n+'.'+L.id
    const must=(value,msg)=>{if(!value)throw Error(msg)}
    const reopen=(classic=false)=>{G.UI.hide();G.Locks.open(obj,classic)}
-   const turn=d=>d.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}))
+   const turn=d=>{
+     if(d.hidden)p('[data-dial-index="'+d.dataset.i+'"]')?.click()
+     must(!d.hidden,'hidden dial '+d.dataset.i)
+     d.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}))
+   }
    const opts=i=>L.type==='choice'?L.slotOptions?.[i]||L.options:[...'0123456789']
    try{
     res.count++

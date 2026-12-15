@@ -142,6 +142,19 @@ try {
   await run(`ck('[data-print=pin]');ck('.ev-actions button');G.UI.dismiss();true`);
   await check('q(".fw-route")===puzzle&&draft===JSON.stringify(G.Play.cur.st.locks.route)&&pos()===before&&q("[data-desk-pins]").textContent.includes("자국")');
   await shot('04-return');
+  await run(`ck('.desk-compare');true`);
+  await check('q(".desk-compare").getAttribute("aria-expanded")==="true"&&q(".i186").offsetWidth>0&&q(".fw-route").hidden');
+  await shot('04-stride');
+  await run(`ck('.lesson-open');true`);
+  await check('q(".lesson-sheet").innerText.includes("보폭")');
+  await shot('04-stride-practice');
+  await run(`ck('.lesson-back');ck('.hand-open');ck('.hand-sheet [data-pins]');true`);
+  await check('q("#held-records").innerText.includes("자국")&&q("#held-records").querySelectorAll("article").length===2&&["steps","pin"].every(k=>G.Play.cur.st.pinned.includes(k))');
+  await shot('04-pinned');
+  await run(`ck('[data-return]');true`);
+  await check('q(".i186").offsetWidth>0&&draft===JSON.stringify(G.Play.cur.st.locks.route)&&pos()===before');
+  await run(`ck('.desk-compare');true`);
+  await check('q(".fw-route")===puzzle&&!puzzle.hidden&&draft===JSON.stringify(G.Play.cur.st.locks.route)&&pos()===before');
   await run(`look("wall");ck(".hand-open");true`);
   await check('q("[data-resume]")&&!q(".hand-sheet").textContent.includes("정답")');
   await shot('05-resume');
@@ -258,5 +271,5 @@ try {
 
   await sleep(800);
   if(path.dirname(profile)===os.tmpdir()&&path.basename(profile).startsWith('flow186-'))
-    fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100});
+    fs.rmSync(profile,{recursive:true,force:true,maxRetries:12,retryDelay:200});
 }

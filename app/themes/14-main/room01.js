@@ -3,7 +3,7 @@
 G.registerRoom('14-main', 1, {
   title: '명수대 무도회 홀',
   place: '공작부인의 무도회 홀',
-  intro: '1938년 3월 15일 밤, 한강 건너 명수대. 공작부인의 생일 가장무도회에 아무도 초대하지 않은 주홍빛 어릿광대가 한 번 나타났다가 사라졌다.',
+  intro: '1938년 3월 15일 밤, 명수대. 무용가 주은몽의 생일 무도회다. 손님 명단에 없는 주홍빛 광대가 잠깐 나타났다.',
   view: 'fp', stand: [4.5, 7.4], face: 's',
   size: [9.0, 13.5], height: 4.2, cut: 's',
   floor: '#8a6440', floorTile: 0.45, floorStyle: 'boards', wall: '#cdbf98', skirting: 0x5e4128,

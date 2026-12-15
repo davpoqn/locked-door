@@ -21,8 +21,9 @@ async function check(root,subset) {
     return screens.slice(i,j);
   };
   vm.runInNewContext(block('G.Themes =','G.Screens ='),env);
+  env.cur={};env.entryTicket=0;
   const move=vm.runInNewContext('('+block('function moveOn(', 'function leave()').trim()+')',env);
-  assert.match(block('function start(themeId, n)', 'let stage = G.Themes.roomData'),/Sampler\.canEnter/);
+  assert.match(block('function start(themeId, n, tried = false)', 'let stage = G.Themes.roomData'),/Sampler\.canEnter/);
   assert.match(block('function roomStatus(', 'const data = G.Themes.roomData'),/Sampler\.canEnter/);
   assert.match(screens,/FREE_HINTS\s*=\s*1;/);
   if(subset)G.CATALOG=G.CATALOG.filter(t=>t.tutorial||subset.has(t.id.slice(0,2)));

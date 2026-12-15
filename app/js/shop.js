@@ -49,8 +49,9 @@ G.Shop = (() => {
   const allBooks = () => has('all') || has('all19') || has('master');
   const owns = id => allBooks() || individual(id);
   const adFree = id => has('adfree') || has('master') || has('all') || individual(id);
+  const coveredHint = sku => sku.startsWith('hint:') && adFree(sku.split(':')[1]);
   function canBuy(sku) {
-    if (has(sku) || sku === 'all' || sku === 'pack:3' || kindOf(sku) === 'answer') return false;
+    if (has(sku) || coveredHint(sku) || sku === 'all' || sku === 'pack:3' || kindOf(sku) === 'answer') return false;
     if ((sku==='master'||sku==='all19'||sku==='adfree'||sku.startsWith('pack:')) &&
         G.CATALOG?.filter(t=>!t.tutorial).length!==19) return false;
     if (sku === 'adfree') return !adFree();
@@ -98,26 +99,29 @@ G.Shop = (() => {
     G.UI.modal({ title, cls: 'shop', html: `<p>${text}</p>`, actions: [{ label: '확인', primary: true }], close: () => done && done() });
   }
   // 기다리는 동안 띄우는 작은 창. 돌려준 함수를 부르면 닫힌다(그 사이 사용자가 닫았어도 괜찮다).
-  function wait(text) {
+  function wait(text, back) {
     let open = true;
-    G.UI.modal({ title: '잠시만요', cls: 'shop', html: `<p>${text}</p>`, actions: [], close: () => { open = false; } });
-    return () => { if (open) { open = false; G.UI.hide(); } };
+    G.UI.modal({ title: '잠시만요', cls: 'shop', html: `<p>${text}</p>`, actions: [], back, close: () => { open = false; } });
+    const finish=() => { if (!open) return false; open = false; G.UI.hide(); return true; };
+    finish.current=()=>open;
+    return finish;
   }
 
   // 광고. kind: 'stage'(장 사이) | 'hint'(힌트를 여는 보상형). 끝나면 done(본 것으로 칠지).
   //   'stage' → 전면 광고. 닫히면(보았든 건너뛰었든) done(true). 못 불러오면 그냥 지나간다.
   //   'hint'  → 보상형 광고. 보상을 받았을 때만 done(true), 중간에 닫거나 못 불러오면 안내 뒤 done(false).
-  function showAd(kind, done) {
+  function showAd(kind, done, book) {
     done = done || (() => {});
     if(kind==='demo')return done(true); // Older callers may still request a practice plate.
     const reward = {outfit:'선택한 탐정 의상 6시간 체험', hint:'힌트', trial:'이 책의 1장',interpretation:'탐정의 해석'}[kind];
     if(kind!=='stage' && !reward)return done(false);
-    if (adFree()) return done(true);
+    if (adFree(book)) return done(true);
     if (G.Store && G.Store.ads) {
-      if (kind === 'stage') return G.Store.showAd('stage', 0).then(() => done(true), () => done(true));
+      if (kind === 'stage') return G.Store.showAd('stage', 0,undefined,book).then(() => done(true), () => done(true));
       const close = wait('광고를 불러오는 중입니다.');
-      return G.Store.showAd('hint', 8000).catch(()=>null).then((r) => {
-        close();
+      return G.Store.showAd('hint', 8000,close.current,book).catch(()=>null).then((r) => {
+        if (!close()) return done(false,true);
+        if (adFree(book))return done(true);
         if (r === true) return done(true);
         if (r === false) return note('시청을 마치지 않았어요', reward+' 이용 권한은 변경되지 않았습니다.', () => done(false));
         note('광고를 불러오지 못했습니다', '인터넷 연결을 확인하고 잠시 뒤 다시 해 보세요.', () => done(false));
@@ -132,23 +136,26 @@ G.Shop = (() => {
 
   // 결제. 이미 샀으면 바로 done(true). 산 것은 G.Save 에 남는다.
   let busy = false;
-  function buy(sku, done) {
+  function buy(sku, done, quoted) {
     done = done || (() => {});
-    if (has(sku)) return done(true);
+    if (has(sku) || coveredHint(sku)) return done(true);
     if (busy || !canBuy(sku)) return done(false);
     // 동일한 힌트 거래를 두 방에 지급하지 않도록 자물쇠별 구매와 거래 번호를 함께 기록한다.
     if (G.Store && G.Store.iap) {
       busy = true;
-      return G.Store.purchase(sku).catch(() => ({ error:'off' })).then((r) => {
+      return G.Store.purchase(sku,quoted).catch(() => ({ error:'off' })).then((r) => {
         busy = false;
+        // Returning from StoreKit can deliver an active receipt before the order callback.
+        if (has(sku) || (coveredHint(sku) && !r.ok)) return done(true);
         if (r.ok) { G.Save.addPurchase(sku, { tx: r.tx, store: G.Store.platform, checkedAt:r.checkedAt }); return done(true); }
         if (r.cancelled) return done(false);
+        if (r.error === 'changed') return note('가격 변경', '새 가격을 확인한 뒤 다시 선택해 주세요.', () => done(false));
         const why = r.error === 'noproduct' ? '이 상품을 스토어에서 찾지 못했습니다. 잠시 뒤 다시 해 보세요.'
           : r.error === 'off' ? '스토어에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.'
           : r.error === 'unconfirmed' ? '결제 결과를 확인하지 못했습니다. 다시 결제하기 전에 스토어의 구매 내역을 확인해 주세요.'
           // 그 밖의 오류는 한국어로 짧게. 시험판에서만 원인 글을 작게 덧붙인다(출시판 이용자에게 영어 오류 문장을 보이지 않게)
           : '결제를 진행하지 못했습니다. 잠시 뒤 다시 해 보세요.' + (dev ? `<br><small class="shop-note">${G.UI.esc(r.error)}</small>` : '');
-        note('결제하지 못했습니다', why, () => done(false));
+        note(r.error==='unconfirmed'?'구매 내역 확인':'결제하지 못했습니다', why, () => done(false));
       });
     }
     if (!dev) return notReady('결제', done);
@@ -165,7 +172,7 @@ G.Shop = (() => {
   // 이야기 조각을 다 보여 준 뒤, "제n장" 시작 카드보다 먼저 부른다. 소장하지 않은 테마만 광고를 거친다. 끝나면 반드시 done().
   function betweenStages(themeId, fromIdx, toIdx, done) {
     if (adFree(themeId)) return done();
-    showAd('stage', () => done());
+    showAd('stage', () => done(), themeId);
   }
 
   // 가격 글자: 앱에서 스토어 가격을 받아 왔으면 그것(나라마다 통화가 다르다), 아니면 정해 둔 원화 가격
@@ -208,12 +215,12 @@ G.Shop = (() => {
     if (!(G.Store && G.Store.iap)) return note('구매 복원', dev ? '개발 모드라 스토어가 없습니다.' : '앱에서만 할 수 있습니다.', done);
     if(busy)return;
     busy=true;
-    const close = wait('스토어에서 구매 내역을 확인하는 중입니다.');
+    const close = wait('스토어에서 구매 내역을 확인하는 중입니다.',done);
     return G.Store.restore().catch(()=>null).then((skus) => {
       busy=false;
-      close();
+      const n = skus===null ? 0 : revive(skus);
+      if(!close())return;
       if (skus === null) return note('구매 복원', '스토어에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 보세요.', done);
-      const n = revive(skus);
       note('구매 복원', n ? `구매 ${n}건을 되살렸습니다.` : (skus.some(has) ? '이용 가능한 구매가 이미 반영되어 있습니다.' : '되살릴 구매가 없습니다.'), done);
     });
   }

@@ -39,6 +39,9 @@ G.Space = (() => {
   let entries = [], solids = [], lightObjs = [], wallBoxes = [], voidBoxes = [], bldgs = [], pickList = [];
   let near = null, target = null, stuck = 0, aimE = null;   // aimE: 방금 누른 물건(가까이 있으면 이름표가 이것을 가리킨다)
   const lockTags = new Map();   // 안 푼 자물쇠의 이름표(🔒)
+  // Only complete outdoor building shells can become a cutaway. Partitions,
+  // doors and the collision boxes remain in the reach and path tests.
+  const shells = new WeakMap();
   let zoom = 0.35, first = true, viewAng = 0, viewBase = 0, W = 4, D = 4, mode = 'top';
   let lastX = 0, lastZ = 0, walkT = 0, walkAmp = 0, hiE = null, floorMesh = null, lastT = 0;
   const camT = new V();   // 조감: 카메라가 내려다보는 땅의 점(월드)
@@ -157,6 +160,7 @@ G.Space = (() => {
   }
 
   // ---------- 입력: 탭, 휠 확대, 두 손가락 확대, 1인칭 끌어 돌리기 ----------
+  let cancelGesture=null;
   function bindPointer() {
     const pts = new Map();
     let pinch0 = 0, zoom0 = 0, downAt = null;
@@ -171,7 +175,7 @@ G.Space = (() => {
       }
     },true);
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (!fpMode()) zoom = clamp(zoom + e.deltaY * 0.0011, 0, 1); }, { passive: false });
-    canvas.addEventListener('pointerdown', (e) => {
+    function press(e,label=null) {
       if(!room||G.UI.blocking()||e.button!==0)return;
       try{canvas.setPointerCapture(e.pointerId)}catch{}
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -183,9 +187,18 @@ G.Space = (() => {
       if (pts.size === 1) {
         // Bind the tap to what was under the finger before the camera or actor moved.
         stopApproach();
-        downAt = { owner:room,fp:fpMode(),hit:pickAt(e.clientX,e.clientY),slop:e.pointerType==='touch'?12:6,x: e.clientX, y: e.clientY, yaw: FP.yaw, pitch: FP.pitch, cx: camT.x, cz: camT.z, moved: false };
+        downAt = { owner:room,fp:fpMode(),hit:label?{e:label}:pickAt(e.clientX,e.clientY),slop:e.pointerType==='touch'?12:6,x: e.clientX, y: e.clientY, yaw: FP.yaw, pitch: FP.pitch, cx: camT.x, cz: camT.z, moved: false };
       }
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; downAt = null; FP.drag = null; PAN.drag = false; }
+    }
+    canvas.addEventListener('pointerdown',e=>press(e));
+    // Labels move with the camera. Bind their object at contact, then hand the
+    // same pointer to the canvas for drag, pinch, release and cancellation.
+    canvas.parentElement?.addEventListener('pointerdown',e=>{
+      const label=e.target.closest?.('#obj-label,.lock-tag');
+      if(!label||label.hidden||!entries.includes(label._entry))return;
+      e.preventDefault();
+      press(e,label._entry);
     });
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse') FP.mouse = { x: e.clientX, y: e.clientY };
@@ -213,8 +226,8 @@ G.Space = (() => {
       // 감도를 낮췄다: 화면 폭만큼 끌어야 90°(예전은 60%). 놓은 자리에서 그대로 멈춘다.
       const k = Q / Math.max(400, canvas.clientWidth);
       FP.drag = true; FP.target = null;
-      FP.yaw = FP.yawT = downAt.yaw - dx * k;
-      FP.pitchT = FP.pitch = clamp(downAt.pitch - dy * k * 0.6, PITCH[0], PITCH[1]);
+      st.yaw=FP.yaw = FP.yawT = downAt.yaw - dx * k;
+      st.viewPitch=FP.pitchT = FP.pitch = clamp(downAt.pitch - dy * k * 0.6, PITCH[0], PITCH[1]);
     });
     const up = (e) => {
       if (MAG.press && e.pointerId === MAG.press.id) {
@@ -237,8 +250,7 @@ G.Space = (() => {
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', (e) => {
       if (MAG.press && e.pointerId === MAG.press.id) magEnd(false);
-      pts.delete(e.pointerId); downAt = null; PAN.drag = false;
-      if (FP.drag) { FP.yawT = FP.yaw; FP.drag = null; }
+      abandon();
     });
     // 앱 전환·알림창으로 pointerup을 놓쳐도 다음 한 손 탭이 핀치로 남지 않게 한다.
     const abandon=()=>{
@@ -247,6 +259,7 @@ G.Space = (() => {
       stopApproach();
     };
     window.addEventListener('blur',abandon);
+    cancelGesture=()=>{if(pts.size)abandon()};
     document.addEventListener('visibilitychange',()=>{if(document.hidden)abandon()});
     canvas.addEventListener('lostpointercapture',e=>{if(pts.has(e.pointerId))abandon()});
     canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') FP.mouse = null; });
@@ -283,6 +296,7 @@ G.Space = (() => {
     if(mark)mark.visible=false;
   }
   function clear() {
+    cancelGesture?.();
     scene.fog = null;
     G.Macro?.clear();
     G.Direction?.clear();
@@ -296,6 +310,8 @@ G.Space = (() => {
     lightObjs.forEach((l) => { if (l.parent) l.parent.remove(l); }); lightObjs = [];   // 방 조명은 pivot 에 붙어 있다(scene.remove 로는 안 빠져 방을 옮길수록 쌓였다)
     entries = []; solids = []; wallBoxes = []; voidBoxes = []; bldgs = []; pickList = []; hiE = null; focusE = null; room = null; near = null; target = null; aimE = null;
     lockTags.forEach((el) => el.remove()); lockTags.clear();
+    const label=$('obj-label');
+    if(label){label.hidden=true;label._entry=null;label.onclick=null;}
     if (mark) { mark.material.dispose(); mark = null; }   // 누른 자리 고리(위에서 방과 함께 떼어 냈다)
     parts.forEach((q) => { if (q.own) q.s.material.dispose(); }); parts = []; lamps = []; fires = [];
     if (sky) sky.visible = false;
@@ -321,6 +337,7 @@ G.Space = (() => {
       const sig = [rm.view || '', JSON.stringify(rm.stand || ''), rm.face || '', rm.eye || '', JSON.stringify(rm.size || ''), rm.outdoor ? 'o' : '', JSON.stringify(rm.start || ''), rm.cut || ''].join('|');
       if (st.vsig !== sig) {
         delete st.yaw; delete st.fpx; delete st.fpz;
+        delete st.viewPitch;delete st.viewPan;delete st.viewZoom;delete st.viewCenter;
         const s0 = Array.isArray(rm.start) ? { x: rm.start[0], y: rm.start[1] } : rm.start;
         if (s0 && typeof s0.x === 'number') { st.px = s0.x; st.py = s0.y; st.face = 'down'; }
         st.vsig = sig;
@@ -339,7 +356,10 @@ G.Space = (() => {
     roomG.position.set(-W / 2, 0, -D / 2);
     pivot.updateMatrixWorld(true);   // 소품의 월드 상자(가림 판정)를 이 방의 회전으로 잰다(앞 방 회전이 남아 있으면 가림이 엉뚱한 곳에서 일어난다)
     first = true; lastT = 0;
-    zoom = shot?.zoom ?? rm.zoom ?? (Math.max(W, D) > 8 ? 0.12 : 0.29);
+    zoom = Number.isFinite(st.viewZoom)?clamp(st.viewZoom,0,1):shot?.zoom ?? rm.zoom ?? (Math.max(W, D) > 8 ? 0.12 : 0.29);
+    if(!fp&&Array.isArray(st.viewPan)&&st.viewPan.length===2&&st.viewPan.every(Number.isFinite)){
+      [PAN.x,PAN.z]=st.viewPan;PAN.on=true;
+    }
     // 처음 화면이 3D 탐정을 빌려 갔으면(G.Intro3D) 말에 도로 붙인다
     if (token.userData.key !== tokenKey() || (token.userData.vrm && G.Hero3D.owner() !== token.userData.body)) refreshPlayer();
     token.visible = !fp;
@@ -366,9 +386,9 @@ G.Space = (() => {
 
     if (!rm.outdoor) buildWalls(rm, H, fp);
     if (!rm.outdoor && fp) buildCeiling(rm, H);
+    finishes=G.Artisan?.finishes?.(rm,scene);
     buildPartitions(rm, H);
     buildBuildings(rm);
-    finishes=G.Artisan?.finishes?.(rm);
     (rm.props || []).forEach((p, i) => addEntry(p, i));
     G.Artisan?.dress(rm, roomG, floorMesh, scene, H, fp);
     G.Casebook?.setup(G.Play.cur,roomG,entries);
@@ -410,7 +430,7 @@ G.Space = (() => {
       // player's switch from overview has priority over the initial pan.
       const opening = shot && shot.angle<0 && typeof st.yaw !== 'number';
       if(opening) FP.yaw = FP.yawT = FP.yaw - shot.pan*Math.PI/180;
-      FP.pitch = FP.pitchT = opening ? shot.angle*Math.PI/180 : PITCH0;
+      FP.pitch = FP.pitchT = opening ? shot.angle*Math.PI/180 : Number.isFinite(st.viewPitch)?clamp(st.viewPitch,...PITCH):PITCH0;
       FP.blend = 0; FP.ap = null; FP.reachT = 1; FP.target = null; FP.walkAmp = 0;
       try { look = G.Avatar ? G.Avatar.load() : null; } catch (e) { look = null; }
     } else if (blocked(st.px, st.py)) {
@@ -472,6 +492,7 @@ G.Space = (() => {
     } else {
       st.px = FP.stand.x; st.py = FP.stand.z;
       st.fpx = FP.stand.x; st.fpz = FP.stand.z; st.yaw = FP.yawT;
+      delete st.viewPan;delete st.viewCenter;
     }
     const face = next === 'top' ? [-Math.sin(FP.yawT), -Math.cos(FP.yawT)] : null, walked = !!tokDir;
     st.viewPick = next;
@@ -692,6 +713,10 @@ G.Space = (() => {
   // 컷어웨이 시점에서 안쪽이 보이도록 기본 높이는 1.1 m. full: true 면 천장까지.
   function buildPartitions(rm, H) {
     const T = G.Toon;
+    // Long outdoor railings share one texture. Put repeat distance in the
+    // UVs so individual wall lengths, touch surfaces and gaps stay exact.
+    const strips=rm.outdoor && rm.partitions?.length>30 ? new Map():null;
+    const fixed=[];
     (rm.partitions || []).forEach((w) => {
       const [x1, z1] = w.from, [x2, z2] = w.to;
       const horiz = Math.abs(z2 - z1) < 1e-6;
@@ -707,10 +732,19 @@ G.Space = (() => {
         const cx = horiz ? c : x1, cz = horiz ? z1 : c;
         const sx = horiz ? L : t, sz = horiz ? t : L;
         const detail=!rm.outdoor&&G.Artisan?.partition(rm,tex,L,h);
-        const m = detail||tex.clone();
-        if(!detail){m.needsUpdate=true;m.repeat.set(L / 1.2, h / 1.2)}
-        const mat=detail?new THREE.MeshPhongMaterial({map:m,bumpMap:m,bumpScale:.016,specular:0x171510,shininess:22,userData:{fieldwork:true}}):T.mat(0xffffff,{map:m});
+        const shared=strips && !detail && h<=1.5, color=w.color||rm.wall||'#8d8a82';
+        let mat=shared&&strips.get(color);
+        if(!mat){
+          const m=detail||tex.clone();
+          if(!detail){m.needsUpdate=true;m.repeat.set(shared?1:L/1.2,shared?1:h/1.2)}
+          mat=detail?new THREE.MeshPhongMaterial({map:m,bumpMap:m,bumpScale:.016,specular:0x171510,shininess:22,userData:{fieldwork:true}}):T.mat(0xffffff,{map:m});
+          if(shared){mat.userData.fieldwork=true;strips.set(color,mat)}
+        }
         const box = T.box(sx, h, sz, 0, cx, h / 2, cz, {mat});
+        if(shared){
+          const uv=box.geometry.attributes.uv;
+          for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*L/1.2,uv.getY(i)*h/1.2);
+        }
         box.userData.wall = true;
         const cap=T.box(sx + 0.01, 0.03, sz + 0.01, 0x15171d, cx, h + 0.015, cz, { edges: false });
         if(!fpMode() && shot && h>1.5){
@@ -721,10 +755,11 @@ G.Space = (() => {
           panel.add(box,cap);roomG.add(panel);
           const wb=new THREE.Box3(new V(cx-sx/2,0,cz-sz/2),new V(cx+sx/2,h+.03,cz+sz/2)).applyMatrix4(roomG.matrixWorld);
           bldgs.push({group:panel,wbox:wb,top:h,faded:false,fade:1,visible:true,p:{}});
-        }else roomG.add(box,cap);
+        }else {roomG.add(box,cap);if(shared)fixed.push(box,cap)}
         wallBoxes.push(new THREE.Box3(new V(cx - sx / 2, 0, cz - sz / 2), new V(cx + sx / 2, h, cz + sz / 2)));
       });
     });
+    if(fixed.length)finishes?.batch?.(roomG,fixed);
   }
 
   // 바깥 공간의 건물(겉모습만): { rect: [x1, z1, x2, z2], h: 처마 높이, roof: 'gable'|'hip'|'flat'|'shed', roofH, axis: 'x'|'z',
@@ -805,7 +840,9 @@ G.Space = (() => {
       wallBoxes.push(new THREE.Box3(new V(x1, 0, z1), new V(x2, h, z2)));
       roomG.updateMatrixWorld(true);
       const wb = new THREE.Box3(new V(x1 - ov, 0, z1 - ov), new V(x2 + ov, h + rH, z2 + ov)).applyMatrix4(roomG.matrixWorld);
-      bldgs.push({ group: grp, wbox: wb, lbox: new THREE.Box3(new V(x1 - ov, 0, z1 - ov), new V(x2 + ov, h + rH, z2 + ov)), top: h + rH, faded: false, fade: 1, visible: true, p: {} });
+      const shell={ group: grp, wbox: wb, lbox: new THREE.Box3(new V(x1 - ov, 0, z1 - ov), new V(x2 + ov, h + rH, z2 + ov)), top: h + rH, faded: false, fade: 1, visible: true, p: {} };
+      bldgs.push(shell);
+      grp.traverse(m=>{if(m.isMesh)shells.set(m,shell)});
     });
   }
 
@@ -851,7 +888,7 @@ G.Space = (() => {
     if (e.group) { roomG.remove(e.group); disposeTree(e.group); }
     const g = e.def.build(e.p.model === 'common:person' ? Object.assign({ _who: { theme: room.theme, id: e.p.id, name: e.p.name } }, opts) : opts);
     G.Artisan?.foliage(g, e.p, opts);
-    finishes?.apply(g,e.p);
+    finishes?.apply(g,e.p,opts);
     const off = digOf(e, true).off || [0, 0];   // 플레이어가 밀어 둔 만큼
     g.position.set(e.p.at[0] + off[0], e.p.y || 0, e.p.at[1] + off[1]);
     g.rotation.y = ((e.p.rot || 0) * Math.PI) / 180;
@@ -863,6 +900,7 @@ G.Space = (() => {
     roomG.add(g);
     e.group = g; e.key = key; e.opts = opts;
     measure(e);
+    if(e.p.model!=='common:person'&&!e.p.finish)finishes?.batch?.(g);
     return true;
   }
 
@@ -896,10 +934,12 @@ G.Space = (() => {
       const r = trunk.radius * Math.max(Math.abs(e.group.scale.x), Math.abs(e.group.scale.z));
       e.foot = new THREE.Box3(new V(c.x-r,0,c.z-r), new V(c.x+r,bb.max.y,c.z+r));
       e.solid = true;
-    } else if (e.solid && e.p.model === 'common:person') {
-      // 회전한 사람의 소매와 외투가 골목 전체를 막지 않게 실제 발 위치에서 막는다.
-      const {x,z} = e.group.position, r = .19 * Math.abs(e.group.scale.x);
+    } else if (e.p.model === 'common:person' && !e.p.finish && !(e.p.y > .05)) {
+      // 옷자락 전체를 비워 놓은 군중도 발 두 짝이 있는 좁은 범위만은 피해 간다.
+      // 위층과 옥상 사람은 도로의 동선을 가로막지 않는다.
+      const {x,z} = e.group.position, r = (e.solid ? .19 : .09) * Math.abs(e.group.scale.x);
       e.foot = new THREE.Box3(new V(x-r,0,z-r),new V(x+r,bb.max.y,z+r));
+      e.solid = true;
     } else if (e.solid && model === 'akaritori-cord') {
       // 부엌 천장의 채광창 아래는 통로다. 바닥까지 이어진 기둥과 벽체만 막는다.
       e.foot = new THREE.Box3(new V(-.3,0,0),new V(.303,2.42,.105)).applyMatrix4(e.group.matrix);
@@ -1087,6 +1127,7 @@ G.Space = (() => {
   function resize() {
     if (!renderer) return;
     const r = canvas.parentElement.getBoundingClientRect();
+    if(Math.abs(camera.aspect-r.width/Math.max(1,r.height))>.001)cancelGesture?.();
     renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false);
     camera.aspect = r.width / Math.max(1, r.height);
     camera.fov = fpMode() ? fpFov(camera.aspect) : 34;
@@ -1547,12 +1588,21 @@ G.Space = (() => {
     for (const h of hits) {
       const m = h.object;
       if (!m.visible) continue;
-      const e = entryOf(m);
+      const shell=m.userData.wall&&shells.get(m);
+      if(shell?.faded && shell.fade<.5 && !fpMode() && room?.outdoor)continue;
+      let e = entryOf(m);
       if(e && (!e.visible || !e.group.visible || (e.faded && e.fade < .5 && (!e.canopy || m.userData.canopy))))continue;
       // Raycaster also intersects meshes below a closed/hidden group.
       let parent=m.parent;
       while(parent && parent!==roomG && parent.visible)parent=parent.parent;
       if(parent && !parent.visible)continue;
+      // A continuous curtain spans three meshes. Use the one shared inspection,
+      // keeping the actual hit point and the visibility checks on both parts.
+      if(e?.p.deco && e.p.pickAs && !e.behindDoor){
+        const owner=entries.find(a=>a.id===e.p.pickAs && a.p.model===e.p.model);
+        if(owner?.interactive && owner.visible && owner.group.visible && !owner.behindDoor &&
+           !owner.p.lock && !(owner.faded && owner.fade<.5))e=owner;
+      }
       if (found) {
         if (h.distance > found.d + 0.12) break;
         if (e && e.visible && e.interactive && e !== found.e) return { e, point: h.point };
@@ -1577,7 +1627,7 @@ G.Space = (() => {
     const focal=.5*r.height*camera.projectionMatrix.elements[5];
     let best=19,chosen=null;
     for(const e of entries){
-      if(!e.visible||!e.interactive||!e.group.visible||e.p.lock||e===c.e)continue;
+      if(!e.visible||!e.interactive||!e.group.visible||e.p.lock||e.behindDoor||e===c.e||e.p.model==='common:person')continue;
       const center=roomG.localToWorld(e.center.clone()).applyMatrix4(camera.matrixWorldInverse);
       const scale=focal/-center.z;
       if(-center.z<=camera.near||e.box.getSize(new V()).length()*scale>39)continue;
@@ -1598,21 +1648,24 @@ G.Space = (() => {
     if(c.e?.interactive)return c;
     const small=smallTarget(x,y,c);
     if(small)return small;
-    // Prefer the largest share of a ring of hits instead of always choosing its right edge.
+    const floor=c.x!==undefined||!!(c.e&&flat(c.e));
+    // Preserve neighbours only for small flat details on a walkable surface.
+    // A single ray on the hem of a coat should never override a floor tap.
     for(const r of [6,11,16]){
+      if(r>6&&!entries.some(e=>e.visible&&e.p.model?.endsWith('boot-prints')))break;
       const counts=new Map();let best=null,score=0;
       for(let k=0;k<8;k++){
         const a=k*Math.PI/4;
         const h=pickAt(x+Math.cos(a)*r,y+Math.sin(a)*r);
         if(!h.e?.interactive||!h.e.visible)continue;
         const trace=h.e.p.model?.endsWith('boot-prints');
-        if(r>6&&!trace||h.e.p.lock)continue;
+        if(h.e.behindDoor||h.e.p.lock||h.e.p.model==='common:person'||(!trace&&(r>6||floor&&!flat(h.e))))continue;
         if(c.point&&c.point.distanceTo(h.point)>.32)continue;
         const votes=(counts.get(h.e)||0)+1;
         counts.set(h.e,votes);
         if(votes>score){best=h;score=votes}
       }
-      if(best)return best;
+      if(best&&(score>=2||best.e.p.model?.endsWith('boot-prints')))return best;
     }
     return c;
   }
@@ -1901,7 +1954,7 @@ G.Space = (() => {
       lab.classList.toggle('walking',!!moving);
       if(lab._entry!==shown){
         lab._entry=shown;
-        lab.onclick=shown?()=>{if(entries.includes(shown)&&shown.visible)goToEntity(shown);}:null;
+        lab.onclick=shown?ev=>{if(!ev.detail&&entries.includes(shown)&&shown.visible)shown.interactive?inspectHere(shown):goToEntity(shown);}:null;
       }
       if (shown && !focusE && !G.FREE && !G.UI.blocking()) {
         const sp = project(roomG.localToWorld(new V(shown.center.x, shown.top + (fp ? 0.05 : 0.12), shown.center.z)));
@@ -1953,8 +2006,8 @@ G.Space = (() => {
       if (!el) {
         el = document.createElement('button');
         el.type = 'button'; el.className = 'lock-tag';
-        el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
-        el.addEventListener('click', (ev) => { ev.stopPropagation(); goToEntity(e); });
+        el._entry=e;
+        el.addEventListener('click', ev=>{if(!ev.detail&&entries.includes(e)&&e.visible)inspectHere(e)});
         host.appendChild(el); lockTags.set(e, el);
       }
       const txt = `🔒 ${nameOf(e.p)}`;
@@ -2008,7 +2061,10 @@ G.Space = (() => {
     const hw = camD * tanV * asp, hd = (camD * tanV) / se;
     const pw = roomG.localToWorld(new V(st.px, 0, st.py));
     let gx = first ? pw.x : camT.x, gz = first ? pw.z : camT.z;
-    if(first && frame){gx+=hw*frame.pan*.01;gz+=hd*frame.depth*.01}
+    const restoring=first&&Array.isArray(st.viewCenter)&&st.viewCenter.length===2&&st.viewCenter.every(Number.isFinite);
+    if(restoring){[gx,gz]=st.viewCenter}
+    else if(first && PAN.on){gx=PAN.x;gz=PAN.z}
+    else if(first && frame){gx+=hw*frame.pan*.01;gz+=hd*frame.depth*.01}
     if (PAN.on && !first) {
       // 손으로 옮겨 둔 지도: 그 자리에 머문다. 걷는 탐정이 화면 가장자리에 닿아 바깥쪽으로 가면 그만큼만 밀어 준다
       // (화면 밖에 있던 탐정은 들어올 때까지 기다린다. 아래쪽은 원근으로 땅이 덜 보이고 조사 단추가 있어 더 일찍 민다).
@@ -2020,7 +2076,7 @@ G.Space = (() => {
         if (ox > ex && ux > 0.3) gx = pw.x - ex; else if (ox < -ex && ux < -0.3) gx = pw.x + ex;
         if (oz > down && uz > 0.3) gz = pw.z - down; else if (oz < -up && uz < -0.3) gz = pw.z + up;
       }
-    } else {
+    } else if (!PAN.on&&!restoring) {
       const zx = hw * TOP.follow, zz = hd * TOP.follow;   // 탐정이 화면 가운데 이 비율 밖으로 나가면 카메라가 따라간다
       if (pw.x - gx > zx) gx = pw.x - zx; if (gx - pw.x > zx) gx = pw.x + zx;
       if (pw.z - gz > zz) gz = pw.z - zz; if (gz - pw.z > zz) gz = pw.z + zz;
@@ -2036,8 +2092,17 @@ G.Space = (() => {
       gz=clamp(gz,pw.z-.42*hd,pw.z+.40*hd);
     }
     if (PAN.on) { PAN.x = gx; PAN.z = gz; }   // 방 끝 너머로 끈 만큼은 쌓이지 않게
+    if(PAN.on){
+      if(st.viewPan?.[0]!==gx||st.viewPan?.[1]!==gz)st.viewPan=[gx,gz];
+    }else if(st.viewPan)delete st.viewPan;
+    st.viewZoom=zoom;
     if (first || PAN.drag) camT.set(gx, TOP.lookY, gz);   // 끄는 동안은 손가락에 바로 붙는다
     else { const k = 1 - Math.exp(-dt * 6); camT.x += (gx - camT.x) * k; camT.z += (gz - camT.z) * k; }
+    // Save the actual eased position, not a future point on a walking path.
+    if(step>1e-4||PAN.on||restoring||Array.isArray(st.viewCenter)){
+      if(!Array.isArray(st.viewCenter))st.viewCenter=[];
+      st.viewCenter[0]=camT.x;st.viewCenter[1]=camT.z;
+    }
     tickMark(dt, time);
     camT.y = TOP.lookY;
     const entering=first; first=false;
@@ -2058,6 +2123,7 @@ G.Space = (() => {
     const k = 1 - Math.exp(-dt * 9);
     if (!FP.drag) { FP.yaw += (FP.yawT - FP.yaw) * k; if (st.yaw !== FP.yawT) st.yaw = FP.yawT; }   // 보던 방향을 방 상태에 남긴다(이어하기)
     FP.pitch += (FP.pitchT - FP.pitch) * k;
+    st.viewPitch=FP.pitchT;
     FP.blend = clamp(FP.blend + (FP.ap ? 1 : -1) * dt / 0.55, 0, 1);
     if (FP.ap) { const k2 = 1 - Math.exp(-dt * 7); FP.apPos.lerp(FP.ap.pos, k2); FP.apQuat.slerp(FP.ap.quat, k2); }
     const b = ease(FP.blend);

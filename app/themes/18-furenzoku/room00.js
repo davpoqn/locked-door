@@ -6,7 +6,7 @@
 G.registerRoom('18-furenzoku', 0, {
   title: '버스 정류장',
   place: 'N무라 정류장',
-  intro: '1947년 7월 16일 아침, 목탄 버스가 산골 N무라 정류장에 섰다. “무서운 범죄가 일어나려 하고 있네.” 가즈마의 편지를 받고 왔는데, 부르지 않은 얼굴들이 함께 내렸다.',
+  intro: '1947년 7월 16일 아침. 시인 가즈마의 초대를 받은 나는 산골 정류장에 내렸다. 편지에 없던 손님들도 함께 내렸다.',
   view: 'top', outdoor: true,
   size: [16, 12], cut: 's',
   floor: '#7a6a52', floorStyle: 'earth',

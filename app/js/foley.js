@@ -10,7 +10,9 @@ G.Foley=(()=>{
     for(const c of kind)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
     const r=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
     const bend=.95+r()*.1;
-    const data=new Float32Array(Math.ceil(rate*(step?.48:kind==='bell'?2.02:1.08)));
+    const long=/^(paper|book|drawer|bolt|wheel|unlock|key|verdict|metal|strips|trace|coin|watch|iron)$/.test(kind);
+    const open=/^(mine|vault|hall)$/.test(acoustics);
+    const data=new Float32Array(Math.ceil(rate*(step?.48:kind==='bell'?2.02:long?(open?1.93:1.57):1.08)));
     // Exponential resonant body and filtered contact noise.
     function ring(t,hz,tau,level,fall=0){
       const offset=Math.round(t*rate),n=Math.min(data.length-offset,Math.ceil(tau*rate*6));
@@ -70,6 +72,54 @@ G.Foley=(()=>{
       rasp(t,.042,825,5140,.25*l);
       ring(t,740,.014,.089*l);ring(t,1367,.024,.061*l);ring(t,3088,.019,.039*l);
       ring(t+.005,447,.042,.059*l);ring(t+.006,2113,.012,.033*l);
+    }
+    // Small brass bolt: a thumb winds up tension, the pins travel, the
+    // housing takes the impact. Keep this all in the one contact buffer.
+    function latch(t,force){
+      const hit=t+.274+r()*.078;
+      const detents=2+(variant%3);
+      for(let j=0;j<detents;j++){
+        const s=t+(hit-t)*(.08+.55*j/detents)+r()*.013;
+        ring(s,798+r()*490,.007,.039*force);
+        rasp(s,.041,480,4690,.132*force,.097);
+      }
+      slide(t,hit-t,419,.046*force);
+      metal(hit,.65*force);
+      ring(hit+.008,201,.052,.092*force,.13);
+      ring(hit+.019,475,.054,.041*force,-.016);
+      ring(hit+.023,1513,.059,.016*force);
+      ring(hit+.028,1521,.063,.011*force);
+      wood(hit+.013,.56*force);
+      scatter(hit,.084,13,520,3670,.114*force,.04);
+      const rebound=hit+.071+r()*.05;
+      rasp(rebound,.053,638,3580,.085*force);
+      ring(rebound,805,.038,.027*force);
+      ring(rebound+.041,321,.108,.014*force);
+    }
+    // Let the recorded sheet settle back onto the stack. A narrow fold and
+    // the paper's broader body move at different rates. Works before decode.
+    function leaf(t,l,turn){
+      const j=variant%3,off=[1.218,5.814,10.023][j];
+      const dur=(turn?1.087:.904)+[.024,.035,0][j];
+      const speed=(turn?1.016:1.12)+.041*(r()-.5);
+      sample('page',t,off,dur,l*(turn?.251:.218),speed);
+      const gain=l*(buffers.page?.55:1.47);
+      const lift=t+.036+r()*.036;
+      for(let i=0;i<4;i++){
+        const s=lift+i*.045+r()*.039;
+        scatter(s,.064,8,710+i*84,4420,.079*gain,.042);
+        rasp(s,.166,253,1810,.158*gain,.32);
+      }
+      const fold=t+dur*(.38+r()*.101);
+      for(let i=0;i<4;i++){
+        const s=fold+i*.037;
+        ring(s,194+41*i,.018,.039*gain,.24);
+        rasp(s,.129,211,3025,.144*gain,.31);
+      }
+      const settle=t+dur*.838;
+      rasp(settle,.214,123,1258,.116*l,.31);
+      ring(settle+.017,176,.042,.026*l,-.13);
+      scatter(settle+.052,.089,11,556,2920,.057*l,.059);
     }
     // Grains do not start together: pressure travels through fibres as a
     // shoe rolls, and through loose material as it slips out from under it.
@@ -208,10 +258,9 @@ G.Foley=(()=>{
       }
     }else if(kind==='book'||kind==='pencil'){
       if(kind==='book'){
-        wood(.009,.46);
-        sample('page',.046,[1.25,5.85,10.05][variant%3],.71,.232,.94);
-        for(let i=0;i<6;i++)rasp(.054+i*.043,.106,490,4750,.088,.26);
-        rasp(.356,.16,160,1800,.27,.3);wood(.408,.48);
+        wood(.009,.291);
+        leaf(.058,.93,true);
+        ring(1.011,131,.073,.061,.13);rasp(1.024,.146,88,946,.137);
       }else{
         let t=.004;
         for(let i=0;i<7;i++){
@@ -240,14 +289,29 @@ G.Foley=(()=>{
       scatter(.093,.347,26,800,3230,.041,.057);
       wood(.439,.58);wood(.486,.17);
     }else if(kind==='bolt'||kind==='wheel'){
-      if(kind==='bolt')for(let j=0;j<4;j++)metal(.05+.08*j,.19+j*.046);
-      else for(let j=0;j<7;j++)metal(.018+.0038*j*j+.022*j,.204);
-      sample('key_turn',.034,.049,.51,kind==='bolt'?.21:.105,1.019);
-      rasp(.314,.196,290,1800,.24,.33);metal(.515,.89);wood(.522,.68);
+      if(kind==='bolt'){
+        ring(.003,265,.065,.076,.16);
+        slide(.021,.309,282,.063);
+        rasp(.072,.273,393,2710,.17,.36);
+        latch(.289,1.13);
+      }else{
+        for(let j=0;j<7;j++){
+          const t=.018+.0061*j*j+.041*j;
+          metal(t,.165);ring(t,241,.043,.039,.12);
+        }
+        slide(.024,.46,158,.031);latch(.428,.89);
+      }
     }else if(kind==='watch'||kind==='compass'){
       if(kind==='watch'){
-        for(let j=0;j<5;j++)metal(.021+j*.041+j*j*.002,.18);
-        wood(.251,.29);metal(.272,.43);
+        // A crown turning under tension, pause, then the escapement catches.
+        let t=.026;
+        for(let j=0;j<5;j++){
+          metal(t,.173);ring(t,1507,.021,.019);t+=.045+.004*j+r()*.021;
+        }
+        ring(t+.025,395,.042,.049);metal(t+.029,.35);
+        for(const [at,level] of [[t+.167,.29],[t+.37,.19]]){
+          metal(at,level);ring(at,613,.039,.031);
+        }
       }else{
         // A needle swings past the stop twice, then comes to rest.
         ring(.021,480,.074,.046,.19);rasp(.024,.172,290,2140,.174,.27);
@@ -257,8 +321,13 @@ G.Foley=(()=>{
       }
     }else if(kind==='trace'||kind==='strips'){
       const path=kind==='trace';
-      for(let i=0;i<(path?7:4);i++)rasp(.052*i,.112,path?860:410,path?3650:2700,.20,.19);
-      wood(.351,.71);rasp(.36,.065,340,1850,.19);
+      if(path){
+        for(let i=0;i<7;i++)rasp(.082*i+r()*.026,.14,860,3650,.178,.19);
+        ring(.627,474,.074,.052,.065);wood(.629,.38);
+      }else{
+        leaf(.014,.68,false);
+        rasp(.442,.12,428,2313,.147);rasp(.662,.15,377,1558,.21);
+      }
     }else if(kind==='birds'){
       for(let wing=0;wing<3;wing++)for(let i=0;i<6;i++){
         const t=wing*.08+i*(.1+wing*.014),g=(1-i/7)*.21;
@@ -273,23 +342,27 @@ G.Foley=(()=>{
       }else{
         // Sliding wooden runners have a short initial resistance, a continuous
         // rub and a stop. No door hinge on a drawer.
-        wood(.009,.46);metal(.024,.25);
-        const len=.39+r()*.073;
-        slide(.043,len,187,.054);
-        for(let i=0;i<15;i++){
-          const x=i/15,t=.048+len*x,load=.27+.71*Math.sin(Math.PI*x);
-          ring(t,129+23*load,.034,.055*load,.088);
-          rasp(t,.123,106,937,.094*load,.31);
-          rasp(t,.059,760,3260,.029*load,.19);
+        const len=.526+r()*.118,move=.091+r()*.036,end=move+len;
+        wood(.004,.42);
+        ring(.028,219,.082,.056,-.13);
+        ring(.059,873,.037,.021);
+        slide(move,len,142+r()*36,.046);
+        for(let i=0;i<17;i++){
+          const x=i/17,t=move+len*x+r()*.013,load=.28+.66*Math.sin(Math.PI*x);
+          ring(t,128+31*load,.051,.059*load,.099);
+          ring(t+.006,318+load*57,.022,.019*load,.045);
+          rasp(t,.121,110,934,.091*load,.32);
         }
-        wood(.055+len,.72);wood(.094+len,.22);
+        // The runner catches, slides free and taps the wooden stop.
+        ring(move+len*.29,416,.062,.036,-.18);
+        wood(end,.66);ring(end+.012,157,.073,.063,.13);
+        ring(end+.023,343,.073,.035,-.016);wood(end+.069,.201);
+        scatter(end+.099,.092,9,372,2110,.044,.072);
       }
     }else if(kind==='paper'||kind==='cloth'){
       const paper=kind==='paper';
       if(paper){
-        sample('page',0,[1.25,5.85,10.05][variant%3],.68,.204,1.04);
-        for(let i=0;i<6;i++)rasp(.034*i,.12,640,4930,.073,.32);
-        rasp(.222,.054,240,3800,.149);
+        leaf(.001,1,false);
       }else{
         // Fold, then brush in the opposite direction, with no paper crack.
         for(const t of [.006,.193]){
@@ -302,19 +375,65 @@ G.Foley=(()=>{
       ring(.002,1120,.089,.08);ring(.002,2018,.073,.059);ring(.002,3226,.043,.045);
       ring(.004,1125,.046,.028);ring(.009,433,.025,.038);
       ring(.076,289,.022,.079);
-    }else if(kind==='metal'){metal(0,.79);ring(.012,313,.098,.039);metal(.084,.28)}
+    }else if(kind==='coin'){
+      // Alternate edges of a coin strike the table ever closer together.
+      // This replaces the generic metal contact only on a confirmed solve.
+      const gap=.139+r()*.019;
+      let at=.009;
+      for(let i=0;i<9;i++){
+        const amp=.84*(1-i*.086);
+        ring(at,1541,.048,.044*amp);
+        ring(at+.002,3108,.037,.032*amp);
+        ring(at+.004,i%2?379:287,.025,.081*amp);
+        rasp(at,.028,700,5320,.269*amp);
+        at+=gap*.801**i;
+      }
+      wood(at,.392);ring(at+.005,851,.093,.025);
+      rasp(at+.011,.169,139,1960,.108,.14);
+    }else if(kind==='iron'){
+      // Larger cast housings flex more slowly than a small brass fitting.
+      const end=.45+r()*.072;
+      slide(.029,end,228,.047);
+      for(const t of [.032,end]){
+        ring(t,147,.128,.086,.037);ring(t,382,.096,.051);
+        ring(t+.014,764,.143,.022);rasp(t,.084,164,3894,.233);
+      }
+      rasp(end+.08,.281,231,1721,.151,.16);
+    }else if(kind==='key'){
+      // A loose key leaving a hard surface. No bolt or lock release.
+      rasp(0,.192,347,2850,.183,.31);
+      const t=.103+r()*.052;
+      metal(t,.56);
+      for(const [f,level] of [[1024,.041],[2137,.021],[3679,.012]])ring(t+.006,f,.103,level);
+      rasp(t+.043,.092,1431,4380,.084,.21);
+      const settle=t+.124+r()*.076;
+      metal(settle,.364);ring(settle+.007,736,.071,.036,-.011);
+      rasp(settle+.067,.18,228,1749,.116,.34);
+    }else if(kind==='metal'){
+      metal(.001,.665);ring(.012,313,.111,.041);
+      const t=.104+r()*.053;
+      ring(t,1580,.056,.023);ring(t+.007,1589,.041,.012);
+      ring(t+.018,407,.051,.035);scatter(t+.01,.149,19,670,3740,.117,.052);
+      rasp(t+.082,.204,341,2380,.162,.22);ring(t+.135,597,.061,.026,-.074);
+    }
     else if(kind==='unlock'||kind==='verdict'){
       const lock=kind==='unlock';
       if(lock){
-        metal(.001,.56);sample('key_turn',.154,.004,.68,.207,.965);
-        ring(.179,217,.041,.053,-.12);
-        rasp(.324,.208,271,1890,.27,.25);metal(.368,.38);
-        metal(.531,.87);wood(.547,.88);ring(.554,119,.076,.094,.18);
-        metal(.612,.28);
+        metal(.007,.35);
+        ring(.021,1240,.045,.023);ring(.043,692,.043,.031);
+        sample('key_turn',.059,.041,.645,.15,.94+r()*.073);
+        latch(.302+r()*.037,1.12);
       }else{
-        rasp(.001,.11,850,4600,.166);rasp(.086,.14,700,3900,.183);
-        wood(.362,1.15);rasp(.369,.112,360,2360,.29);wood(.43,.28);
-        sample('page',.492,1.31,.46,.112,1.1);
+        // A page squared to the desk, then a single stamp pressed and lifted.
+        sample('page',0,1.245,.45,.13,1.08);
+        scatter(.019,.165,21,458,3910,.072,.072);
+        rasp(.129,.228,421,2070,.136,.38);
+        const press=.399+r()*.061;
+        wood(press,.86);ring(press+.014,168,.073,.099,.22);
+        ring(press+.027,412,.051,.034);
+        rasp(press+.15,.197,292,1640,.134,.24);
+        scatter(press+.183,.135,16,712,3980,.056,.049);
+        ring(press+.257,248,.044,.031,.11);
       }
     }else wood(.001,.76);
     // Independent returns share the dry input. Feeding the compounded signal
@@ -329,10 +448,11 @@ G.Foley=(()=>{
     for(const [ratio,level] of [[1,1],[1.393,-.81],[1.927,.71],[2.19,.56]]){
       const delay=Math.round(rate*size*ratio)|1;
       const line=new Float32Array(delay);
+      const tail=long&&acoustics!=='outdoor'?Math.min(.68,decay+.055):decay;
       let lp=0,pos=0;
       for(let i=0;i<data.length;i++){
         lp+=air*(line[pos]-lp);
-        line[pos]=data[i]+decay*lp;
+        line[pos]=data[i]+tail*lp;
         if(++pos===delay)pos=0;
         echo[i]+=lp*level;
       }
@@ -341,8 +461,8 @@ G.Foley=(()=>{
     const trim=kind==='glass'||kind==='china'?.84:kind==='metal'||kind==='bell'?.92:1;
     let last=0;
     for(let i=0;i<data.length;i++){
-      last+=(felt?.246:1)*(data[i]+wet*echo[i]-last);
-      data[i]=.61*Math.tanh(last*trim/.61)*Math.min(1,(data.length-i)/420);
+      last+=(felt?.246:1)*(data[i]+wet*(long?1.13:1)*echo[i]-last);
+      data[i]=.61*Math.tanh(last*trim/.61)*Math.min(1,(data.length-i)/(long?2150:420));
     }
     return data;
   }
@@ -367,7 +487,7 @@ G.Foley=(()=>{
       returns.push(delay,tone,gain,pan);
     }
   }
-  function play(kind,gain,pan=0,delay=0){
+  function play(kind,gain,pan=0,delay=0,near=1){
     const bus=G.Sound?.foleyBus?.();
     if(!bus||!owner||document.hidden)return false;
     const {ctx,out,buffers}=bus;
@@ -384,7 +504,13 @@ G.Foley=(()=>{
     const source=ctx.createBufferSource(),gainNode=ctx.createGain();
     source.buffer=buf;source.playbackRate.value=.966+Math.random()*.07;
     gainNode.gain.value=gain;
-    source.connect(gainNode);
+    // Off-axis distant contacts lose their fine edge. Keep the room returns
+    // and the mono fold-down at the same position as the original object.
+    const air=near<.923&&ctx.createBiquadFilter?ctx.createBiquadFilter():null;
+    if(air){
+      air.type='lowpass';air.frequency.value=Math.min(11000,1960+9480*near*near);
+      air.Q.value=-3.4;source.connect(air);air.connect(gainNode);
+    }else source.connect(gainNode);
     // A centred sound goes through the identical equal-power path. Skipping
     // the panner at exactly zero used to make that single point 3 dB louder.
     const stereo=ctx.createStereoPanner?ctx.createStereoPanner():null;
@@ -392,16 +518,23 @@ G.Foley=(()=>{
     else gainNode.connect(out);
     reflections(ctx,out);
     if(returns.length)gainNode.connect(returns[0]);
-    source.onended=()=>{playing.delete(source);source.disconnect();gainNode.disconnect();stereo?.disconnect()};
-    playing.set(source,gainNode);source.start(ctx.currentTime+delay);
+    source.onended=()=>{playing.delete(source);source.disconnect();air?.disconnect();gainNode.disconnect();stereo?.disconnect()};
+    const start=ctx.currentTime+delay;
+    const contact=!kind.startsWith('step:')&&kind!=='birds';
+    playing.set(source,{gainNode,start,contact});source.start(start);
+    if(contact)G.Music?.focus?.(kind,space,delay);
     return true;
   }
-  function stop(){
-    for(const [s,g] of playing){
+  function stop(leaving=false){
+    for(const [s,{gainNode:g,start,contact}] of playing){
       try{
         const t=g.context?.currentTime;
         if(t!=null&&g.context.state==='running'){
-          g.gain.setTargetAtTime(0,t,.006);s.stop(t+.035);
+          // Already-sounding objects may die down briefly at a doorway.
+          // Never let a scheduled strike start after its room has gone.
+          if(start>t){s.stop(t);continue}
+          const release=leaving&&contact&&!document.hidden?.047:.006;
+          g.gain.setTargetAtTime(0,t,release);s.stop(t+release*5);
         }else s.stop();
       }catch{}
     }
@@ -410,7 +543,7 @@ G.Foley=(()=>{
     playing.clear();
   }
   function clear(){
-    stop();lastTouch=null;atTouch=quietUntil=atGesture=-Infinity;
+    stop(true);lastTouch=null;atTouch=quietUntil=atGesture=-Infinity;
     rugs.length=overlays.length=0;objects.clear();
     scene=owner=lastX=lastZ=lastMode=null;phase=0;lastStep=-1;
   }
@@ -539,6 +672,7 @@ G.Foley=(()=>{
     const id=p.model.includes(':')?p.model:(theme||'')+':'+m;
     const cat=G.Reactions?.category?.(id);
     const verb=a?.label||'';
+    if(/귀를 대|귀를 댄|귀를 기울/.test(verb))return '';
     if(/받아 적|받아적|그려 본|그려본|베껴|그린다|필기|써 본|밑줄/.test(verb))return 'pencil';
     if(/묻는다|이야기|증언|물어|듣는다|대답|진술|들어 본다|대화|심문|말한다|말해|불러|나간다|쳐다|바라본|지켜본|들여다|생각|추리|가늠/.test(verb))return '';
     if(m==='person'||cat==='person')return '';
@@ -550,6 +684,8 @@ G.Foley=(()=>{
     if(/스위치|불을 켜|불을 끈|눌러 본다/.test(verb))return 'switch';
     if(/문서|전표|서류|쪽지|봉투|편지|사진|종이|지도를|신문/.test(verb))return 'paper';
     if(/페이지|책을|책장|수첩|장부/.test(verb))return 'book';
+    if(/열쇠를 돌/.test(verb))return 'unlock';
+    if(/열쇠를 (?:뽑|집|빌|꺼|쥐)/.test(verb))return 'key';
     if(/열쇠|걸쇠|금속|철사|동전/.test(verb))return 'metal';
     if(/서랍|약장|장롱/.test(verb))return 'drawer';
     if(/창문|덧문|뚜껑|금고/.test(verb)&&/열|연다|닫|젖/.test(verb))return 'hinge';
@@ -593,14 +729,15 @@ G.Foley=(()=>{
     const pos=e&&G.RoomTone?.location?.(e,G.RoomTone.listener(owner,scene));
     const pan=pos?pos.side*.44:0;
     const near=pos?1/(1+.16*Math.max(0,pos.distance-1)):1;
-    return play(kind,gain*(.54+.46*near),pan,delay);
+    return play(kind,gain*(.52+.48*near),pan,delay,near);
   }
   function inspect(c,p){
     if(owner!==c||!p||hidden(objects.get(p))||performance.now()<quietUntil)return;
     const now=performance.now();
     if(p===lastTouch&&now-atTouch<1150)return;
     lastTouch=p;atTouch=now;
-    contact(p,glance(material(p)),.384);
+    const kind=glance(material(p));
+    contact(p,kind,/^(metal|stone|paper|cloth|rope|earth|leaves)$/.test(kind)?.468:.417);
   }
   function act(c,p,a){
     if(owner!==c||hidden(objects.get(p)))return;
@@ -639,7 +776,8 @@ G.Foley=(()=>{
     // and room return, and let stop() cancel any scheduled sounds on exit.
     if(impact?.sound){
       quietUntil=performance.now()+730;
-      contact(impact.source,impact.sound,impact.level,impact.delay);
+      const kind=resolvedSound(impact.sound,impact.source);
+      contact(impact.source,kind,impact.level,impact.delay);
       return;
     }
     const type=p?.lock&&G.Mechanism?.type?.(c,p,G.Fieldwork?.modeOf?.(c,p.lock));
@@ -648,6 +786,16 @@ G.Foley=(()=>{
     quietUntil=performance.now()+730;
     contact(p,kind,kind==='bell'?.72:.93,kind==='drawer'?.37:0);
   }
+  // Keep the room's timing and selected visible prop, including when a
+  // future room supplies a different sound. Only refine generic metal.
+  function resolvedSound(kind,p){
+    if(kind!=='metal')return kind;
+    const model=shortName(p);
+    if(model==='nisen-douka')return 'coin';
+    if(model==='lock-exhibit'||model==='special-cassette')return 'bolt';
+    if(model==='d50-backhead')return 'iron';
+    return kind;
+  }
   function event(name){if(name==='birds')play('birds',.85,-.22)}
-  return {start,clear,frame,inspect,act,solve,event,stop,render,gesture,material,profile,overlay,ground};
+  return {start,clear,frame,inspect,act,solve,event,stop,render,gesture,material,profile,overlay,ground,resolvedSound};
 })();

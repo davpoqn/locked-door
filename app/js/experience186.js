@@ -165,7 +165,7 @@ G.Experience=(()=>{
     const compare=device?.[1]||generic;
     return {
       tier,auxiliary:!!main,
-      record:line(main?device[0]:first,main?device[2]:base?.[1],compact,compare),
+      record:mode==='trail'&&tier===1?'수첩과 대조해 한 줄에 하나씩 누르거나 이어요.':line(main?device[0]:first,main?device[2]:base?.[1],compact,compare),
       model:device?line(device[0],device[2],'',compare):null,
       direct:line(first,base?.[1],compact,generic)
     };

@@ -258,7 +258,7 @@ G.registerStory('19-dogura-magura', (K) => {
     { cap: '“…………부우우――웅………” 그 소리에 눈을 떴다. 내 이름이 떠오르지 않는다.', dark: true, sfx: 'thud', svg: () => page(cellTop(), '#0d0d10') },
 
     // 3. 사람들(1) — 두 박사와 이름 없는 나
-    { cap: '두 박사가 있었다. 하나는 나를 찾아왔고, 하나는 한 달 전에 죽었다고 한다.', svg: () => page(sheet(`
+    { cap: '두 의사 중 한 사람이 나를 찾아왔다.', people: [['와카바야시', '내 앞에 선 법의학 교수'], ['마사키', '한 달 전 죽었다는 정신의학 교수']], svg: () => page(sheet(`
         ${tie(330, 330, 1270, 330, '?', true, RED)}${tie(330, 330, 800, 520, '?', true, RED)}
         <text x="800" y="290" text-anchor="middle" font-family="Nanum Pen Script" font-size="38" fill="${RED}">친구일까, 맞수일까?</text>
         ${cam(330, 330, 'waka', '와카바야시 교타로', '법의학 교수이자|의학부장')}
@@ -267,7 +267,7 @@ G.registerStory('19-dogura-magura', (K) => {
         ${dash('M565 448V610')}${qmark(540, 645, '법의학 교수가|왜 나를 찾아왔을까?', 36)}`)) },
 
     // 4. 사람들(2) — 메이노하마의 구레 집안
-    { cap: '메이노하마의 구레 집안. 이치로는 사촌 누이 모요코와 혼례를 앞두고 있었다.', svg: () => page(sheet(`
+    { cap: '구레 집안에 혼례를 앞둔 두 사람이 있었다.', people: [['구레 이치로', '혼례 전날 신부 곁에 있던 청년'], ['모요코', '이치로의 사촌이자 약혼녀'], ['지요코', '두 해 전 숨진 이치로의 어머니']], svg: () => page(sheet(`
         ${tie(330, 340, 800, 340, '모자')}${tie(800, 340, 1270, 340, '정혼')}
         ${cam(330, 340, 'chiyoko', '지요코', '이치로의 어머니.|두 해 전 숨진 채 발견')}
         ${cam(800, 340, 'ichiro', '구레 이치로', '혼례 전날 밤|신부 곁에 있던 청년')}
@@ -275,7 +275,7 @@ G.registerStory('19-dogura-magura', (K) => {
         ${dash('M800 612V694')}${qmark(800, 728, '그 청년은 지금 어디에?')}`)) },
 
     // 5. 그날(1) — 가랑비 내리는 새벽, 3번 흙벽 창고의 촛불 창과 사다리, 등불 든 사람들
-    { cap: '그해 4월, 혼례 전날 새벽. 흙벽 창고에서 신부가 숨이 멎은 채 발견되었다.', dark: true, sfx: 'thud', svg: () => page(`
+    { cap: '그해 4월, 혼례 전날 새벽. 신부 모요코가 흙벽 창고에 쓰러져 있었다고 한다.', dark: true, sfx: 'thud', svg: () => page(`
         <linearGradient id="sb-dm-rain" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151b29"/><stop offset=".6" stop-color="#36405a"/><stop offset="1" stop-color="#5d6478"/></linearGradient>
         <rect width="1600" height="900" fill="url(#sb-dm-rain)"/>
         <path d="M0 520C200 430 420 420 600 470S1000 500 1600 440V660H0Z" fill="#20283a"/>
@@ -294,7 +294,7 @@ G.registerStory('19-dogura-magura', (K) => {
         <g stroke="#c9d3e0" stroke-width="1.6" opacity=".28">${R(31, 150, (r) => { const x = r() * 1700, y = r() * 900; return `<path d="M${f(x)} ${f(y)}l-10 40"/>`; })}</g>`) },
 
     // 6. 그날(2) — 형상 없는 색면 여섯과 끝없이 이어지는 흰 종이
-    { cap: '어머니와 신부의 일 사이엔, 한 여인이 스러져 가는 모습을 그렸다는 두루마리.', dark: true, svg: () => page(`
+    { cap: '두 해 전 숨진 이치로의 어머니 지요코. 두 여인의 기록에 같은 두루마리가 등장한다.', dark: true, svg: () => page(`
         <radialGradient id="sb-dm-dream" cx=".55" cy=".6" r=".8"><stop offset="0" stop-color="#3a2a40"/><stop offset="1" stop-color="#100b14"/></radialGradient>
         <rect width="1600" height="900" fill="url(#sb-dm-dream)"/><circle cx="760" cy="540" r="560" fill="url(#sb-lamp)" opacity=".16"/>
         ${R(41, 26, (r) => `<rect x="${f(900 + r() * 700)}" y="${f(200 + r() * 600)}" width="${f(8 + r() * 14)}" height="${f(5 + r() * 8)}" fill="${LIGHT}" opacity="${f(0.15 + r() * 0.35)}" transform="rotate(${f(r() * 90)} 0 0)"/>`)}
@@ -324,7 +324,7 @@ G.registerStory('19-dogura-magura', (K) => {
             : `<rect x="${x - 200}" y="${y - 200}" width="400" height="400" fill="#3e5a3c"/>
               ${[['#f4f1ea', -9, -26, 30], ['#2f4f9a', 6, 20, 14], ['#c9a24f', -4, -14, 0], ['#1b1512', 7, 16, -14], ['#b03030', -2, 0, -30]].map(([c, rot, dx, dy]) => `<g transform="translate(${x + dx} ${y + dy}) rotate(${rot})" filter="url(#sb-cut)"><rect x="-120" y="-140" width="240" height="290" fill="#efe8d6"/><path d="M0 -140V150M-120 10H120" stroke="${c}" stroke-width="7"/>${c === '#f4f1ea' ? '<path d="M-3 -140V150M3 -140V150" stroke="#b9b2a0" stroke-width="1.5"/>' : ''}</g>`).join('')}
               <g transform="translate(${x} ${y - 30}) rotate(-2)"><rect x="-96" y="-82" width="192" height="58" fill="#efe8d6"/><text y="-40" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="34" fill="${INK}">도구라 마구라</text></g>`}</g>`; }).join('')}
-        <g font-family="Nanum Pen Script" font-size="42" fill="${INK}" text-anchor="middle"><text x="330" y="722">이름 칸이 없는 표찰</text><text x="800" y="722">유카타로 가려 둔 거울</text><text x="1270" y="722">끈 색이 다른 원고 다섯 권</text></g>`, '#e6d9bd') },
+        <g font-family="Nanum Pen Script" font-size="42" fill="${INK}" text-anchor="middle"><text x="330" y="722">병실 문 앞의 표찰</text><text x="800" y="722">유카타로 가려 둔 거울</text><text x="1270" y="722">끈 색이 다른 원고 다섯 권</text></g>`, '#e6d9bd') },
 
     // 10. 물음표 — 7호실 문과 네 가지 질문
     { cap: '', svg: () => page(`
@@ -338,10 +338,10 @@ G.registerStory('19-dogura-magura', (K) => {
           <text x="${x}" y="${y - 10}" text-anchor="middle" font-family="Nanum Pen Script" font-size="52" fill="${INK}" transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? 56 : 0}">${l}</tspan>`).join('')}</text>`).join('')}`) },
 
     // 11. 탐정 — 이름 없는 나, 7호실 침대 끝에서. 벽 너머 목소리와 복도의 종소리
-    { cap: '탐정은 이름 없는 나. 먼저 종소리를 세고, 이 방에서 내 이름을 찾아보자.', dark: true, svg: () => page(cellSide(), '#0e1018') },
+    { cap: '여기는 7호실. 벽 너머 소리에 귀를 기울이고, 내 이름이 적힌 곳을 찾아보자.', dark: true, svg: () => page(cellSide(), '#0e1018') },
 
     // 12. 빈 진상 페이지 — 네 장(이름 없는 새벽, 남향 창의 아침, 4월의 두 밤, 만월의 밤)
-    { cap: '이 책엔 아직 빈 페이지가 네 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '이름이 없는 내게 네 장의 기록이 남았다. 처음 눈을 뜬 순간으로 돌아간다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
         ${['이름 없는 새벽', '남향 창의 아침', '4월의 두 밤', '만월의 밤'].map((t, i) => { const x = 290 + i * 340; return `
           <g filter="url(#sb-cut)"><rect x="${x - 120}" y="200" width="240" height="320" rx="6" fill="#e6d9bd"/></g><rect x="${x - 104}" y="216" width="208" height="288" fill="none" stroke="${GOLD}" stroke-width="3"/>

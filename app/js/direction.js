@@ -116,7 +116,7 @@ G.Direction=(()=>{
   }
   function solve(c,p,phys){
     if(!live()||c!==cur)return false;
-    if(p?.lock && (solved?.lock?.id===p.lock.id || c.st.flags?.[p.lock.id+'_open']))return active.includes(G.Foley);
+    if(p?.lock && (solved?.lock?.id===p.lock.id || c.st.flags?.[p.lock.id+'_open'] || G.Resonance?.has?.(c,p.lock)))return active.includes(G.Foley);
     const prop=p&&c.stage.props.find(x=>x._id===(p._id||p.id))||p;
     solved=p;
     const ending=!p?.lock?.then && G.Themes.get(c.themeId)?.rooms.every(r=>r.n===c.n||G.Save.theme(c.themeId).cleared[r.n]);

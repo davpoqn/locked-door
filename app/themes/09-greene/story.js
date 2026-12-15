@@ -166,7 +166,7 @@ G.registerStory('09-greene', (K) => {
         ${flakes(150, 21, 0, 1600, 130, 900)}`) },
 
     // 2. 사람들(1): 유언에 묶인 그린 가
-    { cap: '유언에 묶인 가족. 그린 가 남매는 스물다섯 해 동안 이 집을 떠날 수 없었다.', svg: () => page(`${band}
+    { cap: '아버지의 유언이 다섯 남매를 한집에 묶어 두었다.', people: [['그린 부인', '몸이 불편한 어머니'], ['줄리아와 체스터', '맏딸과 맏아들'], ['시벨라와 렉스', '둘째 딸과 막내아들'], ['에이다', '어머니를 돌보는 막내딸']], svg: () => page(`${band}
         ${tie(510, 270, 710, 270, '부부')}
         ${cam(420, 270, 't09_tobias', '토바이어스 그린', '12년 전 세상을 떠났다', 0.78, { mourn: true })}
         ${cam(800, 270, 't09_mother', '그린 부인', '걷지 못하는 어머니', 0.82)}
@@ -188,7 +188,7 @@ G.registerStory('09-greene', (K) => {
         ${cam(1400, 640, 't09_ada', '에이다', '입양한 막내딸|어머니 곁을 지킨다', 0.6)}`, BG) },
 
     // 3. 사람들(2): 집안의 다른 사람들
-    { cap: '이 집을 오래 지켜 온 집사와 요리사, 그리고 날마다 드나드는 주치의.', svg: () => page(`${band}
+    { cap: '집안사람들 곁에서 오랫동안 일해 온 이들.', people: [['스프루트', '삼십 년을 일한 집사'], ['만하임 부인', '말수 적은 요리사'], ['폰 블론', '그린 집안을 돌보는 의사']], svg: () => page(`${band}
         ${cam(270, 350, 't09_sproot', '스프루트', '서른 해를 일한|늙은 집사', 0.9)}
         ${cam(620, 350, 't09_cook', '만하임 부인', '말수 적은|요리사', 0.9)}
         ${cam(990, 350, 't09_vonblon', '폰 블론 의사', '그린 가의 주치의|늘 상냥하다', 0.9)}
@@ -211,7 +211,7 @@ G.registerStory('09-greene', (K) => {
         ${wall(905, 630, { h: 122, c: '#1a1e28' })}`) },
 
     // 5. 그날 밤: 줄리아의 방
-    { cap: '옆방의 체스터가 달려갔을 때, 맏딸 줄리아는 불 켜진 방에서 이미 숨져 있었다.', svg: () => page(`${DEF}${room('url(#sb-gr-damask)', `
+    { cap: '맏아들 체스터가 누나 줄리아의 방으로 달려갔다. 불 켜진 방에서 줄리아는 이미 숨져 있었다.', svg: () => page(`${DEF}${room('url(#sb-gr-damask)', `
         ${nightWin(620, 280, 120, 230, '#77866a')}
         <circle cx="800" cy="300" r="420" fill="url(#sb-lamp)" opacity=".75"/>
         <rect x="200" y="400" width="104" height="342" fill="#3a3226"/><rect x="194" y="392" width="116" height="10" fill="#3d1b12"/>
@@ -230,7 +230,7 @@ G.registerStory('09-greene', (K) => {
         <g fill="#fff4d6">${[752, 778, 800, 822, 848].map((x, i) => `<ellipse cx="${x}" cy="${i % 2 ? 300 : 284}" rx="5" ry="10"/>`).join('')}<circle cx="752" cy="240" r="9" fill="${WARM}"/><circle cx="800" cy="234" r="9" fill="${WARM}"/><circle cx="848" cy="240" r="9" fill="${WARM}"/></g>`)}`) },
 
     // 6. 그날 밤: 몇 분 뒤 에이다의 방
-    { cap: '몇 분 뒤 또 한 발. 에이다가 등에 총을 맞고 쓰러졌지만, 목숨은 건졌다.', svg: () => page(`${DEF}${room('url(#sb-gr-flower)', `
+    { cap: '두 번째 소리는 막내 에이다의 방에서 났다. 등을 다친 에이다는 목숨을 건졌다.', svg: () => page(`${DEF}${room('url(#sb-gr-flower)', `
         <circle cx="760" cy="290" r="400" fill="url(#sb-lamp)" opacity=".7"/>
         ${nightWin(1362, 300, 70, 250, '#6f8a5a')}
         <rect x="180" y="400" width="104" height="342" fill="#3a3226"/><rect x="174" y="392" width="116" height="10" fill="#3d1b12"/>
@@ -293,7 +293,7 @@ G.registerStory('09-greene', (K) => {
           <text x="${x}" y="${y - 10}" text-anchor="middle" ${PEN} font-size="52" fill="${INK}" transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? 56 : 0}">${l}</tspan>`).join('')}</text>`).join('')}`) },
 
     // 10. 탐정: 2층 복도, 문패 없는 여섯 방
-    { cap: '탐정 파일로 밴스. 먼저 2층 복도, 문패 없는 여섯 방의 주인부터 가려 보자.', svg: () => {
+    { cap: '나는 탐정 파일로 밴스. 친구 반 다인과 함께 2층 복도 양쪽으로 늘어선 여섯 방을 살펴보자.', svg: () => {
       const yc = (x) => 250 * x / 620, yf = (x) => 900 - 310 * x / 620, yt = (x) => yf(x) - 0.7 * (yf(x) - yc(x));
       const door = (a, b, right) => {
         const X = (v) => right ? 1600 - v : v, cx = X((a + b) / 2), cy = (yt(a) + yf(b)) / 2 + 10, fs = Math.max(34, (yf(a) - yt(a)) * 0.2);
@@ -317,7 +317,7 @@ G.registerStory('09-greene', (K) => {
     } },
 
     // 11. 빈 진상 페이지
-    { cap: '이 책엔 아직 빈 페이지가 네 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '발자국은 저택 앞에서 멎었다. 그날 밤의 기록은 위층 복도에서 시작한다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
         ${['두 발의 총성', '눈 위의 자국', '잠긴 문 너머', '한 장의 그림'].map((t, i) => { const x = 305 + i * 330; return `
           <g filter="url(#sb-cut)"><rect x="${x - 130}" y="190" width="260" height="340" rx="6" fill="#e6d9bd"/></g><rect x="${x - 114}" y="206" width="228" height="308" fill="none" stroke="${GOLD}" stroke-width="3"/>

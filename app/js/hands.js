@@ -29,9 +29,16 @@ G.Hands=(()=>{
     const button=document.createElement('button');
     button.type='button';button.className='hand-open';button.textContent='수첩';
     button.setAttribute('aria-label','추리 수첩 열기');button.setAttribute('aria-haspopup','dialog');
+    const markPins=()=>{
+      const count=document.querySelector('#modal-body [data-desk-pins] details')?.querySelectorAll('p').length||0;
+      if(count)button.dataset.pinned=count;
+      else delete button.dataset.pinned;
+      button.setAttribute('aria-label',count?'추리 수첩 열기 · 고정한 기록 '+count+'개':'추리 수첩 열기');
+    };
     button.onclick=()=>unfold();
     pen.before(button);
-    active={c,prop,desk,button};
+    active={c,prop,desk,button,markPins};
+    if(desk)markPins();
     document.getElementById('modal').classList.add('has-hand');
   }
   function fold(resume=true){
@@ -48,6 +55,7 @@ G.Hands=(()=>{
         pins.innerHTML=G.Inquiry.pinned(active.c);
         if(wasOpen&&pins.firstElementChild)pins.firstElementChild.open=true;
         G.UI.glue(pins);
+        active.markPins();
       }
     }
     for(const [el,x,y] of scrolls)if(el.isConnected){el.scrollLeft=x;el.scrollTop=y}
@@ -89,16 +97,17 @@ G.Hands=(()=>{
     const root=document.createElement('dialog');
     root.className='hand-sheet';
     root.setAttribute('aria-label','추리 수첩');
-    const scrolls=Array.from(document.querySelectorAll('#modal-body,.wb-tray,.wb-file,.fw-field,.modal-actions'))
-      .filter(el=>el.scrollTop||el.scrollLeft).map(el=>[el,el.scrollLeft,el.scrollTop]);
+    const scrolls=Array.from(document.querySelectorAll('#modal-body,.wb-tray,.wb-file,.fw-field,.modal-actions,.wb-instructions,.wb-content,.dial-paper,.dial-entry'))
+      .map(el=>[el,el.scrollLeft,el.scrollTop]);
     sheet={root,scrolls};
     const tabs=[['notes','사진 보드']];
     if(cards.length)tabs.push(['cards','단서 카드']);
     if(st.inv.length)tabs.push(['items','가방']);
     const back=!desk&&returnAction(c,prop);
-    root.innerHTML='<header><button type="button" data-return>‹ 돌아가기</button><strong tabindex="-1" autofocus>'+esc(G.Space.nameOf(prop))+'</strong></header>'+
+    root.innerHTML='<header><button type="button" data-return>'+(desk?'‹ 문제로':'‹ 돌아가기')+'</button><strong tabindex="-1" autofocus>'+esc(G.Space.nameOf(prop))+'</strong></header>'+
       (tabs.length>1?'<nav>'+tabs.map(([id,title])=>'<button type="button" data-tab="'+id+'">'+title+'</button>').join('')+'</nav>':'')+
-      '<section data-sheet="notes"><div class="inq-heading"><span>조사 기록 '+rows.length+'개</span><span data-pins></span></div>'+
+      '<section data-sheet="notes"><div class="inq-heading"><span>조사 기록 '+rows.length+'개</span><button type="button" data-pins aria-controls="held-records" aria-expanded="false"></button></div>'+
+      '<div id="held-records" hidden></div>'+
       (rows.length?'<div class="inq-leaves"></div><div class="inq-pages" hidden><button type="button">‹ 이전</button><output aria-live="polite"></output><button type="button">다음 ›</button></div>':'<p>직접 살펴본 기록이 이곳에 남아요.</p>')+'</section>'+
       '<section data-sheet="cards" hidden>'+cards.map(card=>'<details><summary>'+esc(card.title)+'</summary><p>'+esc(card.text)+'</p></details>').join('')+'</section>'+
       '<section data-sheet="items" hidden><p role="status"></p>'+st.inv.map((id,i)=>{
@@ -107,7 +116,19 @@ G.Hands=(()=>{
           (desk?'':'<button type="button" data-try="'+i+'">여기에 대 보기</button>')+'</details>';
       }).join('')+'</section>'+
       (back?'<button type="button" data-resume>'+back.label+'</button>':'');
-    const pinCount=()=>root.querySelector('[data-pins]').textContent=selected.size?'고정 '+selected.size+'개':'';
+    const toggle=root.querySelector('[data-pins]'),held=root.querySelector('#held-records');
+    const showPins=open=>{
+      toggle.setAttribute('aria-expanded',String(open));held.hidden=!open;
+      toggle.textContent='고정 '+selected.size+'개 '+(open?'접기':'보기');
+    };
+    toggle.onclick=()=>showPins(held.hidden);
+    const pinCount=()=>{
+      // Only the rows already shown by this board are eligible for review.
+      toggle.hidden=!selected.size;
+      held.innerHTML=rows.filter(([id])=>selected.has(id)).map(([,r])=>
+        '<article><b>'+esc(r.name)+'</b><p>'+esc(r.text||'')+'</p></article>').join('');
+      G.UI.glue(held);showPins(!!selected.size&&!held.hidden);
+    };
     pinCount();
     if(rows.length)G.Inquiry.board(root,rows,selected,null,esc,pins=>{
       if(c!==G.Play.cur||sheet?.root!==root)return;

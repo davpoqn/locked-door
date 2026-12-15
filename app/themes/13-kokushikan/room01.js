@@ -5,7 +5,7 @@
 G.registerRoom('13-kokushikan', 1, {
   title: '앞뜰과 분수',
   place: '흑사관 앞뜰',
-  intro: '쇼와 7년 1월 28일 아침, 가나가와 분지 바닥의 후리야기 가문 성관. 어젯밤 열지 않는 방에서 죽은 여자의 몸이 푸르스름한 빛을 냈다.',
+  intro: '1932년 1월 28일 아침, 흑사관. 어젯밤 숨진 바이올린 연주자 단네베르크 부인의 몸에서 푸른빛이 났다고 한다.',
   size: [18, 14], height: 6, outdoor: true, view: 'top',
   floor: '#5e5346', floorTile: 1.2, floorStyle: 'earth',
   mood: 'day',

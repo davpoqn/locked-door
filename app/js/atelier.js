@@ -349,6 +349,7 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
       q('.glass').style.setProperty('--feet',k==='f'?'85.8%':'89.8%');q('.glass').appendChild(cv);
       q('.leave').onclick=()=>G.UI.hide();
       const loan=q('.loan'),keep=q('.keep'),seal=q('.coat-seal');
+      let shownPrice;
       if(seal)seal.onclick=()=>show(GIFT);
       q('.fitting').classList.toggle('receiving',gift);
       function status(){
@@ -365,8 +366,9 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
         q('.dress-status').textContent=name+'  ·  '+(mine?(n===GIFT?'첫 사건 보상':n?'소장':'기본 의상'):left?'체험 중  '+time+' 남음':'미리보기')+(active?'  ·  착용 중':'');
         loan.hidden=!!(mine||left);
         keep.disabled=active&&mine;
-        keep.textContent=active?(mine?'착용 중':'영구 소장  '+G.Shop.priceText(sku(n))):mine||left?'이 옷 입기':'소장  '+G.Shop.priceText(sku(n));
-        if(left&&!mine&&!active){loan.hidden=false;loan.textContent='이 옷 입기';keep.textContent='소장  '+G.Shop.priceText(sku(n))}
+        shownPrice=G.Shop.priceText(sku(n));
+        keep.textContent=active?(mine?'착용 중':'영구 소장  '+shownPrice):mine||left?'이 옷 입기':'소장  '+shownPrice;
+        if(left&&!mine&&!active){loan.hidden=false;loan.textContent='이 옷 입기';keep.textContent='소장  '+shownPrice}
         else loan.textContent=G.Shop.adFree()?'6시간 체험':'광고 보고 6시간 체험';
         loan.toggleAttribute('data-equip',!!left);
         body.querySelectorAll('[data-look]').forEach((b,i)=>{
@@ -385,21 +387,26 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
         if(gift||n===GIFT||!n)return;
         const choice=n;
         G.UI.hide();
-        const done=ok=>{
+        const done=(ok,closed)=>{
+          if(closed)return;
           if(ok){
             if(trial)(G.Save.data.dressUntil||={})[choice]=Date.now()+SIX_HOURS;
             equip(k,choice);
           }
           open(choice);
         };
-        if(trial)G.Shop.showAd('outfit',done);else G.Shop.buy(sku(choice),done);
+        if(trial)G.Shop.showAd('outfit',done);else G.Shop.buy(sku(choice),done,shownPrice);
       }
-      loan.onclick=()=>{if(loan.textContent==='이 옷 입기'&&!remaining(n))return status();if(remaining(n)){equip(k,n);status()}else if(!owned(n))transact(true)};
+      loan.onclick=()=>{
+        if(loan.textContent==='이 옷 입기'&&!remaining(n))return status();
+        if(loan.textContent==='6시간 체험'&&!G.Shop.adFree())return status();
+        if(remaining(n)){equip(k,n);status()}else if(!owned(n))transact(true)
+      };
       keep.onclick=()=>{
         if(gift){
           G.Save.data.coatShown=true;gift=false;q('.fitting').classList.remove('receiving');equip(k,GIFT);G.FX?.noted(null);show(GIFT);return;
         }
-        if(owned(n)){equip(k,n);status()}else transact(false)};
+        if(owned(n)){equip(k,n);status()}else if(keep.textContent==='이 옷 입기')status();else transact(false)};
       body.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>show(+b.dataset.look));
       q('.dress-name button').onclick=()=>show(n-1);
       q('.dress-name button:last-child').onclick=()=>show(n+1);

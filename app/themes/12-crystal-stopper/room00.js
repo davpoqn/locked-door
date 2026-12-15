@@ -4,7 +4,7 @@
 G.registerRoom('12-crystal-stopper', 0, {
   title: '앙기앵 빌라',
   place: '마리테레즈 빌라',
-  intro: '1911년 9월 말 밤, 안개 낀 앙기앵 호숫가. 비어 있어야 할 도브레크 의원의 별장에 가스등이 켜져 있었다. 질베르가 꼭 챙겨 달라던 게 있었지. 가방 속 정찰 쪽지부터 펴 보자.',
+  intro: '1911년 9월 말, 앙기앵 호숫가. 도브레크 의원의 빈 별장에 불이 켜졌다. 질베르가 챙겨 달라던 게 있었지. 정찰 쪽지를 펴 보자.',
   view: 'top',   // 배선실·식당·현관홀 세 구역이 칸막이로 나뉜다
   size: [7.8, 6.0], height: 3.2, cut: 's',
   floor: '#6e5232', floorTile: 0.5, floorStyle: 'boards', wall: '#b89a6a', walls: { w: '#e6e2d6' }, skirting: 0x3e2a18,

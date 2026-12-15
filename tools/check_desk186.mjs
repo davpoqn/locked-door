@@ -5,10 +5,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import assert from 'node:assert/strict';
-import {first11,trimInstruments186,trimStudies186,trimExperience186} from './edition.mjs';
+import {first11,trimInstruments186,trimStudies186,trimRecon187,trimExperience186} from './edition.mjs';
 const before=process.argv.includes('--before'),quick=process.argv.includes('--quick');
 const levels=process.argv.includes('--levels');
-const out=levels?path.join(process.env.XP186_OUTPUT||'outputs/reports/186-04b','desk'):path.join(process.env.DESK186_OUTPUT||'outputs/reports/186-04',before?'before':'after');
+const audit=process.argv.includes('--audit187'),baseline=process.argv.includes('--baseline187');
+const enlarged=process.argv.includes('--large');
+const out=levels?path.join(process.env.XP186_OUTPUT||'outputs/reports/186-04b','desk'):path.join(process.env.DESK186_OUTPUT||(audit?'outputs/reports/187-04':'outputs/reports/186-04'),before||baseline?'before':'after');
 fs.mkdirSync(out,{recursive:true});
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'desk186-'));
 const browser=spawn(process.env.EDGE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',[
@@ -34,7 +36,7 @@ try {
     if(msg.error)rej(Error(msg.error.message));else res(msg.result);
   };
   const send=(method,params={})=>new Promise((res,rej)=>{
-    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||''))),30000);
+    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||''))),audit?90000:30000);
     queue.set(++count,[result=>{clearTimeout(limit);res(result)},err=>{clearTimeout(limit);rej(err)}]);
     ws.send(JSON.stringify({id:count,method,params}));
   });
@@ -59,7 +61,7 @@ try {
     G.Play.engine={unfocus(){},focus(){}};G.Input={clear(){}};G.Post={isCase:()=>false};G.Shop={showAd(){throw Error('unexpected ad')}};
     document.body.insertAdjacentHTML('beforeend','<div id="toast" hidden></div>');true`);
   await run(read('js/screens.js').split('G.Themes =')[0]+'\n;true');
-  for (const f of ['vendor/three.min.js','js/proplib.js','themes/catalog.js','js/studies186.js','js/instruments186.js','js/fieldwork.js','js/field185.js','js/retries-a.js','js/retries-b.js','js/retries-c.js','js/workbench.js','js/locks.js','js/studio.js','js/breakthrough.js','js/lesson.js','js/visual-evidence.js','js/hands.js','js/typeset.js']){
+  for (const f of ['vendor/three.min.js','js/proplib.js','themes/catalog.js','js/studies186.js','js/instruments186.js','js/reconstruction187.js','js/fieldwork.js','js/field185.js','js/retries-a.js','js/retries-b.js','js/retries-c.js','js/workbench.js','js/locks.js','js/studio.js','js/breakthrough.js','js/lesson.js','js/visual-evidence.js','js/hands.js','js/typeset.js']){
     await run(read(f)+'\n;true');
   }
   if(html.includes('js/experience186.js'))await run(read('js/experience186.js')+'\n;true');
@@ -94,12 +96,13 @@ try {
         G.Experience.seal(all.map(x=>x.id).sort().join('|'),ids);
         if(G.Experience.level(c)!==testTier)throw Error('tier '+key);
       }
-      G.Locks.open(prop);return [key,!!q186('.i186,.f-lab')];
+      G.Locks.open(prop);return [key,!!q186('.i186,.r187,.f-lab')];
     };true
   `);
   const ids=await run("Object.keys(cases186).sort()");
   assert.equal(ids.length,288);
   const photos=['02.4.glue','05.0.wire','01.1.route','10.6.tsurube','12.8.letter','14.6.shadow','15.7.train','11.4.drawer','04.0.note','07.10.kami','13.2.knights','08.3.knot3','12.8.bar','17.0.who','03.5.lamp121'];
+  if(audit)photos.splice(0,photos.length,'01.1.route','09.0.plan','19.5.genko','11.4.drawer','04.13.last','03.1.report','05.16.final','07.4.item','15.1.down','02.2.night','03.8.argument','01.3.gap');
   const capture=async name=>{
     await sleep(230);
     const {data}=await send('Page.captureScreenshot',{format:'png'});
@@ -110,25 +113,90 @@ try {
       load186(key,true);
       const q=q186,m=document.querySelector('#modal'),body=q('#modal-body');
       const list=s=>Array.from(m.querySelectorAll(s)), area=n=>n.getBoundingClientRect();
+      if(${enlarged})large187();
       const visible=n=>area(n).height>0&&area(n).width>0&&getComputedStyle(n).visibility!=='hidden';
       const hit=n=>{
         const r=area(n),x=r.left+r.width*.5,y=r.top+r.height*.5;
         return n.contains(document.elementFromPoint(x,y));
       };
-      const controls=list('.fw-field :is(button,input,[role=button],[tabindex="0"]),.i186 :is(button,input),.f-lab :is(button,input),.dial,.lock-slot input').filter(visible);
+      const controls=list('.fw-field :is(button,input,[role=button],[tabindex="0"]),.i186 :is(button,input),.r187 :is(button,input),.f-lab :is(button,input),.dial,.lock-slot input').filter(visible);
       const clue=[...list('.wb-summary,.wb-content>p,.dial-paper>p,#modal-body>p')].find(visible);
       const p=clue?.getClientRects()[0];
       const line=clue&&parseFloat(getComputedStyle(clue).lineHeight);
       const record={key,tool:q('.fw-work')?.dataset.tool||'classic',controls:controls.length,shown:controls.filter(hit).length,
         prompt:!!(p&&clue.contains(document.elementFromPoint(p.left+6,p.top+Math.min(p.height/2,line*.5)))),
-        cropped:!!(clue&&clue.clientHeight<clue.scrollHeight-2),device:!!q('.i186,.f-lab')};
+        cropped:!!(clue&&clue.clientHeight<clue.scrollHeight-2),device:!!q('.i186,.r187,.f-lab')};
+      if(${audit}){
+        const head=area(q('.modal-head'));
+        if(head.top<-.5||head.bottom>innerHeight)record.headEdge=[head.top,head.bottom];
+        const edge=n=>{
+          let clip=innerHeight;
+          for(let el=n.parentElement;el;el=el.parentElement)
+            if(getComputedStyle(el).overflowY!=='visible')clip=Math.min(clip,area(el).bottom);
+          return Math.ceil(area(n).bottom-clip);
+        };
+        record.spill=Math.max(...controls.map(edge),0);
+        record.full=controls.filter(n=>edge(n)<=1&&hit(n)).length;
+        if(record.spill||${JSON.stringify(photos)}.includes(key)){
+          record.sizes=list('.modal-head,.modal-body,.modal-actions,.dial-paper,.lock-row,.lock-divider,.dial,.wb-tray,.wb-file,.wb-content,.wb-fold,.fw-top,.fw-field,.fw-field>*,.fw-foot,.i186,.fw-tip')
+            .filter(visible).map(n=>[n.className||n.nodeName,...['x','y','width','height'].map(b=>Math.round(area(n)[b]))]);
+        }
+      }
       const over=n=>n.clientWidth>4&&n.scrollWidth>n.clientWidth+2&&visible(n);
       const problem=n=>n.className+' '+(n.textContent||n.getAttribute('aria-label')).slice(0,16);
-      const wide=list('.modal-head,#modal-title,.wb-file,.wb-tray,.fw-field,.i186,#modal-body,.modal-actions,button,summary,.fw-tip,.wb-content p,.dial-paper,.dial-entry,.dial-lab').filter(over).map(problem);
+      if(${audit&&!baseline}){
+        const extra=list('.desk-compare,.dial-index button,.fw-pages button,.dial-question').filter(visible);
+        record.auxCount=extra.length;
+        record.auxShown=extra.filter(hit).length;
+        const shortReels=new Set();
+        const checkWidths=()=>{
+          for(const b of list('.dial:not([hidden]) .dial-neutral b,.dial:not([hidden]) .dial-reel b'))
+            if(b.clientWidth>0&&b.scrollWidth>b.clientWidth+2)shortReels.add(b.textContent);
+        };
+        checkWidths();
+        const accessible=n=>{
+          if(!hit(n))n.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+          if(!hit(n))throw Error(key+' unreachable '+n.outerHTML.slice(0,120));
+        };
+        const checkPanel=(btn,targets)=>{
+          const all=list(targets).filter(visible);
+          const item={label:btn.innerText,shown:all.filter(hit).length,controls:all.length};
+          if(!all.length)throw Error(key+' missing '+btn.innerText);
+          for(const target of all)accessible(target);
+          (record.panels??=[]).push(item);
+        };
+        const initial=JSON.stringify(G.Play.cur.st);
+        for(const btn of extra){
+          if(!hit(btn))(record.navBelow??=[]).push(btn.innerText);
+          accessible(btn);
+          if(btn.matches('.desk-compare')){
+            btn.click();checkPanel(btn,'.i186-controls button');
+            if(visible(q('.fw-field'))||visible(q('.fw-tip')))throw Error('mixed controls '+key);
+            q('.lesson-open').click();q('.lesson-back').click();
+            if(!visible(q('.i186')))throw Error('secondary not restored '+key);
+            btn.click();
+            if(!visible(q('.fw-field')))throw Error('primary lost '+key);
+          }else if(btn.matches('.dial-index button')){
+            btn.click();checkPanel(btn,'.dial');
+            checkWidths();
+            if(!visible(q('.dial[data-i="'+btn.dataset.dialIndex+'"]')))throw Error('wrong wheel '+key);
+          }else if(btn.matches('.fw-pages button')){
+            btn.click();checkPanel(btn,'.fw-fold:not([hidden]) button');
+          }else{
+            btn.click();
+            if(!visible(q('.dial-paper>p')))throw Error('missing prompt '+key);
+            btn.click();
+          }
+        }
+        if(JSON.stringify(G.Play.cur.st)!==initial)throw Error('navigating changes state '+key);
+        if(extra.length){load186(key,true);if(${enlarged})large187()}
+        if(shortReels.size)record.shortReel=[...shortReels];
+      }
+      const wide=list('.modal-head,#modal-title,.wb-file,.wb-tray,.fw-field,.i186,.r187,#modal-body,.modal-actions,button,summary,.fw-tip,.wb-content p,.dial-paper,.dial-entry,.dial-lab').filter(over).map(problem);
       if(wide.length)record.wide=wide;
       if(demo){
         const open=q('.lesson-open');
-        if(!open||!hit(open)||!open.getAttribute('aria-label')||area(open).height<40)throw Error('demo button '+key);
+        if(!open||!hit(open)||!open.getAttribute('aria-label')||area(open).height<40)throw Error('demo button '+key+' '+JSON.stringify([area(m),area(q('.modal-head')),area(open),area(body),m.scrollTop,document.elementFromPoint(area(open).x+25,area(open).y+20)?.outerHTML?.slice(0,100)]));
         const switcher=q('.desk-switch');
         if(switcher){
           const lab=q('.i186'),field=q('.fw-field');
@@ -142,7 +210,7 @@ try {
           if(st!==JSON.stringify(G.Play.cur.st)||!visible(lab)||visible(field))throw Error('switch changed state '+key);
           record.paired=true;
         }
-        const test=list('.i186-controls button:not(.i186-stamp),.fw-field input[type=range],.dial,.lock-slot input,.fw-field button').find(n=>visible(n)&&!n.disabled);
+        const test=list('.i186-controls button:not(.i186-stamp),.r187 input,.fw-field input[type=range],.dial,.lock-slot input,.fw-field button').find(n=>visible(n)&&!n.disabled);
         if(test?.matches('input[type=range]')){
            test.value=+test.min+Math.round((test.max-test.min)/3);
            test.dispatchEvent(new Event('input',{bubbles:true}));
@@ -161,16 +229,16 @@ try {
         else document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
         if(q('.lesson-sheet')||document.activeElement!==open||state()!==hold||!original?.isConnected)throw Error('restore '+key);
         record.restored=true;
-        load186(key,true);
+        load186(key,true);if(${enlarged})large187();
       }
-      const more=list('.fw-field :is(button,input,[role=button],[tabindex="0"]),.i186 :is(button,input),.f-lab :is(button,input),.dial,.lock-slot input,.fw-foot button,.modal-actions button,.wb-fold,.desk-switch,.modal-head button').filter(visible);
+      const more=list('.fw-field :is(button,input,[role=button],[tabindex="0"]),.i186 :is(button,input),.r187 :is(button,input),.f-lab :is(button,input),.dial,.lock-slot input,.fw-foot button,.modal-actions button,.wb-fold,.desk-switch,.desk-compare,.modal-head button,.dial-index button,.dial-question').filter(visible);
       const miss=more.filter(n=>{
         if(n.disabled||hit(n))return false;
         n.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
         return !hit(n);
       }).map(problem);
       if(miss.length)record.miss=miss;
-      const raw=list('.wb-summary,.wb-content p,.dial-paper p,.fw-tip,.i186-help,.i186-note,.fw-field button,.dial-lab,.modal-head h3,.modal-actions button').filter(visible);
+      const raw=list('.wb-summary,.wb-content p,.dial-paper p,.fw-tip,.i186-help,.i186-note,.r187-instruction,.r187-results,.fw-field button,.dial-lab,.modal-head h3,.modal-actions button,.dial-index button,.desk-compare').filter(visible);
       const words=new Set();
       for(const node of raw){
         const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
@@ -185,9 +253,16 @@ try {
       }
       if(words.size)record.wrap=[...words];
       G.UI.hide();return record;
+    };
+    window.large187=()=>{
+      // Persistent title and close controls are shared across openings.
+      for(const el of document.querySelectorAll('#modal [data-test-scaled]'))el.style.removeProperty('font-size');
+      const scaling=Array.from(document.querySelectorAll('#modal :is(.modal-head button,#modal-title,.wb-content p,.wb-summary,.fw-tip,.i186-help,.i186-note,.r187-instruction,.r187-results,.dial-lab,.dial-paper p,.dial-index button,.fw-field button,.fw-tabs small,.fw-foot button,.i186-controls button,.desk-compare,.desk-switch,.modal-actions button)'),
+        n=>[n,parseFloat(getComputedStyle(n).fontSize)]);
+      scaling.forEach(([el,px])=>{el.dataset.testScaled='true';el.style.setProperty('font-size',(px*1.25)+'px','important')});
     };true`);
   await run('load186("02.4.glue",true);document.fonts.ready.then(()=>true)');
-  if(!before){
+  if(!before&&!(audit&&(quick||enlarged))){
     // Real touch, keyboard return, a half-assembled model, and reduced motion.
     await send('Emulation.setFocusEmulationEnabled',{enabled:true});
     const tap=async selector=>{
@@ -225,12 +300,63 @@ try {
     await run('load186("02.4.glue",true);q186(".lesson-open").click();G.UI.hide();true');
     assert.ok(await run('!q186(".lesson-covered,.lesson-sheet,.lesson-open")'));
     console.log('PASS touch, replay, rotation, retained undo, keyboard, reduced motion, partial stamp');
+    if(audit&&!baseline){
+      await size(320,568,2);await sleep(140);
+      await run('load186("01.1.route",true)');
+      await tap('.fw-route [data-node="덤불"]');
+      await tap('.fw-route [data-node="자갈길"]');
+      const drawn=await run('JSON.stringify(G.Play.cur.st.locks.route.hand)');
+      assert.equal(JSON.parse(drawn).filter(Boolean).length,2);
+      await tap('.desk-compare');
+      await tap('.i186-controls button:nth-child(2)');
+      const traced=await run('JSON.stringify(G.Play.cur.st.locks.route)');
+      assert.ok(JSON.parse(traced).model186[0]>0);
+      if(!process.argv.includes('--no-photos'))await capture('route-traced-320');
+      await tap('.lesson-open');
+      assert.ok(await run('q186(".lesson-sheet").innerText.includes("보폭")'));
+      await size(844,390,1);await sleep(140);
+      await tap('.lesson-back');
+      assert.equal(await run('JSON.stringify(G.Play.cur.st.locks.route)'),traced);
+      assert.equal(await run('q186(".desk-compare").getAttribute("aria-expanded")'),'true');
+      if(!process.argv.includes('--no-photos'))await capture('route-traced-844');
+      await tap('.desk-compare');
+      assert.equal(await run('JSON.stringify(G.Play.cur.st.locks.route.hand)'),drawn);
+      await size(320,568,2);await sleep(140);
+      await run('load186("05.16.final",true)');
+      await tap('.fw-pages [data-page="2"]');
+      await tap('.fw-fold:not([hidden]) [data-slot]');
+      assert.ok(await run('G.Play.cur.st.locks.final.hand[8]&&!G.Play.cur.st.locks.final.hand.slice(0,8).some(Boolean)'));
+      await run('load186("04.13.last",true)');
+      await tap('.dial-index [data-dial-index="4"]');
+      await tap('.dial:not([hidden]) .dial-win');
+      const choices=await run('G.Play.cur.st.locks.last.draft');
+      assert.ok(choices[4]&&choices.filter(Boolean).length===1);
+      await run('load186("04.13.last",true,G.Play.cur.st)');
+      assert.deepEqual(await run('G.Play.cur.st.locks.last.draft'),choices);
+      await tap('.dial-index [data-dial-index="4"]');
+      assert.equal(await run('q186(".dial-index [aria-pressed=true] b").textContent'),choices[4]);
+      if(!process.argv.includes('--no-photos'))await capture('choice-return-320');
+      await run('load186("02.2.night",true);large187();true');
+      await tap('.wb-fold');
+      assert.equal(await run('q186(".wb-fold").getAttribute("aria-expanded")'),'true');
+      if(!process.argv.includes('--no-photos'))await capture('question-expanded-large-320');
+      const swipeY=y=>send('Input.dispatchTouchEvent',{type:y===446?'touchStart':'touchMove',touchPoints:[{id:3,x:160,y}]});
+      for(let y=446;y>190;y-=24){await swipeY(y);await sleep(23)}
+      await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await sleep(350);
+      const y=await run('q186("#modal-body").scrollTop');assert.ok(y>40,'scroll '+y);
+      await tap('.lesson-open');await tap('.lesson-back');
+      assert.equal(await run('q186("#modal-body").scrollTop'),y);
+      await run('for(const el of document.querySelectorAll("#modal [data-test-scaled]"))el.style.removeProperty("font-size");G.UI.hide();true');
+      console.log('PASS stride and rotation, third page stamp, wheel and reload, enlarged question scroll and return',y);
+    }
   }
   for(const limit of (before||quick?[19]:[19,11])){
+    if(process.env.DESK_EDITION&&Number(process.env.DESK_EDITION)!==limit)continue;
     if(limit===11){
       if(levels)await run(trimExperience186(read('js/experience186.js').replaceAll('\r',''))+'\n;true');
       await run(trimStudies186(read('js/studies186.js').replaceAll('\r',''))+'\n;true');
       await run(trimInstruments186(read('js/instruments186.js').replaceAll('\r',''))+'\n;true');
+      await run(trimRecon187(read('js/reconstruction187.js').replaceAll('\r',''))+'\n;true');
       await run('G.CATALOG=G.CATALOG.filter(t=>'+JSON.stringify([...first11])+'.includes(t.id.slice(0,2)));true');
     }
     const keys=ids.filter(k=>limit===19||first11.has(k.slice(0,2)));
@@ -259,14 +385,15 @@ try {
       assert.equal(num,limit);console.log('PASS',num,'device-specific instructions and retries across four tiers');
     }
     for(const [w,h,dpr] of [[320,568,2],[390,844,3],[844,390,1]]){
+      if(process.env.DESK_WIDTH&&Number(process.env.DESK_WIDTH)!==w)continue;
       await size(w,h,dpr);await sleep(120);
       assert.deepEqual(await run('[innerWidth,innerHeight,devicePixelRatio]'),[w,h,dpr]);
-      const checks=quick?[...new Set([...keys.filter(k=>photos.includes(k)),...keys.filter((k,i)=>i%15===0)])]:keys;
+      const checks=process.env.DESK_ONLY?keys.filter(k=>process.env.DESK_ONLY.split(',').includes(k)):quick?[...new Set([...keys.filter(k=>photos.includes(k)),...keys.filter((k,i)=>i%15===0)])]:keys;
       const rows=[];
       for(let i=0;i<checks.length;i+=12){
         rows.push(...await run(JSON.stringify(checks.slice(i,i+12))+'.map(k=>measure186(k,'+!before+'))'));
       }
-      const pathName=limit+'-'+w+(quick?'-quick':'');
+      const pathName=limit+'-'+w+(quick?'-quick':'')+(enlarged?'-large':'');
       fs.writeFileSync(path.join(out,pathName+'.json'),JSON.stringify(rows,null,1));
       console.log(pathName,rows.length,'all visible',rows.filter(x=>x.shown&&x.shown===x.controls).length,'at least one',rows.filter(x=>x.shown).length,
         ...['prompt','cropped','wide','miss','wrap','device','restored'].map(k=>k+'='+rows.filter(x=>x[k]).length));
@@ -289,17 +416,21 @@ try {
         }
         await run('window.testTier=1;true');
       }else if(limit===19&&!process.argv.includes('--no-photos')){
-        const take=quick?photos.slice(0,3):[...photos,rows.find(x=>x.tool==='classic')?.key].filter(Boolean);
+        const take=process.env.DESK_ONLY?checks:quick?photos.slice(0,3):[...photos,rows.find(x=>x.tool==='classic')?.key].filter(Boolean);
         for(const k of take){
-          await run('load186('+JSON.stringify(k)+',true)');
-          await capture(k+'-'+w);
-          if(!before&&['02.4.glue','05.0.wire'].includes(k)){
+          await run('load186('+JSON.stringify(k)+',true)'+(enlarged?';large187()':''));
+          await capture(k+'-'+w+(enlarged?'-large':''));
+          if(audit&&!baseline&&await run('!!q186(".desk-compare")')){
+            await run('q186(".desk-compare").click();true');
+            await capture(k+'-compare-'+w+(enlarged?'-large':''));
+          }
+          if(!before&&!enlarged&&['02.4.glue','05.0.wire'].includes(k)){
             await run('q186(".lesson-open").click()');await capture(k+'-demo-'+w);
           }
         }
       }
       assert.deepEqual(errors.slice(0,3),[]);
-      if(!before)assert.deepEqual(rows.filter(x=>!x.shown||!x.prompt||x.cropped||x.miss||x.wrap||x.wide||!x.restored),[]);
+      if(!before&&!process.argv.includes('--diagnose'))assert.deepEqual(rows.filter(x=>!x.shown||!x.prompt||x.cropped||x.miss||x.wrap||x.wide||!x.restored||audit&&!baseline&&(x.shortReel||x.headEdge)),[]);
     }
   }
 }finally{
@@ -307,5 +438,5 @@ try {
   browser.kill();
   await sleep(790);
   if(path.dirname(profile)===os.tmpdir()&&path.basename(profile).startsWith('desk186-'))
-    fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100});
+    fs.rmSync(profile,{recursive:true,force:true,maxRetries:12,retryDelay:200});
 }

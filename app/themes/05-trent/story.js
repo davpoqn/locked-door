@@ -176,7 +176,7 @@ G.registerStory('05-trent', (K) => {
         <g filter="url(#sb-cut)"><rect x="150" y="606" width="86" height="58" fill="#33402e"/><path d="M140 608L193 576L246 608Z" fill="#232a22"/></g>
         <path d="M230 900C330 800 520 706 650 650L712 650C620 712 486 800 430 900Z" fill="#b7a789"/>`) },
 
-    { cap: '미국의 거물 맨더슨과 젊은 아내 메이블. 몇 달 전부터 부부 사이는 차갑게 식어 있었다.', svg: () => page(`
+    { cap: '몇 달 전부터 부부 사이에 찬바람이 불었다.', people: [['맨더슨', '바닷가 별장의 주인'], ['메이블', '맨더슨의 아내'], ['컵플스', '메이블의 고모부이자 내 친구'], ['존 마로', '맨더슨의 영국인 비서']], svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         ${tie(240, 380, 613, 380, '조카')}${tie(613, 380, 987, 380, '부부')}${tie(987, 380, 1360, 380, '비서')}
         ${cam(240, 360, 'cupples', '너새니얼 버턴 컵플스', '메이블의 고모부|트렌트의 오랜 친구', 0.9)}
@@ -186,7 +186,7 @@ G.registerStory('05-trent', (K) => {
         <text x="800" y="338" text-anchor="middle" font-family="Nanum Pen Script" font-size="32" fill="${RED}">왜 차가워졌을까?</text>
         ${dash('M613 612Q987 830 1360 612')}${ask(987, 718, '부인과 비서, 둘은 어떤 사이?', 38)}`, '#e6d9bd') },
 
-    { cap: '그 밤 집 안에는 또 한 명의 비서와 집사가 있었다. 런던 경찰의 경감도 달려왔다.', svg: () => page(`
+    { cap: '별장에 있던 두 사람과 런던에서 온 경감.', people: [['칼빈 버너', '맨더슨의 미국인 비서'], ['마틴', '귀가 밝은 집사'], ['머치', '휴가 중 달려온 경찰 경감']], svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         <path d="M985 220V830" stroke="#b8a57e" stroke-width="4" stroke-dasharray="4 14" stroke-linecap="round"/>
         ${cam(300, 360, 'bunner', '칼빈 버너', '또 한 명의 비서, 미국인|신문사에 소식을 알렸다', 0.9)}
@@ -208,7 +208,7 @@ G.registerStory('05-trent', (K) => {
         ${car(900, 812, 1)}
         <g fill="#0a0f1c" filter="url(#sb-cut)">${Array.from({ length: 8 }, (_, i) => `<circle cx="${i * 60}" cy="880" r="46"/>`).join('')}<rect y="870" width="480" height="30"/></g>`) },
 
-    { cap: '밤 11시 15분, 집사는 서재의 주인을 보았다. 11시 반, 위층으로 오르는 발소리.', svg: () => page(library()) },
+    { cap: '밤 열한 시 십오 분, 집사는 서재에서 주인을 봤다고 했다. 잠시 뒤 위층으로 향하는 발소리가 났다.', svg: () => page(library()) },
 
     { cap: '이튿날 아침, 맨더슨은 정원 헛간 옆에서 숨진 채 발견되었다. 집은 밤새 잠겨 있었는데.', svg: () => page(`
         <linearGradient id="sb-trent-morn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93a9c8"/><stop offset=".7" stop-color="#e6d6b4"/><stop offset="1" stop-color="#f1e3c0"/></linearGradient>
@@ -234,7 +234,7 @@ G.registerStory('05-trent', (K) => {
         ${lens(330, 430, 0, '#7a6a52', shoe)}${lens(800, 430, 1, '#8a6a42', teeth)}${lens(1270, 430, 2, '#5e4630', vest)}
         <g font-family="Nanum Pen Script" font-size="42" fill="${INK}" text-anchor="middle"><text x="330" y="722">급하게 맨 구두끈</text><text x="800" y="722">침실에 남은 틀니</text><text x="1270" y="722">엉뚱한 주머니의 금시계</text></g>`, '#e6d9bd') },
 
-    { cap: '새벽 바닷가 절벽, 검은 상복의 부인이 바다를 향해 두 팔을 활짝 벌렸다.', svg: () => page(`
+    { cap: '새벽녘 절벽 끝. 검은 상복을 입은 메이블이 바다를 향해 두 팔을 벌렸다.', svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-dawn)"/><circle cx="1180" cy="540" r="300" fill="url(#sb-lamp)" opacity=".6"/>
         <rect y="530" width="1600" height="370" fill="#8592ad"/>${[[1060, 548, 240], [1100, 572, 160], [1020, 598, 300], [1120, 630, 120], [980, 670, 220]].map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="5" fill="#fff4d6" opacity=".55"/>`).join('')}
         ${pierced(1360, 640, 1.1, '#3a3d4e', '#8592ad')}
@@ -275,9 +275,9 @@ G.registerStory('05-trent', (K) => {
         ${person({ kind: 'man', x: 430, y: 880, h: 470, pose: 'book', acc: 'hair' })}
         <g transform="translate(430 604)" filter="url(#sb-cut)"><path d="M-54 0L0 10L54 0V38L0 48L-54 38Z" fill="#d9c27a"/><path d="M0 10V48" stroke="#8a7440" stroke-width="3"/></g>`) },
 
-    { cap: '이 책엔 아직 빈 페이지가 여섯 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '말스톤으로 가는 기차에서 시작해 그날 밤으로 돌아오기까지, 모두 여섯 장이다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
-        ${['바닷가의 아침', '일요일 밤', '주인의 방', '그 밤의 행방', '부인의 이야기', '최후의 사건'].map((t, i) => { const x = 180 + i * 248; return `
+        ${['말스톤으로', '일요일 밤의 집', '구두와 침대', '밤의 알리바이', '다시 읽은 원고', '다시 걷는 길'].map((t, i) => { const x = 180 + i * 248; return `
           <g filter="url(#sb-cut)"><rect x="${x - 100}" y="220" width="200" height="290" rx="6" fill="#e6d9bd"/></g><rect x="${x - 86}" y="234" width="172" height="262" fill="none" stroke="${GOLD}" stroke-width="3"/>
           <text x="${x}" y="410" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="110" fill="#c9b892">?</text>
           <text x="${x}" y="562" text-anchor="middle" font-family="Gowun Batang" font-size="26" fill="${PAPER}">${t}</text>`; }).join('')}`, '#2a2018') },

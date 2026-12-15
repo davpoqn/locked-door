@@ -1,7 +1,7 @@
 // Independent practice plates. Never read the lock answer or touch the player's draft.
 window.G = window.G || {};
 G.Lesson = (()=>{
-function plateFor(c,gate,classic=false,manual=false){
+function plateFor(c,gate,classic=false,manual=false,comparison=null){
   const L = gate.lock, field = !classic&&G.Fieldwork?.modeOf(c, L), mode = field || L.type;
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const brass = '#edc17c', ivory = '#ffefc9', copper = '#fa9665', teal = '#234842';
@@ -22,13 +22,15 @@ function plateFor(c,gate,classic=false,manual=false){
   let name,one,two,art;
   const plate = (title,a,b,s) => {name=title;one=a;two=b;art=s};
   const key=field&&c?.themeId&&G.Instruments186?.key(c,L);
-  const instrument=!manual&&key&&(G.Studies186?.info(key)||G.Instruments186.info(key));
-  const exclusive=mode==='shadow'||mode==='rail'||mode==='study';
+  const instrument=!manual&&key&&(G.Recon187?.info(key)||G.Studies186?.info(key)||G.Instruments186.info(key));
+  const exclusive=mode==='shadow'||mode==='rail'||mode==='study'||mode==='rebuild';
   if(instrument&&exclusive){
     // A blank practice device uses neither the player's draft nor the evidence.
     const [title,a,b]=instrument;
     let scene;
-    if(mode==='study'){
+    if(mode==='rebuild'){
+      scene=G.Recon187.lesson(key)+slider(140,120,.25);
+    }else if(mode==='study'){
       scene=row(47,['가','나','다'])+move(dot(64,69,7,brass),86,0,.35)+
         row(99,['갑','을','병'])+tap(148,100,2,1.4)+box(150,145,'가설 기록',132,30);
     }else if(mode==='shadow'){
@@ -142,7 +144,7 @@ function plateFor(c,gate,classic=false,manual=false){
     case 'choice':
     case 'digits': {
       const items=mode==='digits'?['3','4','5','6']:['가','나','다','라'];
-      plate('다이얼','한 칸을 위아래로 밀어 고른 보기를 가운데 줄에 맞춰요.','위쪽을 짧게 누르면 이전 보기, 가운데나 아래쪽을 누르면 다음 보기로 한 칸씩 움직여요.',
+      plate('다이얼',mode==='choice'&&L.labels?.length>=3?'바꿀 칸을 먼저 누르고 다이얼을 위아래로 밀어 가운데 줄에 맞춰요.':'한 칸을 위아래로 밀어 고른 보기를 가운데 줄에 맞춰요.','위쪽을 짧게 누르면 이전 보기, 가운데나 아래쪽을 누르면 다음 보기로 한 칸씩 움직여요.',
         box(124,85,'',93,129)+'<rect x="78" y="69" width="92" height="32" stroke="#edc17c" fill="#8a462b"/>'+
         move(seq(4,i=>label(124,55+i*30,items[i],17,'#fff4df')),0,-30)+
         line('M202 115V52l-9 11M202 52l9 11',copper,3)+move(dot(202,115,9,brass),0,-63));break;
@@ -193,8 +195,25 @@ function plateFor(c,gate,classic=false,manual=false){
     }
     [name,one,two]=instrument;
   }
-  if(instrument)name=instrument[0];
-  const base=instrument&&!exclusive?'<details><summary>'+(['01','10','11','09','19'].includes(id)?'추가 실험':'입력표로 수정하기')+'</summary><p>'+
+  const second=instrument&&comparison!==null&&['01','09','11','19'].includes(id);
+  if(instrument&&!second)name=instrument[0];
+  if(second&&comparison){
+    // These diagrams describe hand motion on the second face of the board.
+    // Never copy evidence, arrangement, timing or letters from the case.
+    const scenes={
+      '01':()=>line('M44 81L146 35L253 71',brass,3)+[44,146,253].map((x,i)=>dot(x,[81,35,71][i],10)).join('')+
+        show(seq(6,i=>dot(54+i*15,77-i*6.7,3,ivory)),.7)+slider(129,79,.35)+tap(63,129),
+      '09':()=>seq(3,i=>box(65,30+54*i,'◇')+box(235,30+54*i,'○'))+
+        move(line('M30 30H270',copper,3),0,54,.35)+tap(146,84),
+      '11':()=>box(150,70,'',250,95)+show(row(70,['◇','○','△'],60),.92)+
+        move(box(44,70,'',13,119,true),211,0)+tap(44,139),
+      '19':()=>row(47,['가','나','다'])+tap(153,43)+show(box(80,118,'끝 줄',94)+
+        line('M130 118h40l-7 -6m7 6l-7 6')+box(220,118,'첫 줄',94),.86)
+    };
+    plate(...instrument.slice(0,3),scenes[id]());
+    if(id==='01')two='‘약도’를 누르면 그린 길로 돌아가요. 중간 지점을 끌어서 바꿔 보세요.';
+  }
+  const base=instrument&&!exclusive&&!second?'<details><summary>'+(['01','10','11','09','19'].includes(id)?'추가 실험':'입력표로 수정하기')+'</summary><p>'+
     (['01','10','11','09','19'].includes(id)?instrument.slice(1,3).join(' '):'입력표에서 직접 바꾸려면 ‘직접 기록’을 누르세요. 두 방식은 같은 기록을 사용해요.')+'</p></details>':'';
   const drawing=`<svg viewBox="0 0 300 170" style="width:100%;display:block;max-height:32vh;background:#142f2e;border:4px double #a37b46" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" role="img" aria-label="${name} 연습 예시">${art}</svg>`;
   const html=drawing+'<div class="lesson-steps"><p><b>①</b> '+one+'</p><p><b>②</b> '+two+'</p>'+base+'</div>';
@@ -238,8 +257,8 @@ function attach(body,c,gate,classic,canOpen){
   btn.onclick=()=>{
     if(sheet||!canOpen())return;
     const box=modal.querySelector('.modal-box');
-    const {name,html,still}=plateFor(c,gate,classic,!!body.querySelector('.wb-open.manual-input'));
-    const scrolls=Array.from(box.querySelectorAll('.modal-body,.wb-tray,.wb-file,.fw-field,.modal-actions,.wb-content')).map(el=>[el,el.scrollLeft,el.scrollTop]);
+    const {name,html,still}=plateFor(c,gate,classic,!!body.querySelector('.wb-open.manual-input'),!!body.querySelector('.wb-open.comparing'));
+    const scrolls=Array.from(box.querySelectorAll('.modal-body,.wb-tray,.wb-file,.fw-field,.modal-actions,.wb-content,.wb-instructions,.dial-paper,.dial-entry')).map(el=>[el,el.scrollLeft,el.scrollTop]);
     const root=document.createElement('dialog');
     root.className='lesson-sheet';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');
     root.setAttribute('aria-labelledby','lesson-caption');

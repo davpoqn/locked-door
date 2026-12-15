@@ -26,29 +26,33 @@ G.KR19 = (() => {
   const desc = sku => {
     if (sku.startsWith('pack:')) return G.Store.packBooks(sku).map(name).join(' · ');
     if (sku.startsWith('theme:')) return '이 책을 영구 소장하고 이 사건의 광고를 없앱니다.';
-    if (sku === 'adfree') return '전면·보상형 광고 제거 · 사건 소장 별도';
-    if (sku === 'master') return '전 19편 영구 소장과 광고 제거';
-    return '전 19편 영구 소장 · 광고 유지';
+    if (sku === 'adfree') return '모든 광고 제거 · 책은 별도';
+    if (sku === 'master') return '19권 영구 소장과 모든 광고 제거';
+    return G.Shop.adFree()?'19권 영구 소장 · 광고 제거 유지':'19권 영구 소장 · 광고 제거 별도';
   };
   const simulated = () => !G.Store?.iap && G.Shop.dev;
   const price = sku => simulated() ? G.Shop.won(G.Shop.price(sku)) : G.Store.priceText(sku);
   function confirm(sku, back) {
-    if (!price(sku) || !G.Shop.canBuy(sku)) return back();
+    const shown=price(sku);
+    if (!shown || !G.Shop.canBuy(sku)) return back();
     const count = G.Themes.all().filter(t => G.Shop.owns(t.id)).length;
     const overlap = (sku === 'all19' || sku === 'master') && count
       ? '<p>이미 소장한 ' + count + '편이 포함됩니다. 별도 차감은 없습니다.</p>' : '';
     const note = sku.startsWith('pack:') ? '<p>세 편을 영구 소장합니다. 이 세 편에서는 광고가 사라집니다.</p>' : '';
+    let active=true;
     G.UI.modal({
       title: title(sku), cls:'kr-preview',
       html: '<div class="kr-sheet"><p>' + esc(desc(sku)) + '</p>' + note + overlap +
         '<p>설정에서 구매 내역을 복원할 수 있습니다.</p></div>',
       actions:[{ label:'돌아가기', quiet:true, onClick:back },
-        { label:esc(price(sku)) + ' 구매', primary:true, onClick:() => {
+        { label:esc(shown) + ' 구매', primary:true, keep:true, onClick:() => {
+          const button=document.querySelector('#modal-actions .primary');
+          if(button){button.disabled=true;button.textContent='확인 중…';button.setAttribute('aria-busy','true');}
           G.Shop.buy(sku, ok => {
             if (ok) G.UI.toast('서재에 반영했어요.');
-            if (!G.UI.isOpen()) back();
-          });
-        }}], back
+            if (active || !G.UI.isOpen()) back();
+          },shown);
+        }}], back, close:()=>{active=false;}
     });
   }
   function preview() {
@@ -84,14 +88,15 @@ G.KR19 = (() => {
     const cards = full ? all + (one.length ? action('single','한 편 소장','한 편 영구 소장과 해당 사건 광고 제거',commonPrice(one)) : '') +
       (registered.length ? action('bundle','세 편 소장','세 편 영구 소장과 해당 사건 광고 제거',commonPrice(registered)) : '') : one.map(row).join('');
     const p = quote('master');
-    const comparable = full && (simulated() || ['master','adfree',...G.Themes.all().map(t=>'theme:'+t.id)].every(s=>G.Store.sameKRW(s)));
-    const discount = comparable && G.Shop.canBuy('master') && price('master') ? '<div class="kr-note">마스터는 단편 19권과 광고 제거를 따로 산 합계 ' +
+    const count=G.Themes.all().filter(t=>G.Shop.owns(t.id)).length;
+    const comparable = full && count===0 && (simulated() || ['master','adfree',...G.Themes.all().map(t=>'theme:'+t.id)].every(s=>G.Store.sameKRW(s)));
+    const discount = comparable && G.Shop.canBuy('master') && price('master') ? '<div class="kr-note">마스터는 단편 19권과 광고 제거 정가 합계 ' +
       G.Shop.won(p.base) + '보다 ' + p.percent + '% 저렴해요.</div>' : '';
-    const note = full ? '사건을 하나 풀면 다음 책을 고를 수 있어요. 소장해도 선택권은 그대로예요.' :
-      '소장한 책에서는 광고가 사라져요. 무료 선택권은 그대로예요.';
-    const status = ['소장 ' + G.Themes.all().filter(t=>G.Shop.owns(t.id)).length + ' / '+G.Themes.all().length+'권', G.Shop.adFree()?'광고 제거 적용 중':''].filter(Boolean).join(' · ');
+    const note = '처음 3권은 무료예요. 무료로 고른 사건을 하나 풀면 한 권 더 골라요. '+
+      (full?'소장해도 선택권은 그대로예요.':'소장한 책은 광고가 없어요.');
+    const status = ['소장 '+count+' / '+G.Themes.all().length+'권', G.Shop.adFree()?'광고 제거 적용 중':''].filter(Boolean).join(' · ');
     G.UI.modal({title:'서재 소장 안내',cls:'kr-preview',html:
-      '<div class="kr-sheet kr-overview"><div class="kr-special"><div class="kr-cap">탐정의 서재</div>'+
+      '<div class="kr-sheet kr-overview"><div class="kr-special"><div class="kr-cap">무료 선택 '+G.Themes.chosen().length+'권</div>'+
       '<strong>'+esc(status)+'</strong></div>'+
       (cards || (more.length ? '<p>지금은 책 가격을 확인할 수 없어요. 잠시 후 다시 확인해 주세요.</p>' : '<p>더 구매할 수 있는 상품이 없습니다.</p>')) +
       (more.length ? '<div class="kr-note">'+note+'</div>' : '')+discount+
@@ -102,7 +107,7 @@ G.KR19 = (() => {
         if (sku === 'single' || sku === 'bundle') {
           const multi=sku==='bundle';
           const rows = (multi?registered:one).map(row).join('');
-          const info = multi?'<p>아래 조합 중에서 고르세요. 직접 고르면 함께 구매할 수 있는 책이 표시됩니다.</p>':'<p>소장한 책에서는 광고가 사라져요.</p>';
+          const info = multi?'<p>이미 고르거나 소장한 책이 없는 묶음만 보여요.</p>':'<p>사건을 소장하면 그 책의 광고가 사라져요.</p>';
           const actions = [{label:'목록으로',onClick:sheet}];
           if (multi) actions.push({label:'직접 고르기',primary:true,onClick:()=>choose(more,registered)});
           return G.UI.modal({title:multi?'세 편 소장':'한 편 소장',cls:'kr-preview',back:sheet,actions,
@@ -138,5 +143,9 @@ G.KR19 = (() => {
         });
       }});
   }
-  return { prices, quote, packs, sets, preview, available, canBrowse };
+  function onResume(){
+    // Only refresh a visible store. Never reopen a closed sheet over the game.
+    if(document.querySelector?.('#modal.kr-preview:not([hidden])')&&!document.querySelector('#modal-actions [aria-busy]')) preview();
+  }
+  return { prices, quote, packs, sets, preview, available, canBrowse, onResume };
 })();

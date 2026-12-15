@@ -253,7 +253,7 @@ G.registerStory('14-main', (K) => {
         <path d="M0 900V760C260 740 460 772 640 748L680 900Z" fill="#0f150f"/><path d="M1600 900V700C1400 730 1200 760 1000 780C900 790 800 820 700 900Z" fill="#0c120d"/>`) },
 
     // 2. 사람들(1) — 공작부인과 늙은 약혼자, 그리고 낯선 화가
-    { cap: '생일을 맞은 공작부인 주은몽. 늙은 백만장자 백영호와 결혼을 앞두고 있었다.', svg: () => page(sheet(`
+    { cap: '공작부인의 생일에 낯선 화가가 찾아왔다.', people: [['주은몽', '공작부인으로 불리는 무용가'], ['백영호', '은몽과 약혼한 조각가'], ['이선배', '김수일 대신 왔다는 화가']], svg: () => page(sheet(`
         ${tie(800, 360, 1280, 360, '약혼')}${tie(320, 360, 800, 360, '?', true, RED)}
         ${dash('M1040 384V640')}${dash('M560 384V640')}
         ${cam(320, 360, 'iseon', '화가 이선배', '김수일 대신 왔다는|낯선 손님', 1)}
@@ -262,7 +262,7 @@ G.registerStory('14-main', (K) => {
         ${qmark(560, 678, '오늘 처음 만난 사이?')}${qmark(1040, 678, '사랑일까, 백만 원일까?')}`), '#e6d9bd') },
 
     // 3. 사람들(2) — 백씨 집안의 남매, 정란의 약혼자, 고문변호사
-    { cap: '백영호의 아들딸과 정란의 약혼자, 백씨 집 고문변호사도 무도회에 왔다.', svg: () => page(sheet(`
+    { cap: '백영호의 식구들도 무도회에 왔다.', people: [['백남수', '백영호의 아들인 탐정소설가'], ['백정란', '백영호의 딸인 피아니스트'], ['문학수', '정란의 약혼자'], ['오상억', '백씨 집안의 변호사']], svg: () => page(sheet(`
         ${tie(230, 330, 610, 330, '남매')}${tie(610, 330, 990, 330, '약혼')}
         ${dash('M1370 620Q1370 700 1180 700H800Q610 700 610 620')}
         ${cam(230, 330, 'namsu', '백남수', '백영호의 아들|탐정소설가', 0.92)}
@@ -360,7 +360,7 @@ G.registerStory('14-main', (K) => {
           <text x="${x}" y="${y - 10}" text-anchor="middle" font-family="Nanum Pen Script" font-size="52" fill="${INK}" transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? 56 : 0}">${l}</tspan>`).join('')}</text>`).join('')}`) },
 
     // 11. 탐정 — 화가 이선배로 꾸민 유불란, 첫 공간(무도회 홀)에서 할 일
-    { cap: '탐정 유불란은 화가 이선배로 꾸몄다. 먼저 광대가 나타난 곡부터 짚어 보자.', svg: () => page(`${hallBg()}
+    { cap: '광대가 나타났을 때 무슨 곡이 흐르고 있었을까? 무도회장으로 돌아가 보자.', svg: () => page(`${hallBg()}
         ${chand(1000, 150, 0.8)}
         ${band(760, 560, 650)}
         <circle cx="1250" cy="600" r="120" fill="url(#sb-lamp)"/><g filter="url(#sb-cut)"><path d="M1250 750V630M1250 750l-30 12M1250 750l30 12" stroke="${INK}" stroke-width="6"/><rect x="1196" y="556" width="108" height="82" fill="#f3ead3" transform="rotate(-10 1250 597)"/></g>
@@ -372,9 +372,9 @@ G.registerStory('14-main', (K) => {
         ${vignette}`) },
 
     // 12. 빈 진상 페이지 — 장마다 한 장
-    { cap: '이 책엔 아직 빈 페이지가 일곱 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '광대가 홀연히 사라진 밤부터, 일곱 장에 걸쳐 가면 뒤의 얼굴을 좇는다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
-        ${['무도회의 밤', '결혼식 날', '폭풍우 치는 밤', '낡은 사진 한 장', '강가의 벼랑', '한여름 밤', '가면 아래'].map((t, i) => { const x = 170 + i * 210; return `
+        ${['가장무도회', '장송행진곡', '엿보는 눈', '사진 속의 처녀', '대동강 벼랑', '최후의 밤', '가면 아래'].map((t, i) => { const x = 170 + i * 210; return `
           <g filter="url(#sb-cut)"><rect x="${x - 88}" y="210" width="176" height="270" rx="6" fill="#e6d9bd"/></g><rect x="${x - 76}" y="222" width="152" height="246" fill="none" stroke="${GOLD}" stroke-width="3"/>
           <text x="${x}" y="385" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="100" fill="#c9b892">?</text>
           <text x="${x}" y="532" text-anchor="middle" font-family="Gowun Batang" font-size="24" fill="${PAPER}">${t}</text>`; }).join('')}`, '#2a2018') },

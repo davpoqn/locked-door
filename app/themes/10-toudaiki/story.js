@@ -276,7 +276,7 @@ G.registerStory('10-toudaiki', (K) => {
     // 1. 때와 곳
     { cap: '쇼와 10년 6월, 해무 낀 시오마키곶. 만 건너 시험소에서 등대 불빛이 보였다.', svg: () => page(capeScene({ beam: 'sweep' })) },
     // 2. 사람들 — 등대지기 두 집
-    { cap: '곶 끝 관사엔 등대지기 두 집이 살았다. 둘은 밤마다 번갈아 불을 지켰다.', svg: () => page(`${band}
+    { cap: '곶 끝의 등대를 두 집이 번갈아 지켰다.', people: [['가자마', '그날 밤 비번이던 등대지기'], ['미도리', '가자마의 딸'], ['도모다', '그날 밤 당직이던 등대지기'], ['아키', '도모다의 아내']], svg: () => page(`${band}
         ${tie(260, 330, 620, 330, '부녀')}${tie(620, 330, 980, 330, '동료')}${tie(980, 330, 1340, 330, '부부')}
         ${cam(260, 330, 't10_midori', '미도리', '가자마의 딸|몸이 아파 누워 있었다고', 0.9)}
         ${cam(620, 330, 't10_kazama', '가자마 조로쿠', '늙은 등대지기|그 밤은 비번', 0.9)}
@@ -285,7 +285,7 @@ G.registerStory('10-toudaiki', (K) => {
         <path d="M620 598Q626 700 760 716" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12" fill="none"/>${qmark(794, 716)}
         ${pen(794, 784, '그는 무엇을|숨기고 있을까?', 36)}`, BG) },
     // 3. 사람들 — 구내의 무전 기사·소사, 만 건너 시험소의 소장
-    { cap: '구내엔 무전 기사와 소사가, 만 건너 시험소엔 아즈마야 소장이 있었다.', svg: () => page(`${band}
+    { cap: '만 건너편 시험소에서 탑이 보인다.', people: [['아즈마야', '내가 일하는 시험소의 소장'], ['미타무라', '등대 무전 기사'], ['사노', '기사의 관사에 사는 심부름꾼']], svg: () => page(`${band}
         <g fill="none" stroke="#9fb0c0" stroke-width="6" stroke-linecap="round" opacity=".8">${[530, 566, 602].map((x) => `<path d="M${x} 90${Array.from({ length: 12 }, (_, k) => `q${k % 2 ? -16 : 16} 32 0 64`).join('')}"/>`).join('')}</g>
         ${cam(290, 330, 't10_azumaya', '아즈마야 소장', '임해 시험소 소장|바다 생물이라면 훤하다', 0.95)}
         ${tie(880, 330, 1260, 330, '한 관사')}
@@ -361,9 +361,9 @@ G.registerStory('10-toudaiki', (K) => {
         <path d="M1030 520Q1070 520 1094 466" stroke="${GOLD}" stroke-width="3" fill="none"/>
         <g filter="url(#sb-cut)"><circle cx="1104" cy="452" r="22" fill="${GOLD}"/></g><circle cx="1104" cy="452" r="17" fill="#f6efdf"/><path d="M1104 452V440M1104 452l-8 -6" stroke="${INK}" stroke-width="3"/>`) },
     // 12. 빈 진상 페이지
-    { cap: '이 책엔 아직 빈 페이지가 세 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '시험소에서 탑 꼭대기까지. 그날 밤의 불빛을 세 장에 걸쳐 좇는다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
-        ${['안개 속의 불빛', '탑 꼭대기에서', '유령의 정체'].map((t, i) => { const x = 500 + i * 300; return `
+        ${['안개 속의 불빛', '탑을 오르다', '끊어진 밧줄'].map((t, i) => { const x = 500 + i * 300; return `
           <g filter="url(#sb-cut)"><rect x="${x - 120}" y="200" width="240" height="320" rx="6" fill="#e6d9bd"/></g><rect x="${x - 104}" y="216" width="208" height="288" fill="none" stroke="${GOLD}" stroke-width="3"/>
           <text x="${x}" y="400" text-anchor="middle" ${F} font-weight="700" font-size="120" fill="#c9b892">?</text>
           <text x="${x}" y="572" text-anchor="middle" ${F} font-size="28" fill="${PAPER}">${t}</text>`; }).join('')}`, '#2a2018') },

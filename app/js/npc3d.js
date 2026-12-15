@@ -14,6 +14,29 @@
   const V = THREE.Vector3;
   const canLoad = () => !!(window.THREE && THREE.GLTFLoader && THREE.VRM);
 
+  // r128 has no animated bounds for a skinned mesh. Keep a padded whole-
+  // person envelope in each mesh's local bind space, shared by all clones.
+  // The main, lens and shadow cameras cull independently: an off-screen NPC
+  // can still cast a shadow across a visible table or doorway.
+  function actorBounds(root, height) {
+    root.updateMatrixWorld(true);
+    const h=Number(height)||1.75, local=new THREE.Matrix4(), bounds=new Map();
+    const body=new THREE.Sphere(new V(0,h*.5,0),h*.77+.17);
+    root.traverse(o=>{
+      if(!o.isMesh)return;
+      o.userData.npcShared=true;
+      o.frustumCulled=false;
+      if(!o.isSkinnedMesh || !o.geometry || !o.matrixWorld.determinant())return;
+      local.copy(o.matrixWorld).invert().multiply(root.matrixWorld);
+      const sphere=body.clone().applyMatrix4(local);
+      if(!Number.isFinite(sphere.radius + sphere.center.length()))return;
+      const g=o.geometry, shared=bounds.get(g);
+      if(shared)shared.radius=Math.max(shared.radius,shared.center.distanceTo(sphere.center)+sphere.radius);
+      else {bounds.set(g,sphere);g.boundingSphere=sphere;}
+      o.frustumCulled=true;
+    });
+  }
+
   // ---------- 불러오기 ----------
   function load(k) {
     if (base[k]) return Promise.resolve(base[k]);
@@ -27,7 +50,7 @@
       Promise.all([meta, buf]).then(([m, b]) => new THREE.GLTFLoader().parse(b, '', (gltf) => {
         try { THREE.VRMUtils.removeUnnecessaryJoints(gltf.scene); } catch (e) { /* 그대로 */ }
         THREE.VRM.from(gltf).then((v) => {
-          v.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.userData.npcShared = true; } });
+          actorBounds(v.scene, m.height);
           base[k] = { vrm: v, meta: m };
           res(base[k]);
         }).catch(() => { failed = true; res(null); });
@@ -225,7 +248,7 @@
       const h = new THREE.SkinnedMesh(m.geometry, hullOff);
       h.userData.hull = true; h.userData.noMeasure = true; h.userData.ink = hullOff; h.userData.glow = glowMat(true, !!m.morphTargetInfluences);
       if (m.morphTargetInfluences) h.morphTargetInfluences = m.morphTargetInfluences;
-      h.frustumCulled = false; h.bind(m.skeleton, m.bindMatrix);
+      h.frustumCulled = m.frustumCulled; h.bind(m.skeleton, m.bindMatrix);
       m.parent.add(h); h.position.copy(m.position); h.quaternion.copy(m.quaternion); h.scale.copy(m.scale);
     });
     const B = { fing: [] }; model.traverse((n) => {

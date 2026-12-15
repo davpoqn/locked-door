@@ -61,6 +61,19 @@ G.Workbench=(()=>{
   const key=(c,l)=>c?.themeId?.slice(0,2)+'.'+c?.n+'.'+l.id;
   const title=(c,l)=>titles[key(c,l)];
 
+  // Keep a readable, verbatim question in view. The full text and every
+  // illustration remain mounted when the record is closed.
+  function digest(prompt){
+    const copy=prompt.cloneNode(true);
+    copy.querySelectorAll('br').forEach(br=>br.replaceWith('\n'));
+    const source=copy.textContent.replace(/([.?!。]["”’]?)(?=[가-힣])/g,'$1 ').trim();
+    const sentences=source.replace(/([.?!。])\s+/g,'$1\n').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+    const candidates=sentences.filter(s=>s.length>=9&&s.length<=63);
+    const compact=source.length<=59?source:
+      candidates.find(s=>s.endsWith('?'))||candidates.find(s=>/보자|적는다|놓는다|놓자|맞춘다|고르자|짚는다|잇는다/.test(s))||
+      candidates.find(s=>s.includes(prompt.querySelector('b,strong')?.textContent||'\n'))||candidates[0]||source;
+    return {source,compact};
+  }
   function splitDials(body){
     if(!body?.ownerDocument||!body.querySelector('.lock-row'))return;
     const paper=document.createElement('div'),entry=document.createElement('div');
@@ -71,20 +84,94 @@ G.Workbench=(()=>{
       else entry.append(child);
     }
     body.append(paper,entry);body.scrollTop=0;
+    const {source,compact}=digest(first);
+    if(source!==compact){
+      const btn=document.createElement('button');
+      btn.className='dial-question';btn.type='button';btn.setAttribute('aria-expanded','false');
+      const short=document.createElement('span');
+      short.className='wb-summary';short.textContent=compact;
+      btn.append(short);paper.prepend(btn);
+      btn.onclick=()=>{
+        const full=paper.classList.toggle('read-full');
+        btn.setAttribute('aria-expanded',String(full));
+        btn.replaceChildren(full?'문제 접기':short);
+        btn.scrollIntoView({block:'nearest'});
+      };
+    }
   }
-  function pairModel(work,mode,c,L,extras){
+  // A large list of parallel reels makes both the labels and spinning area
+  // unusable on a phone. Keep one full-size wheel and a live index of all
+  // entries. Do not remove or replace the original keyboards or undo state.
+  function dialIndex(body,slots,inputs,values){
+    if(!body?.ownerDocument||inputs.length<3||!slots?.classList?.contains('dials'))return;
+    const list=document.createElement('div');
+    list.className='dial-index';list.setAttribute('role','group');
+    list.setAttribute('aria-label','바꿀 칸 선택');
+    const pages=[],numbers=[];
+    let active=-1;
+    function select(i,focus=false){
+      if(!inputs[i]||inputs.some(el=>el.classList.contains('drag')))return;
+      active=i;
+      inputs.forEach((input,j)=>{
+        input.hidden=i!==j;
+        pages[j].setAttribute('aria-pressed',String(i===j));
+      });
+      if(focus){
+        inputs[i].focus({preventScroll:true});
+        inputs[i].scrollIntoView({block:'nearest',inline:'nearest'});
+      }
+    }
+    for(const el of Array.from(slots.children)){
+      if(el.matches('.lock-divider')){list.append(el);continue}
+      const i=inputs.indexOf(el);
+      if(i<0)continue;
+      const b=document.createElement('button'),value=document.createElement('b');
+      b.type='button';b.dataset.dialIndex=i;
+      b.append(el.getAttribute('aria-label'),value);
+      b.onclick=()=>select(i,true);
+      list.append(b);pages.push(b);numbers.push(value);
+    }
+    slots.before(list);
+    const row=slots.closest('.lock-row');
+    row.classList.add('indexed-row');
+    if(inputs.some(el=>Array.from(el.querySelectorAll('.dial-reel b')).some(b=>b.textContent.length>11))){
+      row.classList.add('long-reel');
+    }
+    select(Math.max(0,values.indexOf(null)));
+    return {select,update(i,value){numbers[i].textContent=value||'—'},current:()=>inputs[active]};
+  }
+  function pairModel(work,mode,c,L){
     const lab=work.querySelector('.i186');
     if(!lab||['study','rail','shadow'].includes(mode))return;
     const k=G.Instruments186.key(c,L);
-    // These are tools for checking marks already made in the main field.
-    // Keep them in the evidence column instead of creating another grid row
-    // on top of the garden map and its counter.
-    if(['01.1.route','11.4.drawer','09.0.plan','19.5.genko'].includes(k)){
-      extras.parentElement.append(lab);
+    // Compare the live draft without submitting it. Each side keeps its own
+    // gesture target and instructions. Never rebuild or reset either model.
+    const views={'01.1.route':['약도','보폭 대조'],'11.4.drawer':['바퀴','탁본 뜨기'],
+      '09.0.plan':['문패 배치','복도 대조'],'19.5.genko':['원고 배열','이음새 대조']}[k];
+    const top=work.querySelector('.fw-top'),field=work.querySelector('.fw-field');
+    if(views){
       work.classList.add('wb-comparison');
+      const compare=document.createElement('button'),label=top.querySelector('b');
+      compare.type='button';compare.className='desk-compare';
+      compare.setAttribute('aria-controls','wb-compare-model');
+      lab.id='wb-compare-model';top.append(compare);
+      const show=(opened,focus)=>{
+        work.classList.toggle('comparing',opened);
+        field.hidden=opened;lab.hidden=!opened;
+        label.textContent=views[+opened];
+        compare.textContent=opened?'‹ '+views[0]:views[1]+' ›';
+        compare.setAttribute('aria-expanded',String(opened));
+        compare.setAttribute('aria-label',opened?views[0]+' 돌아가기':views[1]+' 열기');
+        if(focus){
+          compare.focus({preventScroll:true});
+          work.querySelector('.wb-tray').scrollTop=0;
+          top.scrollIntoView({block:'nearest',inline:'nearest'});
+        }
+      };
+      compare.onclick=()=>show(lab.hidden,true);
+      show(false,false);
       return;
     }
-    const top=work.querySelector('.fw-top'),field=work.querySelector('.fw-field');
     const btn=document.createElement('button');
     btn.type='button';btn.className='desk-switch';
     top.append(btn);
@@ -135,39 +222,42 @@ G.Workbench=(()=>{
     if(extras.querySelector('svg,.ve-reference,.ve-print,img,table'))leaf.classList.add('has-art');
     if(leaf.classList.contains('has-art'))work.classList.add('wb-illustrated');
     tray.append(msg);work.append(leaf,tray);work.classList.add('wb-open');
-    pairModel(work,mode,c,L,extras);
+    pairModel(work,mode,c,L);
     const tower=tray.querySelector('.f-lab');
     if(tower){leaf.append(tower);work.classList.add('wb-tower')}
     const prompt=extras.querySelector('p');
     if(prompt){
-      const copy=prompt.cloneNode(true);
-      copy.querySelectorAll('br').forEach(br=>br.replaceWith('\n'));
-      const source=copy.textContent.replace(/([.?!。]["”’]?)(?=[가-힣])/g,'$1 ').trim();
+      const {source,compact}=digest(prompt);
       if(source.length<=59&&extras.children.length===2&&extras.lastElementChild.matches('[data-desk-pins]'))leaf.classList.add('brief-question');
+      if(source.length>=95&&compact!==source&&!leaf.classList.contains('has-art'))leaf.classList.add('extended-question');
       // Only whole sentences are used for the folded heading. The original
       // markup, diagrams and pinned notes stay in the expandable record.
-      const sentences=source.replace(/([.?!。])\s+/g,'$1\n').split(/\n+/).map(s=>s.trim()).filter(Boolean);
-      const candidates=sentences.filter(s=>s.length>=9&&s.length<=63);
-      const compact=source.length<=59?source:
-        candidates.find(s=>s.endsWith('?'))||candidates.find(s=>/보자|적는다|놓는다|놓자|맞춘다|고르자|짚는다|잇는다/.test(s))||
-        candidates.find(s=>s.includes(prompt.querySelector('b,strong')?.textContent||'\n'))||candidates[0]||source;
-      heading.textContent=compact;
+      // The manuscript's question follows a quoted statement on one line.
+      heading.textContent=mode==='timeline'&&L.id==='genko'?
+        source.match(/([^.?!]+\?)[”"]?$/)?.[1].trim()||compact:compact;
       fold.replaceChildren(heading);
-      fold.setAttribute('aria-label','조사 기록 펼치기 · '+compact);
+      fold.setAttribute('aria-label','조사 기록 펼치기 · '+heading.textContent);
     }
     if(title(c,L))top.querySelector('b').textContent=title(c,L);
+    // The clue column in landscape has room for the instructions. Keep the
+    // working surface free for the calendar, rails, pages and drawing area.
+    if((['trail','clock','calendar','panel','timeline','link','strike','signal','stamp','press','splice','wheel','thread'].includes(mode)||mode==='place'&&L.id==='plan'||mode==='cipher'&&L.id!=='drawer')&&!work.classList.contains('paired-desk')){
+      const guide=document.createElement('div');
+      guide.className='wb-instructions';work.classList.add('side-guide');
+      guide.append(top,tray.querySelector('.fw-tip'));tray.before(guide);
+    }
     body.scrollTop=0;
     // The outer scroll and both independent panes must all reset on re-open.
     const field=work.querySelector('.fw-field');
     const topOfTray=()=>{if(tray.scrollHeight>tray.clientHeight+12)tray.scrollTop=0};
     requestAnimationFrame(()=>{if(work.isConnected){topOfTray();leaf.scrollTop=0}});
     const removeMiss=()=>{
-      const tip=tray.querySelector('.fw-tip');
+      const tip=work.querySelector('.fw-tip');
       if(tip?.classList.contains('wb-miss'))tip.classList.remove('wb-miss');
     };
     // Wheel turns, undo and drag releases don't necessarily fire a click.
     // Do not clear the note during a cancelled gesture.
-    const tip=tray.querySelector('.fw-tip');
+    const tip=work.querySelector('.fw-tip');
     if(tip && typeof MutationObserver!=='undefined'){
       const observer=new MutationObserver(()=>{
         if(!tip.querySelector('.wb-trial'))removeMiss();
@@ -283,7 +373,7 @@ G.Workbench=(()=>{
     // Never drag the player back up a long board on every small correction.
     // When the question is out of view, anchor a copy of the short response
     // below the board instead; it is cleared on the next save by Fieldwork.
-    const region=tip.closest('.wb-tray'),frame=body.getBoundingClientRect();
+    const region=tip.closest('.wb-tray,.wb-instructions'),frame=body.getBoundingClientRect();
     const edge=Math.max(region?.getBoundingClientRect().top??0,frame.top);
     const msg=body.querySelector('.lock-msg');
     if(msg&&tip.getBoundingClientRect().bottom<=edge){
@@ -361,5 +451,5 @@ G.Workbench=(()=>{
     pin.onpointerup=e=>{if(drag?.id===e.pointerId){const node=hit(e);clean();if(node&&field.contains(node))commit(+node.dataset.tie)}};
     pin.onpointercancel=pin.onlostpointercapture=clean;
   }
-  return {title,mount,retry,render,echo,splitDials};
+  return {title,mount,retry,render,echo,splitDials,dialIndex};
 })();

@@ -170,6 +170,19 @@
   }
   const grainMat = (key, base, line, o = {}) => tmat('grain-' + key, o.w || 256, o.h || 256, (x, w, h) => {
     grainDraw(x, w, h, base, line, o.seed || key.length * 7, o);
+    if(key==='rough'){
+      const s=rng(178);
+      for(let j=0;j<165;j++){
+        const u=s()*w,v=s()*h;
+        x.fillStyle=j%3?'#22150a32':'#f1c98839';x.fillRect(u,v,5+s()*72,.54+s()*.8);
+      }
+      for(let u=-42;u<w;u+=6+s()*4){
+        x.strokeStyle='#39291925';x.lineWidth=.82;x.beginPath();x.moveTo(u,0);x.lineTo(u+39,h);x.stroke();
+      }
+      for(const v of [0,h-4]){
+        x.fillStyle='#321b1048';x.fillRect(0,v,w,4);
+      }
+    }
     if (o.knots) { const r = rng(o.seed || 3); for (let i = 0; i < o.knots; i++) { const kx = r() * w, ky = r() * h; x.fillStyle = 'rgba(90,55,25,.55)'; x.beginPath(); x.ellipse(kx, ky, 5 + r() * 6, 3 + r() * 4, r() * 3, 0, 7); x.fill(); x.strokeStyle = 'rgba(90,55,25,.35)'; x.beginPath(); x.ellipse(kx, ky, 11, 7, 0, 0, 7); x.stroke(); } }
     if (o.dust) speck(x, w, h, o.dust, '#3a2c1c', 1.2, 11, 0.05, 0.18);
   });
@@ -651,7 +664,7 @@
   const EAVE = 0.24, RIDGE = 1.15, HALF = 1.82;              // 서까래 밑면 높이: 처마 0.24m, 마루 1.15m(천장판 밑면 기준)
   const roofY = (d) => EAVE + (HALF - Math.min(HALF, Math.abs(d))) * ((RIDGE - EAVE) / HALF);
   const LOG = () => grainMat('log', '#a98457', '#6e5536', { vert: false, n: 26, wave: 6, knots: 4, seed: 71, w: 512, h: 128 });
-  const ROUGH = () => grainMat('rough', '#b48f5e', '#7a5a36', { n: 22, wave: 2, seed: 73, dust: 0 });
+  const ROUGH = () => grainMat('rough', '#997349', '#503420', { n: 47, wave: 3, seed: 73, dust: 160 });
   const boardBackTex = (lit) => tex('board-back' + (lit ? '-lit' : ''), 512, 256, (x, w, h) => {
     grainDraw(x, w, h, '#c6a274', '#8a6a44', 81, { n: 40, wave: 4 });
     x.strokeStyle = 'rgba(90,70,40,.25)'; x.lineWidth = 1;                         // 톱 자국(뒷면은 대패질 안 함)

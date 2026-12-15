@@ -844,8 +844,23 @@
       const r = rng(kind.length * 7);
       if (kind === 'stone') {
         x.fillStyle = '#857f74'; x.fillRect(0, 0, w, h);
-        for (let row = 0; row < 8; row++) for (let c = -1; c < 5; c++) { const bx = c * 64 + (row % 2) * 32, by = row * 32; x.fillStyle = `rgb(${125 + r() * 30},${118 + r() * 28},${106 + r() * 24})`; x.fillRect(bx + 2, by + 2, 60, 28); }
-        x.fillStyle = 'rgba(40,60,30,.25)'; for (let i = 0; i < 6; i++) x.fillRect(r() * w, h - 20 - r() * 40, 20 + r() * 40, 20);
+        // One grey family across the course, with split granite edges.
+        // Independent RGB noise left conspicuous pink and green blocks.
+        x.fillStyle='#403b34'; x.fillRect(0,0,w,h);
+        for(let row=0;row<8;row++)for(let c=-1;c<5;c++){
+          const bx=c*64+(row%2)*32,by=row*32,k=Math.floor(88+r()*17);
+          x.fillStyle='rgb('+(k+6)+','+(k+2)+','+(k-4)+')';x.fillRect(bx+1,by+1,63,31);
+          x.fillStyle='#e1cfab54';x.fillRect(bx+2,by+2,60,1.4);x.fillRect(bx+2,by+2,1,28);
+          x.fillStyle='#0c111268';x.fillRect(bx+2,by+30,62,2);
+          for(let i=0;i<156;i++){
+            x.fillStyle=i%3?'#23252a44':'#e4deca45';
+            x.fillRect(bx+1+r()*62,by+2+r()*29,.4+r()*1.5,.38+r());
+          }
+        }
+        const damp=x.createLinearGradient(0,0,0,h);
+        damp.addColorStop(0,'#1f20269e');damp.addColorStop(.14,'#060b1315');
+        damp.addColorStop(.6,'#2a282500');damp.addColorStop(1,'#222c22db');
+        x.fillStyle=damp;x.fillRect(0,0,w,h);
       } else if (kind === 'board') {
         x.fillStyle = '#6a5236'; x.fillRect(0, 0, w, h);
         for (let i = 0; i < 16; i++) { x.fillStyle = `rgba(${40 + r() * 30},${28 + r() * 20},${16},.5)`; x.fillRect(i * 16, 0, 2, h); x.fillStyle = `rgba(255,240,210,${0.04 + r() * 0.05})`; x.fillRect(i * 16 + 3, 0, 10, h); }

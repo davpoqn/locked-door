@@ -29,7 +29,7 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     const list = G.ROOM_INDEX[id] || [];
     let left = list.length;
     if (!left) return fin();
-    list.forEach((n) => script(`themes/${id}/room${pad(n)}.js?v=185`, () => { if (--left === 0) fin(); }));
+    list.forEach((n) => script(`themes/${id}/room${pad(n)}.js?v=187`, () => { if (--left === 0) fin(); }));
   }), done);
   G.loadAllRoomIndexes = (done) => {
     const ids = (G.CATALOG || []).map((t) => t.id);
@@ -74,8 +74,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '01-yellow-room', caption: '쇠창살은 그대로다. 방 밖으로 뻗어 나가는 것은 그림자뿐이다.', title: '노란 방', original: 'Le Mystère de la chambre jaune', author: 'Gaston Leroux', authorKo: '가스통 르루', year: 1907,
       country: 'fr', script: 'latin', diff: 3, icon: 'window', cover: { bg: '#b7862c', ink: '#2a1b0b', accent: '#f6df9b' },
-      era: '1892년 10월, 파리 근교 글랑디에 성', hook: '안에서 잠기고 빗장까지 걸린 노란 방. 비명과 총성 뒤 문을 부수자, 쓰러진 사람 말고는 아무도 없었다.',
-      teaser: '젊은 기자는 범인이 사라진 길을 찾기 위해 정원에 찍힌 발자국부터 되짚는다. 문밖의 증인들이 확신한 그 시각, 방 안에서는 무슨 일이 있었을까?',
+      era: '1892년 10월, 파리 근교 글랑디에 성', hook: '안에서 빗장까지 걸린 노란 방. 문을 부수자 마틸드 혼자 쓰러져 있었다.',
+      teaser: '문밖에 있던 아버지는 분명히 들었다. 딸이 누군가에게 살려 달라고 외치는 소리를.',
       rooms: R(`1|기|정원과 떡갈나무 숲
         2|기|별채 현관과 세면실
         3|기|실험실
@@ -90,8 +90,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '02-leavenworth', caption: '도면 위에 열쇠를 비스듬히 놓았다. 어느 방의 문이었을까.', title: '레번워스 저택', original: 'The Leavenworth Case', author: 'Anna Katharine Green', authorKo: '애나 캐서린 그린', year: 1878,
       country: 'us', script: 'latin', diff: 3, icon: 'key', cover: { bg: '#5b1f22', ink: '#f0d9a6', accent: '#d8a64e' },
-      era: '1870년대, 뉴욕 5번가 저택', hook: '서재 책상 앞에서 숨진 부호. 집 안의 누구도 총소리를 듣지 못했다고 말한다.',
-      teaser: '거액의 유산을 물려받을 두 조카에게 의심이 쏠린다. 한쪽이 침묵을 지킬수록 다른 한쪽을 향한 증거가 늘어난다.',
+      era: '1870년대, 뉴욕 5번가 저택', hook: '한밤중 서재에서 총에 맞은 레번워스 씨. 같은 집에서 그 소리를 들은 사람은 없다.',
+      teaser: '두 조카딸 메리와 엘리너는 사촌 사이다. 한쪽이 입을 다물 때마다 다른 쪽에 불리한 증거가 늘어난다.',
       rooms: R(`1|기|2층 서재와 침실
         2|기|1층 큰 객실
         3|승|3층의 방들
@@ -103,8 +103,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '03-koki', caption: '등불 하나가 갱도 끝에서 깜박인다. 저 아래에 누가 남았을까.', title: '봉인된 갱도', original: '坑鬼', author: '大阪圭吉', authorKo: '오사카 게이키치', year: 1937,
       country: 'jp', script: 'jp', diff: 2, icon: 'lamp', cover: { bg: '#1d1d20', ink: '#e7c77a', accent: '#c4542f' },
-      era: '1937년, 바다 밑까지 뻗은 탄광', hook: '불이 난 갱도를 철문과 점토로 봉인했다. 그 안에 남은 사람이 있었다.',
-      teaser: '불길이 잦아들자 철문을 막았던 이들에게 차례로 죽음이 찾아온다. 갱도에서 돌아온 것은 사람일까, 원한일까?',
+      era: '1937년, 바다 밑까지 뻗은 탄광', hook: '갱도에 불이 났다. 오시나는 남편이 아직 안에 있다며 철문을 두드린다.',
+      teaser: '불길을 막으려 문틈에 바른 점토는 그대로다. 이번엔 문 바깥에서 사람이 죽었다.',
       rooms: R(`1|기|권양장과 감시소
         2|기|일곱 번째 막장
         3|승|방화문 앞
@@ -116,10 +116,10 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
         9|결|펌프장과 수직갱`),
     },
     {
-      id: '04-injuu', caption: '봉투 뒤의 시선이 편지를 받는 사람을 먼저 알아본다.', title: '음수', original: '陰獣', author: '江戸川乱歩', authorKo: '에도가와 란포', year: 1928,
+      id: '04-injuu', caption: '우표 위의 소인은 편지가 올 때마다 달라진다.', title: '음수', original: '陰獣', author: '江戸川乱歩', authorKo: '에도가와 란포', year: 1928,
       country: 'jp', script: 'jp', diff: 4, icon: 'button', cover: { bg: '#231d33', ink: '#e6d3ef', accent: '#b55a7a' },
-      era: '1920년대 말, 도쿄', hook: '얼굴 없는 탐정소설가가 옛 연인을 협박한다. 편지는 그녀의 남편도 모르는 일까지 알고 있다.',
-      teaser: '편지를 받은 여인에게 매혹된 작가는 소설 속 범행과 현실 사이에서 협박범의 흔적을 좇는다.',
+      era: '1920년대 말, 도쿄', hook: '시즈코에게 협박장이 왔다. 그날 밤 집 안에서 그녀가 한 일이 분 단위로 적혀 있다.',
+      teaser: '편지를 읽은 탐정소설가 사무카와는 얼굴을 본 적 없는 동료 작가를 떠올린다.',
       rooms: R(`0|기|박물관 진열실
         1|기|하숙 2층
         2|승|서양관 응접실
@@ -138,8 +138,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '05-trent', caption: '해안의 저택 아래로 풀어진 구두끈 하나가 흘러나왔다.', title: '화이트 게이블스', original: "Trent's Last Case", author: 'E. C. Bentley', authorKo: 'E. C. 벤틀리', year: 1913,
       country: 'uk', script: 'latin', diff: 5, icon: 'watch', cover: { bg: '#24392c', ink: '#efe6cf', accent: '#c9a45a' },
-      era: '1910년대 초 여름, 잉글랜드 남부 해안', hook: '정원 헛간 옆에서 발견된 재벌. 구두끈은 엉뚱하게 묶였고, 틀니는 침실에 남아 있었다.',
-      teaser: '사건을 맡은 화가 트렌트는 죽은 남자의 마지막 아침을 그려 본다. 완벽하게 들어맞는 그림에 딱 한 사람이 어긋난다.',
+      era: '1910년대 초 여름, 잉글랜드 남부 해안', hook: '집사는 밤늦게 서재에서 주인을 보았다. 아침에 그를 발견한 곳은 정원 헛간 옆이었다.',
+      teaser: '화가이자 기자인 트렌트는 맨더슨의 차림새를 살핀다. 매일 신던 구두인데 끈을 왜 이렇게 맸을까?',
       rooms: R(`0|기|신문사 사주실
         1|기|호텔 베란다
         2|기|진료소
@@ -161,8 +161,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '06-big-bow', caption: '안개로 골목의 윤곽이 흐려졌다. 시계와 지나가는 사람의 모습만 또렷하다.', title: '글로버 가 11번지', original: 'The Big Bow Mystery', author: 'Israel Zangwill', authorKo: '이즈리얼 장윌', year: 1891,
       country: 'uk', script: 'latin', diff: 3, icon: 'door', cover: { bg: '#3a4044', ink: '#e8e2d4', accent: '#c8873c' },
-      era: '1888년 12월, 런던 이스트엔드 보우', hook: '안개 낀 아침, 안에서 잠긴 하숙방. 아무리 두드려도 대답이 없었다.',
-      teaser: '집주인과 이웃이 함께 방문을 부순 순간, 런던을 떠들썩하게 할 수수께끼가 시작된다. 가장 먼저 방을 본 두 사람의 말에 귀를 기울여 보자.',
+      era: '1888년 12월, 런던 이스트엔드 보우', hook: '아침 일찍 깨워 달라던 하숙인이 대답이 없다. 문은 안에서 잠겨 있다.',
+      teaser: '하숙집 주인은 길 건너 은퇴한 형사를 불러온다. 안개 낀 런던의 작은 골목에 곧 온 도시의 눈이 쏠린다.',
       rooms: R(`1|기|11번지 부엌
         2|기|1층 복도와 현관
         3|기|계단과 2층 거실
@@ -177,10 +177,10 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
         12|결|내무장관의 서재`),
     },
     {
-      id: '07-kotou-no-oni', caption: '찢어진 계보의 빈자리에 외딴섬의 능선이 겹친다.', title: '외딴섬의 귀신', original: '孤島の鬼', author: '江戸川乱歩', authorKo: '에도가와 란포', year: 1930,
+      id: '07-kotou-no-oni', caption: '낡은 계보의 붉은 선을 따라 외딴섬의 능선이 이어진다.', title: '외딴섬의 귀신', original: '孤島の鬼', author: '江戸川乱歩', authorKo: '에도가와 란포', year: 1930,
       country: 'jp', script: 'jp', diff: 4, icon: 'island', cover: { bg: '#123033', ink: '#d9ece4', accent: '#d99a4e' },
-      era: '1924~25년, 도쿄와 기슈 앞바다의 외딴섬', hook: '약혼녀가 문도 창도 잠긴 방에서 숨졌다. 남은 것은 그녀가 맡긴 낡은 계보 한 권.',
-      teaser: '그녀가 남긴 가문의 비밀을 따라 두 남자는 외딴섬으로 향한다. 계보에서 지워진 이름들이 그곳에서 기다린다.',
+      era: '1924~25년, 도쿄와 기슈 앞바다의 외딴섬', hook: '약혼녀 하쓰요가 잠긴 집에서 숨졌다. 그녀가 내게 맡긴 낡은 계보 한 권이 남았다.',
+      teaser: '남들은 훔쳐 간 월급 이야기를 한다. 나는 그 방에서 사라진 초콜릿 깡통이 마음에 걸린다.',
       rooms: R(`0|기|회사 사무실
         1|기|변두리 호텔 방
         2|기|기자키의 집
@@ -198,8 +198,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '08-yaneura', caption: '판자에 난 옹이구멍 하나. 그 아래 방까지 빛이 이어진다.', title: '천장 위의 산책자', original: '屋根裏の散歩者', author: '江戸川乱歩', authorKo: '에도가와 란포', year: 1925,
       country: 'jp', script: 'jp', diff: 2, icon: 'eye', cover: { bg: '#2b2118', ink: '#ead8b6', accent: '#b88a4a' },
-      era: '1925년 봄, 도쿄의 하숙집', hook: '벽장 천장판 하나가 들렸다. 그 위로 하숙집 전체가 이어져 있었다.',
-      teaser: '남들의 일상을 몰래 들여다보던 남자는 어느 날 천장 틈 아래로 잠든 얼굴 하나를 발견한다. 이제 그 좁은 틈이 사건의 유일한 목격자다.',
+      era: '1924년 가을부터 이듬해 봄까지, 도쿄 아사쿠사', hook: '하숙집 벽장 안에서 자던 사부로의 머리 위로 천장판 하나가 들썩인다.',
+      teaser: '그 위에선 복도에 나설 필요도 없다. 몇 걸음만 기어가면 옆방 사람의 잠든 얼굴이 내려다보인다.',
       rooms: R(`0|기|아사쿠사 뒷골목
         1|기|사부로의 방
         2|승|천장 위 서쪽 동
@@ -214,8 +214,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '09-greene', caption: '눈 내린 저택 앞에 발자국이 찍혔다. 한 사람의 것일까.', title: '그린 저택', original: 'The Greene Murder Case', author: 'S. S. Van Dine', authorKo: 'S. S. 반 다인', year: 1928,
       country: 'us', script: 'latin', diff: 4, icon: 'mansion', cover: { bg: '#2c3532', ink: '#e4e1d6', accent: '#9fb3a5' },
-      era: '1928년 겨울, 뉴욕 동 53번가', hook: '유언에 묶여 한 집에 사는 가족. 첫 총성이 울린 뒤, 한 사람씩 사라진다.',
-      teaser: '눈 위에 남은 발자국과 각자의 증언을 맞춰 가는 동안에도 다음 희생자의 방문은 열려 있다.',
+      era: '1928년 겨울, 뉴욕 동 53번가', hook: '아버지의 유언 때문에 한집에 사는 다섯 남매. 눈이 그친 밤, 두 방에서 총성이 울렸다.',
+      teaser: '줄리아는 숨졌고 에이다는 살아남았다. 눈 위에 남은 두 줄의 발자국은 현관 앞까지 이어진다.',
       rooms: R(`0|기|중앙 계단과 복도
         1|기|줄리아의 방
         2|기|에이다의 방
@@ -230,8 +230,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '10-toudaiki', caption: '등대의 빛을 렌즈에 가뒀다. 금이 간 자리를 따라 빛이 갈라진다.', title: '등대의 귀신', original: '燈台鬼', author: '大阪圭吉', authorKo: '오사카 게이키치', year: 1936,
       country: 'jp', script: 'jp', diff: 1, icon: 'lighthouse', cover: { bg: '#102033', ink: '#dfe9f2', accent: '#f0c85a' },
-      era: '1930년대, 외딴 곶의 등대', hook: '한밤중 등대의 불빛이 멎었다. 그리고 바위 하나가 창을 깨고 들어왔다.',
-      teaser: '등대지기들의 증언 속에는 바다에서 솟구친 기묘한 형체가 있다. 빛이 끊긴 순간부터 파도가 밀려든 순서까지 되짚어야 한다.',
+      era: '1930년대, 외딴 곶의 등대', hook: '한밤중, 바다를 훑던 등댓불이 멎었다. 어둠 속에서 유리 깨지는 소리가 났다.',
+      teaser: '탑 꼭대기에 바닷물에 젖은 바위가 놓여 있다. 늙은 등대지기는 거기서 유령을 봤다고 한다.',
       rooms: R(`0|기|시험소 연구실
         1|기|바닷길과 등대 구내
         2|기|나선계단
@@ -243,10 +243,10 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
         8|결|관사`),
     },
     {
-      id: '11-shinri-shiken', caption: '두 폭 병풍에서 찢어진 자리는 손톱만 하다. 시계는 그 앞에 놓였다.', title: '심리시험', original: '心理試験', author: '江戸川乱歩', authorKo: '에도가와 란포', year: 1925,
+      id: '11-shinri-shiken', caption: '접어 세운 병풍 앞에 작은 시계가 놓였다.', title: '심리시험', original: '心理試験', author: '江戸川乱歩', authorKo: '에도가와 란포', year: 1925,
       country: 'jp', script: 'jp', diff: 3, icon: 'stopwatch', cover: { bg: '#1b232d', ink: '#e9e4d8', accent: '#c0392b' },
-      era: '1924년 가을, 도쿄', hook: '완벽했던 범행. 남은 마지막 관문은 판사가 준비한 단어 시험이었다.',
-      teaser: '질문도 대답도 미리 연습한 학생이 판사 앞에 앉는다. 평범한 낱말 하나가 두 사람의 심리전을 뒤집는다.',
+      era: '1924년 가을, 도쿄', hook: '노파의 돈을 지닌 채 붙잡힌 하숙생. 판사는 낱말을 부르고 대답이 돌아올 때까지 시간을 잰다.',
+      teaser: '그 청년의 벗도 시험을 받는다. 두 사람이 입을 여는 짧은 틈에 무엇이 드러날까?',
       rooms: R(`1|기|길과 현관
         2|기|안방과 다실
         3|승|툇마루와 정원
@@ -258,10 +258,10 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
         9|결|판사의 서재`),
     },
     {
-      id: '12-crystal-stopper', caption: '마개의 반듯한 면 안으로 종이 한 장의 윤곽이 어렴풋이 보인다.', title: '수정 마개', original: 'Le Bouchon de cristal', author: 'Maurice Leblanc', authorKo: '모리스 르블랑', year: 1912,
+      id: '12-crystal-stopper', caption: '금빛이 도는 작은 마개 하나. 왜 다들 이것을 찾는 걸까?', title: '수정 마개', original: 'Le Bouchon de cristal', author: 'Maurice Leblanc', authorKo: '모리스 르블랑', year: 1912,
       country: 'fr', script: 'latin', diff: 4, icon: 'stopper', cover: { bg: '#163029', ink: '#e7efe9', accent: '#9fd3c7' },
-      era: '1911~1912년, 파리·앙기앵·니스', hook: '스물일곱 명의 이름이 적힌 명단. 그것을 숨긴 수정 마개 하나를 두고 쫓고 쫓긴다.',
-      teaser: '도둑맞은 물건을 되찾아야 동료를 구할 수 있다. 손안에 들어온 듯한 마개는 번번이 한발 앞서 사라진다.',
+      era: '1911~1912년, 파리·앙기앵·니스', hook: '호숫가 빈 별장에 불이 켜져 있다. 부하 질베르는 작은 마개 하나만은 꼭 챙겨 달라고 했다.',
+      teaser: '이튿날 아침, 잠긴 침실에서 그 마개가 사라졌다. 도둑맞은 쪽은 신출귀몰한 도둑 뤼팽이다.',
       rooms: R(`0|기|앙기앵 빌라
         1|기|파리의 침실
         2|승|라마르틴 저택 현관
@@ -279,8 +279,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '13-kokushikan', caption: '색유리 위에 오선이 겹친다. 저 창에서는 어떤 곡이 들릴까.', title: '흑사관', original: '黒死館殺人事件', author: '小栗虫太郎', authorKo: '오구리 무시타로', year: 1934,
       country: 'jp', script: 'jp', diff: 5, icon: 'rose', cover: { bg: '#24090f', ink: '#ead2b2', accent: '#b8202e' },
-      era: '쇼와 초기, 가나가와의 서양식 성관', hook: '열지 않는 방에서 시체가 빛을 낸다. 성관의 시계와 종이 차례로 울리기 시작한다.',
-      teaser: '기괴한 장치로 가득 찬 저택에서 탐정은 서로 다른 시각을 가리키는 소리들을 하나의 밤으로 맞춰야 한다.',
+      era: '쇼와 초기, 가나가와의 서양식 성관', hook: '수십 년을 함께 연주한 네 악사. 첫 바이올린을 맡은 여인이 잠긴 방에서 숨졌다.',
+      teaser: '휘장 너머로 시신이 푸른빛을 낸다. 늙은 집사는 밤새 계단 아래의 갑옷 두 벌이 자리를 옮겼다고 한다.',
       rooms: R(`1|기|앞뜰과 분수
         2|기|큰 홀과 대계단
         3|기|열지 않는 방
@@ -296,8 +296,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '14-main', caption: '공작 깃은 위를 향하고 가면의 눈은 텅 비어 있다.', title: '마인', original: '魔人', author: '金來成', authorKo: '김내성', year: 1939,
       country: 'kr', script: 'kr', diff: 4, icon: 'mask', cover: { bg: '#3a1414', ink: '#f2dcb6', accent: '#d6a64a' },
-      era: '1938년 봄~여름, 경성과 평안남도', hook: '가장무도회의 밤. 어릿광대 가면을 쓴 사내가 신부를 노린다.',
-      teaser: '축제의 불빛이 꺼진 뒤에도 가면 뒤의 얼굴은 드러나지 않는다. 신부를 둘러싼 사람들의 오래된 인연이 하나씩 밝혀진다.',
+      era: '1938년 봄~여름, 경성과 평안남도', hook: '무용가 주은몽의 생일 무도회에 초대받지 않은 광대가 나타났다. 잠시 뒤 들려온 비명.',
+      teaser: '약혼자 백영호와 춤추던 은몽이 어깨를 감싸 쥐고 있다. 그녀가 가리킨 들창 너머엔 아무도 없다.',
       rooms: R(`1|기|명수대 무도회 홀
         2|기|명수대 저택 침실
         3|기|태평동 막다른 골목
@@ -321,8 +321,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '15-tomurai', caption: '굽이를 도는 검은 기관차. 오늘도 그 앞에 화환이 걸렸다.', title: '장례 기관차', original: 'とむらい機関車', author: '大阪圭吉', authorKo: '오사카 게이키치', year: 1934,
       country: 'jp', script: 'jp', diff: 2, icon: 'wheel', cover: { bg: '#1c1c1c', ink: '#dcdcd6', accent: '#8fa0a8' },
-      era: '1934년 이른 봄, 지방 철도', hook: '같은 기관차가 같은 커브에서 자꾸 무언가를 친다. 꼭 새벽에.',
-      teaser: '기관사들은 선로를 따라 작은 마을에 도착한다. 그곳의 누군가는 열차가 오는 시각을 너무나 잘 알고 있다.',
+      era: '1936년 봄, 기차에서 듣는 두 해 전 이야기', hook: '일요일 새벽이면 같은 굽잇길에서 같은 기관차가 사고를 낸다.',
+      teaser: '맞은편 노인은 그날의 기적 소리까지 기억한다. 이야기가 끝나기 전에 노인이 내릴 역을 알아낼 수 있을까?',
       rooms: R(`0|기|열차 객실
         1|기|화물 홈과 운전실
         2|기|기관고
@@ -340,8 +340,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '16-d-zaka', caption: '커피잔은 이쪽에, 격자 너머 책방은 맞은편에 있다.', title: 'D언덕의 헌책방', original: 'D坂の殺人事件', author: '江戸川乱歩', authorKo: '에도가와 란포', year: 1925,
       country: 'jp', script: 'jp', diff: 2, icon: 'lattice', cover: { bg: '#2b2216', ink: '#ecdcbc', accent: '#c58b3c' },
-      era: '1924년 9월, 도쿄의 언덕길', hook: '찻집 창가에서 지켜보던 헌책방. 가게를 비운 사이, 불 켜진 안방에서 일이 벌어졌다.',
-      teaser: '건너편에서 가게를 지켜본 두 사람의 기억이 결정적인 순간에 갈린다. 익숙한 거리의 풍경에서 저마다 무엇을 놓쳤을까?',
+      era: '1924년 9월, 도쿄의 언덕길', hook: '찻집 창가에서 길 건너 헌책방을 보고 있었다. 안쪽 격자가 닫히더니 아무도 가게를 보러 나오지 않는다.',
+      teaser: '학생 둘이 그 안에서 한 남자를 보았다고 한다. 한 명은 흰옷을, 한 명은 검은 옷을 봤다.',
       rooms: R(`1|기|찻집 창가
         2|기|D언덕 큰길
         3|기|헌책방 가게
@@ -356,8 +356,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '17-nisen-douka', caption: '작은 동전 하나가 종이에 찍힌 점들을 가린다.', title: '2전 동화', original: '二銭銅貨', author: '江戸川乱歩', authorKo: '에도가와 란포', year: 1923,
       country: 'jp', script: 'jp', diff: 3, icon: 'coin', cover: { bg: '#3b2719', ink: '#f1dcc0', accent: '#d08a4a' },
-      era: '1922년 봄, 도쿄 변두리', hook: '담뱃가게 거스름돈으로 받은 2전짜리 동전. 무게가 조금 이상했다.',
-      teaser: '동전 속에 숨은 암호가 사라진 거액의 행방을 가리킨다. 단서를 손에 넣은 두 친구 사이에 기묘한 두뇌 싸움이 시작된다.',
+      era: '1922년 봄, 도쿄 변두리', hook: '공장 급료 5만 엔을 훔친 도둑은 잡혔다. 돈은 아직 한 푼도 찾지 못했다.',
+      teaser: '현상금 이야기를 하던 두 친구. 어느 날 한 사람의 책상 위에 조금 가벼운 2전짜리 동전이 놓인다.',
       rooms: R(`0|기|공장 지배인실
         1|기|임시 계산실
         2|기|여관 앞
@@ -372,8 +372,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '18-furenzoku', caption: '약도 위에서 길들이 끊어진다. 떨어진 방울의 끈만 곡선으로 남는다.', title: '불연속', original: '不連続殺人事件', author: '坂口安吾', authorKo: '사카구치 안고', year: 1947,
       country: 'jp', script: 'jp', diff: 5, icon: 'bell', cover: { bg: '#232c25', ink: '#e2e6d8', accent: '#b9a25a' },
-      era: '1947년 여름, 산골 명가의 저택', hook: '문인과 화가들이 모인 산골 저택. 그 여름, 죽음은 이어지지 않는 듯 이어졌다.',
-      teaser: '모두에게 원한이 있고 누구에게나 목격자가 있다. 흩어진 사건들을 한 줄로 이을 수 있는 사람은 누구일까?',
+      era: '1947년 여름, 산골 명가의 저택', hook: '시인 가즈마의 산골 저택에 낯선 손님들이 찾아왔다. 주인은 그들을 부른 적이 없다고 한다.',
+      teaser: '손님들은 저마다 같은 봉투에서 꺼낸 차표를 내민다. 이튿날 아침, 작가 오진의 방에 봉인이 붙는다.',
       rooms: R(`0|기|버스 정류장
         1|기|2층 북향 객실
         2|기|1층 홀
@@ -391,8 +391,8 @@ G.themeStages = (id, list) => { G.THEME_STAGES[id] = list; };
     {
       id: '19-dogura-magura', caption: '추가 한 번 흔들릴 때마다 같은 문이 한 겹씩 더 생긴다.', title: '도구라 마구라', original: 'ドグラ・マグラ', author: '夢野久作', authorKo: '유메노 규사쿠', year: 1935,
       country: 'jp', script: 'jp', diff: 5, icon: 'clock', cover: { bg: '#1e2622', ink: '#e3e6dc', accent: '#a8322d' },
-      era: '1926년 가을, 후쿠오카의 대학 병원', hook: '괘종시계 소리에 눈을 떴다. 자기 이름도, 여기가 어디인지도 모른다.',
-      teaser: '낯선 병실에 찾아온 두 의사는 서로 다른 과거를 들려준다. 기억을 되찾을수록 자신의 정체가 더 낯설어진다.',
+      era: '1926년 가을, 후쿠오카의 대학 병원', hook: '종소리에 눈을 떴다. 낯선 병실 바닥에 누워 있다. 내 이름이 생각나지 않는다.',
+      teaser: '옆방에서 누군가 나를 부른다. 문을 열고 들어온 의사는 내 이름을 알면서도 가르쳐 주지 않는다.',
       rooms: R(`1|기|7호실
         2|기|병동 복도
         3|기|본관 1층

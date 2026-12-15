@@ -15,6 +15,15 @@ export function trimInstruments186(source) {
     throw Error('Incorrect first11 instrument coverage');
   return kept;
 }
+export function trimRecon187(source) {
+  const kept=source.replace(/^    '(\d\d)\.[^\n]+\n/gm,(line,id)=>include(id)?line:'')
+    .replace(/^      case '(\d\d)\.[^\n]*\{\n[\s\S]*?^      \}\n/gm,(body,id)=>include(id)?body:'');
+  const names=[...kept.matchAll(/^    '(\d\d)\./gm)].map(m=>m[1]);
+  const models=[...kept.matchAll(/^      case '(\d\d)\./gm)].map(m=>m[1]);
+  if([names,models].some(ids=>ids.length!==first11.size||[...first11].some(id=>!ids.includes(id))))
+    throw Error('Incorrect first11 reconstruction coverage');
+  return kept;
+}
 export function trimStudies186(source) {
   // An observation and its Korean instructions are kept or removed together.
   const kept=source.replace(/^    '(\d\d)\.[^\n]+\n/gm,(line,id)=>include(id)?line:'')
@@ -58,6 +67,7 @@ export function trimEdition(dir) {
     return kept;
   });
   if(fs.existsSync(path.join(dir,'js/instruments186.js')))edit('js/instruments186.js',trimInstruments186);
+  if(fs.existsSync(path.join(dir,'js/reconstruction187.js')))edit('js/reconstruction187.js',trimRecon187);
   if(fs.existsSync(path.join(dir,'js/resonance.js')))edit('js/resonance.js',s=>s.replace(/^    '(\d\d)\.[^\n]+\n/gm,(line,id)=>include(id)?line:''));
   edit('js/guidance.js',s=>s.replace(/const (chapters|neutral) = (\{[\s\S]*?\n  \});/g,(_,name,literal)=>{
     const obj=vm.runInNewContext('('+literal+')',{}, {timeout:1500});

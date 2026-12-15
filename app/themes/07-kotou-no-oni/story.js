@@ -277,7 +277,7 @@ G.registerStory('07-kotou-no-oni', (K) => {
         <g fill="#8a8070"><rect x="412" y="480" width="64" height="3"/><rect x="412" y="490" width="64" height="3"/><rect x="412" y="500" width="64" height="3"/><rect x="412" y="510" width="40" height="3"/></g></g>
       ${dash('M486 470L600 352')}
       <g transform="rotate(-3 820 280)" filter="url(#sb-cut)"><rect x="580" y="196" width="480" height="168" fill="#f6f0e0"/></g>
-      <g transform="rotate(-3 820 280)" font-family="Courier New, monospace" font-weight="700" font-size="40" fill="#2a2420"><text x="604" y="258">HIGUCHI HIGUCHI</text><text x="604" y="314">HIGUCHI HIGU…</text></g>
+      <g transform="rotate(-3 820 280)" font-family="Courier New, monospace" font-weight="700" font-size="40" fill="#2a2420"><text x="604" y="258">___  ___  ___</text><text x="604" y="314">___   …</text></g>
       <circle cx="1060" cy="208" r="30" fill="${RED}"/><text x="1060" y="222" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="38" fill="${PAPER}">?</text>
       <g filter="url(#sb-cut)"><rect x="700" y="700" width="420" height="18" fill="#8b6a40"/><rect x="710" y="718" width="20" height="182" fill="#6a4f30"/><rect x="1090" y="718" width="20" height="182" fill="#6a4f30"/>
         <rect x="764" y="646" width="206" height="58" rx="4" fill="none" stroke="#3a2a1c" stroke-width="8"/><path d="M764 674H970" stroke="#3a2a1c" stroke-width="5"/>
@@ -291,18 +291,18 @@ G.registerStory('07-kotou-no-oni', (K) => {
     { cap: '다이쇼 13년(1924) 가을, 도쿄 마루노우치. 빌딩마다 불이 켜지는 퇴근 무렵.', svg: () => page(marunouchi()) },
 
     // 2. 사람들 — 어머니·하쓰요·나·모로토
-    { cap: '회계 클러크인 나, 미노우라는 타이피스트 하쓰요를 남몰래 사랑했다.', svg: () => page(sheet(`
-        ${tie(250, 330, 620, 330, '모녀')}${tie(620, 330, 990, 330, '연인')}${tie(990, 330, 1360, 330, '오랜 벗')}
+    { cap: '나는 같은 회사의 하쓰요를 남몰래 좋아했다.', people: [['미노우라', '나. 상회에서 회계를 맡는다'], ['기자키 하쓰요', '어머니와 사는 견습 타자수'], ['모로토 미치오', '나를 오래 아껴 온 벗']], svg: () => page(sheet(`
+        ${tie(250, 330, 620, 330, '모녀')}${tie(620, 330, 990, 330, '동료')}${tie(990, 330, 1360, 330, '오랜 벗')}
         ${dash('M1360 600Q990 790 640 600')}${dash('M600 600L420 690')}
         ${cam(250, 330, 'mother', '하쓰요의 어머니', '스가모 집에서|딸과 함께 산다', 0.85)}
         ${cam(620, 330, 'hatsuyo', '기자키 하쓰요', 'S·K 상회의|견습 타이피스트', 0.85)}
-        ${cam(990, 330, 'minoura', '미노우라', '나. 스물다섯 살|회계 클러크', 0.85)}
+        ${cam(990, 330, 'minoura', '미노우라', '나. 스물다섯 살|회계원', 0.85)}
         ${cam(1360, 330, 'moroto', '모로토 미치오', '나를 오래|아껴 온 사람', 0.85)}
         <circle cx="1000" cy="695" r="30" fill="${RED}"/><text x="1000" y="708" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="36" fill="${PAPER}">?</text>
-        <text x="1000" y="775" text-anchor="middle" font-family="Nanum Pen Script" font-size="40" fill="${RED}">그는 왜 하쓰요에게 청혼했을까?</text>
+        <text x="1000" y="775" text-anchor="middle" font-family="Nanum Pen Script" font-size="40" fill="${RED}">미치오는 하쓰요를 어떻게 알까?</text>
         <g transform="rotate(-4 330 715)" filter="url(#sb-cut)"><rect x="200" y="680" width="260" height="70" fill="#f6f0e0"/></g>
-        <text x="330" y="728" transform="rotate(-4 330 715)" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="34" fill="#2a2420">HIGUCHI</text>
-        <text x="330" y="805" text-anchor="middle" font-family="Nanum Pen Script" font-size="40" fill="${RED}">그녀가 타자기로 치던 이름?</text>`), '#e6d9bd') },
+        <text x="330" y="728" transform="rotate(-4 330 715)" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="34" fill="#2a2420">· · ·    …</text>
+        <text x="330" y="805" text-anchor="middle" font-family="Nanum Pen Script" font-size="40" fill="${RED}">멈추지 않는 타자기</text>`), '#e6d9bd') },
 
     // 3. 사람들 — 호텔 방, 기억 속 바닷가 저택과 계보 한 권
     { cap: '그녀는 기억 속 바닷가 저택 이야기를 하고, 낡은 계보 한 권을 내게 맡겼다.', svg: () => page(`${hotel()}${memory()}
@@ -319,7 +319,7 @@ G.registerStory('07-kotou-no-oni', (K) => {
     { cap: '다이쇼 14년 6월, 장마철 새벽 3시. 앞뒤 문도 덧문도 안에서 잠겨 있었다.', dark: true, svg: () => page(house({ mother: 'sleep' })) },
 
     // 6. 그날 아침 — 6시, 맹장지를 연 어머니
-    { cap: '아침 6시, 어머니가 맹장지를 열었다. 하쓰요는 잠든 모습 그대로 숨져 있었다.', sfx: 'thud', svg: () => page(house({ dawn: true, open: true,
+    { cap: '아침 여섯 시, 어머니가 옆방 미닫이를 열었다. 하쓰요는 잠든 모습 그대로 숨져 있었다.', sfx: 'thud', svg: () => page(house({ dawn: true, open: true,
         people: kimono({ x: 1010, y: 690, h: 215, pose: 'shock', old: true, obi: '#4a4a3a' }),
         fx: `<text x="1220" y="590" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="170" fill="#fff4d6" opacity=".2">?</text>` })) },
 
@@ -353,9 +353,9 @@ G.registerStory('07-kotou-no-oni', (K) => {
     { cap: '스물다섯 살 회사원, 나 미노우라. 먼저 그날 저녁 사무실, 그녀의 타자기부터.', svg: () => page(office()) },
 
     // 11. 빈 진상 페이지(장 여섯)
-    { cap: '이 책엔 아직 빈 페이지가 여섯 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '하쓰요가 내게 맡긴 책을 펼친다. 첫 장은 우리가 처음 말을 나눈 저녁이다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
-        ${['타자기 앞에서', '입구 없는 방', '한여름 정오', '탐정본부', '바위섬 사흘', '마지막 갈림길'].map((t, i) => { const x = 175 + i * 250; return `
+        ${['타자기 앞에서', '들어오지 않은 도둑', '가마쿠라의 협박장', '탐정본부', '바위섬 사흘', '네 줄의 끝'].map((t, i) => { const x = 175 + i * 250; return `
           <g filter="url(#sb-cut)"><rect x="${x - 100}" y="210" width="200" height="290" rx="6" fill="#e6d9bd"/></g><rect x="${x - 86}" y="224" width="172" height="262" fill="none" stroke="${GOLD}" stroke-width="3"/>
           <text x="${x}" y="398" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="110" fill="#c9b892">?</text>
           <text x="${x}" y="556" text-anchor="middle" font-family="Gowun Batang" font-size="26" fill="${PAPER}">${t}</text>`; }).join('')}`, '#2a2018') },

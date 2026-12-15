@@ -12,17 +12,21 @@ G.Sampler = (() => {
       G.loadRooms(id,()=>{
         const rooms=G.Themes.stages(id)?.[0]?.rooms;
         if(!rooms?.length||!rooms.every(n=>G.Themes.roomData(id,n)))return G.UI.toast('첫 장을 불러오지 못했어요.');
-        const begin=ok=>{
+        const begin=(ok,closed)=>{
+          if(closed)return;
           if(!ok)return back();
           const d=G.Save.data;
-          (d.chapterPass ||= {})[id]=true;
+          if(G.Themes.locked(id))(d.chapterPass ||= {})[id]=true;
           const save=G.Save.theme(id);
           const n=rooms.find(x=>!save.cleared[x])??rooms[0];
           G.Save.persist();
           if(G.Music)G.Music.scene(id);
           G.Play.start(id,n);
         };
-        if(owned||free)begin(true);else G.Shop.showAd('trial',begin);
+        // Ownership can change while the book preview is open or the rooms load.
+        if(!G.Themes.locked(id)||pass(id)||G.Shop.adFree(id))begin(true);
+        else if(free||owned)back();
+        else G.Shop.showAd('trial',begin);
       });
     };
     const summary=G.Bindings?.synopsis(t) || '<p>'+G.UI.esc(t.hook+' '+(t.teaser||''))+'</p>';

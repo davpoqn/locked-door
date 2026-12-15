@@ -2,7 +2,7 @@
 // 근거: design/puzzles/07-kotou-no-oni.md 「방 0」, design/themes/07-kotou-no-oni.md 「방 0」, 원작 思出の一夜·古道具屋の客. 검사: tools/puzzles/07-kotou-no-oni/room00.py
 G.registerRoom('07-kotou-no-oni', 0, {
   title: '회사 사무실',
-  intro: '다이쇼 13년(1924) 9월 25일 저녁 5시, 마루노우치 S·K 상회. 회계 클러크인 나는 견습 타이피스트 기자키 하쓰요에게 아홉 달 가까이 말 한마디 걸어 보지 못했다.',
+  intro: '1924년 9월 25일 오후 다섯 시. 나는 회계원 미노우라다. 같은 회사에서 일하는 하쓰요에게 아홉 달째 말을 못 걸고 있다.',
   place: '회사 사무실',
   stand: [7.2, 2.4], face: 'w',   // 동쪽 트인 바닥에서 창가 타자기와 장부 책상이 있는 서쪽을 본다
   size: [8.0, 6.0], height: 3.3, cut: 's',

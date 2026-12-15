@@ -945,8 +945,15 @@
 
   // ---------- 선로 ----------
   const ballastMat = () => MC.ballast || (MC.ballast = T.mat(0xffffff, { map: rep(tex('ballast', 256, 256, (x, w, h) => {
-    x.fillStyle = '#7d776d'; x.fillRect(0, 0, w, h); const r = rng(77);
+    x.fillStyle = '#514f48'; x.fillRect(0, 0, w, h); const r = rng(77);
     for (let i = 0; i < 1400; i++) { const v = r(); x.fillStyle = v < 0.3 ? '#5f5a52' : v < 0.6 ? '#a7a196' : v < 0.85 ? '#8b857b' : '#4c4842'; x.beginPath(); const cx = r() * w, cy = r() * h, s = 2 + r() * 4; x.moveTo(cx - s, cy); x.lineTo(cx, cy - s); x.lineTo(cx + s, cy + s * 0.3); x.lineTo(cx - s * 0.3, cy + s); x.closePath(); x.fill(); }
+    // Split faces, with a dark void and a glint on the upper edge.
+    for(let j=0;j<680;j++){
+      const u=r()*w,v=r()*h,a=1.2+r()*3.8,b=.8+r()*2.8;
+      x.fillStyle=j%4?'#27231fc0':'#584839cd';
+      x.beginPath();x.moveTo(u-a,v+b);x.lineTo(u,v-b);x.lineTo(u+a,v+.7);x.lineTo(u,v+b*1.4);x.fill();
+      x.fillStyle=j%5?'#8a8175':'#b6a696';x.fillRect(u-.5*a,v-.5*b,a,.8);
+    }
   }), 1, 1) }));
   const tieMat = () => grainMat('tie', '#3f3226', { dirt: 200 });
   function trackGeos(len, frost) {

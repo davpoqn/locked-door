@@ -700,7 +700,7 @@ G.Screens = (() => {
     const list = G.Themes.all().filter(t => !t.legacy && G.Themes.locked(t.id));
     const sel = new Set();
     const ready = () => initial ? sel.size===limit : sel.size>0;
-    const heading = () => (initial?'읽을 책 고르기':'새 책 고르기')+'　'+sel.size+' / '+limit;
+    const heading = () => (initial?'무료로 책 고르기':'무료로 더 고르기')+'　'+sel.size+' / '+limit;
     const nextLabel = () => ready()?sel.size+'권 선택 확인':initial?(limit-sel.size)+'권 더 고르기':'선택 확인';
     const fromRecord=G.Library3D.phase==='record';
     const backLabel=initial?'‹ 서재로':fromRecord?'‹ 기록으로':'‹ 책장으로';
@@ -734,7 +734,7 @@ G.Screens = (() => {
       G.UI.modal({title:'이대로 확정할까요?', cls:'book-choice',back:grid,
         html:'<div class="book-slip">'+books.map(G.Bindings.slip).join('')+'</div><p>확정한 책은 다른 책으로 바꿀 수 없어요.</p>'+
           (remaining?'<p>남은 <b>'+remaining+'권</b>은 나중에 고를 수 있어요.</p>':'')+
-          (more?'<p>고른 사건을 <b>한 편 해결할 때마다</b> 새 책을 한 권 더 고를 수 있어요. 이미 연 책은 계속 읽을 수 있어요.</p>':'<p>이제 서재의 모든 책이 열려요.</p>'),
+          (more?'<p>무료로 고른 사건을 <b>하나 해결할 때마다</b> 한 권 더 고를 수 있어요. 열어 둔 책은 그대로예요.</p>':'<p>이제 서재의 모든 책이 열려요.</p>'),
         actions:[{label:'다시 고르기',onClick:grid},{label:books.length+'권 확정하기',primary:true,onClick:()=>{
           if(G.Save.data.postLesson!=='done' && G.Tutorial?.offer()) return;
           if(!G.Themes.choose([...sel])){
@@ -1032,13 +1032,16 @@ G.Play = (() => {
     return t;
   }
 
-  function start(themeId, n) {
+  // Loading a borrowed prop library can finish after another room was requested.
+  // Only the current entry may commit the room or update the loading message.
+  let entryTicket = 0;
+  function start(themeId, n, tried = false) {
     if (!G.Sampler.canEnter(themeId,n)) { G.UI.toast('서재에서 고른 책만 열 수 있습니다.'); return; }
+    const ticket = ++entryTicket;
     let stage = G.Themes.roomData(themeId, n);
-    if (!stage && G.catalog(themeId) && !start.tried) {
+    if (!stage && G.catalog(themeId) && !tried) {
       // 방 파일을 아직 안 불러왔으면 불러와서 다시 시도(이어하기 등)
-      start.tried = true;
-      return G.loadRooms(themeId, () => { try { start(themeId, n); } finally { start.tried = false; } });
+      return G.loadRooms(themeId, () => { if (ticket === entryTicket) start(themeId, n, true); });
     }
     if (!stage) return G.UI.toast('아직 만들고 있는 방입니다.');
     const metric = isRoom(stage);
@@ -1046,8 +1049,15 @@ G.Play = (() => {
     if (metric && !start.ready) {
       const need = [...new Set([themeId, ...(stage.props || []).map((p) => p.model).filter((m) => m.includes(':')).map((m) => m.split(':')[0])])];
       let left = need.length;
-      const loading=setTimeout(()=>G.UI.toast('방을 준비하고 있어요.',1500),650);
-      need.forEach((id) => G.loadPropTheme(id, () => { if (--left === 0) { clearTimeout(loading); if($('toast').textContent==='방을 준비하고 있어요.')$('toast').hidden=true; start.ready = true; try { start(themeId, n); } finally { start.ready = false; } } }));
+      const loading=setTimeout(()=>{if (ticket===entryTicket) G.UI.toast('방을 준비하고 있어요.',1500)},650);
+      need.forEach((id) => G.loadPropTheme(id, () => {
+        if (--left !== 0) return;
+        clearTimeout(loading);
+        if (ticket !== entryTicket) return;
+        if($('toast').textContent==='방을 준비하고 있어요.')$('toast').hidden=true;
+        start.ready = true;
+        try { start(themeId, n); } finally { start.ready = false; }
+      }));
       return;
     }
     if (metric) stage.theme = stage.theme || themeId;
@@ -1401,13 +1411,14 @@ G.Play = (() => {
   function goThrough(n) {
     if (!cur) return;
     const themeId = cur.themeId;
+    const ticket = entryTicket;
     sfx('creak');
     G.Save.persist();
     let v = $('door-veil');
     if (!v) { v = document.createElement('div'); v.id = 'door-veil'; v.hidden = true; document.body.appendChild(v); }
     v.hidden = false; v.classList.remove('out'); void v.offsetWidth; v.classList.add('in');
     setTimeout(() => {
-      start(themeId, n);
+      if (ticket === entryTicket) start(themeId, n);
       v.classList.remove('in'); v.classList.add('out');
       setTimeout(() => { v.hidden = true; v.classList.remove('out'); }, 560);
     }, 380);
@@ -1799,6 +1810,9 @@ G.Play = (() => {
 
   function moveOn(themeId, n, stage, first, finalLock) {
     G.Save.persist();
+    // A late chapter card, illustration or ad callback belongs to one visit.
+    const visit = cur, ticket = entryTicket;
+    const active = () => visit === cur && ticket === entryTicket;
     const t = G.Themes.get(themeId);
     const idx = t.rooms.findIndex((r) => r.n === n);
     const next = t.rooms[idx + 1];
@@ -1808,6 +1822,7 @@ G.Play = (() => {
     const from = ch ? G.Themes.chapterOf(themeId, n) : -1, to = ch && next ? G.Themes.chapterOf(themeId, next.n) : -1;
     const inside = from >= 0 && from === to;
     const go = () => {
+      if (!active()) return;
       if (!next) { cur = null; engine = null; G.Screens.finish(themeId); return; }
       if (!made) { leave(); G.UI.toast('다음 공간은 아직 만들고 있습니다.', 3200); return; }
       if (G.Sampler.inside(themeId,n) && !G.Sampler.inside(themeId,next.n)) {
@@ -1816,11 +1831,15 @@ G.Play = (() => {
         G.Save.persist();
         return G.Sampler.end(leave);
       }
-      if (first && ch && from >= 0 && to > from) return G.Shop.betweenStages(themeId, from, to, () => start(themeId, next.n));
+      if (first && ch && from >= 0 && to > from) return G.Shop.betweenStages(themeId, from, to, () => {
+        if (active()) start(themeId, next.n);
+      });
       start(themeId, next.n);
     };
     // 장 끝(처음 풀었을 때): 이야기 조각 뒤에 그 장의 진상 페이지(그림책 빈 페이지 한 장)를 펼친다
-    const after = !inside && first && from >= 0 && G.Storybook && G.Storybook.truth ? () => G.Storybook.truth(themeId, from, go, next ? '이어서 조사' : '사건의 끝으로') : go;
+    const after = !inside && first && from >= 0 && G.Storybook && G.Storybook.truth ? () => {
+      if (active()) G.Storybook.truth(themeId, from, go, next ? '이어서 조사' : '사건의 끝으로');
+    } : go;
     const mark = first ? G.Honors.result(t,n)+G.Breakthrough.book(t,n,finalLock) : "";
     const f = stage.fragment;
     if (first && f && (f.title || f.text) && inside) {
@@ -1843,6 +1862,7 @@ G.Play = (() => {
   }
 
   function leave() {
+    ++entryTicket;
     if (G.Post.isCase(cur)) { cur = engine = null; return G.Post.exit(false); }
     if (cur) G.Save.persist();
     const id = cur && cur.themeId;
@@ -1923,7 +1943,7 @@ G.Play = (() => {
       } else {
         html += '<p class="shop-note">힌트 '+k+' · '+(HINT_KIND[k-1]||'가설 검증')+'<br>광고 1회 시청을 완료하거나 결제하면 열립니다. 도중에 닫으면 힌트와 평점은 그대로예요.</p>';
         actions.push({ label: '결제로 열기', quiet: true, onClick: () => G.Shop.buy(sku, (ok) => (ok ? open() : hint())) });
-        actions.push({ label: `광고 보고 힌트 ${k} 보기`, primary: true, onClick: () => G.Shop.showAd('hint', (ok) => (ok ? open() : hint())) });
+        actions.push({ label: `광고 보고 힌트 ${k} 보기`, primary: true, onClick: () => G.Shop.showAd('hint', (ok,closed) => !closed && (ok ? open() : hint()),themeId) });
       }
     } else {
       const owner = cur;

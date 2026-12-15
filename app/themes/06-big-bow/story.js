@@ -139,7 +139,7 @@ G.registerStory('06-big-bow', (K) => {
         ${fog(800, 140, 0.6)}`) },
 
     // 2. 사람들 — 11번지
-    { cap: '11번지엔 이모와 두 하숙인이 살았다. 2층엔 콘스턴트 씨, 1층엔 모틀레이크 씨.', svg: () => sheet(`
+    { cap: '글로버 가 11번지, 이모가 꾸리는 하숙집이다.', people: [['드랩덤프 부인', '하숙집 주인인 이모'], ['콘스턴트', '위층에 사는 하숙인'], ['모틀레이크', '아래층에 사는 노동 지도자'], ['제시', '모틀레이크의 약혼녀']], svg: () => sheet(`
         ${tie(220, 330, 610, 330, '하숙인')}${tie(610, 330, 1000, 330, '동지')}${tie(1000, 330, 1390, 330, '약혼')}
         ${bust(220, 330, 't06_aunt', '드랩덤프 부인', '하숙집 주인|나의 이모')}
         ${bust(610, 330, 't06_constant', '아서 콘스턴트', '2층 하숙인|노동자 편에 선 젊은 신사')}
@@ -148,7 +148,7 @@ G.registerStory('06-big-bow', (K) => {
         ${ask(1000, 712, '콘스턴트 씨와 제시는 어떤 사이?', 'M610 612C630 712 880 712 966 712M1034 712C1120 712 1370 712 1390 612')}`) },
 
     // 3. 사람들 — 길 건너와 그 둘레
-    { cap: '길 건너 46번지엔 은퇴한 명형사 그로드먼 씨가 살았다. 그의 맞수는 윔프 형사.', svg: () => sheet(`
+    { cap: '길 건너 46번지엔 은퇴한 형사가 살았다.', people: [['그로드먼', '길 건너 사는 전직 형사'], ['윔프', '그로드먼의 맞수인 현직 형사'], ['덴질', '그날 아침 거리에 있던 시인']], svg: () => sheet(`
         ${tie(330, 330, 800, 330, '맞수')}${tie(800, 330, 1270, 330, '?', true, RED)}
         ${bust(330, 330, 't06_wimp', '에드워드 윔프', '스코틀랜드 야드의|젊은 형사')}
         ${bust(800, 330, 't06_grodman', '조지 그로드먼', '은퇴한 명형사|길 건너 46번지에 산다')}
@@ -193,7 +193,7 @@ G.registerStory('06-big-bow', (K) => {
         ${fog(780, 120, 0.5)}`) },
 
     // 6. 그날 아침(3) — 부서진 문
-    { cap: '문을 부수자, 콘스턴트 씨가 목이 베인 채 누워 있었다. 흉기는 어디에도 없었다.', dark: true, svg: () => pg(upstairs({ broken: true,
+    { cap: '부서진 문 너머로 침대에 누운 콘스턴트 씨가 보였다. 어디에도 흉기는 없었다.', dark: true, svg: () => pg(upstairs({ broken: true,
         people: nephew(380, 742, 250, 'shock') + aunt(560, 742, 300, 'shock') + grodman(730, 742, 320, 'shock', false, false),
         fx: `<g filter="url(#sb-cut)">${person({ kind: 'man', x: 1424, y: 630, h: 250, rot: -90 })}</g><path d="M1250 662C1250 606 1290 592 1340 594C1400 596 1436 604 1442 626L1442 662Z" fill="#e2dccd" filter="url(#sb-cut)"/><path d="M1262 640C1320 630 1390 632 1440 640" stroke="#c9c1ae" stroke-width="3" fill="none"/>
           <text x="1300" y="520" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="170" fill="#fff4d6" opacity=".22">?</text>` })) },
@@ -276,9 +276,9 @@ G.registerStory('06-big-bow', (K) => {
         ${nephew(1180, 890, 440, 'book', true)}${candle(1180, 650, false)}`, '#b9ab8a') },
 
     // 11. 빈 진상 페이지
-    { cap: '이 책엔 아직 빈 페이지가 네 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => pg(`
+    { cap: '안개가 채 걷히지 않은 골목. 네 장의 이야기는 이모의 부엌에서 시작한다.', last: true, svg: () => pg(`
         <rect width="1600" height="900" fill="#2a2018"/>
-        ${['그날 새벽', '잠긴 방', '두 탐정', '마지막 밤'].map((t, i) => { const x = 350 + i * 300; return `
+        ${['이모의 아침', '안개 낀 거리', '그로드먼의 부탁', '불 꺼진 클럽'].map((t, i) => { const x = 350 + i * 300; return `
           <g filter="url(#sb-cut)"><rect x="${x - 120}" y="200" width="240" height="320" rx="6" fill="#e6d9bd"/></g><rect x="${x - 104}" y="216" width="208" height="288" fill="none" stroke="${GOLD}" stroke-width="3"/>
           <text x="${x}" y="400" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="120" fill="#c9b892">?</text>
           <text x="${x}" y="575" text-anchor="middle" font-family="Gowun Batang" font-size="28" fill="${PAPER}">${t}</text>`; }).join('')}`, '#2a2018') },

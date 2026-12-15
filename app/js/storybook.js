@@ -131,7 +131,7 @@ G.Storybook = (() => {
   function load(id, done) {
     if (G.STORIES[id] || loaded[id] === 'none') return done();
     const s = document.createElement('script');
-    s.src = `themes/${id}/story.js?v=2`;
+    s.src = `themes/${id}/story.js?v=187`;
     s.onload = () => done(); s.onerror = () => { loaded[id] = 'none'; done(); };
     document.head.appendChild(s);
   }
@@ -238,7 +238,7 @@ G.Storybook = (() => {
       const book = root.querySelector('.book'), dots = root.querySelector('.dots');
       const pages = scenes.map((s, i) => {
         const el = document.createElement('div'); el.className = 'pg'; el.style.zIndex = scenes.length - i;
-        const drawn = G.StoryKit.svgWithCast(s.svg); s.cast = drawn.cast;
+        const drawn = G.StoryKit.svgWithCast(s.svg); s.cast = s.people ? s.people.map(([name,line]) => ({name,line})) : drawn.cast;
         el.innerHTML = drawn.svg + (s.cap ? `<div class="cap${s.dark ? ' dark' : ''}">${s.cap}</div>` : '') + (s.last ? `<div class="gos">${opts.truth ? `<button class="go" data-choice="close">${opts.truthLabel || '이어서 조사'}</button>` : opts.again ? '<button class="go" data-choice="close">덮기</button>' : opts.resume ? '<button class="go" data-choice="resume">여기서부터 이어하기</button><button class="go alt" data-choice="restart">처음부터 다시하기</button>' : '<button class="go" data-choice="start">조사 시작</button>'}</div>` : '') + '<div class="shade"></div>';
         book.appendChild(el); dots.appendChild(document.createElement('i'));
         return el;

@@ -57,7 +57,8 @@
     morph: { npc_thin: 0.4, npc_eye_narrow: 0.5 }, height: 1.62, want: 'shirt',
     note: '칼빈 버너, 키 작고 검은 머리. 밝은 면 작업복(방 데이터 색 기준)' },
   waiter: { sex: 'm', old: 0.3, top: ['shirt', 'suit'], bottom: 'trousers', shoes: 'boots', hair: ['slick', 'short'], beard: null, hat: null, glasses: false, accs: ['apron'],
-    colors: { npc_top: '#f0ece0', npc_top2: '#1e1e22', npc_bottom: '#1e1e22', npc_white: '#f6f4ec', npc_trim: '#1e1e22', npc_hair: '#c8a868', npc_skin: '#efd3b6' },
+    // Top_shirt에서 npc_top은 조끼이고 셔츠는 npc_white다. 조끼 밑단을 바지와 같은 색으로 잇는다.
+    colors: { npc_top: '#1e1e22', npc_top2: '#1e1e22', npc_bottom: '#1e1e22', npc_white: '#f6f4ec', npc_trim: '#1e1e22', npc_hair: '#c8a868', npc_skin: '#efd3b6' },
     morph: { npc_slim: 0.4 }, height: 1.78, want: 'shirt',
     note: '웨이터, 흰 셔츠+검은 바지+앞치마. room15·16 두 곳 같은 차림' },
 };

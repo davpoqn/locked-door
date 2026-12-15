@@ -17,7 +17,8 @@ for(const root of process.argv.length>2?process.argv.slice(2):['app']){
   G.Foley.solve=(c,p,phys,impact)=>{played.push(impact);sound(c,p,phys,impact)};
   const empty=()=>G.Resonance.state.last===null&&!G.Resonance.state.running;
   const themes=G.CATALOG.filter(t=>!t.tutorial);
-  const effects=[];let rooms=0,count=0;
+  run('js/breakthrough.js');
+  const effects=[];let rooms=0,count=0,bursts=0,voices=0,retired=0,occluded=0,chains=0,prior;
   for(const t of themes){
     const base='themes/'+t.id+'/';run(base+'index.js');
     for(const n of G.ROOM_INDEX[t.id]){
@@ -28,6 +29,33 @@ for(const root of process.argv.length>2?process.argv.slice(2):['app']){
         group.add(new T.Mesh(new T.BoxGeometry(.1,.2,.1),new T.MeshPhongMaterial({color:0x8b7259})));
         return {p,id,group,visible:true,opts:p.opts}});
       const d={room:stage,entries};
+      // Stress the entire room without waiting between two different answers,
+      // then dispatch late duplicate callbacks out of order and from the last room.
+      const chain=entries.filter(e=>e.p.lock);
+      if(chain.length){
+        const world=new T.Group();world.add(...entries.map(e=>e.group));
+        const c=G.Play.cur={stage,themeId:t.id,n,metric:true,st:{flags:{},seen:Object.fromEntries(entries.map(e=>[e.id,true])),inv:[],locks:{}}};
+        const objects=entries.map(e=>e.group.children[0].material.uuid);
+        G.Direction.start(c,d);played.length=0;
+        if(prior){G.Direction.solve(...prior);G.Direction.conclude(...prior);retired+=2;assert(empty())}
+        for(let i=0;i<40;i++)for(const {p} of chain){G.Direction.solve(c,p,false);bursts++}
+        assert.equal(played.length,chain.length);voices+=played.length;
+        assert.equal(G.Breakthrough.solved(stage,c.st).length,0);
+        for(const {p} of chain){
+          c.st.flags[p.lock.id+'_open']=true;
+          for(let i=0;i<6;i++)G.Breakthrough.record(c,p.lock);
+        }
+        assert.deepEqual([...G.Breakthrough.solved(stage,c.st)].map(l=>l.id),Array.from(chain,e=>e.p.lock.id));
+        if(chain.length>1)chains++;
+        prior=[c,chain[0].p,false];
+        G.Direction.clear();assert(empty());
+        assert.deepEqual(entries.map(e=>e.group.children[0].material.uuid),objects);
+        assert(entries.every(e=>e.group.children.length===1),'orphan in '+t.id+' '+n);
+        c.st.flags={};world.visible=false;
+        G.Direction.start(c,d);
+        for(const {p} of chain){assert.equal(G.Resonance.hit(c,p),null);occluded++}
+        assert(empty());G.Direction.clear();world.visible=true;
+      }
       for(const {p} of entries.filter(e=>e.p.lock)){
         count++;
         const c=G.Play.cur={stage,themeId:t.id,n,st:{flags:{},seen:{},inv:[],locks:{}}};
@@ -69,5 +97,6 @@ for(const root of process.argv.length>2?process.argv.slice(2):['app']){
   assert.deepEqual(effects.map(x=>x.key).sort(),keys.sort());
   assert.equal(new Set(effects.map(x=>x.key.slice(0,2))).size,themes.length);
   assert.deepEqual(warnings.slice(0,3),[]);
+  console.log('Stress',root,bursts,'dispatches',voices,'unique solve calls',chains,'chained rooms',retired,'late callbacks',occluded,'invisible parents');
   console.log('PASS',root,themes.length,'themes',rooms,'rooms',count,'locks',effects.length,'specific responses',new Set(effects.map(x=>x.sound)).size,'sound kinds; disclosure, no replays, restored flags, reduced motion, hide/clear');
 }

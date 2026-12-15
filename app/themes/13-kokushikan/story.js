@@ -230,14 +230,14 @@ G.registerStory('13-kokushikan', (K) => {
         ${oaks(800, '#0f0e14', 11, 118, 21, [340, 1260])}
         ${birds([[880, 250, 1.1], [930, 214, 0.9], [700, 236, 1], [1010, 280, 0.8], [760, 196, 0.7]])}`) },
 
-    { cap: '당주 산테쓰는 지난해 세상을 떠났다. 뒤를 이은 것은 열일곱 살 하타타로.', svg: () => page(`${band}
+    { cap: '지난해 주인이 세상을 떠나고 소년이 뒤를 이었다.', people: [['후리야기 산테쓰', '성의 주인이던 의학자'], ['하타타로', '열일곱 살 새 주인'], ['가미타니 노부코', '산테쓰의 비서였던 하프 연주자']], svg: () => page(`${band}
         ${tie(430, 360, 690, 330, '상속자')}${tie(910, 330, 1170, 360, '비서')}
         ${cam(800, 325, 't13_santetsu', '후리야기 산테쓰', '지난해 세상을 떠난 당주|의학자, 이 성관의 주인', 1, { mourn: true })}
         ${cam(320, 355, 't13_hatataro', '후리야기 하타타로', '열일곱 살 새 당주|바이올린을 켠다', 0.9)}
         ${cam(1280, 355, 't13_nobuko', '가미타니 노부코', '산테쓰의 비서였다|하프를 켠다', 0.9)}
         <path d="M800 590V640" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12"/>${qmark(800, 676)}${pen(800, 752, '유산은 누구에게 갔을까?', 38)}`, BG) },
 
-    { cap: '산테쓰가 젖먹이 때 바다 건너 데려온 네 악사. 40년을 성 안에서만 살았다.', svg: () => page(`${band}
+    { cap: '산테쓰가 데려온 아기 넷은 성 안에서 악사로 자랐다.', people: [['단네베르크', '제1바이올린'], ['세레나', '제2바이올린'], ['크리보프', '비올라'], ['레베즈', '첼로']], svg: () => page(`${band}
         <path d="M230 246V206H1370V246M610 206V246M990 206V246" stroke="${INK}" stroke-width="4" fill="none"/>${chip(800, 206, '현악 4중주단')}
         ${cam(230, 365, 't13_dannenberg', '그레테 단네베르크', '제1바이올린|은발에 대모갑 안경', 0.9)}
         ${cam(610, 365, 't13_serena', '가리발다 세레나', '제2바이올린|흰 두건, 순한 눈', 0.9)}
@@ -303,7 +303,7 @@ G.registerStory('13-kokushikan', (K) => {
         <g stroke="${RED}" stroke-width="5">${[[300, 230], [1300, 230], [300, 650], [1300, 650]].map(([x, y]) => `<path d="M800 440L${x} ${y}"/>`).join('')}</g>
         <g filter="url(#sb-cut)"><rect x="680" y="340" width="240" height="190" fill="#1a1f33"/></g>${castle(800, 522, 0.15, { lit: 0.6, roseGlow: 0.5 })}
         <rect x="740" y="550" width="120" height="40" rx="4" fill="${INK}"/><text x="800" y="579" text-anchor="middle" ${F} font-weight="700" font-size="26" fill="${PAPER}">흑사관</text>
-        ${[[300, 230, '부인의 몸은|왜 빛났을까?', -4], [1300, 230, '잠긴 문은|어떻게 열렸을까?', 3], [300, 650, '갑옷 두 기는|왜 계단을 올랐나?', 2], [1300, 650, '이 성관은 무엇을|숨기고 있을까?', -3]].map(([x, y, t, r]) => `
+        ${[[300, 230, '오렌지는 왜 하나만|사라졌을까?', -4], [1300, 230, '잠긴 문은|어떻게 열렸을까?', 3], [300, 650, '갑옷 두 기는|왜 계단을 올랐나?', 2], [1300, 650, '이 성관은 무엇을|숨기고 있을까?', -3]].map(([x, y, t, r]) => `
           <g transform="rotate(${r} ${x} ${y})" filter="url(#sb-cut)"><rect x="${x - 190}" y="${y - 100}" width="380" height="200" fill="#f3ead3"/></g>
           <circle cx="${x}" cy="${y - 92}" r="12" fill="${RED}"/>
           <text x="${x}" y="${y - 10}" text-anchor="middle" ${PEN} font-size="52" fill="${INK}" transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? 56 : 0}">${l}</tspan>`).join('')}</text>`).join('')}`) },
@@ -331,7 +331,7 @@ G.registerStory('13-kokushikan', (K) => {
         <g stroke="#7a2a1c" stroke-width="6" stroke-linecap="round">${Array.from({ length: 28 }, (_, k) => { const a = k / 28 * Math.PI * 2; return `<path d="M${f1(200 + Math.cos(a) * 42)} ${f1(240 + Math.sin(a) * 42)}L${f1(200 + Math.cos(a) * 60)} ${f1(240 + Math.sin(a) * 60)}"/>`; }).join('')}</g><circle cx="200" cy="240" r="42" fill="none" stroke="#7a2a1c" stroke-width="7"/>
         ${pen(200, 254, '?', 50, RED)}`) },
 
-    { cap: '이 책엔 아직 빈 페이지가 네 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '네 장에 걸친 흑사관의 기록. 성문 앞에서부터 기묘한 무늬가 눈에 들어온다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
         ${['분지의 성관', '울리는 것들', '시계와 햇빛', '마지막 연주회'].map((t, i) => { const x = 335 + i * 310; return `
           <g filter="url(#sb-cut)"><rect x="${x - 120}" y="200" width="240" height="320" rx="6" fill="#e6d9bd"/></g><rect x="${x - 104}" y="216" width="208" height="288" fill="none" stroke="${GOLD}" stroke-width="3"/>

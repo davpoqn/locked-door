@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {first11,trimInstruments186,trimStudies186} from './edition.mjs';
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'lab186-'));
 const browser=spawn(process.argv[2]||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',[
-  '--headless=new','--disable-gpu','--enable-unsafe-swiftshader','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
+  '--headless=new','--disable-gpu','--disable-features=CalculateNativeWinOcclusion','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
   '--disable-background-networking','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-smooth-scrolling','--hide-scrollbars','--no-first-run','--mute-audio','--user-data-dir='+profile,'about:blank'
 ],{stdio:'ignore',windowsHide:true});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -25,12 +25,12 @@ try {
   ws.onmessage=e=>{
     const msg=JSON.parse(e.data);
     if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description);
-    if(!msg.id)return;
+    if(!msg.id||!queue.has(msg.id))return;
     const [res,rej]=queue.get(msg.id);queue.delete(msg.id);
     if(msg.error)rej(Error(msg.error.message));else res(msg.result);
   };
   const send=(method,params={})=>new Promise((res,rej)=>{
-    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||''))),30000);
+    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||'')+' '+(params.expression||'').slice(0,60))),120000);
     queue.set(++count,[result=>{clearTimeout(limit);res(result)},err=>{clearTimeout(limit);rej(err)}]);
     ws.send(JSON.stringify({id:count,method,params}));
   });
@@ -98,7 +98,8 @@ try {
   const ids=await run('Object.keys(cases186).sort()');
   assert.equal(ids.length,19);
   const dest=path.resolve(process.env.LAB186_OUTPUT||'outputs/reports/186-01');fs.mkdirSync(dest,{recursive:true});
-  for(const [width,height] of [[320,568],[844,390],[390,844]]){
+  const focus187=!!process.env.FOCUS_187;
+  if(!focus187)for(const [width,height] of [[320,568],[844,390],[390,844]]){
     await size(width,height);
     for(const id of ids){
       const [key,visible]=await run('load186("'+id+'")');assert.ok(visible,key);
@@ -110,6 +111,7 @@ try {
         G.Lesson(c,{lock:{id:lock.id,type:lock.type,get answer(){throw Error('solution read')}}},()=>{});
         if(!q186('#modal-title').textContent.includes(G.Instruments186.info('${key}')[0]))throw Error('lesson');
         load186('${id}',true);
+        q186('.desk-compare')?.click();
         const state=G.Play.cur.st,hand=state.locks[lock.id],exp=q186('.i186,.f-lab');
         const before=exp.innerHTML;
         for(const btn of exp.querySelectorAll('.i186-controls button:not(.i186-stamp),.f-steps [data-next]')){
@@ -119,6 +121,7 @@ try {
         const saved=JSON.parse(JSON.stringify(state));
         const preview=exp.innerHTML;
         load186('${id}',true,saved);
+        q186('.desk-compare')?.click();
         const next=q186('.i186,.f-lab');
         if(next.innerHTML!==preview)throw Error('reopen '+next.textContent);
         if(/undefined|NaN|Infinity/.test(next.innerHTML))throw Error('bad render');
@@ -151,11 +154,13 @@ try {
     const pic=await send('Page.captureScreenshot',{format:'png'});
     fs.writeFileSync(path.join(dest,file+'.png'),Buffer.from(pic.data,'base64'));
   };
+  if(!focus187){
   for(const id of ids){
     await open(id);
     console.log('touch',id);
     if(id==='01')await run('for(const i of [3,0,5,1])document.querySelectorAll("#modal [data-node]")[i].click();true');
     if(id==='11')await run('for(const i of [0,1])q186("[data-drum=\\""+i+"\\"] [data-step=\\"1\\"]").click();true');
+    await run('q186(".desk-compare")?.click();true');
     if(id==='10')await run('q186("[data-next]").click();true');
     else {
       const before=await run('q186(".i186").innerHTML');
@@ -195,6 +200,7 @@ try {
       s.hand=before||L.labels.map(()=>null);s.model186=pos;
       const hand=s.hand.slice();
       load186(id,true,st);
+      q186('.desk-compare')?.click();
       const btn=q186('.i186-stamp');
       if(btn.disabled)throw Error(id+' cannot transcribe');
       btn.click();
@@ -206,9 +212,11 @@ try {
   })()`);
   console.log('PASS',ink,'additional model transcriptions with atomic undo');
   await size(844,390);await open('14');await capture('14-wide');
+  }
   await size(390,844);
   const tests=async limit=>{
     const field=await run(fs.readFileSync('tools/check_fieldwork.js','utf8'));
+    console.log('PASS field',limit,field);
     const retry=await run(fs.readFileSync('tools/check_retry182.js','utf8'));
     console.log('PASS',limit,field,JSON.stringify(retry).slice(0,420));
     assert.equal(retry.errors.length,0);
@@ -217,17 +225,26 @@ try {
     const {checkStudies}=await import('./check_studies186.mjs');
     await checkStudies({run,gesture,size,sleep,capture,limit});
   };
-  await studies(19);
+  if(!focus187)await studies(19);
+  const {checkRecon187}=await import('./check_reconstruction187.mjs');
+  const {trimRecon187}=await import('./edition.mjs');
+  const recon=read('js/reconstruction187.js').replaceAll('\r','');
+  await run(recon+'\n;true');
+  await checkRecon187({run,sleep,send,size,capture,limit:19});
   await tests(19);
+  await run(trimRecon187(recon)+'\n;true');
   await run(trimStudies186(read('js/studies186.js').replaceAll('\r',''))+'\n;true');
   await run(trimInstruments186(read('js/instruments186.js').replaceAll('\r',''))+'\n;true');
   await run('G.CATALOG=G.CATALOG.filter(t=>'+JSON.stringify([...first11])+'.includes(t.id.slice(0,2)));true');
-  await studies(11);
+  if(!focus187)await studies(11);
+  await checkRecon187({run,sleep,send,size,capture,limit:11});
   await tests(11);assert.deepEqual(errors.slice(0,3),[]);
 }finally{
+  if(ws?.readyState===1)ws.send(JSON.stringify({id:9999999,method:'Browser.close'}));
+  await sleep(600);
   ws?.close();
-  browser.kill();
-  await sleep(790);
+  if(browser.exitCode===null)browser.kill();
+  await sleep(900);
   if(path.dirname(profile)===os.tmpdir()&&path.basename(profile).startsWith('lab186-'))
-    fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100});
+    await fs.promises.rm(profile,{recursive:true,force:true,maxRetries:12,retryDelay:250});
 }

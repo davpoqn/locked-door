@@ -65,6 +65,7 @@
 #modal .wb-open .wb-file .wb-fold::after{color:#73481e;font-size:17px}
 #modal .wb-open .wb-fold:focus-visible{outline:2px solid #866136}
 @media(orientation:portrait){
+ #modal.observe.lockbox{padding-block:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-bottom))}
  #modal.observe.lockbox .modal-box{max-height:calc(100vh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
  #modal.lockbox .modal-body{padding:9px 9px 8px 13px;overscroll-behavior:contain}
  #modal .wb-open.wb-comparison{display:flex;flex-direction:column}
@@ -76,6 +77,7 @@
  #modal .wb-open:has(.f-lab) .wb-file .wb-fold{display:flex;text-decoration:none;color:#392916;justify-content:space-between;align-items:center}
  #modal .wb-open:has(.f-lab) .wb-file:not(.open) .wb-content{display:none}
 }
+
 @media(orientation:portrait) and (max-height:660px){
  #modal.lockbox #modal-title{font-size:15px}
  #modal.lockbox .modal-head{padding-block:1px}
@@ -145,4 +147,200 @@
  #modal .wb-open .i186 svg{max-height:35vh}
  #modal .wb-open .i186-help,#modal .wb-open .i186-note{padding-block:2px}
  #modal .wb-open .wb-file .i186{margin:8px auto 3px}
+}
+
+/* A working face and a comparison face share the same drawing and draft. */
+#modal .wb-open.wb-comparison .fw-top{padding:0 0 0 9px;gap:6px}
+#modal .wb-comparison .fw-top b{flex:1}
+#modal .wb-comparison .desk-compare{
+  align-self:stretch;flex:none;border:none;border-left:1px solid #ac9569;background:#142e2c;
+  border-radius:0;box-shadow:none;font:700 14px/1.4 "Gowun Batang",serif;color:#ffdfa3;
+  min-height:44px;padding-inline:9px;touch-action:manipulation}
+#modal .wb-comparison :is(.fw-field,.i186)[hidden],
+#modal .wb-comparison.comparing:not(.fw-win) .fw-tip:not(.wb-miss):not(:has(.wb-trial)){display:none}
+#modal .wb-open.wb-comparison .wb-tray .i186{margin:5px auto}
+#modal .wb-comparison .desk-compare:focus-visible{outline:2px solid #ffdf9a;outline-offset:-3px}
+#modal .wb-open .wb-instructions{min-width:0}
+#modal .wb-open .wb-instructions .fw-tip{margin:6px 9px;font-weight:600;line-height:1.45}
+#modal .wb-open .wb-instructions .fw-tip.wb-miss{color:#742e21;background:#ffefca;border-left:3px solid #a5482e;padding:6px 8px}
+#modal .wb-open .fw-pages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:4px 0;touch-action:pan-y}
+#modal .wb-open .fw-pages button{border:1px solid #907553;min-height:44px;padding:4px 2px;touch-action:pan-y}
+#modal .wb-open .fw-pages button[aria-pressed=true]{color:#fff5e2;background:#20473e;border-color:#143332}
+#modal .wb-open .fw-pages small{font:700 13px/1.35 "Gowun Batang",serif;opacity:1}
+#modal .wb-open .fw-fold[hidden]{display:none}
+#modal .wb-open .fw-stamp:has(.fw-pages) .fw-bank{grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 4px;position:static}
+#modal .wb-open .fw-stamp:has(.fw-pages) .fw-bank button{touch-action:pan-y}
+#modal .wb-open .fw-fold details summary{min-height:44px;padding:9px 3px;box-sizing:border-box}
+#modal .wb-open .fw-pages~.fw-fold{padding-top:0}
+#modal .wb-open .fw-fold .fw-stamps{margin:0}
+#modal .wb-open .fw-fold .fw-stamps button{overflow-wrap:normal}
+#modal .wb-open .fw-field :is(.fw-stop,.fw-tabs,.fw-rack,.fw-bank,.fw-stamps,.fw-plan){touch-action:pan-y}
+#modal .wb-open .fw-field :is(.fw-bank,.fw-rack,.fw-tabs,.fw-stop,.fw-plan,.fw-stamps) button{touch-action:none}
+#modal .wb-open .fw-field:is(.fw-clock,.fw-wheel,.fw-strike,.fw-splice,.fw-timeline,.fw-faceprint,.fw-cloth,.fw-shutter) .fw-tabs button{touch-action:pan-y}
+#modal .wb-open .fw-field.fw-stamp .fw-fold [data-free]{touch-action:pan-y}
+#modal .wb-open .fw-field.fw-stamp .fw-stamps button{touch-action:pan-y}
+#modal .wb-open .fw-stamp .fw-fold>div.fw-stamps{display:grid}
+#modal .wb-open .fw-field.fw-stamp .fw-stamps{grid-template-columns:repeat(auto-fit,minmax(min(105px,100%),1fr))}
+#modal .wb-open .wb-instructions .fw-tip:empty{display:none}
+#modal .wb-open :is(.fw-tip,.wb-summary,.fw-top,.i186-note,.i186-help,.wb-content p,.wb-content div),
+#modal .dial-paper :is(button,p,span),#modal .wb-open .fw-field :is(small,b){word-break:keep-all;overflow-wrap:normal}
+#modal .wb-open .wb-file.open .wb-content{overflow:visible;max-height:none}
+#modal .wb-open .wb-file.open .wb-fold{position:sticky;top:0;z-index:8;background:#fcf2dc;border-bottom:1px solid #bba588;min-height:44px}
+#modal .wb-open .wb-file .wb-fold:focus-visible{outline-offset:-2px}
+@media(orientation:portrait) and (min-height:661px) and (max-width:480px){
+ #modal .wb-open .wb-file.extended-question:not(.open) .wb-content{display:none}
+ #modal .wb-open .wb-file.extended-question .wb-fold{display:flex;align-items:center;justify-content:space-between;min-height:44px;width:100%;padding:4px 2px;text-align:left;gap:6px;background:none;border:0;box-shadow:none;color:#493520;font-size:15px}
+ #modal .wb-open .wb-file.extended-question.open .wb-fold{background:#fcf2dc}
+ #modal .wb-open .wb-file.extended-question .wb-fold:after{content:"＋"}
+ #modal .wb-open .wb-file.extended-question.open .wb-fold:after{content:"−"}
+}
+#modal .wb-open .fw-roller{touch-action:pan-y}
+
+/* The original dial remains full height. The ledger is also the slot picker. */
+#modal .dial-question{display:none}
+#modal .dial-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;align-content:start}
+#modal .dial-index .lock-divider{grid-column:1/-1;font:700 14px/1.3 "Gowun Batang",serif;border-bottom:1px dashed #957955;margin:4px 0}
+#modal .dial-index button,#modal .dial-question{
+  color:#382516;min-width:0;min-height:44px;white-space:normal;word-break:keep-all;
+  overflow-wrap:normal;border:1px solid #ad9069;background:#fffaed;box-shadow:none;border-radius:4px;
+  font:400 14px/1.32 "Gowun Batang",serif;touch-action:pan-y;padding:4px 5px}
+#modal .dial-index button b{display:block;color:#214c42;font-weight:700}
+#modal .dial-index button[aria-pressed=true]{border-color:#1b3a30;color:#fff7e2;background:#23483e}
+#modal .dial-index button[aria-pressed=true] b{color:#ffdfa1}
+#modal .indexed-row{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin:4px 0}
+#modal .indexed-row .padlock{justify-self:center}
+#modal .indexed-row .lock-slots{display:block}
+#modal .indexed-row .dial:not([hidden]),#modal .indexed-row .dial-win{width:100%;box-sizing:border-box}
+#modal .indexed-row .dial-lab{max-width:100%;font-size:14px;font-weight:bold;color:#573c1c}
+#modal .indexed-row .dial[hidden]{display:none}
+#modal .dial-index button:focus-visible,#modal .dial-question:focus-visible{outline:2px solid #b24f21;outline-offset:-2px}
+#modal .dial-neutral{inset-inline:0}
+#modal .dial-entry .dial-neutral b{font-family:"Gowun Batang",Batang,serif;letter-spacing:normal}
+#modal .dial-entry .dial:not(.num) .dial-reel b{font-family:"Gowun Batang",Batang,serif;letter-spacing:normal}
+#modal .dial-entry .dial:not(.num) .dial-win{padding-inline:8px}
+@media(max-width:380px){
+ #modal .dial-entry .dial:not(.num) .dial-reel b{font-size:16px}
+}
+#modal .dial-paper{overflow-wrap:normal}
+@media(orientation:portrait) and (max-height:700px){
+ #modal.lockbox .dial-paper{max-height:none;overflow:visible}
+ #modal .dial-paper .dial-question{display:flex;justify-content:space-between;align-items:center;gap:4px;text-align:left;width:100%;padding:5px 8px;font-size:15px;margin-bottom:6px}
+ #modal .dial-question:after{content:"＋";font-weight:bold;color:#755126}
+ #modal .dial-question[aria-expanded=true]:after{content:"−"}
+ #modal .dial-question[aria-expanded=false]+p{display:none}
+ #modal.lockbox.fw-modal .modal-body:has(.wb-open){padding:5px 5px 5px 7px}
+ #modal .wb-open .wb-instructions .fw-tip{margin:4px 6px}
+ #modal .wb-open .fw-clock .fw-tabs:has(button:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #modal .wb-open .fw-clock .fw-face{margin-block:3px}
+ #modal .wb-open .fw-clock .fw-roller{padding-block:4px}
+ #modal .wb-open .fw-clock .fw-set{margin-top:3px}
+ #modal .wb-open .fw-wheel{display:grid;grid-template-columns:155px minmax(0,1fr);align-items:center;gap:4px}
+ #modal .wb-open .fw-wheel .fw-tabs{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+ #modal .wb-open .fw-wheel .st-wheel{margin:0;width:155px}
+ #modal .wb-open .fw-wheel .st-pool{grid-column:2;grid-row:2;display:grid;grid-template-columns:1fr;gap:3px}
+ #modal .wb-open .fw-wheel .st-spin{grid-column:1/-1;margin:0}
+ #modal .wb-open .fw-timeline:not(.ve-genko) .fw-rack:not(.stack):not(.street){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #modal .wb-open .fw-timeline .fw-bank{margin-block:4px}
+ #modal .wb-open .fw-trail .fw-stop{margin-bottom:2px}
+ #modal .wb-open .fw-trail .fw-stop>div{margin:2px 0}
+ #modal .wb-open .fw-trail .fw-stop{margin-block:4px}
+}
+@media(orientation:landscape) and (min-width:510px){
+ #modal .wb-open.side-guide{grid-template-rows:minmax(0,1fr) auto}
+ #modal .wb-open.side-guide .wb-instructions{grid-area:2/1;max-height:36vh;overflow-y:auto;overscroll-behavior:contain}
+ #modal .wb-open.side-guide .wb-tray{grid-area:1/2/3/3}
+ #modal .wb-open.side-guide .wb-instructions .fw-top{padding:4px 7px}
+ #modal .wb-open:not(.wb-comparison) .wb-instructions .fw-tip:not(:empty){font-size:14px}
+ #modal .wb-open .fw-timeline:not(.ve-genko) .fw-rack:not(.stack):not(.street){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #modal .wb-open .ve-pack{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #modal .wb-open .ve-pack .fw-rack.stack{margin:0}
+ #modal .wb-open .ve-pack .fw-bank{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+ #modal .wb-open .fw-calendar .w-summary{margin:3px}
+ #modal .wb-open .fw-calendar .fw-month{margin:3px 0}
+ #modal .wb-open .fw-calendar .fw-roller{padding-block:3px}
+ #modal .wb-open .fw-panel .fw-cells{margin:0;max-width:345px;margin-inline:auto}
+ #modal .wb-open .fw-press:has(.wb-ledger button:nth-child(6)){display:grid;grid-template-columns:minmax(0,1fr) 115px;gap:7px}
+ #modal .wb-open .fw-press .wb-stamps{margin:3px 0;align-content:center}
+ #modal .wb-open .fw-press:has(.wb-ledger button:nth-child(6)) .wb-stamps{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+ #modal .wb-open .fw-link .fw-links>div{gap:2px}
+ #modal .wb-open .fw-field.fw-stamp .fw-fold .fw-stamps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal.route-desk .wb-open.wb-comparison .wb-tray .i186{grid-row:1/6;grid-column:2;align-self:center;max-height:100%;overflow-y:auto;width:96%;box-sizing:border-box}
+ #modal.lockbox .indexed-row{grid-template-columns:minmax(0,1fr) minmax(175px,42%);align-items:start;gap:8px}
+ #modal.lockbox .indexed-row .lock-slots{position:sticky;top:0;min-width:0}
+ #modal.lockbox .indexed-row .padlock{grid-column:1/-1}
+ #modal.lockbox .indexed-row.long-reel{grid-template-columns:minmax(0,1fr)}
+ #modal.lockbox .indexed-row.long-reel .dial-index{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #modal.lockbox .indexed-row.long-reel .lock-slots{position:static}
+}
+@media(orientation:landscape) and (max-width:710px){
+ #modal.lockbox .indexed-row{grid-template-columns:minmax(0,1fr)}
+ #modal.lockbox .indexed-row .lock-slots{position:static}
+}
+
+/* Keep free vertical lanes and the original drag targets side by side. */
+#modal .wb-open .wb-instructions,#modal .lesson-paper,.hand-sheet section,
+#modal .wb-open .wb-file,#modal .wb-open .wb-tray,#modal.lockbox .modal-body,
+#modal .dial-paper,#modal .dial-entry{scrollbar-width:thin;scroll-padding-block:10px;-webkit-overflow-scrolling:touch}
+#modal .wb-open .fw-field :is(.fw-tabs,.fw-bank,.fw-rack,.fw-plan,.fw-links,.fw-stamps,.fw-stop){touch-action:pan-y}
+#modal .wb-open .fw-field .fw-links button{touch-action:none}
+#modal .wb-open .wb-instructions .desk-compare{align-self:stretch}
+#modal .wb-open .wb-instructions .fw-tip{overflow-wrap:normal}
+#modal .wb-open .fw-field.ve-genko .fw-bank{margin:0}
+#modal .wb-open .fw-field.ve-genko:has(.fw-rack.books){gap:5px}
+#modal .wb-open .fw-field .fw-tabs button{font-family:"Gowun Batang",Batang,serif}
+#modal.lockbox .modal-head .hand-open[data-pinned]{position:relative}
+#modal.lockbox .hand-open[data-pinned]::after{
+  content:attr(data-pinned);position:absolute;right:-6px;top:0;min-width:16px;line-height:16px;
+  font-size:13px;border-radius:10px;color:#162f28;background:#ffdc96}
+.hand-sheet .inq-heading:has([data-pins]:not([hidden])){position:sticky;top:0;z-index:3;background:#203e36;color:#ffefcd;padding:1px 6px;gap:4px}
+.hand-sheet .inq-heading button[data-pins]{text-decoration:underline;text-underline-offset:3px;color:#ffe0a5;padding:3px 5px}
+.hand-sheet .inq-heading button:focus-visible{outline:2px solid #efc575}
+.hand-sheet #held-records{padding:8px 10px;margin:4px 0 10px;background:#fff3d9;color:#342815;border:1px solid #ae8e59}
+.hand-sheet #held-records article+article{border-top:1px dashed #9f7856;margin-top:8px;padding-top:8px}
+.hand-sheet #held-records p{margin:3px 0;white-space:pre-line}
+.hand-sheet .ev-gallery button:focus-visible,#modal .dial-index button:focus-visible{outline-offset:-3px}
+@media(orientation:portrait){
+ #modal .wb-open .fw-timeline:not(.ve-genko) .fw-rack:not(.stack):not(.street):has(button:nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #modal.lockbox .dial-paper .ko-sentence{display:inline}
+ #modal .wb-open.wb-comparison .wb-tray .i186{order:initial}
+ #modal .wb-open .fw-field.ve-pack .fw-rack{margin-top:2px}
+}
+@media(orientation:portrait) and (max-height:660px){
+ #modal .wb-open .fw-field .fw-tabs:has(button:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal .wb-open .fw-field:is(.fw-clock,.fw-compass) .fw-tabs:has(button:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #modal .wb-open .fw-compass .fw-face{margin-block:2px}
+ #modal .wb-open .fw-field:is(.fw-compass,.fw-clock) .fw-roller{padding-block:3px}
+ #modal .wb-open .fw-field.fw-compass .fw-set{margin-top:3px}
+ #modal .wb-open .fw-trail .fw-stop{margin-block:1px}
+ #modal .wb-open .fw-field.fw-compass .fw-roller{padding-block:2px}
+ #modal .wb-open .fw-field.fw-compass .fw-tabs{margin-top:0}
+ #modal .wb-open .fw-field.ve-pack .fw-bank{margin-top:0;padding-block:3px}
+ #modal .wb-open .fw-field.ve-pack .fw-rack.stack{margin-bottom:3px}
+ #modal .wb-open[data-tool=compass] .fw-top{padding-block:2px}
+ #modal .wb-open[data-tool=compass] .fw-tip{margin-block:2px}
+ #modal .dial-index .lock-divider{margin:0}
+ #modal .indexed-row{margin:0;gap:4px}
+ #modal .indexed-row .lock-slots{grid-row:1}
+ #modal.lockbox:has(.indexed-row) .modal-actions{padding-block:3px}
+ #modal.lockbox:has(.indexed-row) .modal-body{padding-block:3px}
+ #modal .dial-index{row-gap:2px}
+ #modal .dial-paper .dial-question{margin:0 0 3px}
+ #modal .wb-open .fw-field.ve-genko{margin:0 4px;align-items:stretch}
+ #modal .wb-open .fw-field.ve-genko :is(.fw-rack.books,.fw-bank){gap:2px;margin:0;padding-block:1px}
+ #modal .wb-open:has(.ve-genko) .wb-instructions .fw-tip:not(.wb-miss){margin:2px 5px}
+ #modal.lockbox.fw-modal:has(.ve-genko){padding-block:calc(3px + env(safe-area-inset-top)) calc(3px + env(safe-area-inset-bottom))}
+ #modal.lockbox.fw-modal:has(.ve-genko) .modal-box{max-height:calc(100dvh - 6px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #modal.lockbox.fw-modal:has(.ve-genko) .modal-body{padding-block:0}
+ #modal.lockbox.fw-modal:has(.ve-genko) .wb-file{padding-block:0}
+}
+@media(orientation:landscape) and (min-width:510px){
+ #modal .wb-open.side-guide.wb-comparison .wb-instructions .fw-top{padding:0 0 0 9px}
+ #modal .wb-open .fw-field.ve-genko :is(.fw-rack.books,.fw-bank){grid-template-columns:repeat(2,minmax(0,1fr));margin:0;align-content:start}
+ #modal .wb-open.wb-comparison.side-guide{grid-template-columns:minmax(0,38fr) minmax(0,62fr)}
+ #modal.lockbox:not(.fw-modal) .modal-body:has(.dial:nth-child(3):last-child){grid-template-columns:minmax(0,31fr) minmax(0,69fr)}
+ #modal.lockbox:not(.fw-modal) .modal-body>.dial-entry{padding-block:2px}
+ #modal .dial-entry .lock-slots.dials{row-gap:4px}
+}
+@media(min-width:560px) and (orientation:landscape) and (max-height:480px){
+ .hand-sheet[open] .inq-heading:has([data-pins]:not([hidden])){top:0;padding:1px 6px}
 }

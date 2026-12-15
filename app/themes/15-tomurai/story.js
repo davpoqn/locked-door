@@ -343,31 +343,31 @@ G.registerStory('15-tomurai', (K) => {
   // ───────── 장면들 ─────────
   const SCENES = [
     // 1. 액자 — 1936년 3월 18일 아침의 3등 객차, 창 안의 학생과 노인
-    { cap: '1936년 3월 18일 아침, H시로 가는 3등 객실. 맞은편 노인이 말을 걸어왔다.', svg: () => page(coachOutside()) },
+    { cap: '1936년 3월 18일 아침, 달리는 열차 안. 맞은편 노인이 내게 말을 걸었다.', svg: () => page(coachOutside()) },
 
     // 2. 때와 곳 — 2년 전 겨울 새벽, 육교 밑 커브를 도는 444호 화물과 부채꼴 기관고
-    { cap: '2년 전 겨울, 철도 도시 H시. 사람을 스무 몇 번이나 친 기관차 444호가 있었다.', dark: true, svg: () => page(townNight()) },
+    { cap: '두 해 전 겨울, 철도 도시 H시. 사고가 유난히 잦은 기관차 444호가 있었다.', dark: true, svg: () => page(townNight()) },
 
     // 3. 장례 기관차 — 칠 때마다 장의사에서 사 와 운전실 천장에 단 화환
-    { cap: '칠 때마다 기관수는 기관고 뒤 짓포샤에서 화환을 사 와, 운전실에 마흔아흐레 달았다.', dark: true, svg: () => page(legend(), '#1c1613') },
+    { cap: '사고가 날 때마다 기관사는 장의사에서 화환을 사다 운전실에 마흔아흐레씩 달았다.', dark: true, svg: () => page(legend(), '#1c1613') },
 
     // 4. 사람들(1) — H 기관고
-    { cap: '444호를 모는 오사다 센조와 스기모토. 기관고엔 젊은 조역 가타야마가 있었다.', svg: () => page(sheet(`
+    { cap: '444호의 운전실에는 두 사람이 탔다.', people: [['오사다 센조', '기관사'], ['스기모토', '기관사와 함께 타는 조수'], ['가타야마', '사고를 조사하는 젊은 철도원'], ['요시오카', '가타야마와 함께 움직이는 직원']], svg: () => page(sheet(`
         <path d="M220 214V196H1380V214M600 196V214M1000 196V214" stroke="${INK}" stroke-width="3" fill="none"/>${chip(800, 204, 'H 기관고', 26, INK, PAPER)}
         ${link(315, 350, 505, 350, '함께 조사')}${link(1095, 350, 1285, 350, '한 운전실')}
         ${cam(220, 350, 'katayama', '가타야마', 'H 기관고의|젊은 조역', 0.9)}
         ${cam(600, 350, 'yoshioka', '요시오카', '기관고 직원.|조역을 따라다닌다', 0.9)}
-        ${cam(1000, 350, 'osada', '오사다 센조', '444호 기관수.|별명은 오사센', 0.9)}
+        ${cam(1000, 350, 'osada', '오사다 센조', '444호를 모는|기관사', 0.9)}
         ${cam(1380, 350, 'sugimoto', '스기모토 후쿠타로', '444호 조수.|서른이 안 된 사내', 0.9)}`), '#e6d9bd') },
 
     // 5. 사람들(2) — 장의사 주인, B읍 순사, 이야기를 들려주는 노인
-    { cap: '기관고 뒤 장의사의 주인, B읍의 안도 순사. 그리고 이 이야기를 들려주는 노인.', svg: () => page(sheet(`
+    { cap: '노인의 이야기 속엔 철길 밖 사람들도 있었다.', people: [['짓포샤 주인', '화환을 파는 장의사'], ['안도', 'B읍 파출소 순사'], ['맞은편 노인', '이야기를 들려주는 옛 철도원']], svg: () => page(sheet(`
         ${chip(320, 196, 'H시 기관고 뒤', 24)}${chip(780, 196, 'B읍', 24)}${chip(1270, 196, '2년 뒤, 열차 안', 24)}
         ${cam(320, 350, 'owner', '짓포샤 주인', '기관고 뒤 장의사.|444호의 화환을 판다', 0.9)}
         ${cam(780, 350, 'ando', '안도 순사', 'B읍 파출소의|팔자수염 순사', 0.9)}
-        ${cam(1270, 350, 'oldman', '맞은편 노인', '2년 전까지|H 기관고에 있었다', 0.9)}
+        ${cam(1270, 350, 'oldman', '맞은편 노인', '옛 철도원|두 해 전 퇴직', 0.9)}
         <path d="M1170 420C1080 520 1080 600 1110 660" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12" fill="none"/>
-        ${qmark(1110, 694, '왜 그만두었을까? 해마다 오늘, 왜 H에?', 38)}`), '#e6d9bd') },
+        ${qmark(1110, 694, '철도를 그만둔 까닭은?', 38)}`), '#e6d9bd') },
 
     // 6. 그날 새벽 — 화물 홈, 바퀴를 보고 온 조수의 말없는 신호
     { cap: '1934년 2월 11일 새벽, 바퀴를 보고 온 조수 스기모토가 말없이 그을음을 닦았다.', dark: true, sfx: 'thud', svg: () => page(platform()) },
@@ -400,18 +400,18 @@ G.registerStory('15-tomurai', (K) => {
         <g filter="url(#sb-cut)"><rect x="670" y="340" width="260" height="200" fill="${PAPER}"/></g><circle cx="800" cy="350" r="12" fill="${RED}"/>
         ${loco(700, 476, 0.165)}<path d="M829 406V414" stroke="${INK}" stroke-width="2"/>
         <text x="800" y="522" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="32" fill="${INK}">444호</text>
-        ${[[300, 230, '왜 늘 일요일 새벽,|같은 커브일까?', -4], [1300, 230, '왜 하필|444호일까?', 3], [300, 650, '돼지는 어떻게|선로까지 갔을까?', 2], [1300, 650, '노인은 왜 해마다|오늘 H에 갈까?', -3]].map(([x, y, t, r]) => `
+        ${[[300, 230, '왜 늘 일요일 새벽,|같은 커브일까?', -4], [1300, 230, '왜 하필|444호일까?', 3], [300, 650, '돼지는 어떻게|선로까지 갔을까?', 2], [1300, 650, '노인은 해마다 오늘|어디로 향할까?', -3]].map(([x, y, t, r]) => `
           <g transform="rotate(${r} ${x} ${y})" filter="url(#sb-cut)"><rect x="${x - 190}" y="${y - 100}" width="380" height="200" fill="#f3ead3"/></g>
           <circle cx="${x}" cy="${y - 92}" r="12" fill="${RED}"/>
           <text x="${x}" y="${y - 10}" text-anchor="middle" font-family="Nanum Pen Script" font-size="52" fill="${INK}" transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? 56 : 0}">${l}</tspan>`).join('')}</text>`).join('')}`) },
 
     // 10. 탐정 — 학생인 나는 이야기 속 조역 가타야마가 된다
-    { cap: '학생인 나는 이야기 속 조역 가타야마가 된다. 먼저 노인의 승차권과 보따리부터.', svg: () => page(coachInside(), TEAK) },
+    { cap: '열차에 탄 나는 학생이다. 이야기에 들어가기 전에 노인의 승차권과 보따리를 살펴보자.', svg: () => page(coachInside(), TEAK) },
 
     // 11. 빈 진상 페이지
-    { cap: '이 책엔 아직 빈 페이지가 다섯 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '노인의 이야기는 여기서부터 두 해 전, 서리 내린 아침으로 돌아간다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
-        ${['서리 내린 새벽', 'B읍의 커브', '별빛 잠복', '토요일 저녁', '3월 18일'].map((t, i) => { const x = 190 + i * 305; return `
+        ${['서리 내린 새벽', 'B읍의 커브', '별빛 잠복', '뒷골목의 가게', '3월 18일'].map((t, i) => { const x = 190 + i * 305; return `
           <g filter="url(#sb-cut)"><rect x="${x - 120}" y="200" width="240" height="320" rx="6" fill="#e6d9bd"/></g><rect x="${x - 104}" y="216" width="208" height="288" fill="none" stroke="${GOLD}" stroke-width="3"/>
           <text x="${x}" y="400" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="120" fill="#c9b892">?</text>
           <text x="${x}" y="574" text-anchor="middle" font-family="Gowun Batang" font-size="28" fill="${PAPER}">${t}</text>`; }).join('')}`, '#2a2018') },

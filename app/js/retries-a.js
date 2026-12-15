@@ -42,7 +42,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
     return G.RetryQuestion('“#first에서 #last까지, 중간에 걸음이 바뀔 자리가 있습니까?”')(c,v);
   },
   '01.2.card': G.RetryQuestion('‘#1’에 들어와 ‘#2’ 차림이라면, 장화를 챙길 틈은 언제였을까?'),
-  '01.3.gap': G.RetryQuestion('#start부터 #end까지. 두 사람이 모두 자리를 비울 수 있는 구간일까?'),
+  '01.3.gap': G.RetryQuestion('#start부터 #end까지. 그사이 마틸드를 직접 보았다는 사람은 없었나?'),
   '01.4.sort': G.RetryQuestion('손자국은 #1, 목 자국은 #5. 이 시각대로 몸을 움직여 보자.'),
   '01.4.height': G.RetryQuestion('#0을 키로 놓고 같은 자세를 취하면 손이 벽의 어느 높이에 닿을까?'),
   '01.5.jacq': G.RetryQuestion('꺼낸 이와 가져간 이를 ‘#1’과 ‘#2’로 적으면 #3의 동선도 맞을까?'),
@@ -94,7 +94,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   // 05
   '05.0.wire': G.RetryQuestion('#time 도착으로 전보를 보내면 그 전에 탈 열차와 갈아탈 시간이 맞을까?'),
   '05.1.road': G.RetryQuestion('역에서 ‘#1’을 지나 ‘#4’ 쪽까지 걸어 보자. 바다는 어느 쪽일까?'),
-  '05.2.habits': G.RetryQuestion('커프스는 ‘#1’, 구두끈은 ‘#2’. 두 손으로 차례로 해 보면 시간이 얼마나 들까?'),
+  '05.2.habits': G.RetryQuestion('‘#1’으로 본 커프스를 평소 초상과 견줘 보자. 주머니 속 물건과 시계 위치도 따로 살폈나?'),
   '05.3.route': G.RetryQuestion('‘#2’에서 ‘#3’ 쪽으로 걸으면 어느 지점에서 소리가 날까?'),
   '05.4.returned': G.RetryQuestion('‘#7’까지 봤다고 치자. 마틴이 선 곳에서 모자와 외투는 어떻게 보였을까?'),
   '05.5.exit': G.RetryQuestion('계단에서 #1, 나간 곳은 ‘#4’. 문을 나서는 순간에도 이 셈이 성립할까?'),
@@ -114,7 +114,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   '06.2.door4': G.RetryQuestion('‘#2’ 쪽으로 나간 뒤 누가 안에서 문을 걸 수 있었나?'),
   '06.3.shut': G.RetryQuestion('자물쇠는 ‘#1’, 위 빗장은 ‘#2’. 안과 밖에서 차례로 밀면 어디가 버틸까?'),
   '06.4.win': G.RetryQuestion('창턱이 ‘#1’ 높이라면 사다리에 선 사람의 손끝은 어디까지 닿을까?'),
-  '06.5.sorted': G.RetryQuestion('안쪽 열쇠를 ‘#3’으로 적었다. 밤부터 아침까지 문에 손을 댄 때를 되짚어 보자.'),
+  '06.5.sorted': G.RetryQuestion('안쪽 열쇠는 ‘#3’. 문틀이 달라진 순간에 열쇠까지 움직였다는 증거가 있나?'),
   '06.6.board': G.RetryQuestion('사다리 가설과 ‘#2’. 그 일을 실제로 해냈다면 어디에 흔적이 남을까?'),
   '06.7.denzil': G.RetryQuestion('행선지는 ‘#1’, 까닭은 ‘#2’. 남에게 말한 까닭과 속셈이 같았을까?'),
   '06.8.heard': G.RetryQuestion('‘#1’을 가리켰다고 치자. 그 말을 들은 쪽에서도 같은 사람을 떠올렸을까?'),

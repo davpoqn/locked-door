@@ -267,8 +267,17 @@
     const r = rng(seed); x.lineWidth = 1;
     for (let i = 0; i < 160; i++) { x.strokeStyle = r() < 0.5 ? 'rgba(120,96,50,.5)' : 'rgba(235,220,170,.5)'; const y = r() * h; x.beginPath(); x.moveTo(0, y); x.lineTo(w, y + (r() - 0.5) * 6); x.stroke(); }
   });
-  const tatamiMat = (faded) => tmat(faded ? 'tatami-red' : 'tatami', 128, 256, (x, w, h) => {
-    x.fillStyle = faded ? '#a8845a' : '#bba56b'; x.fillRect(0, 0, w, h);
+  const tatamiMat = (faded) => tmat(faded ? 'tatami-red' : 'tatami', 256, 512, (x, w, h) => {
+    x.fillStyle = faded ? '#987854' : '#af9d69'; x.fillRect(0, 0, w, h);
+    // Light catches the rush bundle on one side of each warp thread.
+    for(let j=0;j<h;j+=3)for(let a=0;a<w;a+=16){
+      x.fillStyle=(j/3+a/16)%2?'#f0db9966':'#3c321d3d';
+      x.fillRect(a,j,14.5,1.1);
+      x.fillStyle='#382e1e48';x.fillRect(a+14,j,2,.9);
+    }
+    const edge=x.createLinearGradient(0,0,w,0);
+    for(const [at,c] of [[0,'#392a1cad'],[.09,'#2f271018'],[.63,'#fbda9b18'],[.96,'#3b311a39'],[1,'#312212a7']])edge.addColorStop(at,c);
+    x.fillStyle=edge;x.fillRect(0,0,w,h);
     for (let y = 0; y < h; y += 4) { x.fillStyle = (y / 4) % 2 ? 'rgba(0,0,0,.07)' : 'rgba(255,245,210,.07)'; x.fillRect(0, y, w, 4); }
     x.strokeStyle = 'rgba(70,55,30,.25)'; x.lineWidth = 1;
     for (let xx = 8; xx < w; xx += 16) { x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, h); x.stroke(); }

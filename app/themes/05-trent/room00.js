@@ -2,7 +2,7 @@
 // 근거: design/puzzles/05-trent.md ‘방 0’, design/themes/05-trent.md ‘방 0’ 배치표, 원작 2장. 검사: tools/puzzles/05-trent/room00.py
 G.registerRoom('05-trent', 0, {
   title: '신문사 사주실',
-  intro: '6월 14일 월요일 오후, 런던 Fleet Street 뒷골목의 신문사 사주실. 미국의 거물 시그스비 맨더슨이 잉글랜드 남쪽 바닷가 별장에서 총에 맞아 죽었다.',
+  intro: '6월 14일 월요일 오후, 런던 신문사. 맨더슨이 바닷가 별장에서 숨졌다. 사주가 나를 불렀다. 나는 특파원 필립 트렌트다.',
   place: '몰로이 경의 방',
   stand: [4.8, 2], face: 'w',   // 동쪽 트인 바닥에서 몰로이 경과 책상·전화가 있는 서쪽을 본다
   size: [6.0, 5.0], height: 3.4, cut: 's',

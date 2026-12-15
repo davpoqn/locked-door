@@ -3,7 +3,7 @@
 G.registerRoom('16-d-zaka', 1, {
   title: '찻집 창가',
   place: '하쿠바이켄 창가',
-  intro: '9월 초 무더운 밤, 언덕길 카페 하쿠바이켄 창가. 길 건너 헌책방 안쪽 장지문의 격자가 닫힌 뒤로, 그 집은 쥐 죽은 듯 조용하다.',
+  intro: '9월 초 무더운 밤. 아케치와 나는 찻집 하쿠바이켄 창가에 앉았다. 길 건너 헌책방의 격자가 닫힌 뒤로 인기척이 없다.',
   view: 'fp', stand: [1.0, 2.6], face: 'n',   // QA 11/28: [1.6, 2.4]는 明智가 1 m 앞에서 화면 오른쪽 절반을 막았다
   size: [5.46, 7.28], height: 3.0, cut: 's',
   floor: '#6b4a30', floorStyle: 'boards', wall: '#e6dfc8', skirting: 0x5c3d24,

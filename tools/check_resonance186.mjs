@@ -1,4 +1,4 @@
-// Run sequentially with node tools/check_instruments186.mjs [path/to/msedge.exe].
+// Run sequentially with node tools/check_resonance186.mjs [path/to/msedge.exe].
 // Real model and magnifier camera. Simulated time, no play data or external assets.
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
@@ -16,7 +16,8 @@ try {
   const active=path.join(profile,'DevToolsActivePort');
   for(let i=0;!fs.existsSync(active)&&i<100;i++)await sleep(100);
   const port=parseInt(fs.readFileSync(active,'utf8'));
-  const page=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(e=>e.type==='page');
+  const pages=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).filter(e=>e.type==='page');
+  const page=pages.find(p=>p.url==='about:blank')||pages[0];
   ws=new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((res,rej)=>{ws.onopen=res;ws.onerror=rej});
   let count=0;
@@ -40,7 +41,7 @@ try {
   };
   const read=f=>fs.readFileSync('app/'+f,'utf8');
   const size=(width,height)=>send('Emulation.setDeviceMetricsOverride',{width,height,mobile:true,deviceScaleFactor:1});
-  await send('Page.enable');await send('Page.bringToFront');await send('Runtime.enable');await size(390,844);
+  await send('Runtime.enable');await size(390,844);
   await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
 
   const output=process.env.PROOF6;
@@ -97,13 +98,35 @@ try {
       if(!!G.Resonance.presented(c,p.lock)===['01.1.route','10.0.log'].includes(name))throw Error('duplicate replay policy');
       const cv=document.querySelector('.scene-detail');
       const get=()=>cv.toDataURL('image/jpeg',.9).split(',')[1];
-      const a0=get();
+      const a0=get(),motion=snapshot();
       now+=165;G.Direction.frame(.05,now);const a1=get();
       now+=268;G.Direction.frame(.05,now);const a2=get();
       const change=a0!==a1||a0!==a2;
+      summary.moved=snapshot()!==motion;
+      // A changing exposure alone is insufficient for a new moving part.
+      if(/^(yardLamp|splice|ruling|magneto|attic|swivel|cutoff|hatch|noon|rose|reel|screenEast|loose|escapement|cashbox|railway|punch|alley|parcels|rim|iron|cold|pulseWatch)$/.test(summary.kind)&&!summary.moved)throw Error(name+' stationary mechanism');
       now+=211;G.Direction.frame(.05,now);
       G.Direction.conclude(c,p);G.Direction.clear();
       if(cv.isConnected||before!==snapshot())throw Error(name+' not restored');
+      if(name==='19.8.reizou'||name==='02.4.glue'){
+        const memory=()=>[rr.info.memory.geometries,rr.info.memory.textures,rr.info.programs.length];
+        const baseline=memory();
+        let delivered=0;
+        for(let trial=0;trial<12;trial++){
+          G.Direction.start(c,scene);
+          for(let n=0;n<20;n++){
+            G.Direction.solve(c,p,false);
+            if(G.Resonance.show(document.querySelector('section'),c,p,550))delivered++;
+          }
+          now+=373;G.Direction.frame(.04,now);
+          if(document.querySelectorAll('.scene-detail').length!==1)throw Error('overlap on '+name);
+          G.Direction.clear();
+          if(before!==snapshot()||document.querySelector('.scene-detail'))throw Error('orphan on '+name);
+        }
+        const end=memory();
+        if(delivered!==12||end.some((v,i)=>v>baseline[i]))throw Error('retained lens '+name+': '+baseline+' to '+end);
+        summary.stress={baseline,end,delivered};
+      }
       const warn=notes.splice(0);
       return {summary,change,a0,a1,a2,warn};
     };true;

@@ -38,11 +38,19 @@ const seek=(q,read,x,n)=>{
 let desk;
 try{
 G.Play.cur={themeId:l.t,n:+l.n,stage:G.ROOMS[l.t][l.n],st:{seen:{diagram:true},flags:{},inv:[]}};
+if(mode==='rebuild'){
+  // Fixtures are the physical quantities entered in a previous session.
+  const restored=[[4,5],[10,7],[8,8,4],[2,0,0],[126,20],[5,15,7],[10,0,2],[3,2,3,1],[0,6,1,1,2],[1,0],[0,15],[66,-43,11],[10,8],[8,16],[0,1,0],[3,2,1],[15,20,0],[1,1,5],[1,2,1]];
+  s.trial187={values:restored[+l.t.slice(0,2)-1],axis:0};
+  G.Play.cur.st.seen={kando:true,hara:true,hyaku:true,juu:true};
+  G.Play.cur.st.inv=['stopwatch'];
+}
 desk=G.Fieldwork.bind(box,l,s,mode);
 if(desk.read())throw Error('initial');
 for(let i=0;i<ans.length;i++){
 const x=ans[i],idx=o(i)?.indexOf(x)
 switch(mode){
+case 'rebuild':click('[data-ink]');i=99;break;
 case 'study':{
  const selectors=all('.i186-controls button:not(.i186-stamp)').slice(-ans.length);
  for(let j=0;j<o(i).length&&!selectors[i].textContent.endsWith(' · '+G.Studies186.label(G.Instruments186.key(G.Play.cur,l),G.Play.cur.st.inv,x));j++)selectors[i].click();
@@ -76,7 +84,13 @@ case 'cipher':case 'trail': {
 }
 case 'file':click('[data-slot]',i);choose('[data-token]',x);break;
 case 'shutter':click('[data-slot]',i);seek('.fw-port .fw-roller button:last-child',()=>label($('.fw-port strong')),x,o(i).length);click('[data-set]');break;
-case 'stamp':click('[data-token]',idx);click('[data-slot]',i);break;
+case 'stamp':{
+  const group=all('.fw-fold').findIndex(page=>page.querySelector('[data-slot="'+i+'"]'));
+  if(group>=0&&!shown(all('[data-slot]')[i]))click('[data-page]',group);
+  click('[data-token]',idx);
+  if(!shown(all('[data-slot]')[i]))throw Error('hidden stamp slot '+i);
+  click('[data-slot]',i);break;
+}
 case 'link':case 'place':click('[data-slot="'+i+'"]');click('[data-token]',idx);break;
 case 'timeline':choose('[data-token]',x);break;
 case 'code':case 'ledger':click('[data-char="'+x+'"]');break;
@@ -102,7 +116,8 @@ if(JSON.stringify(ans)!==JSON.stringify(desk.read()))throw Error('undo lost on r
 count++;
 }catch(e){fail.push([l.key,mode,e.message])}finally{desk?.dispose()}}
 } finally {G.Play.cur=prior;G.Save.persist=persist;box.remove()}
-const expected=G.CATALOG.filter(t=>!t.tutorial).length===11?(G.Studies186?111:107):G.Studies186?214:G.Instruments186?203:201;
+const slim=G.CATALOG.filter(t=>!t.tutorial).length===11;
+const expected=(slim?(G.Studies186?111:107):G.Studies186?214:G.Instruments186?203:201)+(G.Recon187?(slim?5:7):0);
 if(count!==expected || fail.length) throw Error(JSON.stringify({count,expected,fail}));
 console.log("Fieldwork passed",count);return [count,fail]
 })()

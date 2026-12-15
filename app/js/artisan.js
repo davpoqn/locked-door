@@ -65,7 +65,7 @@ G.Artisan = (() => {
     '5.13': ['lamp',77,-20,-12], // 서랍과 아파트
     '5.14': ['blue',91,38,12,-19], // 울타리와 잔디
     '5.15': ['linen',86,-17,9], // 창가와 웨이터
-    '5.16': ['lamp',66,-13,-4], // 홀 원근과 종업원
+    '5.16': ['lamp',48,-13,-4], // 홀 원근과 종업원
     '6.1': ['blue',74,-18,-3], // 접시 선반과 개수대
     '6.2': ['blue',95,41,-18,-9], // 계단과 좁은 복도
     '6.3': ['lamp',98,48,-10,-8], // 층계의 인물 겹침
@@ -966,7 +966,23 @@ G.Artisan = (() => {
       frieze(x,w,0,24,pitch,'#254944','#f0d5a4ca',false);
     }else{
       x.fillStyle='#49281838';x.fillRect(0,0,w,h);
-      for(let i=0;i<cols;i++)panel(x,i*pitch+5,17,pitch-10,h-48,'#332112af','#e6c98e7d');
+      if(rm.title==='도서실과 약품실'){
+        // Oiled oak wainscot, below the plain plaster. The uninterrupted
+        // rail does not imply a door or a hidden compartment.
+        const y=120;
+        x.fillStyle='#462d24';x.fillRect(0,y,w,h-y);
+        for(let i=0;i<1250;i++){
+          x.fillStyle=i%3?'#160a061f':'#c7986630';
+          x.fillRect(w*r(),y+(h-y)*r(),.7,1+r()*46);
+        }
+        for(let i=0;i<cols;i++)panel(x,i*pitch+5,y+11,pitch-10,h-y-37,'#1d110ff5','#efb27b99');
+        for(const [e,a,c] of [[-2,11,'#1e110e'],[-3,2,'#92674d'],[2,2,'#d3a577'],[7,1,'#92674d']]){
+          x.fillStyle=c;x.fillRect(0,y+e,w,a);
+        }
+        const shade=x.createLinearGradient(0,0,0,y);
+        shade.addColorStop(0,'#1b0e0c8c');shade.addColorStop(.65,'#64473239');shade.addColorStop(1,'#44251762');
+        x.fillStyle=shade;x.fillRect(0,0,w,y);
+      }else for(let i=0;i<cols;i++)panel(x,i*pitch+5,17,pitch-10,h-48,'#332112af','#e6c98e7d');
       x.fillStyle='#2613098e';x.fillRect(0,0,w,13);
       x.fillStyle='#e8bf8687';x.fillRect(0,11,w,2);
     }
@@ -1124,10 +1140,361 @@ G.Artisan = (() => {
     mat.specular.setHex(0x393531);mat.shininess=28;
   }
 
-  // The prop library shares solid swatches across chapters. Give large
-  // unpainted surfaces room-local finishes, including replacement states.
-  // Decals, letters, indicators, portraits, clothing and glass are left alone.
-  function finishes(rm){
+  // Draw-only batches. Never reparent or replace a gameplay mesh. They stay
+  // available to ray tests, collision, evidence photos, highlight and animation.
+  // A batch spans one rigid prop (or a run of unchanging outdoor wall pieces).
+  function fixedPass(scene){
+    if(!scene?.isScene)return null;
+    const layer=new T.Group(), books=new Map(), hidden=[];
+    const prior=scene.onBeforeRender,after=scene.onAfterRender;
+    layer.name='Static surface pass';layer.visible=false;
+    scene.add(layer);
+    const inv=new T.Matrix4(),local=new T.Matrix4(),normal=new T.Matrix3();
+    const v=new T.Vector3();
+    function combine(parent,parts,lines){
+      let count=0,indices=0;
+      for(const m of parts){
+        count+=m.geometry.attributes.position.count;
+        indices+=m.geometry.index?.count??m.geometry.attributes.position.count;
+      }
+      // Small rigid primitives only, and no 32-bit index requirement.
+      if(count>60000 || count>parts.length*144)return;
+      const xyz=new Float32Array(count*3),uv=lines?null:new Float32Array(count*2);
+      const normals=lines?null:new Float32Array(count*3),order=new Uint16Array(indices);
+      let off=0,at=0;
+      inv.copy(parent.matrixWorld).invert();
+      for(const m of parts){
+        const {attributes:a,index}=m.geometry;
+        local.multiplyMatrices(inv,m.matrixWorld);
+        if(local.determinant()<=0)return;
+        if(normals)normal.getNormalMatrix(local);
+        for(let i=0;i<a.position.count;i++){
+          v.fromBufferAttribute(a.position,i).applyMatrix4(local).toArray(xyz,(off+i)*3);
+          if(!lines){
+            v.fromBufferAttribute(a.normal,i).applyNormalMatrix(normal).toArray(normals,(off+i)*3);
+            uv[(off+i)*2]=a.uv.getX(i);uv[(off+i)*2+1]=a.uv.getY(i);
+          }
+        }
+        const n=index?index.count:a.position.count;
+        for(let i=0;i<n;i++)order[at++]=off+(index?index.getX(i):i);
+        off+=a.position.count;
+      }
+      const geom=new T.BufferGeometry();
+      geom.setAttribute('position',new T.BufferAttribute(xyz,3));
+      if(!lines){
+        geom.setAttribute('normal',new T.BufferAttribute(normals,3));
+        geom.setAttribute('uv',new T.BufferAttribute(uv,2));
+      }
+      geom.setIndex(new T.BufferAttribute(order,1));
+      geom.computeBoundingSphere();
+      const first=parts[0],copy=lines?new T.LineSegments(geom,first.material):new T.Mesh(geom,first.material);
+      copy.castShadow=first.castShadow;copy.receiveShadow=first.receiveShadow;
+      copy.matrixAutoUpdate=false;copy.visible=false;
+      copy.userData.noPick=true;copy.userData.noMeasure=true;
+      copy.name='Static '+(parent.userData.spaceEntry?.p?.model||'wall');
+      layer.add(copy);
+      return {copy,parts,geometry:parts.map(m=>m.geometry),transforms:parts.map(m=>m.matrix.clone()),
+        faces:parts.map(m=>m.parent!==parent?m.parent.matrix.clone():null)};
+    }
+    function add(owner,only){
+      if(!owner || books.has(owner) || owner.userData.npc)return;
+      const batches=[];
+      owner.updateWorldMatrix(true,true);
+      // Shutters, doors and folding screens retain their hinge. Compile
+      // their static leaves in hinge-local coordinates, never across hinges.
+      if(only)collect(owner,only,batches);
+      else owner.traverse(parent=>{
+        if(parent.isGroup && parent.children.length>=3 && !parent.userData.npc)collect(parent,null,batches);
+      });
+      if(!batches.length)return;
+      books.set(owner,batches);
+      owner.addEventListener('removed',removed);
+    }
+    function collect(parent,only,batches){
+      const pending=new Map();
+      for(const part of only||parent.children){
+        // Child transforms below a separate group may be animated. Do not
+        // flatten them into the parent. Toon outlines follow their own face.
+        if(!part.isMesh || part.parent!==parent || part.isSkinnedMesh || part.isInstancedMesh ||
+          !part.visible || part.renderOrder || part.morphTargetInfluences || part.userData.noMeasure ||
+          part.userData.noPick || part.userData.canopy || part.userData.imprint || part.userData.hull)continue;
+        const mt=part.material;
+        if(!mt || !mt.visible || mt.transparent || mt.opacity!==1 || mt.alphaTest || mt.vertexColors ||
+          !(mt.isMeshToonMaterial || mt.isMeshPhongMaterial || mt.isMeshLambertMaterial || mt.isMeshBasicMaterial))continue;
+        for(const m of [part,...part.children]){
+          const line=m.isLineSegments;
+          if(m!==part && !(m.userData.hull||line&&m.userData.ink))continue;
+          const g=m.geometry,s=m.material;
+          if(!s || !s.visible || s.transparent || s.vertexColors || s.isShaderMaterial || m.renderOrder ||
+             !m.visible || m.layers.mask!==1 || !g?.attributes?.position || (!line&&(!g.attributes.uv||!g.attributes.normal)) ||
+             g.drawRange.start || g.drawRange.count!==Infinity || g.attributes.position.count>1600)continue;
+          const k=[line?1:0,s.id,+m.castShadow,+m.receiveShadow].join('/');
+          if(!pending.has(k))pending.set(k,[]);
+          pending.get(k).push(m);
+        }
+      }
+      for(const parts of pending.values()){
+        if(parts.length<3)continue;
+        const b=combine(parent,parts,parts[0].isLineSegments);
+        if(b){b.host=parent;batches.push(b)}
+      }
+    }
+    function removed(){
+      this.removeEventListener('removed',removed);
+      for(const b of books.get(this)||[]){layer.remove(b.copy);b.copy.geometry.dispose()}
+      books.delete(this);
+    }
+    function restore(){
+      for(const m of hidden)m.layers.mask=1;
+      hidden.length=0;layer.visible=false;
+    }
+    function eligible(owner,b){
+      const root=b.host,mat=b.copy.material;
+      if(!mat.visible || mat.transparent || mat.opacity!==1)return false;
+      for(let p=root;p!==owner;p=p.parent)if(!p?.visible || p.renderOrder || p.userData.npc)return false;
+      for(let i=0;i<b.parts.length;i++){
+        const m=b.parts[i],face=m.parent;
+        if(!face || !m.visible || m.layers.mask!==1 || m.renderOrder || m.material!==mat || m.geometry!==b.geometry[i] ||
+           m.geometry.drawRange.start || m.geometry.drawRange.count!==Infinity || !m.matrix.equals(b.transforms[i]) ||
+           m.castShadow!==b.copy.castShadow || m.receiveShadow!==b.copy.receiveShadow ||
+           (face!==root && (!b.faces[i] || !face.visible || face.parent!==root || !face.matrix.equals(b.faces[i]))))return false;
+      }
+      return true;
+    }
+    function begin(renderer,s,camera){
+      restore();
+      prior?.apply(this,arguments);
+      if(camera.layers.mask!==1 || s.overrideMaterial)return;
+      layer.visible=true;
+      for(const [root,batches] of books){
+        let skip=root.userData.spaceEntry?.faded;
+        for(let p=root;p!==scene;p=p.parent){
+          if(!p?.visible || p.renderOrder){skip=true;break}
+        }
+        for(const b of batches){
+          const obj=b.copy;
+          obj.visible=!skip && eligible(root,b);
+          if(!obj.visible)continue;
+          obj.matrixWorld.copy(b.host.matrixWorld);
+          for(const m of b.parts){m.layers.mask=0;hidden.push(m)}
+        }
+      }
+    }
+    function end(){restore();after?.apply(this,arguments)}
+    scene.onBeforeRender=begin;scene.onAfterRender=end;
+    return {add,dispose(){
+      restore();
+      if(scene.onBeforeRender===begin)scene.onBeforeRender=prior;
+      if(scene.onAfterRender===end)scene.onAfterRender=after;
+      for(const root of books.keys())removed.call(root);
+      scene.remove(layer);
+    }};
+  }
+
+  // Period finishes use room-owned canvases only on known, non-text-bearing
+  // surfaces. Keep the authored states, glazing, light switches and decals.
+  function clothPattern(x,w,h,r,study){
+    const ink=study?'#1f3030':'#202736',field=study?'#712e22':'#672832';
+    const gold=study?'#af8555':'#ad9162',jade=study?'#57665a':'#40575b';
+    const rect=(inset,c)=>{x.fillStyle=c;x.fillRect(inset,inset,w-inset*2,h-inset*2)};
+    rect(ink);
+    for(const [a,c] of [[4,gold],[6,field],[12,gold],[14,ink],[43,gold],[45,field],[52,gold],[54,field]])rect(a,c);
+    function leaf(a,b,angle,k,color){
+      x.save();x.translate(a,b);x.rotate(angle);x.scale(k,k);
+      x.fillStyle=color;x.beginPath();x.moveTo(-1,0);x.quadraticCurveTo(0,-.84,1,0);
+      x.quadraticCurveTo(0,.84,-1,0);x.fill();x.restore();
+    }
+    function flower(a,b,k){
+      for(let j=0;j<8;j++){
+        const t=j*PI*.25;
+        leaf(a+Math.cos(t)*k*.58,b+Math.sin(t)*k*.58,t,k*.51,j%2?jade:gold);
+      }
+      x.fillStyle='#c3a474';x.fillRect(a-k*.15,b-k*.15,k*.30,k*.30);
+    }
+    for(let i=0;i<2;i++){
+      const px=i?28:w-28,py=i?28:h-28;
+      for(let a=28;a<w-20;a+=28)flower(a,py,10);
+      for(let b=56;b<h-38;b+=28)flower(px,b,10);
+    }
+    x.save();x.beginPath();x.rect(55,55,w-110,h-110);x.clip();
+    for(let row=0;row<12;row++){
+      const y=62+row*28;
+      for(let a=54+(row%2)*24;a<w-44;a+=48){
+        if(study){leaf(a-6,y,-.8,7,'#a36646');leaf(a+6,y,.8,7,'#a36646')}
+        else flower(a,y,5);
+      }
+    }
+    x.restore();
+    const n=study?8:12;
+    for(let layer=0;layer<3;layer++){
+      x.save();x.translate(w/2,h/2);x.scale(1.24,1);
+      x.beginPath();
+      for(let i=0;i<n*2;i++){
+        const a=i*PI/n,l=(86-layer*9)*(i%2?.75:1);
+        x.lineTo(l*Math.cos(a),l*Math.sin(a));
+      }
+      x.closePath();x.fillStyle=[ink,field,jade][layer];x.fill();
+      x.strokeStyle=gold;x.lineWidth=1.3;x.stroke();x.restore();
+    }
+    flower(w/2,h/2,34);
+    for(let v=0;v<h;v+=2){x.fillStyle=v%4?'#fff1be21':'#150a102d';x.fillRect(0,v,w,.75)}
+    for(let j=0;j<12400;j++){
+      x.fillStyle=j%3?'#17100f22':'#d7bf8829';x.fillRect(r()*w,r()*h,1+r()*6,.87);
+    }
+    for(let i=0;i<16;i++)pool(x,r()*w,r()*h,17+r()*78,21+r()*76,'#b5986f20');
+  }
+  function windowView(x,w,h,r,city,night){
+    const sky=x.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,night?'#142134':'#839aa2');
+    sky.addColorStop(.59,night?'#495363':'#d2c8aa');
+    sky.addColorStop(1,night?'#212f3c':'#748775');
+    x.fillStyle=sky;x.fillRect(0,0,w,h);
+    for(let i=0;i<42;i++)pool(x,r()*w,r()*h*.48,45+r()*135,3+r()*18,'#ebe8d91a');
+    for(let j=0;j<3;j++){
+      const hue=(night?['#344253','#243441','#152431']:['#859397','#637777','#455955'])[j];
+      x.fillStyle=hue;
+      if(city){
+        for(let a=-12;a<w;){
+          const b=h*(.39+.135*j+r()*.15),len=31+r()*49;
+          x.fillRect(a,b,len,h-b);x.fillRect(a-3,b-4,len+6,5);
+          x.fillRect(a+len*.32,b-21,10,21);x.fillRect(a+len*.32-1,b-22,12,2);
+          x.fillStyle='#131c232b';for(let v=b+13;v<h;v+=33)for(let u=a+6;u<a+len-8;u+=17)x.fillRect(u,v,9,18);
+          x.fillStyle=hue;a+=len;
+        }
+      }else{
+        for(let a=-4;a<w+15;a+=2){
+          const u=h*(.39+.155*j+Math.cos(a*.02-j*1.2)*.06+r()*.08);
+          x.fillRect(a,u,3,h-u);
+          if(r()<.2){
+            const d=10+r()*42;
+            x.fillRect(a,u-d,1,d);
+            for(let l=0;l<d;++l)x.fillRect(a-l*.19,u-d+l,l*.38*(.65+r()*.48),1.3);
+          }
+        }
+      }
+    }
+    // Only sky, masonry and trees. No silhouettes or points of light that
+    // could be confused with the position of a witness or a signal.
+    for(let i=0;i<210;i++){
+      x.fillStyle=i%3?'#faf8d60c':'#292a2d0c';x.fillRect(r()*w,r()*h,1,8+r()*120);
+    }
+    const reflection=x.createLinearGradient(0,0,w,h);
+    for(const [t,c] of [[0,'#15242c73'],[.25,'#f7edd923'],[.42,'#b7c0ce00'],[.86,'#e7d7a81d'],[1,'#14192744']])reflection.addColorStop(t,c);
+    x.fillStyle=reflection;x.fillRect(0,0,w,h);
+  }
+  function linen(x,w,h,r,flat){
+    x.fillStyle='#c0b9a9';x.fillRect(0,0,w,h);
+    for(let i=0;i<w;i+=3){
+      x.fillStyle=i%2?'#4934231a':'#fffff22c';x.fillRect(i,0,1,h);x.fillRect(0,i,w,1);
+    }
+    if(!flat){
+      for(let a=0;a<w;a+=30+r()*55){
+        pool(x,a,h*.64,12+r()*22,h*.94,'#27190c64',.03);
+        pool(x,a+17,h*.65,12,h*.84,'#fff1cf70',.03);
+      }
+    }else{
+      for(let j=0;j<4;j++){
+        const a=(j+.5)*w/4;
+        pool(x,a,h/2,w*.16,h, j%2?'#66554630':'#fff7db62');
+      }
+    }
+    for(const gap of [5,8,16,18]){
+      x.lineWidth=gap<10?1.5:1;x.strokeStyle='#765e4f7d';
+      x.strokeRect(gap,gap,w-2*gap,h-2*gap);
+    }
+  }
+  // Embroidered silk, distinct from the folded shawl and the wool carpet.
+  function embroidery(x,w,h,r){
+    x.fillStyle='#57212b';x.fillRect(0,0,w,h);
+    for(let j=0;j<16;j++)pool(x,w*r(),h/2,17+r()*34,h*.94,j%2?'#270f17a1':'#cf826948',.04*r());
+    for(let j=0;j<4;j++){
+      const k=[7,11,18,24][j];
+      x.strokeStyle=j%2?'#a38253':'#3d5148';x.lineWidth=j===2?8:2;
+      x.strokeRect(k,k,w-k*2,h-k*2);
+    }
+    for(let u=23;u<w-16;u+=9)for(const v of [18,h-18]){
+      x.fillStyle='#c8a765';x.fillRect(u,v-1,4,2);
+    }
+    for(let j=0;j<6;j++)for(let i=0;i<7;i++){
+      x.save();x.translate(49+i*64+(j%2)*28,51+j*55);
+      x.rotate((j+i)%2?.6:-.6);
+      x.strokeStyle='#ba925f';x.lineWidth=1.7;x.beginPath();
+      x.moveTo(1,14);x.quadraticCurveTo(-15,-4,3,-17);x.quadraticCurveTo(-5,-9,4,-5);
+      x.bezierCurveTo(12,2,8,11,1,14);x.stroke();
+      x.fillStyle=j%2?'#587568':'#ad6652';x.fill();
+      x.fillStyle='#d8b773';x.beginPath();x.ellipse(1,4,2.4,4,0,0,TAU);x.fill();
+      x.restore();
+    }
+    for(let i=0;i<4800;i++){
+      x.fillStyle=i%2?'#09110b2c':'#ffebbe1e';x.fillRect(r()*w,r()*h,1+r()*9,.85);
+    }
+  }
+  function finishDetails(theme,id,root,p,stock,sheets){
+    const key=theme+'/'+id;
+    if(!['2/sash-window','4/garasu-shoji','5/sheppard-table','9/east-indian-rug','9/greene-great-bed',
+        '11/shosai-tsukue','12/study-carpet','18/yokan-window','18/dining-table',
+        '19/jinzoseki-floor'].includes(key))return;
+    function make(name,draw,basic=false){
+      if(!stock.has(name)){
+        const w=512,h=384,x=paint(w,h),r=seed(theme*777+17);
+        draw(x,w,h,r);
+        const tx=map(x);
+        sheets.set(name,tx);
+        const opts={map:tx,userData:{studio:true}};
+        const mat=basic?new T.MeshBasicMaterial(opts):new T.MeshPhongMaterial({...opts,specular:0x090809,shininess:12});
+        stock.set(name,mat);
+      }
+      return stock.get(name);
+    }
+    root.traverse(m=>{
+      if(!m.isMesh || m.userData.hull || !m.geometry.attributes.uv || m.material?.transparent || !m.material?.color)return;
+      const color=m.material.color.getHex(),g=m.geometry.parameters;
+      const plane=m.geometry.type==='PlaneGeometry';
+      if(key==='9/greene-great-bed'&&plane&&g.width===2&&g.height===1.66){
+        m.material=make('silk',embroidery);
+      }else if((theme===9||theme===12)&&plane&&m.material.map&&g.width>3.9){
+        m.material=make('loom',(x,w,h,r)=>clothPattern(x,w,h,r,theme===12));
+      }else if(theme===2&&(color===0x1b2433||color===0x9db2c0)&&g?.depth===.004 ||
+        theme===4&&plane&&(color===0x161c26||color===0xc6cfd2) ||
+        key==='18/yokan-window'&&plane&&g.width===1.6&&g.height===1.5&&m.material.isMeshBasicMaterial){
+        const night=theme===18?!!p.opts?.night:color===0x1b2433||color===0x161c26;
+        m.material=make(night?'dusk':'mist',(x,w,h,r)=>windowView(x,w,h,r,theme===2,night),true);
+      }else if(key==='18/dining-table'&&color===0xf0ece0 ||
+               theme===5&&color===0xf2eee6&&g?.depth===.005){
+        const flat=g.height<.01;
+        m.material=make(flat?'linen':'hem',(x,w,h,r)=>linen(x,w,h,r,flat));
+      }else if(theme===11&&g?.width===1.12&&g.height===.004){
+        m.material=make('felt',(x,w,h,r)=>{
+          x.fillStyle='#2d4b3d';x.fillRect(0,0,w,h);
+          pool(x,w*.44,h*.58,w*.51,h*.58,'#c1aa7065');
+          for(let j=0;j<11000;j++){
+            x.fillStyle=j%2?'#cec4a623':'#0d1d1435';x.fillRect(r()*w,r()*h,1+r()*3,1);
+          }
+          for(const d of [5,9]){x.strokeStyle='#b99a6587';x.lineWidth=1.6;x.strokeRect(d,d,w-2*d,h-2*d)}
+        });
+      }else if(theme===19&&g?.width===1.82&&g.height===.028&&m.material.map){
+        const old=m.material.map.image;
+        // Brass divider stays in place. Wax haze and aggregate are surface
+        // colour only. No added scuff trails in a room about footsteps.
+        m.material=make('terrazzo',(x,w,h,r)=>{
+          x.drawImage(old,0,0,w,h);
+          x.fillStyle='#24374473';x.fillRect(0,0,w,h);
+          for(let i=0;i<3800;i++){
+            const u=r()*w,v=r()*h,d=.4+r()*2.6;
+            x.fillStyle=['#d5d3bd8a','#4340429f','#80674778','#ede0b573'][i%4];
+            x.beginPath();x.moveTo(u,v);x.lineTo(u+d*1.6,v+d*.37);x.lineTo(u+d,v+d*1.3);x.closePath();x.fill();
+          }
+          for(const d of [2,7]){
+            x.strokeStyle=d===2?'#312a23a8':'#d2b989a3';x.lineWidth=2;x.strokeRect(d,d,w-2*d,h-2*d);
+          }
+          pool(x,w*.5,h*.5,w*.67,h*.68,'#e8ddb425');
+        });
+      }
+    });
+  }
+
+  function finishes(rm,scene){
+    const pass=scene && shot(rm,G.Play?.cur?.n)?fixedPass(scene):null;
     const stock=new Map(),sheets=new Map(),theme=parseInt(rm.theme,10)||0;
     const place=styleOf(rm),cool=place==='steel'||place==='glaze';
     const dye=new T.Color('#'+tones[theme]),dusty=rm.outdoor||place==='steel';
@@ -1384,8 +1751,27 @@ G.Artisan = (() => {
         else if(c===0xcfc8b6&&Math.abs(m.position.y-.06)<.001)m.material=surface(middle?'deck-seated':'deck',512,384,deck);
       }
     }
-    function apply(root,p){
+    function apply(root,p,opts=p.opts){
       const id=p.model.split(':').pop();
+      // Daylight in the judge's study. A white, opaque glass shade
+      // covered the seated guest's face in the overhead view. Keep its
+      // fitting, silhouette, bounds and the second lamp's evening state.
+      if(theme===11&&rm.title==='판사의 서재'&&id==='denki-kasa'&&p.deco&&p.at?.[0]===1.82&&!opts?.lit){
+        root.traverse(m=>{
+          if(!m.isMesh || m.material?.color?.getHex()!==0xe9e6dc)return;
+          m.traverse(part=>{
+            if(!part.material || Array.isArray(part.material))return;
+            const key='frosted/'+part.material.id;
+            if(!stock.has(key)){
+              const glass=part.material.clone();
+              glass.transparent=true;glass.depthWrite=false;glass.opacity=part===m ? .17 : .32;
+              glass.userData.studio=true;stock.set(key,glass);
+            }
+            part.material=stock.get(key);
+          });
+        });
+      }
+      finishDetails(theme,id,root,{opts},stock,sheets);
       if(theme===5&&(id==='hotel-veranda-bay'||id==='veranda-breakfast-set')){
         veranda(root,p);return;
       }
@@ -1400,7 +1786,8 @@ G.Artisan = (() => {
       const machine=/rail|radio|stove|pump|machine|sconce|clock|iron|pipe|gate|beam|locker|hatch|winch|lamp-apparatus|elevator-soe|jeondeung|deungjan|street-lamp|tamjodeung|gwedo|nanggan|kinko/.test(id);
       const stone=/stone|plinth|fountain|statue|pillar|column|brick|ishigaki|ishidoro|rock|boulder|well-bottom|old-well|lighthouse-tower|bubuam|bawi|byeorang|cave-|pavement|seokgo-sang|golmok-dam/.test(id);
       const engine=theme===15&&/^d50-(loco|tender|backhead)$/.test(id);
-      if(p.finish||!(engine||joinery||fittings||joseon||structures||machine||stone))return;
+      const carpentry=/^(seat-row|papered-wall|bench|drafting-table|katsuji-uma|kumihan-dai|kansou-dana|seihin-tana|futo-insatsuki|stack-shelf|ura-nagaya|itabei|dobu-ita|kabe|shoka|saobuchi-tenjo|yaneura-bay|sash-window)$/.test(id);
+      if(p.finish||!(carpentry||engine||joinery||fittings||joseon||structures||machine||stone))return;
       const soft=/chair|sofa|bed|curtain|lounge|band-dan|zabuton|buton|futon|(-|^)isu|uija|chimdae/.test(id);
       root.traverse(m=>{
         const src=m.material,g=m.geometry;
@@ -1416,13 +1803,17 @@ G.Artisan = (() => {
         const wood=r>green*1.1&&green>b*1.06,painted=green>r&&green>b;
         let kind;
         const blanket=id==='guest-bed'&&src.color.getHex()===0x7a6e5e;
-        if(soft&&(blanket||(r>green*1.65&&b>green*.67)||green>r*1.28||b>r*1.24||lo>.62||/buton|futon/.test(id)))kind='cloth';
+        if(theme===3&&id.startsWith('rail-')&&src.color.getHex()===0x463728)kind='oak';
+        else if(theme===14&&id==='golmok-dam'&&size.y>.5&&size.x>1)kind='stone';
+        else if(carpentry&&wood&&r>.08&&r<.87)kind=size.y>size.x*1.28?'upright':'oak';
+        else if(soft&&(blanket||(r>green*1.65&&b>green*.67)||green>r*1.28||b>r*1.24||lo>.62||/buton|futon/.test(id)))kind='cloth';
         else if(wood&&r>.52&&green>.27&&r<green*1.39&&green>b*1.56&&long<.45)kind='brass';
         else if(stone&&hi-lo<.24)kind='stone';
         else if((machine||engine)&&hi-lo<.095&&hi<.56)kind='iron';
         else if((wood||painted)&&lo>.038&&hi<.86)kind=size.y>size.x*1.28?'upright':'oak';
         else return;
-        const key=kind+'-'+src.color.getHex();
+        const chair=id==='seat-row'&&src.color.getHex()===0x9a7350;
+        const key=kind+'-'+src.color.getHex()+(chair?'-beech':'');
         if(!stock.has(key)){
           const metal=kind==='brass'||kind==='iron',matte=kind==='cloth'||kind==='stone';
           const tex=paintSurface(kind);
@@ -1434,6 +1825,7 @@ G.Artisan = (() => {
           // Cold, oil-burnished plate. Lift only near-black locomotive
           // sheetwork. Leave labels, decals, glass and brass untouched.
           if(engine && kind==='iron' && hi<.20)color.lerp(new T.Color(0x565f6c),.41);
+          if(chair)color.lerp(new T.Color(0x683c2b),.74);
           const plate=engine&&kind==='iron';
           const mtl=new T.MeshPhongMaterial({color,map:tex,specular:plate?0x17191e:metal?0x605442:matte?0x060605:0x20170f,
             shininess:plate?19:metal?54:matte?8:32,userData:{studio:true,surface:kind}});
@@ -1443,15 +1835,39 @@ G.Artisan = (() => {
       });
     }
     function dispose(){
+      pass?.dispose();
       for(const m of stock.values())m.dispose();
       for(const t of sheets.values())t.dispose();
       stock.clear();sheets.clear();
     }
-    return {apply,dispose};
+    return {apply,dispose,batch:pass?.add};
   }
 
   function dress(rm,group,floor,scene,H,fp){
     if(rm.theme==='14-main' && rm.title==='명수대 무도회 홀')stageLights(group);
+    if(rm.theme==='16-d-zaka'&&rm.title==='뒷골목'){
+      // At both ends of the long tenement, distant rooflines lie beyond
+      // the walkable strip. Keep the skyline unlit: no false door or clue.
+      const x=paint(512,256),r=seed(168);
+      for(let row=0;row<3;row++){
+        const c=['#182236','#171d28','#101522'][row];
+        for(let u=-30;u<544;){
+          const y=56+row*45+r()*32,d=53+r()*90;
+          x.fillStyle=c;x.fillRect(u,y,d+1,256-y);
+          x.beginPath();x.moveTo(u-9,y+3);x.lineTo(u+d*.35,y-21);x.lineTo(u+d-14,y-21);
+          x.lineTo(u+d+8,y+3);x.fill();
+          x.strokeStyle='#4552688e';x.lineWidth=1.5;x.beginPath();x.moveTo(u-9,y+3);x.lineTo(u+d+8,y+3);x.stroke();
+          for(let k=1;k<9;k++){x.fillStyle='#0a0d1370';x.fillRect(u+k*d*.1,y+14,d*.062,22)}
+          u+=d;
+        }
+      }
+      const m=new T.MeshBasicMaterial({map:map(x),alphaTest:.4,side:T.DoubleSide,userData:{fieldwork:true}});
+      for(const a of [-1,1]){
+        const q=new T.Mesh(new T.PlaneGeometry(18,8),m);
+        q.position.set(a<0?-2:rm.size[0]+2,2.6,4.8);q.rotation.y=-a*PI/2;
+        q.userData.noPick=q.userData.noMeasure=true;group.add(q);
+      }
+    }
     if(rm.theme==='13-kokushikan'&&rm.title==='앞뜰과 분수'){
       const stone=relief(group,'Carved dripstones and rain chains');
       const {box,line}=stone;

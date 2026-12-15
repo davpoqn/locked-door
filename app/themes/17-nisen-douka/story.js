@@ -279,7 +279,7 @@ G.registerStory('17-nisen-douka', (K) => {
         ${petals(26, 3, 150, 880)}`); } },
 
     // 2. 사람들(1) — 회계 주임, 지배인, 신문기자라던 신사
-    { cap: '공장의 지배인과 회계 주임. 그날 낮, 신문기자라는 신사가 지배인을 찾아왔다.', svg: () => page(sheet(`
+    { cap: '급료일에 낯선 손님이 찾아왔다.', people: [['회계 주임', '직공들의 급료를 맡은 사람'], ['지배인', '손님과 반 시간 이야기를 나눴다'], ['신사', '신문기자라고 밝힌 손님']], svg: () => page(sheet(`
         ${link(320, 330, 800, 330, '같은 공장')}${link(800, 330, 1280, 330, '30분 대담')}
         ${dash('M1280 630V680')}
         ${cam(320, 330, 'kaikei', '회계 주임', '직공 급료를|셈하고 맡는 사람', 0.95)}
@@ -303,7 +303,7 @@ G.registerStory('17-nisen-douka', (K) => {
         fx: `<text x="1370" y="520" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="150" fill="${RED}" opacity=".32">?</text>` })) },
 
     // 5. 그날(3) — 이레 뒤 여관 앞, 체포. 그러나 5만 엔은 없다
-    { cap: '이레 뒤, 신사 도둑은 어느 여관에서 잡혔다. 그러나 5만 엔은 끝내 나오지 않았다.', dark: true, svg: () => page(`
+    { cap: '이레 만에 신사는 잡혔다. 5만 엔은 어디로 갔을까?', dark: true, svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-night)"/>${(() => { const r = rnd(9); return Array.from({ length: 30 }, () => `<circle cx="${Math.round(r() * 1600)}" cy="${Math.round(150 + r() * 200)}" r="${n1(1.2 + r() * 1.6)}" fill="#fff7dd" opacity="${n1(0.4 + r() * 0.5)}"/>`).join(''); })()}
         ${inn(110, 770, 900)}${lantern(410, 520)}
         <rect y="770" width="1600" height="130" fill="#2c2620"/><rect x="420" y="780" width="420" height="26" fill="#75716b"/><rect x="420" y="806" width="420" height="10" fill="#1a1612"/>
@@ -341,7 +341,7 @@ G.registerStory('17-nisen-douka', (K) => {
         ${kimono({ x: 300, y: 850, h: 110, pose: 'point', hair: 'crop' })}`) },
 
     // 7. 사람들(2) — 마쓰무라 다케시, 친구, 아래층 안주인. 둘의 날마다의 화제
-    { cap: '가난한 서생 마쓰무라와 친구. 둘은 날마다 그 신사 도둑 이야기를 했다.', svg: () => page(sheet(`
+    { cap: '단칸방에선 날마다 현상금 이야기가 오갔다.', people: [['마쓰무라', '일자리를 찾는 가난한 서생'], ['친구', '방을 함께 쓰는 이야기꾼'], ['안주인', '아래층 나막신 가게 주인']], svg: () => page(sheet(`
         ${link(240, 330, 600, 330, '셋집 주인')}${link(600, 330, 980, 330, '한 방 친구')}${link(980, 330, 1350, 330, '날마다 화제')}
         ${cam(240, 330, 'okami', '안주인', '게다 가게 안주인|아래층에 산다', 0.9)}
         ${cam(600, 330, 'matsumura', '마쓰무라 다케시', '가난한 서생|일자리도 돈도 없다', 1)}
@@ -411,7 +411,7 @@ G.registerStory('17-nisen-douka', (K) => {
         ${keiji({ x: 250, y: 990, h: 690, note: true })}`); } },
 
     // 12. 빈 진상 페이지 — 장 넷
-    { cap: '이 책엔 아직 빈 페이지가 네 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '도둑의 돈과 책상 위의 동전. 두 이야기는 어디서 만날까?', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
         ${['신사 도둑', '거스름돈 한 닢', '잿날 밤', '이튿날 아침'].map((t, i) => { const x = 290 + i * 340; return `
           <g filter="url(#sb-cut)"><rect x="${x - 130}" y="190" width="260" height="340" rx="6" fill="#e6d9bd"/></g><rect x="${x - 114}" y="206" width="228" height="308" fill="none" stroke="${GOLD}" stroke-width="3"/>

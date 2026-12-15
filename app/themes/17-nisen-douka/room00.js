@@ -4,7 +4,7 @@
 G.registerRoom('17-nisen-douka', 0, {
   title: '공장 지배인실',
   place: '전기 공장 지배인실',
-  intro: '다이쇼 11년 봄, 시바구의 큰 전기 공장. 신문기자라는 신사가 지배인과 30분 이야기하고 사라진 사이, 직공들 급료가 없어졌다.',
+  intro: '1922년 봄, 도쿄 시바구 전기 공장. 기자라는 신사가 지배인과 반 시간 이야기하고 나간 사이 직공들의 급료가 사라졌다.',
   view: 'fp', stand: [2.25, 3.55], face: 'n',
   size: [4.5, 4.5], height: 3.0, cut: 's',
   floor: '#6b4a3a', floorStyle: 'tile', floorTile: 1.5, wall: '#ddd3bd', skirting: 0x4f3524,

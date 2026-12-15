@@ -3,7 +3,7 @@
 // 검사: tools/puzzles/02-leavenworth/room01.py
 G.registerRoom('02-leavenworth', 1, {
   title: '2층 서재와 침실',
-  intro: '1876년 3월 5일 아침, 뉴욕 5번가의 레번워스 저택. 어젯밤 주인이 2층 서재 탁자에 앉은 채 뒤통수에 총을 맞았다.',
+  intro: '1876년 3월 5일 아침, 뉴욕 5번가. 변호사인 내가 불려 온 곳은 레번워스 씨가 숨진 2층 서재다.',
   place: '저택 2층',
   view: 'top',   // 서재·통로·침실·복도가 칸막이로 이어진 긴 층이라 조감이 낫다
   size: [15.6, 7.8], height: 3.8, cut: 's',

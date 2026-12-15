@@ -4,7 +4,7 @@
 G.registerRoom('15-tomurai', 0, {
   title: '열차 객실',
   place: '3등 객실',
-  intro: '1936년 3월 18일 아침, H시로 가는 3등 객실에서 맞은편 노인이 말을 건다. 사람을 스무 몇 번이나 친 ‘장례 기관차’가 2년 전 겨울에는 일요일 새벽마다 같은 커브에서 또 무언가를 쳤다고.',
+  intro: '1936년 3월 18일 아침, 3등 객실. 맞은편 노인이 말을 건다. 두 해 전 일요일 새벽마다 같은 굽잇길에서 사고가 났다고.',
   view: 'fp', stand: [2.7, 1.45], face: 'e',
   size: [7.28, 2.9], height: 2.45, cut: 's',
   floor: '#5a4632', floorTile: 0.3, floorStyle: 'boards', wall: '#6a4529', skirting: 0x4e321d,
@@ -36,7 +36,7 @@ G.registerRoom('15-tomurai', 0, {
       look: '얇은 나무 도시락과 질그릇 찻병. 노인은 젓가락을 든 채 이야기에 빠져 있다.' },
     { id: 'watch', model: 'pocket-watch', at: [3.62, 2.62], y: 0.81, rot: 0, if: 'watch', opts: { time: '08:40' }, name: '노인의 회중시계',
       look: '니켈 회중시계, 8시 40분. 유리에 7시 자리에서 가운데로 비스듬한 흠집이 하나 있다. 뒤 뚜껑은 열어 보이지 않는다.' },
-    { id: 'oldman', model: 'common:person', at: [4.35, 1.5], rot: -90, solid: false,
+    { id: 'oldman', model: 'common:person', at: [4.35, 1.87], rot: -90, solid: false,
       opts: { top: 'coat', topColor: '#3a3632', bottom: 'pants', bottomColor: '#2e2b28', hair: 'short', hairColor: '#b8b4ac', hat: 'bowler', hatColor: '#2a2724', height: 1.78 },
       name: '맞은편 노인',
       look: '뚱뚱하고 덩치 큰 노인. 코밑의 짧은 콧수염이 붙인 것처럼 보인다. 말하다 말고 자꾸 가슴께를 누른다.',

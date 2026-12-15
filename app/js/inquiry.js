@@ -219,10 +219,10 @@ G.Inquiry = (() => {
     waiting=true;
     const save=G.Save.data;
     let settled=false;
-    const finish=ok=>{
+    const finish=(ok,closed)=>{
       if(settled)return;
       settled=true;waiting=false;
-      if(save!==G.Save.data)return;
+      if(closed||save!==G.Save.data)return;
       if(ok===true){
         (save.interpretations ||= {})[readingKey(c,ids)]=true;
         G.Save.persist();
@@ -230,7 +230,7 @@ G.Inquiry = (() => {
       if(G.Play.cur===c)open(c,ids,ok===true);
     };
     G.UI.hide();
-    try{Promise.resolve(G.Shop.showAd('interpretation',finish)).catch(()=>finish(false));}
+    try{Promise.resolve(G.Shop.showAd('interpretation',finish,c.themeId)).catch(()=>finish(false));}
     catch{finish(false);}
   }
   // The album is a view of the player's journal, never of the room's answer list.

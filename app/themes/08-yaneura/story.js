@@ -379,7 +379,7 @@ G.registerStory('08-yaneura', (K) => {
         ${fence(30, 210)}${fence(1360, 210)}${sakura(120, 470, 1, 3)}${pole(1460, 260)}
         <rect y="770" width="1600" height="130" fill="#2a221c"/><path d="M0 800H1600V900H0Z" fill="#352c24"/>${petals(24, 7, 0, 700, 560, 880)}
         ${kimonoW({ x: 470, y: 852, h: 200, obi: '#8e3a2a' })}${kimono({ x: 1180, y: 862, h: 230, hair: 'student', hakama: '#2e2a36', cape: true, flip: true })}`) },
-    { cap: '고다 사부로는 무엇을 해도 재미가 없었다. 카페에서 아케치를 만나기 전까지.', svg: () => page(`
+    { cap: '사부로에게도 한 가지 즐거움이 생겼다.', people: [['고다 사부로', '쉽게 싫증을 내는 청년'], ['아케치 고고로', '범죄 이야기를 들려주는 친구']], svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         ${tie(630, 400, 970, 400, '카페 친구')}
         <path d="M1212 430Q1300 440 1388 462" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12" fill="none"/>${qmark(1420, 470)}${pen(1420, 548, '무엇을 하는 사람일까?')}
@@ -388,7 +388,7 @@ G.registerStory('08-yaneura', (K) => {
         <g filter="url(#sb-cut)">${[['오락 백과전서', '#2d3a55', 0], ['탐정소설', '#8e3a2a', 8], ['범죄학', '#5a4330', -6]].map(([t, c, dx], i) => `<rect x="${110 + dx}" y="${780 - i * 52}" width="250" height="48" rx="4" fill="${c}"/><text x="${235 + dx}" y="${813 - i * 52}" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="24" fill="${PAPER}">${t}</text>`).join('')}</g>
         <g filter="url(#sb-cut)"><rect x="1250" y="742" width="230" height="78" rx="6" fill="${PAPER}" stroke="${RED}" stroke-width="4"/></g><text x="1365" y="792" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="26" fill="${RED}">카페 시라우메</text>
         <g filter="url(#sb-cut)"><ellipse cx="1160" cy="806" rx="48" ry="10" fill="#f6f1e6" stroke="#b9b1a0" stroke-width="2"/><path d="M1132 768h56l-6 34h-44Z" fill="#f6f1e6" stroke="#b9b1a0" stroke-width="2"/></g>`, '#e6d9bd') },
-    { cap: '도에이칸 2층의 이웃들. 정원을 가운데 두고 방들이 네모나게 둘러서 있었다.', svg: () => page(`
+    { cap: '정원을 둘러싼 하숙방마다 주인이 달랐다.', people: [['엔도', '말이 많은 옆방의 치과 조수'], ['기타무라', '엔도와 고향이 같은 회사원'], ['오키미', '아침상을 나르는 하녀'], ['스기모토와 지요코', '야구 선수와 미술 학생']], svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         <path d="M1150 318Q1250 196 1350 318" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12" fill="none"/>${qmark(1250, 258, 30)}${pen(1250, 200, '복도의 소문은 참일까?')}
         ${tie(286, 410, 414, 410, '옆방')}
@@ -417,10 +417,10 @@ G.registerStory('08-yaneura', (K) => {
           <g transform="rotate(${r} ${x} ${y})" filter="url(#sb-cut)"><rect x="${x - 190}" y="${y - 100}" width="380" height="200" fill="#f3ead3"/></g>
           <circle cx="${x}" cy="${y - 92}" r="12" fill="${RED}"/>
           <text x="${x}" y="${y - 10}" text-anchor="middle" font-family="Nanum Pen Script" font-size="52" fill="${INK}" transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? 56 : 0}">${l}</tspan>`).join('')}</text>`).join('')}`) },
-    { cap: '1924년 가을밤 아사쿠사. 사부로, 먼저 금 셋을 그은 내 화살표를 따라가 보자.', dark: true, svg: () => page(asakusa()) },
-    { cap: '이 책엔 아직 빈 페이지가 네 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '시간을 조금 거슬러, 1924년 가을밤의 아사쿠사. 사부로가 그려 둔 화살표를 찾아보자.', dark: true, svg: () => page(asakusa()) },
+    { cap: '골목에서 하숙집까지, 사부로의 산책을 네 장에 담았다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
-        ${['범죄 흉내', '천장 위의 산책', '나흘 밤', '마지막 손님'].map((t, i) => { const x = 230 + i * 380; return `
+        ${['범죄 흉내', '천장 위의 산책', '나흘 밤', '현장 검증'].map((t, i) => { const x = 230 + i * 380; return `
           <g filter="url(#sb-cut)"><rect x="${x - 120}" y="200" width="240" height="320" rx="6" fill="#e6d9bd"/></g><rect x="${x - 104}" y="216" width="208" height="288" fill="none" stroke="${GOLD}" stroke-width="3"/>
           <text x="${x}" y="400" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="120" fill="#c9b892">?</text>
           <text x="${x}" y="572" text-anchor="middle" font-family="Gowun Batang" font-size="28" fill="${PAPER}">${t}</text>`; }).join('')}`, '#2a2018') },

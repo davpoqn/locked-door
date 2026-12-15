@@ -36,7 +36,7 @@ G.registerStory('01-yellow-room', (K) => {
         <path d="M0 900V790C300 760 600 800 820 770C860 765 980 762 1040 760L1090 760C1040 800 900 850 700 900Z" fill="#141c12"/><path d="M1030 760C990 800 880 860 760 900H880C960 860 1060 800 1080 760Z" fill="#b7a789"/>
         <path d="M1600 900V780C1400 790 1250 800 1120 770L1600 760Z" fill="#141c12"/>
         ${[[300, 860], [560, 830], [1180, 850], [1420, 820], [980, 880]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="${i % 2 ? '#c46a2b' : '#d99a3a'}" transform="rotate(${i * 40} ${x} ${y})"/>`).join('')}`) },
-    { cap: '별채에서는 교수와 딸 마틸드가 함께 연구했다. 마틸드에겐 약혼자가 있었다.', svg: () => page(`
+    { cap: '스탕제르송 교수와 딸 마틸드는 별채에서 함께 연구했다. 다르작은 마틸드의 약혼자다.', svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         ${tie(420, 380, 800, 380, '부녀')}${tie(800, 380, 1180, 380, '약혼')}
         ${cameo(400, 360, 'prof', '스탕제르송 교수', '늙은 과학자. 별채 실험실의 주인')}
@@ -54,7 +54,7 @@ G.registerStory('01-yellow-room', (K) => {
         <text x="1150" y="775" text-anchor="middle" font-family="Nanum Pen Script" font-size="32" fill="${RED}">누구와 사이가 나쁘다?</text>`, '#e6d9bd') },
     { cap: '자정 무렵, 마틸드는 노란 방에 들어가 문을 잠그고 빗장까지 걸었다.', svg: () => page(interior({ bolt: true,
         people: person({ kind: 'man', x: 520, y: 742, h: 300, acc: 'prof' }) + person({ kind: 'man', x: 270, y: 742, h: 270, acc: 'cap' }) + person({ kind: 'woman', x: 900, y: 742, h: 300, pose: 'reach', flip: true }) })) },
-    { cap: '비명이 울렸다. "살려 줘요! 살인이야!" 그리고 총성 두 발.', dark: true, sfx: 'shots', svg: () => page(interior({ dark: true,
+    { cap: '“살려 줘요!” 문밖에 있던 두 사람은 비명 뒤에 총성을 두 번 들었다고 했다.', dark: true, sfx: 'shots', svg: () => page(interior({ dark: true,
         people: person({ kind: 'man', x: 560, y: 742, h: 300, acc: 'prof', pose: 'shock' }) + person({ kind: 'man', x: 300, y: 742, h: 270, acc: 'cap', pose: 'shock' }),
         fx: burst(1160, 470, 120) + burst(1290, 380, 80) + `<g stroke="#fff4d6" stroke-width="8" fill="none" stroke-linecap="round"><path d="M1000 300l40 30-30 20 40 30"/><path d="M1020 560l-40 20 30 25-40 20"/></g>
           <text x="1110" y="300" font-family="Gowun Batang" font-weight="700" font-size="64" fill="#fff4d6" transform="rotate(-8 1110 300)">탕! 탕!</text>` })) },
@@ -97,7 +97,7 @@ G.registerStory('01-yellow-room', (K) => {
         <path d="M1600 900V660C1300 670 1150 660 1080 640L1600 600Z" fill="#4c5a3c"/>
         ${[[860, 780], [900, 740], [940, 705], [975, 675]].map(([x, y], i) => `<g transform="translate(${x} ${y}) rotate(${-50 + i * 4}) scale(${1 - i * 0.12})" fill="#7d6a4f"><ellipse rx="10" ry="18"/><ellipse cy="26" rx="8" ry="8"/></g>`).join('')}
         ${person({ kind: 'man', x: 560, y: 880, h: 420, acc: 'boy', pose: 'book', book: true })}`) },
-    { cap: '이 책엔 아직 빈 페이지가 있다. 네 장(章)을 하나씩 풀 때마다 채워진다.', last: true, svg: () => page(`
+    { cap: '네 장의 사건 기록이 다섯 쪽의 삽화로 남는다. 마지막 장에는 두 쪽이 채워진다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
         ${['그날 저녁', '자정의 비명', '사라진 범인', '마틸드의 비밀', '기자의 선택'].map((t, i) => { const x = 190 + i * 305; return `
           <g filter="url(#sb-cut)"><rect x="${x - 120}" y="200" width="240" height="320" rx="6" fill="#e6d9bd"/></g><rect x="${x - 104}" y="216" width="208" height="288" fill="none" stroke="${GOLD}" stroke-width="3"/>
@@ -175,7 +175,7 @@ G.registerTruth('01-yellow-room', (K) => {
       ${[[318, 726], [352, 740], [392, 722]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="18" ry="7" fill="${INK}" opacity=".55"/>`).join('')}
       <g filter="url(#sb-cut)">${boot(316, 694, 0.86)}${boot(346, 700, 0.86, '#1f1812')}<rect x="422" y="642" width="52" height="52" fill="#7a5a36"/><path d="M438 642V694M458 642V694" stroke="#e9dfc8" stroke-width="4"/></g>
     </g>
-    ${pen(380, 830, '그는 이미 안에 있었다|장화를 벗고 양말로', { c: LIGHT, halo: true, size: 44, r: -2 })}
+    ${pen(380, 830, '벗어 둔 장화와|꾸러미 한 개', { c: LIGHT, halo: true, size: 44, r: -2 })}
     ${pen(1400, 452, '산지기가 교수를|붙잡아 둔 15분', { c: LIGHT, halo: true, size: 44, r: 3 })}`);
 
   // 장 1 「자정의 비명」: 0시 30분, 안에서 잠긴 노란 방(빗장·열쇠 그대로)엔 마틸드 혼자. 꿈(6시 5분)에 협탁을 엎고,
@@ -296,7 +296,7 @@ G.registerTruth('01-yellow-room', (K) => {
     ${pen(1432, 612, '4시에 나간 빈자리|4시 17분 기차로', { c: LIGHT, halo: true, size: 44, r: 3 })}`, '#3a281b');
 
   return [
-    { ch: 0, title: '그날 저녁', cap: '해 질 녘, 범인은 열린 현관 창으로 숨어들어 장화를 벗었다. 6시, 마틸드가 혼자 먼저 들어섰다.', svg: evening },
+    { ch: 0, title: '그날 저녁', cap: '여섯 시, 산지기가 교수를 붙들었다. 마틸드 혼자 별채 안에 있던 시간은 열다섯 분.', svg: evening },
     { ch: 1, title: '자정의 비명', cap: '자정 뒤 잠긴 방엔 마틸드 혼자였다. 비명은 악몽이었고, 쓰러진 협탁에서 떨어진 권총이 천장을 쏘았다.', dark: true, svg: midnight },
     { ch: 2, title: '사라진 범인', cap: '범인은 연못가에서 다르작의 발과 똑같은 구두로 갈아 신고, 장화는 돌에 묶어 가라앉힌 뒤 자전거를 끌고 갔다.', svg: pond },
     { ch: 3, title: '마틸드의 비밀', cap: '스무 살의 마틸드는 미국에서 장 루셀과 몰래 결혼했다. 그는 신사 강도 발메예르, 지금의 라르상이었다.', svg: secret },

@@ -283,14 +283,14 @@ G.registerStory('03-koki', (K) => {
   // ───────── 장면들 ─────────
   const SCENES = [
     { cap: '1937년 4월 초, 무로우곶 끝 다키구치갱. 갱도는 바다 밑까지 뻗어 있었다.', svg: () => page(surface()) },
-    { cap: '채탄부 미네키치와 탄차를 미는 아내 오시나. 피붙이들도 같은 갱에서 일했다.', svg: () => page(`${DEF}${paperBg}
+    { cap: '7번 막장에선 부부가 함께 일했다.', people: [['미네키치', '석탄을 캐는 남편'], ['오시나', '탄차를 미는 아내'], ['이와타로', '오시나의 오빠'], ['미네키치의 부모', '옆 막장에서 일하는 부부']], svg: () => page(`${DEF}${paperBg}
         ${tie2(356, 330, 524, 330, '남매')}${tie2(716, 330, 884, 330, '부부')}${tie2(1076, 330, 1244, 330, '부모와 아들')}
         ${cam(260, 330, 'iwa', '이와타로', '오시나의 오빠|하나뿐인 혈육', .92)}
         ${cam(620, 330, 'oshina', '오시나', '탄차를 미는 운반부|미네키치의 아내', .92)}
         ${cam(980, 330, 'mine', '미네키치', '좌편반 7번 막장의|채탄부', .92)}
         ${cam(1340, 330, 'parents', '미네키치의 부모', '옆 8번 막장의|늙은 채탄부 부부', .92)}
         ${doubt('M620 600Q620 680 520 712', 490, 722, '그날 아침, 막장에서 무슨 일이?', 800)}`, '#e6d9bd') },
-    { cap: '갱을 맡은 사람들. 불이 나면 철문을 닫아 봉하는 것이 그들의 일이었다.', svg: () => page(`${DEF}${paperBg}
+    { cap: '철문을 막은 세 사람.', people: [['아사카와', '갱을 관리하는 감독'], ['마루야마', '가스를 재는 기사'], ['후루이', '점토를 바르는 일꾼']], svg: () => page(`${DEF}${paperBg}
         ${cam(230, 320, 'kantoku', '아사카와 감독', '갱 안의 일을|도맡은 감독', .9)}
         ${cam(560, 320, 'maru', '마루야마 기사', '불난 갱의|가스를 재는 기사', .9)}
         ${cam(890, 320, 'furui', '후루이 공수', '철문 틈에|점토를 바르는 공수', .9)}
@@ -299,10 +299,10 @@ G.registerStory('03-koki', (K) => {
         ${fig({ x: 1190, y: 566, h: 200, pose: 'old', hat: 'fringe', flip: true })}${fig({ x: 1270, y: 566, h: 184, pose: 'old', hat: 'bun', woman: true, flip: true })}${fig({ x: 1370, y: 566, h: 236, hat: 'band', flip: true })}${fig({ x: 1460, y: 566, h: 206, hat: 'scarf', woman: true, flip: true })}
         <rect x="1180" y="590" width="300" height="46" rx="4" fill="${INK}"/><text x="1330" y="622" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="25" fill="${PAPER}">미네키치의 피붙이 넷</text>
         ${doubt('M1330 640Q1300 740 1000 690', 1180, 716, '문을 닫은 이들을 원망했을까?', 792)}`, '#e6d9bd') },
-    { cap: '10시 무렵, 7번 막장 깊은 곳에서 불길이 터졌다. 오시나만 빠져나왔다.', dark: true, sfx: 'thud', svg: () => page(blast(), '#0b0908') },
+    { cap: '7번 막장에 불길이 번졌다. 연기 속에서 오시나가 달려 나왔다.', dark: true, sfx: 'thud', svg: () => page(blast(), '#0b0908') },
     { cap: '"그이가 아직 안에 있어요!" 그러나 철문은 닫히고, 틈마다 점토가 발렸다.', dark: true, svg: () => page(sealScene({ glow: true, wet: true,
         people: basket(1400, 770) + fig({ x: 950, y: 772, h: 320, pose: 'trowel', hat: 'flat', tool: 'trowel' }) + fig({ x: 1290, y: 772, h: 330, pose: 'push', hat: 'peak', flip: true }) + fig({ x: 700, y: 772, h: 300, pose: 'kneel', hat: 'scarf', woman: true }) }), '#100e0d') },
-    { cap: '봉인은 그대로인데, 그 앞에서 마루야마 기사와 후루이 공수가 잇달아 죽었다.', dark: true, sfx: 'thud', svg: () => page(sealScene({ dry: true, cut: true,
+    { cap: '철문 앞, 불을 막았던 사람들이 쓰러졌다. 점토로 메운 문틈은 멀쩡했다.', dark: true, sfx: 'thud', svg: () => page(sealScene({ dry: true, cut: true,
         people: `<text x="1100" y="400" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="240" fill="${LIGHT}" opacity=".16">?</text>
           ${matBody(690, 776, 230)}${matBody(1330, 776, 210)}
           <g filter="url(#sb-cut)"><g transform="rotate(-78 960 770)"><rect x="910" y="740" width="100" height="16" fill="${TIMBER}"/><rect x="918" y="756" width="12" height="60" fill="${TIMBER}"/><rect x="990" y="756" width="12" height="60" fill="${TIMBER}"/></g></g>
@@ -312,7 +312,7 @@ G.registerStory('03-koki', (K) => {
           ${fig({ x: 230, y: 772, h: 330, hat: 'police', tool: 'saber' })}${fig({ x: 380, y: 772, h: 320, pose: 'raise', lamp: 'on' })}` }), '#100e0d') },
     { cap: '봉인은 손대지 않은 그대로였다. 대신 이상한 것들이 남았다.', svg: () => page(`${DEF}<rect width="1600" height="900" fill="#e6d9bd"/>
         ${lens(330, 410, 0, traceSeal(330, 410), '한 번도 뜯기지 않은 봉인')}${lens(800, 410, 1, traceCoal(800, 410), '철문 앞에 떨어진 석탄 덩이')}${lens(1270, 410, 2, traceLamp(1270, 410), '봉인 밖에 굴러 있던 꺼진 등')}`, '#e6d9bd') },
-    { cap: '계장은 미네키치의 피붙이 넷을 의심했다. 다테야마갱의 기쿠치 기사도 불려 왔다.', svg: () => page(office(), '#7a5434') },
+    { cap: '계장은 갱에서 일하는 미네키치의 가족들을 의심했다. 이웃 갱에서도 기사를 불러왔다.', svg: () => page(office(), '#7a5434') },
     { cap: '', svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-cork)"/><rect width="1600" height="900" fill="none" stroke="#5a3a1c" stroke-width="40"/>
         <g stroke="${RED}" stroke-width="5">${[[300, 230], [1300, 230], [300, 650], [1300, 650]].map(([x, y]) => `<path d="M800 440L${x} ${y}"/>`).join('')}</g>
@@ -324,9 +324,9 @@ G.registerStory('03-koki', (K) => {
           <circle cx="${x}" cy="${y - 92}" r="12" fill="${RED}"/>
           <text x="${x}" y="${y - 10}" text-anchor="middle" font-family="Nanum Pen Script" font-size="50" fill="${INK}" transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? 56 : 0}">${l}</tspan>`).join('')}</text>`).join('')}`) },
     { cap: '갱내 사무소의 젊은 사무원. 먼저 권양장 감시소에서 입갱부와 안전등부터 살펴보자.', svg: () => page(landing(), '#3a3631') },
-    { cap: '이 책엔 아직 빈 페이지가 네 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '7번 막장에 불이 난 날, 갱도 아래서 겪은 네 장의 기록이다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#1f1915"/>
-        ${['7번 막장의 불', '철문 앞의 죽음', '봉인 너머', '마지막 신호'].map((t, i) => { const x = 320 + i * 320; return `
+        ${['7번 막장의 불', '철문 앞의 죽음', '봉인을 열다', '다시 만든 어둠'].map((t, i) => { const x = 320 + i * 320; return `
           <g filter="url(#sb-cut)"><rect x="${x - 120}" y="200" width="240" height="320" rx="6" fill="#e6d9bd"/></g><rect x="${x - 104}" y="216" width="208" height="288" fill="none" stroke="${GOLD}" stroke-width="3"/>
           <text x="${x}" y="400" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="120" fill="#c9b892">?</text>
           <text x="${x}" y="572" text-anchor="middle" font-family="Gowun Batang" font-size="28" fill="${PAPER}">${t}</text>`; }).join('')}`, '#1f1915') },

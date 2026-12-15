@@ -4,11 +4,105 @@ window.G = window.G || {};
 G.surround = function (group, room, w, d) {
   const title = room.title || '', out = room.outdoor;
   const mine = /갱도|갱내|막장|방화문|동굴|종유동/.test(title);
+  const lanternWalk=room.theme==='10-toudaiki' && title==='난간 회랑';
   const coast = /해안|물보라|바닷|부두|발착소|호숫|연못가|바위|절벽|선착장/.test(title);
   const garden = out && !mine && !coast;
   const wood = !out && !mine && !coast;
   let seed = Array.from(title).reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,37);
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+  // Outside the study, cedar planks catch bands of light beneath a
+  // latticed eave. Four adjoining strips, no surface inside the room.
+  if(room.theme==='11-shinri-shiken'&&title==='판사의 서재'){
+    const cv=document.createElement('canvas');cv.width=cv.height=512;
+    const x=cv.getContext('2d');
+    const box=(a,b,c,e,col)=>{x.fillStyle=col;x.fillRect(a,b,c,e)};
+    box(0,0,512,512,'#110f11');
+    for(let i=0;i<26;i++){
+      const z=i*20;
+      box(0,z,512,19,['#513830','#614537','#553c2e','#49352b'][i%4]);
+      box(0,z,512,1,'#cca2735a');box(0,z+18,512,1,'#170f0c77');
+      for(let j=0;j<72;j++){
+        const u=rand()*512,v=z+1.5+rand()*16;
+        x.strokeStyle=j%3?'#25171238':'#dba86e2a';x.lineWidth=.3+rand();
+        x.beginPath();x.moveTo(u,v);x.quadraticCurveTo(u+43,v+rand()*2-1,u+121*rand(),v);x.stroke();
+      }
+      const joint=(i*167)%512;
+      box(joint,z,1,19,'#180f0ae6');
+      for(const v of [4,14])for(const u of [-4,4])box(joint+u,z+v,1.3,1.3,'#170c08b3');
+    }
+    for(const z of [0,132,430]){
+      box(0,z,512,11,'#211617');box(0,z+2,512,6,'#3b2921');box(0,z+2,512,1,'#d5b483a3');
+    }
+    const shade=x.createLinearGradient(0,0,0,512);
+    for(const [v,c] of [[0,'#0b090bc3'],[.14,'#1f192247'],[.28,'#14111a55'],[.36,'#080c1885'],[1,'#100f13']])shade.addColorStop(v,c);
+    x.fillStyle=shade;x.fillRect(0,0,512,512);
+    x.save();x.transform(1,0,-.52,1,0,0);
+    for(let k=0;k<24;k++){
+      box(k*32,0,7,330,'#0c0d18a1');
+      if(k%4===0)box(k*32,0,18,330,'#100f157e');
+      box(k*32+7,18,25,114,'#d8b07713');
+    }
+    x.restore();
+    for(let j=0;j<88;j++){
+      const a=rand()*512,b=90+rand()*220;
+      for(let i=0;i<12;i++){
+        x.save();x.translate(a+rand()*38,b+rand()*25);x.rotate(rand()*3);
+        x.fillStyle='#13172072';x.beginPath();x.ellipse(0,0,3+rand()*9,2+rand()*2,0,0,Math.PI*2);x.fill();x.restore();
+      }
+    }
+    const falloff=x.createLinearGradient(0,235,0,412);
+    falloff.addColorStop(0,'#100f1300');falloff.addColorStop(1,'#100f13');x.fillStyle=falloff;x.fillRect(0,235,512,277);
+    const pos=[],uv=[];
+    for(const [u,z,a,b,len] of [[0,0,1,0,w],[w,0,0,1,d],[w,d,-1,0,w],[0,d,0,-1,d]]){
+      for(const [side,t] of [[0,0],[1,0],[0,1],[1,0],[1,1],[0,1]]){
+        const along=side*len+(side?1:-1)*t*14;
+        pos.push(u+a*along+b*t*14,-.012,z+b*along-a*t*14);
+        uv.push(along/6.4,1-t*14/6.4);
+      }
+    }
+    const geom=new THREE.BufferGeometry();
+    geom.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geom.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    const map=new THREE.CanvasTexture(cv);map.wrapS=THREE.RepeatWrapping;
+    const apron=new THREE.Mesh(geom,new THREE.MeshBasicMaterial({map,userData:{fieldwork:true}}));
+    apron.userData.noPick=apron.userData.noMeasure=true;
+    group.add(apron);return;
+  }
+  if(lanternWalk){
+    // The gallery deck radius is 2.62 m. Its horizontal perimeter should
+    // read as a circle over water, not a square lot with a garden fence.
+    // A single plane with a circular opening covers the unused corners.
+    const cv=document.createElement('canvas');cv.width=cv.height=1024;
+    const x=cv.getContext('2d');
+    const sky=x.createLinearGradient(0,0,0,1024);
+    sky.addColorStop(0,'#101f31');sky.addColorStop(.4,'#284450');
+    sky.addColorStop(.62,'#233b4c');sky.addColorStop(1,'#071725');
+    x.fillStyle=sky;x.fillRect(0,0,1024,1024);
+    for(let j=0;j<7800;j++){
+      const u=rand()*1024,v=rand()*1024,d=3+rand()*43,k=rand()*5-2.5;
+      x.lineWidth=.4+rand()*1.3;
+      x.strokeStyle=['#6f8f9727','#13212f75','#50657881','#abe0df2b'][j%4];
+      x.beginPath();x.moveTo(u,v);x.quadraticCurveTo(u+d*.62,v-k,u+d,v+k);x.stroke();
+    }
+    for(let j=0;j<580;j++){
+      const v=rand()*560+215,u=630-68*Math.sin(v*.007)+(rand()+rand()-1)*76;
+      x.fillStyle=j%3?'#93b7bb37':'#d5c99d55';x.fillRect(u,v,1+rand()*13,.3+rand()*1.4);
+    }
+    const geo=new THREE.RingGeometry(2.627,18,192,1);
+    // Make the two copies of the seam coincident, including the final
+    // sine coordinate. An axis-aligned sample otherwise misses the join.
+    for(const key of ['position','uv']){
+      const attr=geo.attributes[key];
+      for(const i of [0,193])attr.copyAt(i+192,attr,i);
+    }
+    const map=new THREE.CanvasTexture(cv);
+    const mat=new THREE.MeshBasicMaterial({map,userData:{fieldwork:true}});
+    const water=new THREE.Mesh(geo,mat);
+    water.position.set(w/2,.043,d/2);water.rotation.x=-Math.PI/2;
+    water.userData.noPick=water.userData.noMeasure=true;water.name='Below the lantern';
+    group.add(water);
+    return;
+  }
   const verge=garden && G.Artisan?.verge?.(group,room);
   const pos=[], col=[], obj=new THREE.Object3D(), v=new THREE.Vector3(), tint=new THREE.Color();
   const flat=new THREE.PlaneGeometry().rotateX(-Math.PI/2), block=new THREE.BoxGeometry(), rock=new THREE.IcosahedronGeometry(1,0);

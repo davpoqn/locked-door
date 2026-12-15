@@ -165,7 +165,7 @@ G.Patina=(()=>{
   // Preserve the existing ceiling plane and collision surface. The soft diffuse
   // material avoids the sharp unmotivated light discs of a toon ramp overhead.
   function ceiling(rm){
-    const [m,d]=rm.size, metal=industrial(rm.title), elegant=stately(rm.title);
+    const [m,d]=rm.size, metal=industrial(rm.title)||/인쇄소|기관실/.test(rm.title), elegant=stately(rm.title);
     const timber=/다다미|안방|일본식|일식|다실|다락|여관|신사|툇마루/.test(rm.title);
     const w=m>=d?512:Math.max(192,Math.round(m/d*512)),h=d>=m?512:Math.max(192,Math.round(d/m*512));
     const x=canvas(w,h),r=random(rm.theme+rm.title+' soffit');
@@ -200,6 +200,24 @@ G.Patina=(()=>{
       x.fillStyle='#1f130eb0';x.fillRect(0,y-4,w,8);
       x.fillStyle='#1d181670';x.fillRect(0,y-8,w,4);
       x.fillStyle='#ddb78765';x.fillRect(0,y+3,w,1.3);
+    }
+    // The recessed ceiling panels stay on the existing plane, above the pendants.
+    if(metal||timber||elegant){
+      for(let i=0;i<w;i+=du){
+        const t=x.createLinearGradient(i,0,i+du,0);
+        for(const [u,c] of [[0,'#24140987'],[.05,'#321d102b'],[.18,'#321d1000'],[.90,'#f4d9a810'],[1,'#e9cf9b50']])t.addColorStop(u,c);
+        x.fillStyle=t;x.fillRect(i,0,du,h);
+      }
+      for(let j=0;j<h;j+=dv){
+        x.fillStyle=metal?'#271e19cb':'#38210faa';x.fillRect(0,j,w,metal?4:2.4);
+        x.fillStyle='#eed7a766';x.fillRect(0,j+(metal?3:1.8),w,.8);
+        const t=x.createLinearGradient(0,j,0,j+dv*.3);
+        t.addColorStop(0,'#2a180d8f');t.addColorStop(1,'#2a180d00');x.fillStyle=t;x.fillRect(0,j,w,dv*.3);
+      }
+      if(metal)for(let u=5;u<w;u+=13)for(let v=0;v<h;v+=dv){
+        x.fillStyle='#0f0f11cc';x.fillRect(u,v+1,2.3,2);
+        x.fillStyle='#d1c5b097';x.fillRect(u,v+1,1,1);
+      }
     }
     // Plaster cornices and the cast shadow along the perimeter.
     for(const [inset,weight,col] of [[0,21,'#100d0b42'],[6,3,'#37241f77'],[9,2,'#fff4c890'],[13,1.5,'#41332489']]){
@@ -409,6 +427,49 @@ function archivalFloor(x,rm,style,r){
         x.save();x.translate(a,b);x.rotate(tau*r());
         x.fillStyle=['#70502f9c','#6d672e94','#a8854998'][i%3];
         x.beginPath();x.ellipse(0,0,.022,.05,0,0,tau);x.fill();stroke(0,-.052,0,.056,'#e6c59178',.009);x.restore();
+      }
+    }
+  }
+  if(book===3&&rm.title==='갱내 사무소'){
+    // Coal settles between the outer planks, not in isolated footprints.
+    for(const a of [0,w])for(let j=0;j<48;j++){
+      moss(a,r()*h,.4+r()*1.54,.52+r(),j%2?'#201b1956':'#1921292e');
+    }
+    for(let j=0;j<1600;j++){
+      const side=j%2?0:w,px=side+(side?-1:1)*r()**2*1.6;
+      box(px,r()*h,.02+r()*.07,.008+r()*.017,'#1716175b');
+    }
+  }
+  if(book===13&&rm.title==='도서실과 약품실'){
+    // Continue the narrow band through the transverse corridor.
+    for(const z of [2.46,7.19,8.82]){
+      box(0,z-.066,w,.132,'#291813c7');
+      for(const gap of [-.057,.043])box(0,z+gap,w,.014,'#e3b77eb4');
+      for(let i=0;i<w;i+=.29){
+        stroke(i,z-.028,i+.15,z+.028,'#ca935fb3',.038);
+        stroke(i+.15,z+.028,i+.29,z-.028,'#925332b3',.038);
+      }
+    }
+    // Walnut and maple marquetry parallel to the stacks.
+    for(const u of [.30,w-.30]){
+      box(u-.073,0,.146,h,'#2e1914ad');
+      for(const gap of [-.056,.046])box(u+gap,0,.014,h,'#daad6fab');
+      for(let j=.18;j<h;j+=.225){
+        stroke(u-.036,j,u+.036,j+.104,'#98633c97',.033);
+        stroke(u+.036,j+.104,u-.036,j+.21,'#e5b5716d',.033);
+      }
+    }
+  }
+  if(book===14&&rm.title==='태평동 막다른 골목'){
+    // The centre yard is inaccessible. The drain follows the foot of
+    // the interior wall and never crosses the detective's path.
+    for(const u of [.36,3.03,w-3.03,w-.36]){
+      const start=u<1||u>w-1?0:3;
+      box(u-.14,start,.28,h-start,'#312e2d7a');
+      for(let j=start;j<h;j+=.48){
+        box(u-.128,j,.258,.456,'#90827355');
+        box(u-.09,j+.014,.171,.424,'#302b2843');
+        if(j%1.44<.49)moss(u,j,.31,.52,'#232d30a0');
       }
     }
   }
@@ -714,6 +775,12 @@ function archivalFloor(x,rm,style,r){
       x.fillStyle='#5e401f9c';for(let i=0;i<w;i+=10){x.beginPath();x.arc(i,y+12,2,0,TAU);x.fill()}
     }
     finish(x,r,'paper');
+    const roll=x.createLinearGradient(0,0,w,0);
+    for(const [at,col] of [[0,'#27160c87'],[.009,'#fae7ae5d'],[.023,'#3b281621'],[.12,'#f8c86412'],[.68,'#6e391314'],[.98,'#5633181f'],[1,'#4020168a']])roll.addColorStop(at,col);
+    x.fillStyle=roll;x.fillRect(0,0,w,h);
+    for(let i=0;i<520;i++){
+      x.fillStyle=i%3?'#562d1335':'#fff8ca29';x.fillRect(r()*w,r()*h,.5+r()*.68,1+r()*24);
+    }
     for(let i=0;i<27;i++)wash(x,r()*w,h-80,r()*55+9,r()*130+18,'#3a271a22');
     for(let i=0;i<100;i++){x.fillStyle='#f5dd9b50';x.fillRect(r()*w,h*r(),1+r()*2,r()*6)}
   }

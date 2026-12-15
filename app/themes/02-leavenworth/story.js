@@ -159,17 +159,17 @@ G.registerStory('02-leavenworth', (K) => {
         <g fill="#232838">${Array.from({ length: 22 }, (_, i) => `<rect x="${i * 76 + (i % 2) * 30}" y="${830 + (i % 3) * 22}" width="40" height="6" rx="3"/>`).join('')}</g>`) },
 
     // 2. 사람들(1) — 고인과 두 조카딸
-    { cap: '부호 레번워스 씨는 두 조카딸, 금발의 메리와 짙은 머리의 엘리너와 살았다.', svg: () => page(`
+    { cap: '레번워스 씨와 두 조카딸이 사는 집이다.', people: [['레번워스', '두 사촌을 돌보는 삼촌'], ['메리', '금발의 조카딸'], ['엘리너', '말수가 적은 메리의 사촌']], svg: () => page(`
         <rect width="1600" height="900" fill="${BG}"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         ${tie(800, 300, 330, 370, '조카')}${tie(800, 300, 1270, 370, '조카')}
         ${cam(800, 290, 'horatio', '호레이쇼 레번워스', '부호. 중국에 관한 책을 쓰는 중', 1.05)}
-        ${cam(330, 370, 'mary', '메리 레번워스', '아주 연한 금발. 상속녀')}
+        ${cam(330, 370, 'mary', '메리 레번워스', '금발의 조카딸')}
         ${cam(1270, 370, 'eleanore', '엘리너 레번워스', '짙은 머리. 말수가 적다')}
         <path d="M380 640Q800 840 1220 640" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12" fill="none"/>
         ${qmark(800, 728, '두 사촌 사이엔 말 못 할 무엇이?')}`, BG) },
 
     // 3. 사람들(2) — 집안 사람들과 그 밤의 손님
-    { cap: '한집에 사는 사람들. 그리고 그 밤, 낯선 신사 하나가 명함을 내밀었다.', svg: () => page(`
+    { cap: '그날 밤, 낯선 신사 하나가 명함을 내밀었다.', people: [['하웰', '주인의 글을 받아쓰는 비서'], ['한나', '두 조카딸의 시중을 드는 하녀'], ['토머스', '문단속을 맡은 집사'], ['로빈스', '명함을 남긴 손님']], svg: () => page(`
         <rect width="1600" height="900" fill="${BG}"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         <g font-family="Nanum Pen Script" font-size="40" fill="${INK}" text-anchor="middle"><text x="560" y="186">이 집에 사는 사람들</text><text x="1310" y="186">그 밤의 손님</text></g>
         <path d="M150 204H970M1170 204H1450" stroke="${INK}" stroke-width="3"/><path d="M150 204v18M970 204v18M1170 204v18M1450 204v18" stroke="${INK}" stroke-width="3"/>
@@ -330,9 +330,9 @@ G.registerStory('02-leavenworth', (K) => {
         ${person({ kind: 'man', x: 470, y: 900, h: 480, acc: 'tophat', pose: 'book', book: true })}`, HALL) },
 
     // 12. 빈 진상 페이지
-    { cap: '이 책엔 아직 빈 페이지가 세 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '레번워스 씨의 마지막 밤을 세 장에 걸쳐 되짚는다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
-        ${['어젯밤의 서재', '타다 남은 편지', '한나의 행방'].map((t, i) => { const x = 500 + i * 300; return `
+        ${['어젯밤의 서재', '타다 남은 띠', '지워진 줄'].map((t, i) => { const x = 500 + i * 300; return `
           <g filter="url(#sb-cut)"><rect x="${x - 120}" y="200" width="240" height="320" rx="6" fill="#e6d9bd"/></g><rect x="${x - 104}" y="216" width="208" height="288" fill="none" stroke="${GOLD}" stroke-width="3"/>
           <text x="${x}" y="400" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="120" fill="#c9b892">?</text>
           <text x="${x}" y="574" text-anchor="middle" font-family="Gowun Batang" font-size="28" fill="${PAPER}">${t}</text>`; }).join('')}`, '#2a2018') },

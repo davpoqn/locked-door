@@ -67,6 +67,7 @@ G.Store = (() => {
     return loading[kind];
   }
   const within = (p, ms) => {
+    if (typeof setTimeout !== 'function') return Promise.resolve(p);
     let timer;
     return Promise.race([p, new Promise(r=>{timer=setTimeout(()=>r(false),ms);})]).finally(()=>clearTimeout(timer));
   };
@@ -80,24 +81,26 @@ G.Store = (() => {
 
   // 보여 주기. kind 'stage'(전면) | 'hint'(보상형). wait: 아직 안 불러왔으면 기다릴 최대 시간(ms).
   // 결과: true(전면은 닫힘, 보상형은 보상 받음) · false(보상형을 끝까지 안 봄) · null(광고를 못 띄움)
-  async function showAd(kind, wait) {
+  async function showAd(kind, wait, current=()=>true, book) {
     if (kind === 'demo') return true;
     if (!['stage','hint'].includes(kind)) return null;
-    if (G.Shop?.adFree()) return true;
+    if (G.Shop?.adFree(book)) return true;
     if (!AdMob || showing) return null;
     // Reserve before the first await. Two fast taps must never share a reward.
     showing = true;
     try {
       if (!(await initAds()) || !canAds) return null;
+      if (!current()) return null;
       if (!loaded[kind] && !(await within(prepare(kind), wait || 0))) return null;
-      if (G.Shop?.adFree()) return true;
+      if (!current()) return null;
+      if (G.Shop?.adFree(book)) return true;
       loaded[kind] = false;
       hold(true);
-      return await present(kind);
+      return await present(kind,current,book);
     } catch { return null; }
     finally { showing=false; }
   }
-  function present(kind) {
+  function present(kind,current,book) {
     return new Promise((resolve) => {
       let rewarded = false, over = false;
       const subs = [];
@@ -124,7 +127,11 @@ G.Store = (() => {
         // 닫힘 알림이 보상 알림보다 먼저 올 때가 있어 잠깐 기다렸다 정한다
         on('onRewardedVideoAdDismissed', () => setTimeout(() => fin(rewarded), 400));
         on('onRewardedVideoAdFailedToShow', () => fin(null));
-        Promise.all(subs).then(()=>!over && AdMob.showRewardVideoAd()).then(reward,()=>fin(rewarded ? true : null));
+        Promise.all(subs).then(()=>{
+          if(over || !current())return fin(null);
+          if(G.Shop?.adFree(book))return fin(true);
+          return AdMob.showRewardVideoAd();
+        }).then(reward,()=>fin(rewarded ? true : null));
       }
     });
   }
@@ -194,6 +201,8 @@ G.Store = (() => {
   }
 
   const products = Object.create(null);
+  // Bound read-only calls. Never race an active native purchase with a retry.
+  const readLimit = 12000;
   let iapInit = null;
   let onAccess = null;
   let onOwned = null;    // shop.js 가 정한다: 스토어가 알려 준 비소모성 sku 목록을 저장에 되살린다
@@ -206,7 +215,7 @@ G.Store = (() => {
         await Purchases.configure({ apiKey: rcKey });
       } catch (e) { iapInit = null; return false; }
       // 앱을 다시 깔았거나 다른 기기에서 산 것: 조용히 되살린다(비소모성만)
-      await loadOwned();
+      await within(loadOwned(),readLimit);
       return true;
     })();
     return iapInit;
@@ -215,7 +224,11 @@ G.Store = (() => {
     try { owned((await Purchases.getCustomerInfo())?.customerInfo); } catch { /* preserve the offline copy */ }
   }
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden && iapInit)iapInit.then(ok=>ok && loadOwned());
+    if(!document.hidden && iapInit)iapInit.then(async ok=>{
+      if(!ok)return;
+      await within(loadOwned(),readLimit);
+      if(!document.hidden)G.KR19?.onResume?.();
+    });
   });
   let generation = 0;
   const latest = new Map();
@@ -224,7 +237,7 @@ G.Store = (() => {
     ids.forEach(id=>latest.set(id,seq));
     let rows=[];
     try {
-      const r = await Purchases.getProducts({ productIdentifiers: ids, type: 'NON_SUBSCRIPTION' });
+      const r = await within(Purchases.getProducts({ productIdentifiers: ids, type: 'NON_SUBSCRIPTION' }),readLimit);
       if (Array.isArray(r?.products)) rows=r.products;
     } finally {
       for(const id of ids)if(latest.get(id)===seq) {
@@ -233,12 +246,13 @@ G.Store = (() => {
         if(matches.length===1)products[id]=matches[0];
       }
     }
+    return seq;
   }
   async function refresh(sku) {
-    if (!(await initIap())) return false;
+    if (!(await within(initIap(),readLimit))) return false;
     const ids = sku ? [pidOf(sku)].filter(Boolean) : allPids();
     if (!ids.length) return false;
-    try { await fetchProducts(ids); return ids.some(id => !!products[id]); }
+    try { const seq=await fetchProducts(ids); return ids.some(id => latest.get(id)===seq && !!products[id]); }
     catch (e) { return false; }
   }
   const failed = info => info?.entitlements?.verification === 'FAILED' ||
@@ -248,7 +262,7 @@ G.Store = (() => {
     // response for this exact product. Missing, offline or unverifiable rows never revoke.
     const at=Date.parse(info?.requestDate);
     const statuses = new Map();
-    if (Number.isFinite(at)) {
+    if (info?.entitlements) {
       const ent=info.entitlements;
       for(const e of [...Object.values(ent?.all||{}), ...Object.values(ent?.active||{})]){
         const sku=skuOf(e?.productIdentifier);
@@ -266,29 +280,37 @@ G.Store = (() => {
     const eligible = new Set([...pids].map(skuOf).filter(sku=>sku && statuses.get(sku)?.active!==false));
     for (const [sku,status] of statuses) if (status.active) eligible.add(sku);
     const skus = [...eligible];
-    if(onAccess && statuses.size)onAccess(statuses);
+    // An undated denial vetoes the history row, but cannot revoke a saved purchase.
+    if(onAccess && statuses.size && Number.isFinite(Date.parse(info.requestDate)))onAccess(statuses);
     if (notify && onOwned && skus.length) onOwned(skus);
     return skus;
   }
   const cancelled = (e) => !!(e && (e.userCancelled || (e.data && e.data.userCancelled) || String(e.code) === '1'));
 
   // 사기. 결과 { ok, tx } | { cancelled } | { error: 'off'|'noproduct'|글자 }
-  async function purchase(sku) {
+  async function purchase(sku, quoted) {
     const pid = pidOf(sku);
     if (!pid || !allPids().includes(pid)) return { error: 'noproduct' };
-    if (!(await initIap())) return { error: 'off' };
-    if (!products[pid]) { try { await fetchProducts([pid]); } catch (e) { /* 아래에서 처리 */ } }
+    const shown=quoted ?? priceText(sku);
+    if (!(await within(initIap(),readLimit))) return { error: 'off' };
+    try {
+      const seq=await fetchProducts([pid]);
+      if(latest.get(pid)!==seq)return {error:'changed'};
+    } catch { return {error:'off'}; }
     const p = products[pid];
     if (!p) return { error: 'noproduct' };
+    if (shown && shown!==p.priceString) return {error:'changed'};
     if (G.Shop && !G.Shop.canBuy(sku)) return { cancelled: true };
     try {
       const r = await Purchases.purchaseStoreProduct({ product: p });
       const ids = [r?.productIdentifier,r?.transaction?.productIdentifier].filter(Boolean);
       const tx = r?.transaction?.transactionIdentifier || '';
+      const prior=G.Save?.data?.purchases?.[sku],at=Date.parse(r?.customerInfo?.requestDate);
       if (!r || failed(r.customerInfo) || ids.some(id=>id!==pid) || accessOf(r.customerInfo).get(sku)?.active===false ||
-        (!ids.length && !owned(r.customerInfo,false).includes(sku))) return {error:'unconfirmed'};
+        !ids.length ||
+        (prior?.inactive && (!Number.isFinite(at) || at<=prior.checkedAt || (tx && tx===prior.tx)))) return {error:'unconfirmed'};
       if (pid===PREFIX+'hint' && (!tx || Object.values(G.Save?.data?.purchases||{}).some(row=>row?.tx===tx))) return {error:'unconfirmed'};
-      return { ok:true, tx, checkedAt:Date.parse(r.customerInfo?.requestDate)||Date.now() };
+      return { ok:true, tx, checkedAt:Number.isFinite(at)?at:Date.now() };
     } catch (e) {
       if (cancelled(e)) return { cancelled: true };
       return { error:'purchase' };
@@ -296,16 +318,17 @@ G.Store = (() => {
   }
   // 구매 복원: 되살린 비소모성 sku 목록, 실패하면 null
   async function restore() {
-    if (!(await initIap())) return null;
+    if (!(await within(initIap(),readLimit))) return null;
     try {
-      const r = await Purchases.restorePurchases();
+      const r = await within(Purchases.restorePurchases(),20000);
       return r?.customerInfo && !failed(r.customerInfo) ? owned(r.customerInfo, false) : null;
     } catch (e) { return null; }
   }
   const priceText = (sku) => { const p = products[pidOf(sku)]; return (p && p.priceString) || ''; };
   const sameKRW = sku => {
     const p = products[pidOf(sku)];
-    return p?.currencyCode === 'KRW' && Number(p.price) === G.Shop.price(sku);
+    const text=p?.priceString?.replace(/KRW|[₩원,\s]/gi,'');
+    return p?.currencyCode === 'KRW' && Number(p.price) === G.Shop.price(sku) && Number(text)===Number(p.price);
   };
 
   // 앱을 켜고 조금 뒤에 준비(첫 화면을 그리는 데 방해되지 않게).

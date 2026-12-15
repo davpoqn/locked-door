@@ -148,8 +148,11 @@ G.Locks = (() => {
           return olderTrial;
         };
         // ---------- 다이얼 ----------
+        const index=!mode&&choice&&G.Workbench?.dialIndex?.(body,slotsEl,inputs,values);
+        const focusWheel=i=>index?index.select(i,true):inputs[i]?.focus();
         const showAt = (i, v) => {   // v: 실수(굴리는 중), 가운데 칸이 v 번째 보기
           const el=inputs[i],empty=v===null;
+          if(index)index.update(i,values[i]===null?null:display(optsOf(i)[values[i]]));
           el.classList.toggle?.('dial-empty',empty);
           if(empty){el.setAttribute('aria-valuenow','0');el.setAttribute('aria-valuetext','선택 전');return}
           const n = optsOf(i).length, m = ((v % n) + n) % n;
@@ -224,8 +227,8 @@ G.Locks = (() => {
           el.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowUp') { e.preventDefault(); step(i, -1); }
             else if (e.key === 'ArrowDown') { e.preventDefault(); step(i, 1); }
-            else if (e.key === 'ArrowRight' && inputs[i + 1]) { e.preventDefault(); inputs[i + 1].focus(); }
-            else if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && inputs[i - 1]) { e.preventDefault(); inputs[i - 1].focus(); }
+            else if (e.key === 'ArrowRight' && inputs[i + 1]) { e.preventDefault(); focusWheel(i+1); }
+            else if ((e.key === 'ArrowLeft' || e.key === 'Backspace') && inputs[i - 1]) { e.preventDefault(); focusWheel(i-1); }
             else if (e.key === 'Enter') { e.preventDefault(); submit(); }
             else if (!choice && /^\d$/.test(e.key)) { e.preventDefault(); setVal(i, +e.key, true); if (G.FX) G.FX.tick(); if (inputs[i + 1]) inputs[i + 1].focus(); }
           });
@@ -287,7 +290,7 @@ G.Locks = (() => {
           return true;
         });
         if (!mode && inputs[0] && !window.matchMedia('(pointer: coarse)').matches) setTimeout(() => {
-          if(current()&&!G.Lesson?.isOpen?.())inputs[0].focus({ preventScroll: true });
+          if(current()&&!G.Lesson?.isOpen?.())(index?index.current():inputs[0]).focus({ preventScroll: true });
         }, 50);
 
         function submit(automatic=false) {
@@ -301,6 +304,7 @@ G.Locks = (() => {
             return;
           }
           if(!desk&&dial&&values.includes(null)){
+            if(index)index.select(values.indexOf(null));
             const first=inputs[values.indexOf(null)];
             msg.className='lock-msg bad';
             msg.textContent='아직 고르지 않은 칸이 있어요.';
@@ -340,12 +344,13 @@ G.Locks = (() => {
             const again=items.findIndex((x,j)=>items.indexOf(x)!==j);
             const first=items.indexOf(items[again]);
             msg.textContent=(first+1)+'번째와 '+(again+1)+'번째 칸이 같아요. 서로 다른 값을 넣어 주세요.';
-            if(!desk)inputs[again]?.focus();
+            if(!desk)focusWheel(again);
             msg.scrollIntoView?.({block:'nearest'});return; }
           const right = choice ? JSON.stringify(picked) === JSON.stringify(L.answer) : val.toUpperCase() === String(L.answer).toUpperCase();
           if (right) {
             solved = true; if(actions)actions.hidden=false; desk?.win(); delete s.hand; delete s.cross; delete s.draft; delete s.letters; delete s.rechecks; delete s.retryLast;
             inputs.forEach((x) => {x.classList.add('off');if(!dial)x.readOnly=true});
+            if(index)body.querySelector('.dial-index').inert=true;
             const scored=G.Direction?.solve(G.Play.cur,obj,phys);
             const beat=G.Breakthrough.valid(G.Play.cur)&&G.Breakthrough.impact(body,L,phys,scored,obj);
             msg.className = 'lock-msg ok cb-seal'; msg.textContent = phys ? '철컥. 잠금이 풀렸다.' : '✓ 추리를 기록했다.';

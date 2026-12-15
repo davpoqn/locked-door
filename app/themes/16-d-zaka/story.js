@@ -292,7 +292,7 @@ G.registerStory('16-d-zaka', (K) => {
     } },
 
     // 2. 사람들(1)
-    { cap: '길 건너 헌책방은 젊은 부부의 가게. 밤이면 안주인 혼자 가게를 지켰다.', svg: () => page(`${paperBg}
+    { cap: '밤이면 안주인 혼자 헌책방을 지켰다.', people: [['헌책방 주인', '밤마다 야시장에 노점을 낸다'], ['안주인', '밤에 가게를 맡는 주인의 아내'], ['아케치', '내가 찻집에서 알게 된 청년']], svg: () => page(`${paperBg}
         ${tie2(800, 380, 1200, 380, '부부')}${tie2(400, 380, 800, 380, '?', true)}
         ${cam(400, 360, 't16_akechi', '아케치 고고로', '카페에서 알게 된 괴짜 청년')}
         ${cam(800, 360, 't16_okami', '안주인', '밤이면 혼자 가게를 지킨다')}
@@ -301,7 +301,7 @@ G.registerStory('16-d-zaka', (K) => {
         ${pen(600, 776, '어릴 적부터 아는 사이?', 40)}`, '#e6d9bd') },
 
     // 3. 사람들(2)
-    { cap: '헌책방의 이웃들. 문을 열어 둔 여름밤인데, 비명 한 번 들은 이가 없었다.', svg: () => page(`${paperBg}
+    { cap: '가게마다 문을 열어 놓은 여름밤이었다.', people: [['시계방 주인', '손님의 시계를 고치던 이웃'], ['아사히야 주인', '메밀국숫집을 꾸리는 이웃'], ['과자 가게 안주인', '근처에서 과자를 판다'], ['버선 가게 안주인', '문턱에 앉아 부채질하던 이웃']], svg: () => page(`${paperBg}
         <path d="M260 360H1340" stroke="${INK}" stroke-width="5"/>${chip(800, 368, '이웃', 25)}
         ${cam(260, 360, 't16_tokeiya', '시계방 주인', '손님 시계를 고치고 있었다', 0.9)}
         ${cam(620, 360, 't16_asahiya', '아사히야 주인', '메밀국숫집의 얌전한 주인', 0.9)}
@@ -376,7 +376,7 @@ G.registerStory('16-d-zaka', (K) => {
     } },
 
     // 7. 지켜보는 눈들
-    { cap: '앞은 카페 창가가, 뒷골목 출구는 노점이, 지붕 위는 퉁소가 지켜보고 있었다.', dark: true, svg: () => {
+    { cap: '가게 앞엔 찻집 손님이, 골목 어귀엔 노점상이 있었다. 지붕 위엔 퉁소 부는 이웃도 있었다.', dark: true, svg: () => {
       const inset = (cx, cy, r, inner, label) => { const id = uid('in'); return `<g filter="url(#sb-cut)"><circle cx="${cx}" cy="${cy}" r="${r + 12}" fill="${GOLD}"/></g><clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><g clip-path="url(#${id})">${inner}</g>${chip(cx, cy + r + 48, label, 26)}`; };
       const cafe = `<rect x="90" y="400" width="320" height="320" fill="${CREAM}"/><rect x="290" y="430" width="120" height="200" fill="#141a2a"/><rect x="306" y="540" width="80" height="60" fill="${WARM}" opacity=".85"/>${lattice(336, 556, 28, 16, 'closed')}
         <rect x="290" y="430" width="120" height="200" fill="none" stroke="${BENT}" stroke-width="10"/><path d="M350 430V630" stroke="${BENT}" stroke-width="6"/><rect x="90" y="630" width="320" height="90" fill="#5c3d24"/>
@@ -403,7 +403,7 @@ G.registerStory('16-d-zaka', (K) => {
     } },
 
     // 8. 엇갈린 증언
-    { cap: '경찰이 왔다. 가게 앞의 학생 둘이 한 남자를 보았다는데, 옷 빛깔이 엇갈렸다.', dark: true, svg: () => {
+    { cap: '헌책방 앞을 지나던 학생 둘이 같은 남자를 보았다. 그런데 옷 빛깔을 두고 말이 달랐다.', dark: true, svg: () => {
       const bub = (x, y, w, t, dark, tx, ty) => `<g filter="url(#sb-cut)"><path d="M${x - w / 2 + 16} ${y - 40}H${x + w / 2 - 16}Q${x + w / 2} ${y - 40} ${x + w / 2} ${y - 24}V${y + 24}Q${x + w / 2} ${y + 40} ${x + w / 2 - 16} ${y + 40}H${tx + 26}L${tx} ${ty}L${tx - 4} ${y + 40}H${x - w / 2 + 16}Q${x - w / 2} ${y + 40} ${x - w / 2} ${y + 24}V${y - 24}Q${x - w / 2} ${y - 40} ${x - w / 2 + 16} ${y - 40}Z" fill="${dark ? INK : PAPER}" stroke="${dark ? PAPER : INK}" stroke-width="3"/></g>
         <text x="${x}" y="${y + 11}" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="32" fill="${dark ? PAPER : INK}">${t}</text>`;
       return page(`${sky(220, 230, 9)}
@@ -474,7 +474,7 @@ G.registerStory('16-d-zaka', (K) => {
     } },
 
     // 12. 빈 진상 페이지
-    { cap: '이 책엔 아직 빈 페이지가 네 장 있다. 사건을 풀 때마다 한 장씩 채워진다.', last: true, svg: () => page(`
+    { cap: '첫 장에는 내가 창가에서 직접 본 일만 적기로 했다.', last: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2018"/>
         ${['9월의 무더운 밤', '장지문 너머', '출구 하나의 골목', '열흘 뒤'].map((t, i) => { const x = 290 + i * 340; return `
           <g filter="url(#sb-cut)"><rect x="${x - 125}" y="200" width="250" height="330" rx="6" fill="#e6d9bd"/></g><rect x="${x - 108}" y="217" width="216" height="296" fill="none" stroke="${GOLD}" stroke-width="3"/>

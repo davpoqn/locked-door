@@ -52,6 +52,58 @@ G.Music = (() => {
   const isMuted = () => !!prefs().musicMute || vol() === 0;
   const gainNow = () => (isMuted() ? 0 : BASE * Math.pow(vol() / DEF, 2));
 
+  // The body of each score sits in a different part of the mid band. These
+  // are subtractive cuts to the *music only*, never to the object or clue cue.
+  // [centre Hz, maximum cut dB, broadband dip dB] for a close inspection.
+  const masks=[
+    [664,4.8,3.7],[440,2.8,2.3],[596,2.3,1.9],[997,3.6,2.9],[574,3.2,2.3],
+    [421,3.2,2.6],[1092,3.3,2.6],[522,3.1,2.1],[895,3.4,2.5],[360,2.5,2],
+    [648,3.8,3],[1340,3.9,3],[393,2.8,2.5],[618,3.8,3.2],[374,3.1,2.4],
+    [856,3.4,2.9],[734,3.5,3],[695,2.7,2.3],[524,2.9,2.2]
+  ];
+  let foreground,notch,body,low,heldUntil=0;
+  function colour(centre,q){
+    const f=ctx.createBiquadFilter();f.type='peaking';
+    f.frequency.value=centre;f.Q.value=q;f.gain.value=0;return f;
+  }
+  function hold(p,t){
+    if(p.cancelAndHoldAtTime){p.cancelAndHoldAtTime(t);return}
+    const a=p.value;p.cancelScheduledValues(t);p.setValueAtTime(a,t);
+  }
+  function tune(){
+    if(!foreground||!ctx)return;
+    const t=ctx.currentTime,mine=want==='03'&&alternate(want);
+    heldUntil=0;
+    for(const [p,value] of [[foreground.gain,1],[notch?.gain,0],[body?.gain,mine?3.9:0],[low?.gain,mine?-1.25:0]]){
+      if(!p)continue;
+      hold(p,t);p.setTargetAtTime(value,t,.28);
+    }
+  }
+  // A single, non-stacking envelope driven by actual audible contacts.
+  // It runs on the audio clock, with no JS timer or background polling.
+  function focus(kind,space,delay=0){
+    if(!lead||!foreground||!ctx||isMuted()||document.hidden||!want||want==='library')return;
+    const row=masks[Number(want)-1];if(!row)return;
+    const paper=/^(book|paper|pencil|trace|cloth|strips)$/.test(kind);
+    const latch=/^(drawer|bolt|unlock|wheel|verdict|screen|hinge|door)$/.test(kind);
+    const t=ctx.currentTime,on=t+Math.max(0,delay-.048);
+    const depth=(paper?1.08:latch?.88:.73)*(/^(mine|hall|vault)$/.test(space)?1.05:1);
+    const off=Math.max(heldUntil,on+(paper?.58:latch?.79:kind==='bell'?.62:.33));
+    if(on<t+.001&&off===heldUntil&&heldUntil-t>.14)return;
+    heldUntil=off;
+    const move=(p,dip,normal)=>{
+      hold(p,t);
+      if(on>t)p.setValueAtTime(p.value,on);
+      p.linearRampToValueAtTime(dip,on+.037);
+      p.setValueAtTime(dip,off);
+      p.setTargetAtTime(normal,off,.234);
+    };
+    move(foreground.gain,10**(-depth*row[2]/20),1);
+    if(!notch)return;
+    const band=alternate(want)?row[0]:690;
+    notch.frequency.setTargetAtTime(paper?Math.max(825,band):band,t,.016);
+    move(notch.gain,-row[1]*depth,0);
+  }
   // 소리 장치: 효과음(G.Sound)과 같은 것을 쓴다. 첫 입력 뒤에 생긴다.
   function audio() {
     if (ctx) return ctx;
@@ -59,7 +111,16 @@ G.Music = (() => {
     if (!c) return null;
     ctx = c;
     bus = ctx.createGain(); bus.gain.value = gainNow(); bus.connect(ctx.destination);
-    bed=ctx.createGain();bed.gain.value=1;bed.connect(bus);
+    bed=ctx.createGain();bed.gain.value=1;
+    foreground=ctx.createGain();foreground.gain.value=1;
+    bed.connect(foreground);
+    if(ctx.createBiquadFilter){
+      // Keep the mine's existing low line audible on small speakers by
+      // redistributing energy to its *existing* second and third partials.
+      low=colour(86,.78);body=colour(253,.78);notch=colour(660,.82);
+      foreground.connect(low);low.connect(body);body.connect(notch);notch.connect(bus);
+    }else foreground.connect(bus);
+    tune();
     voices.forEach(wire);
     return ctx;
   }
@@ -166,6 +227,7 @@ G.Music = (() => {
     const on = !isMuted() && want && !document.hidden;
     if(isMuted()){
       G.Direction?.quiet?.();
+      tune();
       remember(lead);
       voices.forEach(v=>{if(v.busy)release(v)});
       bus.gain.cancelScheduledValues(ctx.currentTime);
@@ -178,6 +240,7 @@ G.Music = (() => {
       voices.forEach((v) => { if (v.busy && !v.stopAt) fadeAway(v, 0.8); });
       lead = null;
     } else if (!lead || lead.key !== want || lead.path!==url(want)) {
+      tune();
       remember(lead);
       const path=url(want);
       const resume=voices.find(v=>v.busy&&v.path===path&&!v.handed&&!v.el.paused);
@@ -239,12 +302,16 @@ G.Music = (() => {
   // 음소거를 풀 때 크기가 0 이었으면 기본 크기로
   function setMuted(m) { const d = prefs(); d.musicMute = !!m; if (!m && !d.musicVol) d.musicVol = DEF; sync(true); }
   return {
+    focus,
     scoreBus:()=>ctx&&bus&&bed&&!isMuted()&&!document.hidden&&want&&want!=='library'?{ctx,bus,bed,key:want}:null,
     mix(level,seconds=.22){
       if(!bed||!ctx)return;
       const t=ctx.currentTime;
-      bed.gain.cancelScheduledValues(t);
-      bed.gain.setTargetAtTime(Math.max(.15,Math.min(1,level)),t,seconds);
+      // Dialogue, evidence, and the short musical replies get extra headroom.
+      // Shape the current scene's target, never multiply successive mix calls.
+      const curved=level<.7?level*(.86+.14*level):level;
+      hold(bed.gain,t);
+      bed.gain.setTargetAtTime(Math.max(.15,Math.min(1,curved)),t,seconds);
     },
     scene, setVolume, setMuted, TRACKS, unlock, useClassic,
     get original() {return !!alternate(want);},
