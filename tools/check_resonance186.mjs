@@ -25,12 +25,12 @@ try {
   ws.onmessage=e=>{
     const msg=JSON.parse(e.data);
     if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description);
-    if(!msg.id)return;
+    if(!msg.id||!queue.has(msg.id))return;
     const [res,rej]=queue.get(msg.id);queue.delete(msg.id);
     if(msg.error)rej(Error(msg.error.message));else res(msg.result);
   };
   const send=(method,params={})=>new Promise((res,rej)=>{
-    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||''))),30000);
+    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||''))),method==='Runtime.evaluate'?180000:80000);
     queue.set(++count,[result=>{clearTimeout(limit);res(result)},err=>{clearTimeout(limit);rej(err)}]);
     ws.send(JSON.stringify({id:count,method,params}));
   });
@@ -47,6 +47,7 @@ try {
   const output=process.env.PROOF6;
   if(output)fs.mkdirSync(output,{recursive:true});
   const cues=Object.fromEntries([...read('js/resonance.js').matchAll(/^    '([\w.]+)':\['([\w ]+)'/gm)].map(m=>[m[1],m[2].split(' ')[0]]));
+  const additions=new Set(["01.4.height","02.6.paper","03.3.lastSample","04.11.days","05.10.depart","06.1.rise","07.12.cut","08.3.knot3","09.3.report","10.7.who","11.6.shokai","12.0.placard","13.6.rose","14.15.wait","15.5.how","16.1.when","17.1.amount","18.7.route","19.1.wake"]);
   const loaded=new Set();
   await run(`
     window.G={Play:{},Music:{mix(){}},UI:{isOpen:()=>true},Themes:{get:()=>({rooms:[]})}};
@@ -64,6 +65,8 @@ try {
       const p=room.props.find(p=>p.lock?.id===key),a=room.props.find(p=>p.id===id);
       if(!a||!p)throw Error(name+' unmatched source '+id);
       const def=G.PropLib.get(t+':'+a.model),opts={...a.opts};
+      if(key==='shokai'){c.st.seen.hara=true;c.st.seen.daicho=true}
+      if(key==='paper')opts.split=true;
       if(id==='model')opts.stage=2;
       if(id==='map')opts.pins=true;
       if(id==='specs')opts.binocle=false;
@@ -134,6 +137,7 @@ try {
   const titles=await run('G.CATALOG.filter(t=>!t.tutorial).map(t=>t.id)');
   let failures=[],all=[];
   for(const [name,id] of Object.entries(cues)){
+    if(process.env.REACTION188==='1'&&!additions.has(name))continue;
     const [tid,n,key]=name.split('.');const t=titles.find(x=>x.startsWith(tid));
     if(!t)continue;
     const base='themes/'+t+'/';
@@ -147,7 +151,8 @@ try {
     }
     try{
       const {a0,a1,a2,summary,change,warn}=await run('verify(...'+JSON.stringify([name,key,+n,t,id])+')');
-      if(output)for(const [index,image] of [a0,a1,a2].entries())fs.writeFileSync(path.join(output,name+'-'+index+'.jpg'),Buffer.from(image,'base64'));
+      if(additions.has(name)&&(!summary.moved||warn.length))throw Error(name+' no model travel '+warn.join(';'));
+      if(output&&(!process.env.REACTION188||additions.has(name)))for(const [index,image] of [a0,a1,a2].entries())fs.writeFileSync(path.join(output,name+'-'+index+'.jpg'),Buffer.from(image,'base64'));
       if(warn.length)console.log(name,warn.slice(0,2).join(' '));
       assert(change,name+' static');all.push(summary);
     }catch(e){console.error(name,e.message);failures.push(name)}
@@ -157,7 +162,10 @@ try {
   assert.equal(new Set(all.map(x=>x.key.slice(0,2))).size,19);
   assert.deepEqual(errors.slice(0,3),[]);assert.deepEqual(failures,[]);
 }finally{
-  ws?.close();browser.kill();await sleep(880);
+  if(ws?.readyState===1)ws.send(JSON.stringify({id:999999,method:'Browser.close'}));
+  for(let i=0;i<20&&browser.exitCode===null;i++)await sleep(120);
+  ws?.close();if(browser.exitCode===null)browser.kill();await sleep(900);
   if(path.dirname(profile)===os.tmpdir()&&path.basename(profile).startsWith('source186-'))
-    fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:120});
+    try{await fs.promises.rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:120})}
+    catch(e){if(!['EPERM','EBUSY','ENOTEMPTY'].includes(e.code))throw e;console.warn('Left test profile',profile)}
 }

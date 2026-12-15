@@ -50,21 +50,39 @@ G.Shop = (() => {
   const owns = id => allBooks() || individual(id);
   const adFree = id => has('adfree') || has('master') || has('all') || individual(id);
   const coveredHint = sku => sku.startsWith('hint:') && adFree(sku.split(':')[1]);
+  const picked = () => (G.Themes?.chosen?.().length || 0) >= 3;
+  // A price is an invitation to buy. Do not expose placeholders or unlisted products.
+  function offerPrice(sku) {
+    if (!picked() || !canBuy(sku)) return '';
+    if (G.Store?.iap) return G.Store.priceText(sku);
+    return dev && G.WEBTEST && !G.RELEASE && price(sku)>0 ? won(price(sku)) : '';
+  }
+  function scope(sku) {
+    if(sku!=='all19' && sku!=='master')return '';
+    return [adFree()?'a':'', ...G.Themes.all().filter(t=>owns(t.id)).map(t=>t.id),'free',...G.Themes.chosen()].join('|');
+  }
   function canBuy(sku) {
+    if(typeof sku!=='string')return false;
     if (has(sku) || coveredHint(sku) || sku === 'all' || sku === 'pack:3' || kindOf(sku) === 'answer') return false;
     if ((sku==='master'||sku==='all19'||sku==='adfree'||sku.startsWith('pack:')) &&
         G.CATALOG?.filter(t=>!t.tutorial).length!==19) return false;
     if (sku === 'adfree') return !adFree();
-    if (sku === 'master' || sku === 'all19') {
-      return !allBooks() && !(sku === 'master' && adFree()) && G.CATALOG.some(t => !t.tutorial && !owns(t.id));
-    }
     const eligible = id => !owns(id) && !G.Themes?.chosen?.().includes(id);
+    if (sku === 'master' || sku === 'all19') {
+      return !allBooks() && !(sku === 'master' && adFree()) && G.CATALOG.some(t => !t.tutorial && eligible(t.id));
+    }
     if (sku.startsWith('theme:')) return G.CATALOG.some(t=>!t.tutorial && t.id===sku.slice(6)) && eligible(sku.slice(6));
     if (sku.startsWith('pack:')) {
       const ids = G.Store?.packBooks?.(sku);
       return G.KR19?.packs?.includes(sku) && ids?.length === 3 && ids.every(eligible);
     }
-    return true;
+    if(/^outfit:[1-5]$/.test(sku))return true;
+    const [kind,id,room,level,...tail]=sku.split(':');
+    const t=G.CATALOG?.find(t=>!t.tutorial && t.id===id);
+    if (!t) return false;
+    if(kind==='record')return sku==='record:'+id;
+    return kind==='hint' && !tail.length && /^[1-9]\d*$/.test(room) && /^[23]$/.test(level)
+      && t.rooms.some(r=>r.n===Number(room));
   }
 
   // 상품 이름(확인 창에 쓴다)
@@ -136,14 +154,14 @@ G.Shop = (() => {
 
   // 결제. 이미 샀으면 바로 done(true). 산 것은 G.Save 에 남는다.
   let busy = false;
-  function buy(sku, done, quoted) {
+  function buy(sku, done, quoted, shownScope=scope(sku)) {
     done = done || (() => {});
     if (has(sku) || coveredHint(sku)) return done(true);
-    if (busy || !canBuy(sku)) return done(false);
+    if (busy || !canBuy(sku) || scope(sku)!==shownScope) return done(false);
     // 동일한 힌트 거래를 두 방에 지급하지 않도록 자물쇠별 구매와 거래 번호를 함께 기록한다.
     if (G.Store && G.Store.iap) {
       busy = true;
-      return G.Store.purchase(sku,quoted).catch(() => ({ error:'off' })).then((r) => {
+      return G.Store.purchase(sku,quoted,shownScope).catch(() => ({ error:'off' })).then((r) => {
         busy = false;
         // Returning from StoreKit can deliver an active receipt before the order callback.
         if (has(sku) || (coveredHint(sku) && !r.ok)) return done(true);
@@ -163,8 +181,9 @@ G.Shop = (() => {
   }
   function mock(sku, done) {
     ask({ title: '개발용 · 결제', html: `<p><b>${label(sku)}</b><br>${won(price(sku))}</p><p class="shop-note">개발 모드라 실제로 결제하지 않습니다.</p>`, yes: '결제 없이 열기' }, (ok) => {
-      if (ok) G.Save.addPurchase(sku, { dev: true });
-      done(ok);
+      const accepted=ok && canBuy(sku);
+      if (accepted) G.Save.addPurchase(sku, { dev: true });
+      done(accepted);
     });
   }
 
@@ -212,18 +231,19 @@ G.Shop = (() => {
   // 설정 → 구매 복원. 앱을 다시 깔았거나 기기를 바꿨을 때 산 테마·탐정의 기록을 되살린다.
   function restore(done) {
     done = done || (() => {});
-    if (!(G.Store && G.Store.iap)) return note('구매 복원', dev ? '개발 모드라 스토어가 없습니다.' : '앱에서만 할 수 있습니다.', done);
+    const title=picked()?'구매 복원':'이용 내역 복원';
+    if (!(G.Store && G.Store.iap)) return note(title, dev ? '개발 모드라 스토어가 없습니다.' : '앱에서만 할 수 있습니다.', done);
     if(busy)return;
     busy=true;
-    const close = wait('스토어에서 구매 내역을 확인하는 중입니다.',done);
+    const close = wait('이용 내역을 확인하고 있어요.',done);
     return G.Store.restore().catch(()=>null).then((skus) => {
       busy=false;
       const n = skus===null ? 0 : revive(skus);
       if(!close())return;
-      if (skus === null) return note('구매 복원', '스토어에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 보세요.', done);
-      note('구매 복원', n ? `구매 ${n}건을 되살렸습니다.` : (skus.some(has) ? '이용 가능한 구매가 이미 반영되어 있습니다.' : '되살릴 구매가 없습니다.'), done);
+      if (skus === null) return note(title, '스토어에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 보세요.', done);
+      note(title, n ? `이용 내역 ${n}건을 복원했어요.` : (skus.some(has) ? '이용 내역이 이미 반영되어 있어요.' : '복원할 내역이 없어요.'), done);
     });
   }
 
-  return { owns, adFree, canBuy, showAd, buy, restore, has, betweenStages, price, priceText, won, label, get dev() { return dev; } };
+  return { owns, adFree, canBuy, picked, offerPrice, scope, showAd, buy, restore, has, betweenStages, price, priceText, won, label, get dev() { return dev; } };
 })();

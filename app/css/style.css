@@ -1079,6 +1079,28 @@ body.mag-mode #space { cursor: zoom-in; }
 .plan-room .pin { fill: #ff6a5a; }
 .plan-room .pinl { fill: #ffd98a; font-weight: 800; }
 .plan-room:focus { outline: none; }
+/* Field atlas. Keep names at reading size even on a short landscape screen. */
+#modal .map-atlas { background:#162b3f; border:1px solid #344b60; padding:10px; border-radius:5px; color:#f8ecd2; }
+#modal .map-atlas .map-note { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 12px; margin:0; font-size:14px; line-height:1.55; color:#d8e4ed; }
+#modal .map-atlas .map-note > span { white-space:nowrap }
+#modal .map-atlas .map-ch { margin:10px 0 0; }
+#modal .map-atlas h5 { color:#f4d59a; font-size:15px; font-weight:600; line-height:1.45; letter-spacing:0; margin:12px 0 5px; word-break:keep-all; }
+#modal .map-atlas .map-more { margin:12px 0 2px; color:#d8e4ed; font-size:14px; }
+#modal .map-atlas button { box-sizing:border-box; width:100%; min-height:52px; line-height:1.4; text-align:left; font:inherit; font-size:16px; font-weight:600; word-break:keep-all; white-space:normal; border-radius:0; border:0; color:#fcf6e9; background:none; cursor:pointer; }
+#modal .map-atlas button:focus-visible { outline:2px solid #ffdf9c; outline-offset:1px; }
+#modal .map-atlas .map-return { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; align-items:center; margin:0 0 9px; padding:6px 12px; border-left:3px solid #efc57b; background:#30455a; }
+#modal .map-atlas .map-return span { color:#ffdf9c; font-size:14px; }
+#modal .map-atlas .map-return strong { font-weight:600; }
+#modal .map-atlas .map-return::after { content:'→'; grid-area:1/2/3/3; color:#ffdf9c; font-size:21px; }
+#modal .map-atlas .map-path { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,203px),1fr)); column-gap:10px; }
+#modal .map-atlas .plan-room { display:flex; align-items:center; gap:9px; padding:5px 3px; border-top:1px solid #ffffff33; }
+#modal .map-atlas .plan-room.here { color:#ffdf9c; opacity:1; background:#ffffff0c; cursor:default; }
+#modal .map-atlas .map-plan { width:46px; flex:none; background-color:#1f3d60; background-image:linear-gradient(#b7dafe14 1px,transparent 1px),linear-gradient(90deg,#b7dafe14 1px,transparent 1px); background-size:7px 7px; }
+#modal .map-atlas .map-plan svg { margin:0; width:100%; height:40px; padding:3px; box-sizing:border-box; }
+#modal .map-atlas .map-name { line-height:1.4; }
+#modal .map-atlas .map-name small { display:block; color:#bad6d9; font-size:13px; }
+#modal .map-atlas .here .map-name small { color:#ffdf9c; }
+#modal .map-atlas button:enabled:active { background:#47576a; }
 
 /* ---------- 단서 카드(2026-12-09 시범: 노란 방) ---------- */
 .clue-card { position: relative; background: #fbf4e2; border: 1.5px solid #cdb98a; border-radius: 9px; padding: 10px 12px 8px 14px; color: #2b2620; text-align: left;

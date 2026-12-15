@@ -69,7 +69,7 @@ G.registerRoom('10-toudaiki', 5, {
     { id: 'azu', model: 'common:person', at: [3.3, 2.9], rot: -60, solid: false, opts: { top: 'coat', topColor: '#3b3a36', bottomColor: '#2a2a28', hat: 'hunting', hatColor: '#4a4238', hairColor: '#2a2420', glasses: true, height: 1.72 }, name: '아즈마야 소장',
       look: '"바위를 묶어 끌어올린 줄이 이 창고에서 나갔다면, 나머지가 어딘가 남았겠지. 밧줄을 먼저 재 보게. 미타무라 군의 줄자가 있으니." 소장은 쪼그려 앉아 자투리의 잘린 끝을 손가락으로 쓸어 본다.' },
     { id: 'mita', model: 'common:person', at: [1.7, 3.0], rot: 160, solid: false, opts: { top: 'jacket', topColor: '#3a3d44', bottomColor: '#2c2e33', hat: 'cap', hatColor: '#26282d', hairColor: '#1d1a17', glasses: true, height: 1.66 }, name: '무전 기사 미타무라',
-      look: '"창고 밧줄과 끈은 체신성에서 한 사리 30 m, 한 타래 30 m로 내려옵니다. 새것은 밧줄이면 양 끝을 실로 감쳐서, 끈이면 양 끝을 작게 묶어서 오지요. 쓸 만큼 잘라 쓰고 남은 건 저 상자에 넣고요." 그는 창고 안을 둘러본다. "여긴 바닷바람 먼지가 잘 앉아서, 사나흘이면 손가락에 묻을 만큼 한 켜 앉습니다. 몇 달이면 뽀얗게 덮이고요."',
+      look: '“체신성에서 밧줄 한 사리도 끈 한 타래도 30미터씩 줍니다. 새 밧줄은 양 끝을 실로 감치고, 끈은 양 끝을 묶죠. 잘라 쓰고 남은 건 저 상자에 둬요.”<br><br>미타무라가 창고를 둘러본다. “바닷바람에 사나흘이면 손에 묻을 만큼 먼지가 앉아요. 몇 달이면 뽀얗지요.”',
       looks: [{ if: 'has:measured', text: '"밧줄도 끈도, 둘 다 26미터씩… 둘 다 똑같이요. 우연이라기엔 묘하네요."' }],
       lock: {
         id: 'ledger', log: '창고에서 26 m를 재고 선반의 꼬리표와 자투리 여섯을 견주었다. 밧줄의 남은 토막은 2번, 끈의 남은 토막은 4번이고, 잘린 때는 며칠 전이다. 30 m에서 26 m를 쓰고 4 m가 남은 셈이다.', type: 'choice', button: '창고 기록을 적는다', labels: ['밧줄의 남은 토막', '끈의 남은 토막', '자른 때'],

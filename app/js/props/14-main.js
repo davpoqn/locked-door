@@ -893,7 +893,12 @@
       }
       const h = o.h || (k === 'stone' ? 3.8 : 3.6);
       if (k === 'stone') {
-        add(g, L(Wl, h - 0.12, 0.42, C.stone, 0, (h - 0.12) / 2, 0), vsheet(Wl, h - 0.12, wallTex('stone'), 0, (h - 0.12) / 2, 0.212), L(Wl + 0.04, 0.12, 0.5, C.granite, 0, h - 0.06, 0));
+        // The slab casts the shadow. Its flush facing should receive
+        // that shadow, not cast a second one onto itself at grazing angles.
+        const face=vsheet(Wl,h-.12,wallTex('stone'),0,(h-.12)/2,.212);
+        face.userData.imprint=true;
+        face.material.polygonOffset=true;face.material.polygonOffsetFactor=-1;face.material.polygonOffsetUnits=-1;
+        add(g,L(Wl,h-.12,.42,C.stone,0,(h-.12)/2,0),face,L(Wl+.04,.12,.5,C.granite,0,h-.06,0));
         const r = rng(4); for (let i = 0; i < 5; i++) g.add(S(0.5, 0.26, 0.04, C.granite, -1.2 + r() * 2.4, 0.3 + r() * (h - 0.8), 0.23, { t: 0.004 }));
       } else {
         add(g, L(Wl, 0.2, 0.36, C.concreteD, 0, 0.1, 0), L(Wl, h - 0.26, 0.25, C.concrete, 0, 0.2 + (h - 0.26) / 2, 0), vsheet(Wl, h - 0.26, wallTex('concrete'), 0, 0.2 + (h - 0.26) / 2, 0.126), L(Wl + 0.02, 0.06, 0.3, C.concreteD, 0, h - 0.03, 0));

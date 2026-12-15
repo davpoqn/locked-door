@@ -1601,7 +1601,38 @@
     return TX('stack-' + k, 256, 256, (x, w, h) => {
       const r = rng(seed), pal = ['#6b2a24', '#2a3550', '#34472f', '#5c3d24', '#d9c9a0', '#e8dfc8', '#8a7a5e', '#3a2c22', '#c9b48a', '#a08660'];
       let y = 0;
-      while (y < h) { const bh = 6 + Math.floor(r() * 14), c = pal[Math.floor(r() * pal.length)], ind = Math.floor(r() * 18); x.fillStyle = '#16110d'; x.fillRect(0, y, w, bh); x.fillStyle = c; x.fillRect(ind, y + 1, w - ind - Math.floor(r() * 18), bh - 1); if (r() > 0.6) { x.fillStyle = 'rgba(210,180,100,.7)'; x.fillRect(ind + 30 + r() * 120, y + bh / 2 - 1, 30 + r() * 50, 2); } y += bh; }
+      // Mixed page edges and raised bands, with the sewing wear concentrated
+      // on spine caps. Keep all shelves free of writing and readable codes.
+      x.fillStyle='#160f0c';x.fillRect(0,0,w,h);
+      while(y<h){
+        const bh=10+Math.floor(r()*21),c=pal[Math.floor(r()*pal.length)],left=3+r()*23,bw=w-left-2-r()*26;
+        x.save();x.translate(left,y+1);x.transform(1,(r()-.5)*.018,0,1,0,0);
+        x.fillStyle=c;x.fillRect(0,0,bw,bh-2);
+        const pages=r()>.51;
+        if(pages){
+          x.fillStyle=r()<.4?'#b39b71':'#c6af87';x.fillRect(3,2,bw-7,bh-6);
+          for(let j=3;j<bh-4;j+=1.4){
+            x.fillStyle=r()>.5?'#62402662':'#f6dba880';x.fillRect(3+r()*20,j,bw-29,.7);
+          }
+        }else{
+          for(const u of [8,14,bw-18,bw-11]){
+            x.fillStyle='#160f0c77';x.fillRect(u,0,3,bh-2);
+            x.fillStyle='#c8a56dbd';x.fillRect(u+2,0,1.6,bh-3);
+          }
+          if(bh>16){
+            x.fillStyle='#2519179c';x.fillRect(37,2,bw*.58,bh-5);
+            x.strokeStyle='#c39b5e94';x.strokeRect(38,3,bw*.58-2,bh-7);
+          }
+        }
+        const round=x.createLinearGradient(0,0,0,bh);
+        for(const [v,q] of [[0,'#170c0749'],[.24,'#f4d8a51c'],[.6,'#51332111'],[1,'#10090bd6']])round.addColorStop(v,q);
+        x.fillStyle=round;x.fillRect(0,0,bw,bh-1);
+        for(let j=0;j<22;j++){
+          const z=j%2?bw-r()*14:r()*14;
+          x.fillStyle=j%3?'#26140868':'#e0c49e86';x.fillRect(z,r()*(bh-2),1+r()*4,.8);
+        }
+        x.restore();y+=bh;
+      }
     });
   }
   R('hon-dote', {

@@ -41,7 +41,7 @@ G.registerRoom('15-tomurai', 12, {
       look: '화환 넷 옆에 분홍 카네이션 섞인 다섯째가 걸렸다. 꼬리표 ‘3월 18일’.',
       lock: {
         id: 'down', log: '마지막 화환을 내릴 날을 셈했다. 3월 18일부터 세어 5월 5일이 49일째다.', type: 'digits', labels: ['월', '월', '일', '일'], answer: '0505', maxTries: 4, button: '꼬리표를 적는다',
-        prompt: '오사다가 연필을 쥐고 떤다. "조역 양반, 이 화환은 <b>언제 내리오</b>." 칠칠일이다.<br><small>월 두 자리, 일 두 자리.</small>',
+        prompt: '연필을 쥔 손이 떨린다. "조역 양반, 이 화환은 <b>언제 내리오</b>." 칠칠일이다.<br><small>월 두 자리, 일 두 자리.</small>',
         then: { set: 'down', say: '‘내릴 날 5월 5일’. 오사다는 꼬리표를 매달고 한참 그 앞에 서 있었다.' },
       } },
     { model: 'wreath-small', at: [17.6, 15.2], y: 3.58, rot: 90, opts: { hang: true, withered: true }, deco: true },

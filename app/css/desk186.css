@@ -344,3 +344,17 @@
 @media(min-width:560px) and (orientation:landscape) and (max-height:480px){
  .hand-sheet[open] .inq-heading:has([data-pins]:not([hidden])){top:0;padding:1px 6px}
 }
+/* Preserve the question and the hit areas with enlarged system text. */
+@media(max-height:620px) and (max-width:380px) {
+ #modal .wb-open .wb-instructions .fw-tip:not(.wb-miss){margin-block:2px;line-height:1.32}
+ #modal .wb-open .fw-field :is(.fw-tabs,.fw-stop>div,.st-pool){gap:3px;margin-block:2px}
+ #modal .wb-open .fw-field :is(.fw-tabs,.fw-stop>div,.st-pool) button{padding:3px;line-height:1.24;min-height:40px}
+ #modal .wb-open .fw-wheel{grid-template-columns:minmax(132px,54%) minmax(0,1fr)}
+ #modal .wb-open .fw-wheel .st-wheel{width:100%}
+ #modal .wb-open .fw-wheel .st-pool{min-width:0}
+ #modal .wb-open .fw-wheel .st-pool button{min-height:42px}
+}
+@media(min-width:700px) and (orientation:landscape) and (max-height:480px) {
+ #modal .wb-open .r187 .r187-instruction{padding-block:2px;line-height:1.32}
+ #modal .wb-open .fw-shutter .fw-port{padding-block:1px;margin-block:2px}
+}

@@ -469,6 +469,33 @@ G.Foley=(()=>{
   let owner,scene,space,lastX,lastZ,phase=0,sequence=0,lastMode,lastStep=-1;
   let lastTouch,atTouch=-Infinity,quietUntil=-Infinity,atGesture=-Infinity;
   const bank=new Map(),playing=new Map(),rugs=[],overlays=[],objects=new Map(),returns=[];
+  const takes=new Map();
+  let contactAt=-Infinity,lastAction,lastLabel,actedAt=-Infinity,gestureProp,gestureName,protectedUntil=-Infinity;
+  // Keep pressure changes local to the same object. Taking two steps between
+  // every tap used to reset the global three-take cycle to the same recording.
+  function nextTake(kind,step){
+    const index=sequence++;
+    if(step)return index%9;
+    const old=takes.get(kind);
+    const v=old==null?index%3:(old+1+(Math.random()<.36?1:0))%3;
+    takes.set(kind,v);
+    return v;
+  }
+  function yieldContact(ctx,kind,win){
+    // Retire long contact recordings when an answer needs the foreground.
+    // Unplayed second strikes cannot fire through the new response.
+    const t=ctx.currentTime;
+    for(const [s,v] of playing){
+      if(!v.contact||v.win||v.retired||(!win&&v.kind!==kind))continue;
+      if(!v.gainNode.gain.setTargetAtTime)continue;
+      v.retired=true;
+      try{
+        if(v.start>t){s.stop(t);continue}
+        v.gainNode.gain.setTargetAtTime(0,t,win?.033:.042);
+        s.stop(t+(win?.18:.23));
+      }catch{}
+    }
+  }
 
   // A pair of early side-wall reflections. One pair per room, no convolution,
   // with unequal delays to keep the mono fold-down clean on a phone.
@@ -487,11 +514,25 @@ G.Foley=(()=>{
       returns.push(delay,tone,gain,pan);
     }
   }
-  function play(kind,gain,pan=0,delay=0,near=1){
+  function play(kind,gain,pan=0,delay=0,near=1,mode='touch'){
     const bus=G.Sound?.foleyBus?.();
     if(!bus||!owner||document.hidden)return false;
     const {ctx,out,buffers}=bus;
-    const variant=(sequence++)%(kind.startsWith('step:')?9:3);
+    const step=kind.startsWith('step:'),contact=!step&&kind!=='birds',win=mode==='win';
+    const now=performance.now(),elapsed=now-contactAt;
+    const quick=contact&&!win&&mode!=='pair'&&elapsed>=0&&elapsed<485;
+    if(win){
+      yieldContact(ctx,kind,true);
+      protectedUntil=now+delay*1000+630;
+    }else if(quick){
+      yieldContact(ctx,kind,false);
+      const speed=Math.max(0,1-elapsed/485);
+      gain*=1-.36*speed;
+      near=Math.min(near,1-.43*speed);
+    }
+    if(!win&&now<protectedUntil)gain*=step?.48:now<protectedUntil-240?.255:.58;
+    if(contact&&mode!=='pair')contactAt=now;
+    const variant=nextTake(kind,step);
     const layers=(buffers.step?1:0)|(buffers.page?2:0)|(buffers.door_open?4:0)|(buffers.key_turn?8:0);
     const key=kind+':'+variant+':'+space+':'+layers;
     let buf=bank.get(key);
@@ -520,9 +561,9 @@ G.Foley=(()=>{
     if(returns.length)gainNode.connect(returns[0]);
     source.onended=()=>{playing.delete(source);source.disconnect();air?.disconnect();gainNode.disconnect();stereo?.disconnect()};
     const start=ctx.currentTime+delay;
-    const contact=!kind.startsWith('step:')&&kind!=='birds';
-    playing.set(source,{gainNode,start,contact});source.start(start);
-    if(contact)G.Music?.focus?.(kind,space,delay);
+    playing.set(source,{gainNode,start,contact,kind,win});source.start(start);
+    if(win&&G.Music?.focusAnswer)G.Music.focusAnswer(kind,space,delay);
+    else if(contact&&mode!=='pair'&&(win||now>=protectedUntil))G.Music?.focus?.(kind,space,delay);
     return true;
   }
   function stop(leaving=false){
@@ -533,6 +574,7 @@ G.Foley=(()=>{
           // Already-sounding objects may die down briefly at a doorway.
           // Never let a scheduled strike start after its room has gone.
           if(start>t){s.stop(t);continue}
+          if(!leaving||document.hidden)g.disconnect();
           const release=leaving&&contact&&!document.hidden?.047:.006;
           g.gain.setTargetAtTime(0,t,release);s.stop(t+release*5);
         }else s.stop();
@@ -541,6 +583,8 @@ G.Foley=(()=>{
     for(const n of returns)n.disconnect();
     returns.length=0;
     playing.clear();
+    lastAction=lastLabel=gestureProp=gestureName=null;
+    protectedUntil=actedAt=atGesture=atTouch=contactAt=quietUntil=-Infinity;
   }
   function clear(){
     stop(true);lastTouch=null;atTouch=quietUntil=atGesture=-Infinity;
@@ -723,12 +767,19 @@ G.Foley=(()=>{
   // A glance at a closed drawer must not sound like it opened. Likewise a
   // clock case can be touched without setting its hands in motion.
   const glance=kind=>({drawer:'wood',door:'wood',screen:'paper',clockwork:'wood',switch:'metal'}[kind]||kind);
-  function contact(p,kind,gain,delay=0){
+  function contact(p,kind,gain,delay=0,win=false){
     const e=objects.get(p);
     if(!kind||hidden(e))return false;
     const pos=e&&G.RoomTone?.location?.(e,G.RoomTone.listener(owner,scene));
     const pan=pos?pos.side*.44:0;
     const near=pos?1/(1+.16*Math.max(0,pos.distance-1)):1;
+    if(win){
+      // Keep the clue's pan and air loss. Carry the small mechanical
+      // releases farther than a touch, especially on the back of a desk.
+      const detail=({watch:1.34,compass:1.47,cloth:1.52,water:1.49,switch:1.39,
+        verdict:1.18,china:1.22,paper:1.19,iron:1.18})[kind]||1;
+      return play(kind,gain*(.78+.22*near)*detail,pan,delay,near,'win');
+    }
     return play(kind,gain*(.52+.48*near),pan,delay,near);
   }
   function inspect(c,p){
@@ -741,11 +792,17 @@ G.Foley=(()=>{
   }
   function act(c,p,a){
     if(owner!==c||hidden(objects.get(p)))return;
-    quietUntil=performance.now()+300;
+    const now=performance.now();
+    quietUntil=Math.max(quietUntil,now+300);
     let kind=material(p,a);
+    if(!kind)return;
+    const same=lastAction===p&&lastLabel===a?.label;
+    const gap=now-actedAt;
+    if(same&&gap<(/^(paper|book|drawer|unlock|screen|door)$/.test(kind)?315:164))return;
+    lastAction=p;lastLabel=a?.label;actedAt=now;
     if(/^(screen|door|drawer|clockwork|switch)$/.test(kind)&&a?.label&&
       !/당기|당겨|돌리|돌린|누르|눌러|누른|열|연다|닫|젖|켠|켜|끈|빼|민다|밀어|기울/.test(a.label))kind=glance(kind);
-    contact(p,kind,.76);
+    contact(p,kind,same&&gap<900?.61:.76);
   }
   function gesture(name){
     if(!owner||owner!==G.Play?.cur||!G.Inspect?.open||!['tap','knock','rustle','creak','scrape'].includes(name))return false;
@@ -756,16 +813,17 @@ G.Foley=(()=>{
     const p={model:def.themeId+':'+def.key};
     const mat=material(p);
     if(!mat)return true;
-    if(performance.now()-atGesture<95)return true;
+    const now=performance.now(),again=gestureProp===def&&gestureName===name;
+    if(again&&now-atGesture<(name==='knock'?320:name==='tap'?155:258))return true;
     const kind=glance(mat);
     if(name==='creak'&&!/^(screen|door|drawer|wood|metal)$/.test(mat))return false;
     if(name==='scrape'&&!/^(china|stone|cloth|paper|rope|leaves|earth|straw)$/.test(kind))return false;
     if(name==='rustle'&&!/^(book|cloth|paper|rope|leaves|earth|water|straw)$/.test(kind))return false;
-    atGesture=performance.now();
+    gestureProp=def;gestureName=name;atGesture=now;
     if(name==='creak')return play(mat==='wood'||mat==='metal'?'hinge':mat,.67);
     if(name==='knock'){
       const ok=play(kind,.72,-.056);
-      if(/^(wood|metal|pane|china|stone)$/.test(kind))play(kind,.51,.041,.148);
+      if(/^(wood|metal|pane|china|stone)$/.test(kind))play(kind,.51,.041,.148,1,'pair');
       return ok;
     }
     return play(kind,name==='tap'?.41:.62);
@@ -777,14 +835,14 @@ G.Foley=(()=>{
     if(impact?.sound){
       quietUntil=performance.now()+730;
       const kind=resolvedSound(impact.sound,impact.source);
-      contact(impact.source,kind,impact.level,impact.delay);
+      contact(impact.source,kind,impact.level,impact.delay,true);
       return;
     }
     const type=p?.lock&&G.Mechanism?.type?.(c,p,G.Fieldwork?.modeOf?.(c,p.lock));
     const kind=['bell','screen','bolt','drawer','wheel','watch','compass','trace','strips'].includes(type)
       ?type:phys||material(p)==='door'?'unlock':'verdict';
     quietUntil=performance.now()+730;
-    contact(p,kind,kind==='bell'?.72:.93,kind==='drawer'?.37:0);
+    contact(p,kind,kind==='bell'?.72:.93,kind==='drawer'?.37:0,true);
   }
   // Keep the room's timing and selected visible prop, including when a
   // future room supplies a different sound. Only refine generic metal.

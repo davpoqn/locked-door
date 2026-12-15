@@ -62,6 +62,6 @@
 
 ## 심사 메모 (App Review Information › 메모)
 로그인이 없습니다. 첫 화면의 인트로가 끝나면 탐정을 고르고, 서재에서 사건 세 편을 골라 시작합니다.
-연습을 마치고 세 권을 고른 뒤 설정 › 서재 소장 안내에서 사건 소장과 광고 제거, 설정 › 구매 복원에서 복원이 가능합니다.
+세 권을 고른 뒤 설정 › 진행 › 내 책과 이용 내역에서 열린 책을 확인합니다. 스토어가 상품과 가격을 보내면 소장 안내가 표시됩니다. 같은 진행 탭에 구매 복원이 있습니다.
 의상 구매는 본편 첫 장을 마치고 옷장에서 확인합니다. 조작 시범은 광고 없이 무료입니다. 두 번째 힌트부터 구매하거나 보상형 광고로 열 수 있습니다.
-No login. Complete practice and choose three books. Settings › 서재 소장 안내 lists permanent purchases. Settings › 구매 복원 restores purchases. Finish one main story chapter to unlock the wardrobe. Control demonstrations are free and ad-free. Further hints are available after the first free hint.
+No login. Choose three books. Settings › 진행 › 내 책과 이용 내역 shows the unlocked books. Tap 소장 안내 to see available products with confirmed prices. Use 구매 복원 on the 진행 tab to restore purchases. Finish one main story chapter to unlock the wardrobe. Control demonstrations are free and ad-free. Further hints are available after the first free hint.

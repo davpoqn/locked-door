@@ -2849,7 +2849,23 @@
       const g = grp();
       [-0.68, 0.68].forEach((x) => g.add(B(0.08, 2.1, 0.08, 0x2a2a2a, x, 1.05, 0)));
       const t = tex('nameboard', 480, 176, (x, w, h) => { x.fillStyle = '#eeeae0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1a1a1a'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#1a1a1a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold 100px ${FG}`; x.fillText('H', w / 2, 72); x.fillRect(20, 128, w - 40, 3); x.font = `bold 26px ${FM}`; x.textAlign = 'left'; x.fillText('B', 30, 152); x.textAlign = 'right'; x.fillText('N 방면', w - 30, 152); });
-      g.add(B(1.56, 0.58, 0.04, 0xeeeae0, 0, 1.75, 0.04));
+      // Exposed rear boards on the yard side. The original enamelled
+      // lettering remains on the front plane at z = .061.
+      const rear=MC.stationRear||(MC.stationRear=T.mat(0xffffff,{map:tex('board-back',384,144,(x,w,h)=>{
+        x.fillStyle='#70624b';x.fillRect(0,0,w,h);
+        const r=rng(955);
+        for(let i=0;i<1550;i++){
+          x.fillStyle=i%3?'#2921173c':'#fed58f34';x.fillRect(w*r(),h*r(),2+70*r(),.7);
+        }
+        for(const v of [0,45,92,138]){
+          x.fillStyle='#1b1d1e';x.fillRect(0,v,w,4);x.fillStyle='#ba9b74';x.fillRect(0,v+4,w,1);
+        }
+        for(const u of [14,348]){
+          x.fillStyle='#372d22';x.fillRect(u,0,22,h);x.fillStyle='#806f56';x.fillRect(u+2,0,17,h);
+          for(const v of [16,70,129]){x.fillStyle='#282321';x.fillRect(u+8,v,5,6)}
+        }
+      })}));
+      g.add(B(1.56,0.58,0.04,0xffffff,0,1.75,0.04,{mat:rear}));
       g.add(S(1.5, 0.55, t, 0, 1.75, 0.061));
       return centerXZ(g);
     },

@@ -6,6 +6,26 @@ G.Resonance=(()=>{
   // event -> preferred object(s), movement, sound, seconds from impact.
   // Only the solved object and already observed evidence are eligible.
   const cues={
+    // 188 · a consequence on the inspected prop, before the notebook closes.
+    '01.4.height':['hand','palmGauge','trace',.12],
+    '02.6.paper':['quires','sheetRegister','strips',.08],
+    '03.3.lastSample':['orsat','lastTube','glass',.16],
+    '04.11.days':['cal','circledDays','pencil',.11],
+    '05.10.depart':['car','nightWheel','wheel',.04],
+    '06.1.rise':['range','newFlame','wood',.06],
+    '07.12.cut':['cutend','cordEnds','rope',.08],
+    '08.3.knot3':['kn3','reseat','wood',.19],
+    '09.3.report':['walk','snowSpan','earth',.14],
+    '10.7.who':['knotspot','slack','rope',.05],
+    '11.6.shokai':['desk','pairedReceipts','paper',.12],
+    '12.0.placard':['placard','brassKey','unlock',.05],
+    '13.6.rose':['rose','zodiacIndex','compass',.08],
+    '14.15.wait':['signal','quarterTurn','switch',.13],
+    '15.5.how':['sty','unhook','hinge',.09],
+    '16.1.when':['clock','rewindHalf','clockwork',.03],
+    '17.1.amount':['soroban','carryBeads','wood',.12],
+    '18.7.route':['kando','ford','water',.1],
+    '19.1.wake':['grille','dawnPane','watch',.05],
     '01.10.yard':['lantern','yardLamp','hinge',.12],
     '02.4.glue':['ptable','splice','strips',.04],
     '02.5.telegram':['copy cwin','ruling','paper',.09],
@@ -87,6 +107,8 @@ G.Resonance=(()=>{
     if(!visible(source))return null;
     const known=e=>visible(e)&&(e===source||!!seen[e.id]||!!(e.p.lock&&c.st.flags?.[e.p.lock.id+'_open']));
     let e=cue&&cue[0].split(' ').map(s=>entries.find(a=>a.id===s)).find(known);
+    // The desk alone isn't proof that both sets of figures were examined.
+    if(cue?.[1]==='pairedReceipts'&&(!seen.hara||!(seen.daicho||seen.hyaku&&seen.juu)))e=null;
     // A taken item has no scene mesh. Answer through a related, still visible
     // prop in the same room. Do not put the collected item back on display.
     if(key==='02.5.telegram'&&e===source){
@@ -141,7 +163,283 @@ G.Resonance=(()=>{
       const block=own(a,new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshPhongMaterial({color:col})));
       block.position.set(x,y,z);return block;
     };
-    if(kind==='yardLamp'){
+    // Close distances are model-space metres. Only moving pieces are owned by
+    // the reaction; a rebuilt room keeps its own geometry and item flags.
+    const ring=(x,y,z,r,thick,tint)=>{
+      const m=own(a,new THREE.Mesh(new THREE.TorusGeometry(r,thick,6,48),
+        new THREE.MeshBasicMaterial({color:tint})));
+      m.position.set(x,y,z);return m;
+    };
+    const stain=(x,y,z,w,h,tint)=>{
+      const m=own(a,new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+        new THREE.MeshBasicMaterial({color:tint,transparent:true,depthWrite:false,side:THREE.DoubleSide})));
+      m.position.set(x,y,z);return m;
+    };
+    if(kind==='palmGauge'){
+      // Stop the cross-piece on the palm. Nothing is painted into the
+      // missing thumb position. The original transparent print needs a wall.
+      slab(.98,.58,.005,0,1.62,-.004,0xe2bc6c);
+      slab(.045,.47,.003,-.143,1.62,.008,0xf5dd99);
+      for(let n=-21;n<=21;n++){
+        const w=n%5?.011:.035;
+        slab(w,.002,.001,-.122-w/2,1.62+n*.01,.011,0x41230a);
+      }
+      const cursor=slab(.115,.008,.006,-.121,1.62,.014,0x7f351e);
+      at([cursor],'y',t=>-.186*(1-travel(t)));
+      a.detail=[g,-.018,1.622,0,.427];a.eye=[0,0,1];
+    }else if(kind==='sheetRegister'){
+      // Aligned edges share a physical pitch: the cropped leaf lost four
+      // lines. Keep one margin of the original visible as the two meet.
+      const split=e.opts?.split;
+      const shift=split?.123:0;
+      for(let j=0;j<2;j++){
+        const w=j?.122:.195,h=j?.151:.199;
+        const page=paper(w,h,x=>{
+          x.fillStyle=j?'#f9e9bd':'#e9deb9';x.fillRect(0,0,384,224);
+          for(let n=1;n<=(j?17:23);n++){
+            const l=n+(j?4:0);
+            x.fillStyle=l===7?'#d5c7a9':l===16?'#34494f':'#6d7d84';
+            x.fillRect(0,n*.008*224/h,384,l===16?3:1.2);
+          }
+          x.fillStyle='#a13e22';x.fillRect(29,1,2,222);
+        });
+        page.position.set(shift,.022+j*.003,-.1+h/2+(j?.032:0));
+        if(j){
+          at([page],'x',t=>.037+.104*(1-travel(t)));
+          at([page],'z',t=>-.044*(1-travel(t)));
+          turn([page],'z',t=>.12*(1-travel(t)));
+        }
+      }
+      a.detail=[g,shift+.034,.015,0,.245];a.eye=[0,1,.099];
+    }else if(kind==='lastTube'){
+      // The fourth trace stops inside the graduated glass, before a fourth
+      // completed entry. It is a sample meniscus, not a second gauge in air.
+      const liquid=slab(.014,.2,.003,-.124,.17,.049,0x327d87);
+      const level=slab(.024,.005,.004,-.12,.27,.051,0xb66b39);
+      const fill=t=>.14+.84*travel(t);
+      fixed([liquid],'scale','y',fill);
+      fixed([liquid],'position','y',t=>.07+.1*fill(t));
+      fixed([level],'position','y',t=>.07+.2*fill(t));
+      a.detail=[g,-.066,.218,.02,.299];a.eye=[.18,.08,1];
+    }else if(kind==='circledDays'){
+      // Positions are derived from the same 1927 calendar as ryakurekiTex.
+      for(const [index,[month,day]] of [[10,28],[11,25]].entries()){
+        const p=new Date(1927,month,1).getDay()+day-1;
+        const px=10+month%3*116+8+p%7*15,py=50+3*116+23+Math.floor(p/7)*14;
+        const ink=ring((px-180)*.001,1.5+(.26-py*.001),.007,.008,.0013,0x9c2714);
+        const radius=t=>.001+smooth((t-.05-.31*index)/.26);
+        fixed([ink],'scale','x',radius);fixed([ink],'scale','y',radius);
+      }
+      a.detail=[g,.061,1.303,.009,.126];a.eye=[0,0,1];
+    }else if(kind==='nightWheel'){
+      // A departure without headlights, with the twelve real spokes turning.
+      const wheels=parts.filter(o=>o.isGroup&&near(o.position.y,.405)&&near(Math.abs(o.position.z),1.45));
+      turn(wheels,'x',t=>1.73*travel(t));
+      const wheel=wheels.find(o=>o.position.x>0&&o.position.z>0);
+      if(wheel){
+        // The old tyre is an opaque cylinder covering all of its spokes.
+        // Model its outer face on the actual axle, rotating at the same rate.
+        const {x,y,z}=wheel.position;
+        const rim=ring(x+.049,y,z,.347,.019,0x99703d);
+        rim.rotation.y=Math.PI/2;
+        for(let j=0;j<12;j++){
+          const spoke=slab(.008,.265,.021,x+.049,y,z,j%3?0x99602e:0xe3b66b);
+          a.ticks.push(t=>{
+            const angle=j*Math.PI/6+1.73*travel(t);
+            spoke.position.y=y+.213*Math.cos(angle);
+            spoke.position.z=z+.213*Math.sin(angle);spoke.rotation.x=angle;
+          });
+        }
+      }
+      a.detail=[g,wheel?.position.x||.68,.626,(wheel?.position.z||1.45)+.15,1.23];a.eye=[1,.139,.5];
+    }else if(kind==='newFlame'){
+      const coals=parts.filter(o=>o.position.y>=.296&&o.position.y<.505&&o.position.z>=.32&&o.position.z<.49);
+      for(const [j,coal] of coals.entries()){
+        const grow=t=>.12+.88*travel(t)+.068*pulse(t)*Math.sin(j+t*21);
+        const height=coal.scale.y;
+        if(coal.isGroup||coal.position.y>=.48)fixed([coal],'scale','y',t=>height*grow(t));
+        else at([coal],'y',t=>-.014*travel(t));
+      }
+      const flameTips=parts.flatMap(o=>o.isGroup?o.children:[]).filter(o=>o.position.y>.485&&o.position.y<.55&&Math.abs(o.position.x)<.1);
+      for(const [j,tip] of flameTips.entries()){
+        const height=tip.scale.y;
+        const rise=t=>.04+2.12*travel(t)+.23*pulse(t)*Math.sin(j+21*t);
+        fixed([tip],'scale','y',t=>height*rise(t));
+        at([tip],'y',t=>.03*(rise(t)-1));
+      }
+      a.detail=[g,0,.47,.45,.399];a.eye=[.12,.08,1];
+    }else if(kind==='cordEnds'){
+      // Draw the intact length out under two flat brass dividers. Their
+      // tips land on the cut face, leaving the straight end unobscured.
+      for(const s of [-1,1]){
+        const jaw=slab(.019,.002,.015,.109,.004,.011*s,0xb87c3a);
+        at([jaw],'z',t=>s*.012*(1-travel(t)));
+        const tip=slab(.002,.003,.009,.117,.005,.009*s,0xf3cb78);
+        at([tip],'z',t=>s*.012*(1-travel(t)));
+      }
+      a.detail=[g,.104,.004,0,.048];a.eye=[.67,1,.15];
+    }else if(kind==='reseat'){
+      const plug=parts.find(o=>o.isGroup&&near(o.position.x,.02)&&near(o.position.z,.10));
+      at([plug],'y',t=>.042*(1-travel(t)));
+      turn([plug],'y',t=>-.59*(1-travel(t)));
+      a.detail=[g,.02,.051,.10,.125];a.eye=[.32,1,.53];
+    }else if(kind==='snowSpan'){
+      // The jaws touch two different trails; there is no overlap to date.
+      slab(1.6,.015,.036,0,.036,0,0x9a6833);
+      for(const side of [-1,1]){
+        const foot=slab(.035,.027,.26,0,.053,0,0x413329);
+        fixed([foot],'position','x',t=>side*(.08+.572*travel(t)));
+      }
+      for(let i=0;i<17;i++)slab(.006,.006,i%5?.013:.032,(i-8)*.094,.046,0,0xf4e4b3);
+      a.detail=[g,0,.024,0,1.04];a.eye=[0,1,.06];
+    }else if(kind==='slack'){
+      // The ring and the small loop slip first. The horizontal rail stays put.
+      const ropes=parts.filter(o=>o.geometry?.type==='TubeGeometry');
+      const loops=parts.filter(o=>o.geometry?.type==='TorusGeometry');
+      const knot=parts.find(o=>near(o.position.y,.23)&&!o.isGroup);
+      const fall=t=>smooth((t-.34)/.42);
+      for(const [index,m] of ropes.entries()){
+        const scale=t=>index===0?1-.68*smooth(t/.45):1;
+        fixed([m],'scale','y',scale);
+        const pin=.22-m.position.y;
+        at([m],'y',t=>pin*(1-scale(t))-.061*fall(t)+(index===2?.062*smooth(t/.45):0));
+        at([m],'x',t=>.044*fall(t));
+      }
+      at([knot,...loops],'y',t=>-.067*fall(t));
+      at([knot],'x',t=>.044*fall(t));
+      at(loops,'x',t=>.035*fall(t));
+      a.detail=[g,.016,.183,0,.242];a.eye=[.34,.14,1];
+    }else if(kind==='pairedReceipts'){
+      // Consolidate the two receipts on the inspected desk. No third sum.
+      for(let j=0;j<2;j++){
+        const slip=paper(.175,.102,x=>{
+          x.fillStyle=j?'#f8e5bd':'#e4debd';x.fillRect(0,0,384,224);
+          x.strokeStyle='#735738';x.lineWidth=4;x.strokeRect(14,13,356,198);
+          x.fillStyle='#432e23';x.textAlign='center';x.font='bold 44px "Gowun Batang", serif';
+          x.fillText(j?'복대':'지갑',192,75);x.fillRect(32,94,320,3);
+          x.font='bold 66px Georgia';x.fillText(j?'5,290':'5,240',192,172);
+          x.strokeStyle='#a14728';x.beginPath();x.arc(330,55,21,0,Math.PI*2);x.stroke();
+        });
+        const s=j?1:-1;slip.position.set(s*.093,.749,0);
+        at([slip],'z',t=>s*.103*(1-smooth(t/.66)));
+        turn([slip],'z',t=>s*.16*(1-smooth(t/.66)));
+      }
+      a.detail=[g,0,.75,0,.23];a.eye=[0,1,.01];
+    }else if(kind==='brassKey'){
+      const hinge=parts.find(o=>o.isGroup&&near(o.position.x,.55)&&near(o.position.y,1.12));
+      // Stop at the released latch. The actual open state belongs to the room.
+      turn([hinge],'y',t=>.107*smooth((t-.25)/.45));
+      const bow=ring(.11,1.13,.585,.034,.006,0xc69b4b);
+      const bit=slab(.014,.014,.074,.11,1.13,.55,0xbb9146);
+      turn([bow],'y',t=>1.38*smooth(t/.31));
+      at([bow,bit],'z',t=>.047*smooth((t-.25)/.45));
+      a.detail=[g,.036,1.134,.54,.245];a.eye=[.44,.1,1];
+    }else if(kind==='zodiacIndex'){
+      // Track the existing lead cames on the window. The centre is followed
+      // by eleven visits to the outer medallions, including two repeats.
+      const path=[-1,1,3,5,11,7,9,10,2,5,4,9].map(index=>{
+        const theta=index*Math.PI/6;
+        return index<0?[0,6.3]:[.753*Math.sin(theta),6.3+.753*Math.cos(theta)];
+      });
+      for(let i=1;i<path.length;i++){
+        const [x,y]=path[i-1],[x2,y2]=path[i];
+        const dx=x2-x,dy=y2-y,bar=slab(Math.hypot(dx,dy),.024,.005,x,y,.14,0xf4bd58);
+        bar.rotation.z=Math.atan2(dy,dx);
+        a.ticks.push(t=>{
+          const len=.001+.999*smooth(t*14-(i-1));
+          bar.scale.x=len;bar.position.set(x+dx*len/2,y+dy*len/2,.141+.001*i);
+        });
+      }
+      a.detail=[g,0,6.3,.09,2.36];a.eye=[0,0,1];
+    }else if(kind==='quarterTurn'){
+      const sign=parts.find(o=>o.isGroup&&near(o.position.y,2.55));
+      fixed([sign],'rotation','y',t=>Math.PI*.5*travel(t));
+      a.detail=[g,0,2.55,0,.56];a.eye=[.28,.075,1];
+    }else if(kind==='unhook'){
+      // The latch rises first. The gate then swings on its own hinge.
+      const gate=parts.filter(o=>o.isGroup&&o.children.length>=2).sort((a,b)=>b.position.x-a.position.x)[0];
+      if(gate){
+        const hook=slab(.19,.023,.031,gate.position.x-1.06,.8,gate.position.z+.051,0xb49055);
+        const lift=t=>1.36*travel(Math.min(1,t*2.6));
+        turn([hook],'z',lift);
+        at([hook],'x',t=>.095*(Math.cos(lift(t))-1));
+        at([hook],'y',t=>.095*Math.sin(lift(t)));
+        fixed([gate],'rotation','y',t=>-1.33*travel((t-.17)/.89));
+        a.detail=[g,gate.position.x-.71,.63,gate.position.z,.994];a.eye=[.052,.17,1];
+      }
+    }else if(kind==='rewindHalf'){
+      // Hide the painted hands only within the inner track of the dial.
+      const plate=document.createElement('canvas');plate.width=plate.height=256;
+      const paint=plate.getContext('2d');
+      paint.fillStyle='#efe9d8';paint.fillRect(0,0,256,256);
+      paint.textAlign='center';paint.textBaseline='middle';paint.font='bold 23px Georgia';
+      paint.fillStyle='#342a1d';
+      for(const [n,label] of ['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI'].entries()){
+        const angle=n*Math.PI/6;
+        paint.fillText(label,128+Math.sin(angle)*103,128-Math.cos(angle)*103);
+      }
+      const face=own(a,new THREE.Mesh(new THREE.CircleGeometry(.109,48),
+        new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(plate)})));
+      face.position.set(0,2.1,.086);
+      const hand=(radius,w,hour)=>{
+        const m=slab(w,radius,.002,0,2.1,hour?.088:.091,0x36251f);
+        a.ticks.push(t=>{
+          const mins=30-10*[0,.21,.42].reduce((u,delay)=>u+smooth((t-.04-delay)/.204),0);
+          const phi=Math.PI*2*(hour?(8+mins/60)/12:mins/60);
+          m.rotation.z=-phi;m.position.x=radius*.5*Math.sin(phi);
+          m.position.y=2.1+radius*.5*Math.cos(phi);
+        });
+      };
+      hand(.056,.008,true);hand(.093,.004,false);
+      ring(0,2.1,.095,.006,.003,0x815a27);
+      a.detail=[g,0,2.095,.071,.298];a.eye=[0,0,1];
+    }else if(kind==='carryBeads'){
+      // A Taisho soroban has one upper and five lower beads in each
+      // column. Return the units, tens, hundreds and thousands, carry once.
+      const beads=parts.filter(o=>o.geometry?.type==='CylinderGeometry'&&near(o.geometry.parameters.radiusTop,.0072));
+      const rows=[...new Set(beads.map(m=>m.position.x))].sort((x,y)=>y-x);
+      for(const [i,x] of rows.entries()){
+        const col=beads.filter(o=>o.position.x===x).sort((a,b)=>a.position.z-b.position.z);
+        for(const [j,m] of col.entries()){
+          // Keep the fifth lower bead on its rod even when the original
+          // scattered pose reaches past the outer rim.
+          const end=j?.0023+(j-1)*.00666:i===4?-.0206:-.0264;
+          const begin=j?-.007+(j-1)*.00666+(m.position.z>-.0002+(j-1)*.0085?.0093:0):m.position.z;
+          fixed([m],'position','z',t=>begin+(end-begin)*smooth((t-.035*Math.min(i,6)-(!j&&i===4?.24:0))/.31));
+          if(j){
+            const scale=m.scale.z;
+            fixed([m],'scale','z',()=>scale*.72);
+          }
+        }
+      }
+      a.detail=[g,.096,.01,0,.084];a.eye=[.024,1,.22];
+    }else if(kind==='ford'){
+      // Four stepping stones. Two ripples per contact, centred where the
+      // stream cuts the stone, below the dry tread and never on the bank.
+      for(const [i,[x,z]] of [[.05,-.55],[-.08,-.18],[.1,.2],[-.02,.56]].entries()){
+        for(let j=0;j<2;j++){
+          const wake=ring(x,.069,z,.16,.009,j?0x9fb6a8:0xdcdbc4);
+          wake.rotation.x=-Math.PI/2;
+          wake.material.transparent=true;wake.material.depthWrite=false;
+          a.ticks.push(t=>{
+            const u=clamp((t-.15*i-.075*j)/.43);
+            wake.material.opacity=pulse(u)*.8;wake.scale.set(.35+1.41*u,.32+1.02*u,1);
+          });
+        }
+      }
+      a.detail=[g,0,.08,0,1.56];a.eye=[1,1.63,.031];
+    }else if(kind==='dawnPane'){
+      // The colour front runs up the frosted glass behind the seven bars.
+      const night=stain(0,1.95,.064,.837,1.72,0x172339);
+      const day=stain(0,1.95,.061,.837,1.72,0x92c7d2);
+      night.renderOrder=1;day.renderOrder=2;
+      a.ticks.push(t=>{
+        const u=.001+.998*smooth(t/.76);
+        night.material.opacity=.84;day.material.opacity=.88;
+        day.scale.y=u;day.position.y=1.09+.86*u;
+      });
+      a.detail=[g,0,1.91,.029,1.79];a.eye=[.16,.02,-1];
+    }else if(kind==='yardLamp'){
       // Lift the lamp by its ring and let its weight catch up.
       const flame=own(a,new THREE.Mesh(new THREE.SphereGeometry(.011,10,7),new THREE.MeshBasicMaterial({color:0xffc357})));
       flame.position.set(0,.119,0);flame.scale.y=2;

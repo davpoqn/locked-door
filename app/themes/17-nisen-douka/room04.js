@@ -61,7 +61,7 @@ G.registerRoom('17-nisen-douka', 4, {
     { id: 'watashi', model: 'common:person', at: [2.35, 1.25], rot: 200, solid: false, if: 'got_angou',
       opts: { top: 'coat', topColor: '#4a4238', bottom: 'skirt', bottomColor: '#3a342c', hair: 'short', hairColor: '#1a1612', height: 1.64 },
       name: '친구',
-      look: '젖은 수건을 어깨에 걸고 기분 좋게 목욕탕에서 돌아왔다. 계단 소리에 나는 종이쪽을 얼른 소매에 감췄다.',
+      look: '친구가 젖은 수건을 걸치고 목욕탕에서 돌아왔다. 계단 소리에 나는 쪽지를 소매에 감췄다.',
       looks: [{ if: 'musume', text: '책상 앞에 털썩 앉아 야담책을 편다. 읽는 척하며 이쪽을 흘끔거리는 것도 같다.' }],
       lock: {
         id: 'kimi', log: '2전 동화를 둔 사람은 친구였다. 그 동전은 담배 가게에서 받은 거스름돈이라고 했다.', type: 'choice', labels: ['동전을 둔 사람', '그 동전이 온 곳'],

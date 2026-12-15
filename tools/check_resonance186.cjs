@@ -66,6 +66,16 @@ for(const root of process.argv.length>2?process.argv.slice(2):['app']){
         assert.equal(played.length,1);assert.equal(G.Resonance.state.last.target,p._id);
         assert.equal(JSON.stringify(c.st),original);
         G.Direction.clear();assert(empty());
+        if(p.lock.id==='shokai'&&t.id.startsWith('11-')){
+          // The table is reachable earlier than the account book and belt.
+          for(const partial of [{desk:true},{desk:true,hara:true},{desk:true,daicho:true}]){
+            c.st.seen=partial;G.Direction.start(c,d);
+            const early=G.Resonance.hit(c,p);
+            assert.equal(early?.staged,false,'not enough for both receipts');
+            G.Direction.clear();assert(empty());
+          }
+          c.st.seen={};
+        }
         // The same state can be revisited without rescheduling an already committed event.
         c.st.flags[p.lock.id+'_open']=true;
         G.Direction.start(c,d);G.Direction.solve(c,p,false);assert(empty());assert.equal(played.length,1);G.Direction.clear();

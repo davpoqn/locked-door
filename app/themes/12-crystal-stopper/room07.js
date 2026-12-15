@@ -40,8 +40,9 @@ G.registerRoom('12-crystal-stopper', 7, {
     { id: 'bush', model: 'laurel-bush', at: [8.0, 9.6], rot: 30, name: '별장 곁 월계수 덤불',
       look: '세바스티아니 별장 곁의 짙은 월계수·회양목 덤불. 몸을 숨기기 좋다.',
       looks: [{ if: 'heard', text: '엿들은 말: « Ce soir… à dix heures, je reviendrai… » « La trappe est là… » 후작은 밤 열 시에 다시 온다.' }],
-      actions: [{ label: '덤불에 숨어 기다린다', if: '!heard', set: 'heard', say: '말발굽 소리. 창백한 얼굴의 키 큰 신사가 승마 채찍으로 장화 목을 치며 세바스티아니와 걷는다. « Ce soir… à dix heures, je reviendrai… » « La trappe est là… » 낮에는 몰이꾼과 사냥개가 절벽 길까지 가득하다.' }],
+      actions: [{ label: '덤불에 숨어 기다린다', if: '!heard', set: 'heard', say: '말발굽 소리. 키 크고 창백한 신사가 승마 채찍으로 장화 목을 치며 세바스티아니와 걷는다.<br>« Ce soir… à dix heures, je reviendrai… »<br>« La trappe est là… »<br><br>낮엔 절벽 길까지 몰이꾼과 사냥개로 찬다.' }],
       lock: {
+        need: { after: 'height', say: '거리가 맞지 않으면 오갈 수 없는 길이다. 단면도에 적힌 치수를 다시 보자.' },
         id: 'route', log: '모르트피에르 성채에 들어갈 길을 따졌다. 정문은 사슬로 잠기고 아들 셋이 지키니, 강 쪽 절벽으로 밤 열 시에 들어가기로 했다.', type: 'choice', labels: ['들어갈 길', '때'],
         slotOptions: [['정문', '성벽 틈', '담쟁이 계단', '강 쪽 절벽'], ['사냥하는 낮', '밤 열 시']],
         answer: ['강 쪽 절벽', '밤 열 시'], maxTries: 3, button: '계획을 정한다',

@@ -130,7 +130,9 @@ G.Locks = (() => {
         }
         function objection(described){
           const normal=contradiction(ownerAtOpen,L,described,mode,phys);
-          return G.Experience?.retry(coaching,normal)??normal;
+          // The first tier should point back to the case too, not encourage
+          // probing one option at a time. Keep the two terse tiers unchanged.
+          return coaching?.tier===1?normal:(G.Experience?.retry(coaching,normal)??normal);
         }
         const inputs = [...body.querySelectorAll(dial ? '.dial' : 'input')];
         let solved = false;
@@ -267,13 +269,43 @@ G.Locks = (() => {
         render();
 
         const actions=mode&&body.closest('#modal')?.querySelector('#modal-actions .primary');
+        // The first full hypothesis still gets an immediate response. Once
+        // rejected, a live board is a draft: changing a piece (even to the
+        // right one) must not be an oracle. Model-only desks already have
+        // their own explicit record button.
+        const liveBoard=mode&&!['study','shadow','rail','rebuild'].includes(mode);
+        const revising=()=>liveBoard&&!!(s.rechecks||s.total||s.wrong);
         if (mode) {
           const root = body.querySelector('.fw-work');
           root.hidden = false;
           body.querySelector('.lock-row').style.display = 'none';
           desk = G.Fieldwork.bind(root,L,s,mode,()=>{
-            if(current()&&!solved&&root.isConnected)submit(true);
+            if(!current()||solved||!root.isConnected)return;
+            if(revising()&&actions){
+              actions.hidden=false;
+              const tip=root.querySelector('.fw-tip');
+              if(tip){
+                tip.classList.remove('wb-miss');
+                tip.textContent='수정 중이에요. 다 고친 뒤 ‘추리 확인’을 눌러요.';
+              }
+              return;
+            }
+            submit(true);
           });
+          // Do not leave a confirmation button over a half-cleared draft.
+          if(liveBoard&&actions){
+            const meter=root.querySelector('.fw-top small');
+            if(meter){
+              const watch=new MutationObserver(()=>{
+                if(current()&&!solved&&!desk.read())actions.hidden=true;
+              });
+              watch.observe(meter,{childList:true});
+              const dispose=desk.dispose;
+              desk.dispose=()=>{watch.disconnect();dispose()};
+              const win=desk.win;
+              desk.win=()=>{watch.disconnect();win()};
+            }
+          }
           // A restored full answer may predate direct play. Let its owner
           // explicitly confirm it instead of solving it as a side effect of opening.
           if(actions)actions.hidden=!desk.read();
@@ -324,8 +356,8 @@ G.Locks = (() => {
               const tip=body.querySelector('.fw-tip');
               if(tip){
                 tip.textContent=msg.textContent;msg.textContent='';
-                // Automatic rechecks can happen on every edit. No penalties, no
-                // automatic hints and no scroll jump while the player is correcting.
+                // Only a submitted hypothesis earns a comparison. No
+                // penalties, automatic hints or jumps while editing.
                 if(tip.dataset){
                   const sign=JSON.stringify(attempt);
                   if(s.retryLast!==sign){
@@ -402,7 +434,7 @@ G.Locks = (() => {
           // Preserve the caret so a typing error does not force a rewrite.
           if (!desk && !dial && inputs.includes(document.activeElement)) document.activeElement.select();
         }
-        confirm = submit;
+        confirm = () => submit(!!revising());
       },
     });
   }

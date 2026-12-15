@@ -44,7 +44,7 @@ G.registerRoom('14-main', 10, {
     { model: 'side-table', at: [1.5, 1.7], rot: 0, deco: true },
     { model: 'takusang-jeonhwa', at: [1.5, 1.7], y: 0.66, rot: 0, deco: true },
     { id: 'oh', model: 'common:person', at: [3.6, 1.0], rot: -90, opts: { top: 'jacket', topColor: '#2a2a2e', bottom: 'pants', bottomColor: '#2a2a2e', hair: 'short', hairColor: '#141210', glasses: true, height: 1.74 }, name: '오상억',
-      look: '금테안경 너머로 표정 없는 얼굴. "그날 밤 나는 부인 맞은편, 탁자 건너 한 걸음 반 자리에 앉아 있었소. 커튼이 움직인 뒤엔 유 선생과 함께 창만 보았지." 가방에는 ×천읍 지도와 처녀 사진이 들었다.' },
+      look: '금테안경 너머로 표정이 없다. “부인 맞은편, 탁자 건너 한 걸음 반이었소. 커튼이 움직인 뒤엔 유 선생과 창만 봤지.”<br>가방 속에 ×천읍 지도와 처녀 사진이 보인다.' },
     { model: 'yang-panmun', at: [4.5, 2.6], rot: -90, deco: true },
   ],
   solution: '등판 뒤(들창 쪽) / 닿지 않는다 / 모두 커튼에. 단도는 들창 쪽 등판에 박혔다. 그러나 등판은 들창에서 0.9 m, 밖에서는 창대가 가슴보다 높고 커튼 두 겹이 가리니 0.7 m 팔로는 커튼을 헤치지 않고 닿지 않는다. 그 순간 방 안의 눈은 모두 흔들리는 커튼에 쏠려 있었다.',

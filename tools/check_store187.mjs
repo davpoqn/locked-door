@@ -191,10 +191,11 @@ for(const short of app(false).ids.length===19?[false,true]:[true]){
    }
  });
  await test('discount hidden for partial ownership and regional price change',async({G,ids,state,view,restore})=>{
-   G.Themes.choose(ids.slice(0,3));G.KR19.preview();await tick();assert.match(view().html,/29%/);
-   state.prices.set(G.Store.pidOf('master'),51000);G.KR19.preview();await tick();assert(!view().html.includes('29%'));
+   G.Themes.choose(ids.slice(0,3));G.KR19.preview();await tick();
+   assert.match(view().html,/51,500원/);assert.match(view().html,/2,500원/);assert(!view().html.includes('29%'));
+   state.prices.set(G.Store.pidOf('master'),51000);G.KR19.preview();await tick();assert(!view().html.includes('2,500원'));
    state.prices.clear();await restore(receipt(G.Store.pidOf('theme:'+ids[4]),1));
-   G.KR19.preview();await tick();assert(!view().html.includes('29%'));assert(!view().html.includes('69,300'));
+   G.KR19.preview();await tick();assert(!view().html.includes('29%'));assert(!view().html.includes('69,300'));assert(!view().html.includes('2,500원'));
  });
 }
 if(failures)process.exitCode=1;

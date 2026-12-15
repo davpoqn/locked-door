@@ -529,26 +529,35 @@ G.Screens = (() => {
     return Object.values(sv.states || {}).reduce((a, s) => a + ((s && s.elapsed) || 0), 0);
   }
 
-  // 공간 지도: 연 곳(지나온 곳, 지금 갈 곳, 들어가 본 곳)만 배치도처럼 이어 그린다. 누르면 그 공간으로 간다.
-  // 아직 공간끼리의 실제 위치 자료가 없어 테마 순서대로 뱀처럼 놓고, 칸 크기만 방 크기를 따른다.
-  // 장(G.themeStages)이 있으면 장마다 묶어 그린다. 아직 하나도 안 연 장은 이름까지 숨기고(스포일러) 남은 장 수만 적는다.
-  function mapHtml(t) {
-    const save = G.Save.theme(t.id), esc = G.UI.esc;
-    const shown = t.rooms.map((r) => { if (!G.Sampler.canEnter(t.id,r.n)) return false; const s = roomStatus(t, r); return s === 'cleared' || s === 'current' || s === 'demo' || !!save.states[r.n]; });
-    if (!shown.includes(true)) return '';
-    const score=G.Honors.summary(t);
-    const head = `<p class="map-note">${G.Honors.level(t)} · 현재 ${score.score}점 · 힌트 ${score.hints}개<br>${G.FREE ? '모든 공간을 오갈 수 있습니다.' : '지나온 곳은 언제든 다시 갈 수 있습니다.'} 누르면 그 공간으로 갑니다.</p>`;
-    const ch = G.Themes.stages(t.id);
-    if (!ch) return `<div class="space-map">${head}${mapSvg(t, t.rooms.map((r, i) => i), shown)}</div>`;
-    const groups = ch.map((c, k) => ({ k, c, idx: t.rooms.map((r, i) => ((c.rooms || []).includes(r.n) ? i : -1)).filter((i) => i >= 0) }))
-      .filter((g) => g.idx.some((i) => shown[i]));
-    const left = ch.length - groups.length;
-    return `<div class="space-map">${head}${groups.map((g) => `<section class="map-ch"><h5>제${g.k + 1}장 · ${esc(g.c.title || '')}</h5>${mapSvg(t, g.idx, shown)}</section>`).join('')}${left > 0 ? `<p class="map-more">아직 열리지 않은 장 ${left}</p>` : ''}</div>`;
+  // The last open investigation is unique in a normal sequential playthrough.
+  // Derive it from visits, never a recommendation or a newly unlocked destination.
+  function mapReturn(t, save) {
+    const here = G.Play.cur;
+    if (G.FREE || here?.themeId !== t.id || !save.cleared[here.n]) return null;
+    const open=t.rooms.filter(r => save.states[r.n] && roomStatus(t,r)==='current');
+    return open.length===1 ? open[0] : null;
   }
-  // 공간 지도 = 건물 도면(2026-12-08): 방마다 실제 크기(방 데이터 size, 미터)로 벽을 긋고, 문이 있는 벽에는 틈과 열리는 호를 그린다.
-  // 방끼리 어떻게 붙어 있는지는 데이터에 없어서, 장마다 이야기 순서대로 왼쪽에서 오른쪽으로 놓고 줄을 바꾼다(줄 폭 ROW m).
-  // 지금 있는 방은 금빛 + "지금 여기", 해결한 방은 ✓, 바깥(야외)은 점선. 누르면 그 공간으로 간다(data-room).
-  const ROW = 18, GAP = 1.4, WALL = 0.2, DOOR = 0.9;
+  function mapHtml(t) {
+    const save=G.Save.theme(t.id),esc=G.UI.esc,score=G.Honors.summary(t);
+    const back=mapReturn(t,save);
+    const jump=back? `<button type="button" class="map-return" data-room="${back.n}"><span>조사하던 곳으로</span><strong>${esc(back.title)}</strong></button>` : '';
+    const head=`${jump}<div class="map-note">${G.Honors.level(t)}<span>현재 ${score.score}점 · 힌트 ${score.hints}개</span></div>`;
+    const ch=G.Themes.stages(t.id);
+    const groups=ch||[{rooms:t.rooms.map(r=>r.n)}];
+    let count=0;
+    const pages=groups.map((c,k)=>{
+      const rows=t.rooms.filter(r=>c.rooms?.includes(r.n)).map(r=>mapRow(t,r)).join('');
+      if(!rows)return '';
+      count++;
+      return `<section class="map-ch">${ch?`<h5>제${k+1}장 · ${esc(c.title||'')}</h5>`:''}<div class="map-path">${rows}</div></section>`;
+    }).join('');
+    if(!pages)return '';
+    const left=groups.length-count;
+    return `<div class="space-map map-atlas">${head}${pages}${left?`<div class="map-more">아직 열리지 않은 장 ${left}</div>`:''}</div>`;
+  }
+  // Door positions use the recorded measurements. Each plan has its own scale,
+  // since physical adjacency between rooms is unknown. Label text stays in HTML.
+  const DOOR = 0.9;
   function doorsOf(d, W, D) {
     if (!d || !d.props) return [];
     return d.props.filter((p) => p.at && (/door|gate|fusuma|shoji/i.test(p.model || '') || /문$/.test(p.name || ''))).map((p) => {
@@ -565,41 +574,16 @@ G.Screens = (() => {
     const pz = it.y + dr.z * it.sz, wx = dr.side === 'w' ? it.x : it.x + it.w, dir = dr.side === 'w' ? 1 : -1;
     return `<line class="gap" x1="${wx}" y1="${pz - h}" x2="${wx}" y2="${pz + h}"/><path class="swing" d="M${wx} ${pz - h} L${wx + dir * DOOR} ${pz - h} A${DOOR} ${DOOR} 0 0 ${dir > 0 ? 1 : 0} ${wx} ${pz + h}"/>`;
   }
-  function mapSvg(t, idx, shown) {
-    const save = G.Save.theme(t.id), esc = G.UI.esc;
-    const items = idx.filter((i) => shown[i]).map((i) => {
-      const r = t.rooms[i], d = G.Themes.roomData(t.id, r.n);
-      const [W, D] = d && d.size ? d.size : [6, 5];
-      const k = Math.min(1, ROW / W);   // 아주 넓은 바깥(거리 등)은 줄 폭에 맞춰 줄인다
-      const sx = Math.max(5.2, W * k) / W, sz = Math.max(4.2, D * k) / D;   // 너무 작은 방은 글씨가 들어가게 조금 키운다
-      return { i, r, w: W * sx, h: D * sz, sx, sz, doors: doorsOf(d, W, D), out: !!(d && d.outdoor), st: roomStatus(t, r) };
-    });
-    if (!items.length) return '';
-    let x = 0, y = 0, rowH = 0;   // 줄 채우기
-    items.forEach((it) => {
-      if (x > 0 && x + it.w > ROW) { x = 0; y += rowH + GAP; rowH = 0; }
-      it.x = x; it.y = y; x += it.w + GAP; rowH = Math.max(rowH, it.h);
-    });
-    const H = y + rowH;
-    const g = items.map((it) => {
-      const here = (G.Play.cur?.themeId === t.id ? G.Play.cur.n : save.at) === it.r.n, cls = `plan-room ${it.st}${here ? ' here' : ''}${it.out ? ' out' : ''}`;
-      const fs = Math.max(0.62, Math.min(0.95, Math.min(it.w, it.h) / 5));
-      const lines = []; let line = '';   // 이름: 방 폭에 맞게 줄을 나눈다(최대 3줄)
-      it.r.title.split(' ').forEach((wd) => { const nx = line ? line + ' ' + wd : wd; if (nx.length * fs * 0.95 > it.w - 0.8 && line) { lines.push(line); line = wd; } else line = nx; });
-      if (line) lines.push(line);
-      const shownLines = lines.slice(0, 3), lh = fs * 1.2;
-      const cx = it.x + it.w / 2, cy = it.y + it.h / 2, top = cy - ((shownLines.length - 1) * lh) / 2 + fs * 0.45;
-      const txt = shownLines.map((ln, k) => `<text class="pt" x="${cx}" y="${top + k * lh + fs * 0.55}" font-size="${fs}">${esc(ln)}</text>`).join('');
-      const mark = it.st === 'cleared' ? `<text class="ok" x="${it.x + it.w - 0.55}" y="${it.y + 1.05}" font-size="0.9">✓</text>` : '';
-      const pin = here ? `<circle class="pin" cx="${it.x + 0.75}" cy="${it.y + 0.75}" r="0.36"/><text class="pinl" x="${it.x + 1.3}" y="${it.y + 0.98}" font-size="0.62">지금 여기</text>` : '';
-      return `<g class="${cls}" data-room="${it.r.n}" role="button" tabindex="0" aria-label="${esc(it.r.title)}">`
-        + `<rect class="fl" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}"/>`
-        + `<rect class="wall" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" stroke-width="${WALL}"/>`
-        + it.doors.map((dr) => doorSvg(it, dr)).join('')
-        + `<text class="pn" x="${cx}" y="${top - fs * 0.95}" font-size="${fs * 1.25}">${it.i + 1}</text>${txt}${mark}${pin}</g>`;
-    }).join('');
-    const pad = 0.6, vw = ROW + pad * 2, vh = H + pad * 2;
-    return `<svg class="plan" viewBox="${-pad} ${-pad} ${vw} ${vh}" preserveAspectRatio="xMinYMin meet"><defs><pattern id="pg" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="rgba(190,215,255,.13)" stroke-width=".04"/></pattern></defs><rect x="${-pad}" y="${-pad}" width="${vw}" height="${vh}" fill="url(#pg)"/>${g}</svg>`;
+  function mapRow(t,r) {
+    const st=roomStatus(t,r);
+    if (!['cleared','current','demo'].includes(st)) return '';
+    const d=G.Themes.roomData(t.id,r.n),[w,h]=d?.size||[6,5];
+    const here=G.Play.cur?.themeId===t.id && G.Play.cur.n===r.n;
+    const it={x:0,y:0,sx:1,sz:1,w,h};
+    const cls='plan-room '+st+(here?' here':'')+(d?.outdoor?' out':'');
+    const tag=here?'지금 여기':st==='cleared'?'지나온 곳':'';
+    const plan=`<svg viewBox="-0.4 -0.4 ${w+.8} ${h+.8}" aria-hidden="true" focusable="false"><rect class="fl" width="${w}" height="${h}"/><rect class="wall" width="${w}" height="${h}" vector-effect="non-scaling-stroke"/>${doorsOf(d,w,h).map(dr=>doorSvg(it,dr)).join('')}</svg>`;
+    return `<button type="button" class="${cls}" data-room="${r.n}"${here?' aria-current="location" disabled':''}><span class="map-plan">${plan}</span><span class="map-name">${G.UI.esc(r.title)}${tag?`<small>${tag}</small>`:''}</span></button>`;
   }
 
   function fragmentsHtml(t) {
@@ -625,6 +609,7 @@ G.Screens = (() => {
       actions: [...(G.STORIES && G.STORIES[t.id] ? [{ label: '그림책', onClick: () => { if (G.Music) G.Music.scene(t.id); G.Storybook.open(t.id, () => G.Music && G.Music.scene('library'), { again: true }); } }] : []), { label: '지나온 기록', onClick: showArchive }, { label: '닫기', primary: true }],
       after: (body) => body.querySelectorAll('[data-room]').forEach((b) => {
         const go = () => {
+          if (G.Play.cur !== cur || !b.isConnected) return;
           const n = +b.dataset.room, r = t.rooms.find((x) => x.n === n), st = r ? roomStatus(t, r) : '';
           if (n === cur.n) { G.UI.hide(); return G.UI.toast('지금 이 공간에 있습니다.'); }
           if (st === 'designed') return G.UI.toast('아직 만들고 있는 공간입니다.');
@@ -632,7 +617,7 @@ G.Screens = (() => {
           G.UI.hide(); G.Save.persist(); G.Play.start(t.id, n);
         };
         b.onclick = go;
-        b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+
       }),
     });
   }
@@ -792,7 +777,8 @@ G.Screens = (() => {
   const PRIVACY_URL = 'https://detective.whatsurthoughtindepth.fyi/privacy';
   let setTab = 'sound';
   function settings() {
-    const picked=G.Themes.chosen().length>=3 || (G.Themes.all().length>0 && G.Themes.picksLeft()===0);
+    const picked=G.Themes.chosen().length>=3;
+    const existing=G.Themes.all().some(t=>G.Shop?.owns(t.id))||G.Shop?.adFree();
     const esc = G.UI.esc, d = G.Save.data || {};
     const inGame = !!($('screen-play') && $('screen-play').classList.contains('active') && G.Play && G.Play.cur);
     const TABS = [['sound', '소리'], ['screen', '화면'], ['hero', '탐정'], ['save', '진행'], ['info', '개인정보']];
@@ -830,7 +816,7 @@ G.Screens = (() => {
           <p class="set-note">사건을 해결하면 도장에 찍힙니다. 이미 찍힌 도장은 그대로입니다.</p>
         </div></div></section>
         <section class="set-sec" data-tab="save"><h4>진행</h4><div class="set-card">
-          ${picked && G.KR19?.canBrowse() ? link('kr19', '서재 소장 안내', G.KR19.available() ? '사건 소장과 광고 제거' : '한 편씩 소장하기') : ''}
+          ${(picked||existing) && G.KR19?.holdings ? link('kr19', '내 책과 이용 내역', '지금 읽을 수 있는 책을 확인합니다.') : ''}
           ${link('transfer', '다른 기기로 옮기기', '저장 코드를 복사하거나 붙여 넣습니다.')}
           ${G.Shop?.restore ? link('restore', picked ? '구매 복원' : '이전 기기 이용 내역 복원', '앱을 다시 설치하거나 기기를 바꿨을 때 이용 내역을 확인합니다.') : ''}
           ${link('reset', '모든 진행 지우기', '', 'danger')}
@@ -914,7 +900,7 @@ G.Screens = (() => {
           post: () => { G.UI.hide(); if(!G.Tutorial.offer()) G.Post.start(); },
           tutorial: () => { G.UI.hide(); if (G.Tutorial) G.Tutorial.start(); },
           wardrobe: () => { G.UI.hide(); G.Atelier.open(); },
-          kr19: () => G.KR19.preview(),
+          kr19: () => G.KR19.holdings(),
           transfer: () => transfer(),
           restore: () => G.Shop.restore(() => settings()),
           adprivacy: () => { G.UI.hide(); G.Store.privacyForm(); },
@@ -995,6 +981,9 @@ G.Play = (() => {
     }
     const { st } = cur;
     if (st.flags[`${p.lock.id}_open`] || (st.locks && st.locks[p.lock.id])) return true;
+    // An observation is still available while its conclusion is premature.
+    // Keep old drafts accessible, including games resumed from earlier builds.
+    if (nd.after) return !!st.flags[nd.after + '_open'];
     const ids = nd.seen || [];
     return ids.filter((id) => st.seen[id]).length >= (nd.n || ids.length);
   }
@@ -1941,8 +1930,9 @@ G.Play = (() => {
         if (k > FREE_HINTS) html += '<p class="shop-note">이미 이용할 수 있어 광고 없이 열립니다.</p>';
         actions.push({ label: `힌트 ${k} 보기 · ${HINT_KIND[k - 1] || '가설 검증'}`, primary: true, onClick: open });
       } else {
-        html += '<p class="shop-note">힌트 '+k+' · '+(HINT_KIND[k-1]||'가설 검증')+'<br>광고 1회 시청을 완료하거나 결제하면 열립니다. 도중에 닫으면 힌트와 평점은 그대로예요.</p>';
-        actions.push({ label: '결제로 열기', quiet: true, onClick: () => G.Shop.buy(sku, (ok) => (ok ? open() : hint())) });
+        const amount=G.Shop.offerPrice(sku);
+        html += '<p class="shop-note">힌트 '+k+' · '+(HINT_KIND[k-1]||'가설 검증')+'<br>광고를 끝까지 보면 열려요. 중간에 닫아도 평점은 그대로예요.</p>';
+        if(amount)actions.push({ label:G.UI.esc(amount)+' 결제', quiet: true, onClick: () => G.Shop.buy(sku, (ok) => (ok ? open() : hint()),amount) });
         actions.push({ label: `광고 보고 힌트 ${k} 보기`, primary: true, onClick: () => G.Shop.showAd('hint', (ok,closed) => !closed && (ok ? open() : hint()),themeId) });
       }
     } else {
@@ -1989,7 +1979,7 @@ G.Play = (() => {
       if (!p.lock || !p.lock.id || (p.if && !cond(p.if)) || !lockReady(p)) continue;
       if (p.lock.todoIf && !cond(p.lock.todoIf)) continue;   // 방 데이터가 정한 때(쪽지를 얻은 뒤 등)
       const cards = p.lock.cards || [];
-      if (cards.length ? !cards.every((id) => got.has(id)) : !(p.lock.need || p.lock.todo)) continue;
+      if (cards.length ? !cards.every((id) => got.has(id)) : !(p.lock.need?.seen || p.lock.todo)) continue;
       const nm = G.Space.nameOf(p), who = /(^|:)person$/.test(p.model || '');   // 사람에게 답하는 자물쇠는 "○○에게"
       return { p, text: p.lock.todo || `단서가 모였다. ${nm}${who ? '에게' : josa(nm, '으로', '로')} 가 보자.` };
     }

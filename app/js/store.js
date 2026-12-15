@@ -221,7 +221,12 @@ G.Store = (() => {
     return iapInit;
   }
   async function loadOwned() {
-    try { owned((await Purchases.getCustomerInfo())?.customerInfo); } catch { /* preserve the offline copy */ }
+    try {
+      const info=(await within(Purchases.getCustomerInfo(),readLimit))?.customerInfo;
+      if(!info || typeof info!=='object' || Array.isArray(info) || failed(info))return false;
+      owned(info);
+      return true;
+    } catch {return false;}
   }
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden && iapInit)iapInit.then(async ok=>{
@@ -242,8 +247,11 @@ G.Store = (() => {
     } finally {
       for(const id of ids)if(latest.get(id)===seq) {
         delete products[id];
-        const matches=rows.filter(p=>p?.identifier===id && typeof p.priceString==='string' && p.priceString.trim());
-        if(matches.length===1)products[id]=matches[0];
+        const matches=rows.filter(p=>p?.identifier===id),p=matches[0];
+        if(matches.length!==1 || !Number.isFinite(p.price) || p.price<=0 ||
+           !/^[A-Z]{3}$/.test(p.currencyCode) || typeof p.priceString!=='string' || !p.priceString.trim())continue;
+        if(p.currencyCode==='KRW' && Number(p.priceString.replace(/KRW|[₩원,\s]/gi,''))!==p.price)continue;
+        products[id]=p;
       }
     }
     return seq;
@@ -288,7 +296,7 @@ G.Store = (() => {
   const cancelled = (e) => !!(e && (e.userCancelled || (e.data && e.data.userCancelled) || String(e.code) === '1'));
 
   // 사기. 결과 { ok, tx } | { cancelled } | { error: 'off'|'noproduct'|글자 }
-  async function purchase(sku, quoted) {
+  async function purchase(sku, quoted, shownScope=G.Shop?.scope?.(sku)) {
     const pid = pidOf(sku);
     if (!pid || !allPids().includes(pid)) return { error: 'noproduct' };
     const shown=quoted ?? priceText(sku);
@@ -300,6 +308,9 @@ G.Store = (() => {
     const p = products[pid];
     if (!p) return { error: 'noproduct' };
     if (shown && shown!==p.priceString) return {error:'changed'};
+    // The other device may have bought a pack or all books since this page opened.
+    if (!(await loadOwned())) return {error:'off'};
+    if (products[pid]!==p || (G.Shop && G.Shop.scope(sku)!==shownScope))return {error:'changed'};
     if (G.Shop && !G.Shop.canBuy(sku)) return { cancelled: true };
     try {
       const r = await Purchases.purchaseStoreProduct({ product: p });

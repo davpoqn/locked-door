@@ -41,7 +41,7 @@ G.registerRoom('15-tomurai', 7, {
     { id: 'ledger', model: 'accident-ledger', at: [5.7, 1.2], y: 0.76, rot: 180, name: '444호 사고 기록부',
       look: '<div class="paper">D50 444호 사고 기록\n… (다이쇼 12년 이래 흐린 줄 스무 몇 개)\n쇼와 6년 가을　H역 서쪽 육교 밑　부인(마흔 살쯤) — 이 줄부터 ‘화환’ 칸이 생겼다\n쇼와 9년 2월 11일 흑돼지 / 2월 18일 흑돼지 / 2월 25일 흰 돼지 / 3월 4일 흰 돼지(요크셔)\n3월 11일 — 무사\n(끼운 영수증 한 장) 영수증　일금 60전정　단, 화환 대금　2월 11일　(상호가 번져 있다)　H시 기관고 뒤</div>',
       looks: [{ if: 'has:tanmun&!got_receipts', text: '기록부 뒤 주머니가 불룩하다. 오사다가 화환을 살 때마다 받은 영수증을 꽂아 둔 것이다.' }],
-      actions: [{ label: '뒤 주머니의 영수증을 꺼낸다', if: 'has:tanmun&!got_receipts', give: 'receipts', say: '짓포샤 영수증 넷. 2월 11일, 18일, 25일, 3월 4일 — 모두 돼지가 죽은 일요일이다. 3월 11일 것은 없다.' }] },
+      actions: [{ label: '뒤 주머니의 영수증을 꺼낸다', if: 'has:tanmun&!got_receipts', give: 'receipts', say: '짓포샤 영수증 넷. 2월 11일, 18일, 25일, 3월 4일.<br>3월 11일 것은 없다.' }] },
     { id: 'receipt', model: 'jippousha-receipt', at: [5.45, 1.35], y: 0.79, rot: 180, name: '화환 영수증', look: '‘단, 화환 대금　2월 11일’. 상호는 잉크가 번졌다. 붉은 네모 도장에는 주소 ‘H시 기관고 뒤’.' },
     { id: 'runlog', model: 'run-log', at: [6.2, 1.05], y: 0.76, rot: 170, opts: { upto: '03-11' }, name: '승무 일지', look: '네 번 다 ‘상행 화물 H 착 5.30’. 3월 11일 줄은 ‘이상 없음’.' },
     { model: 'shidashi-box', at: [5.3, 1.0], y: 0.76, rot: 0, opts: { open: true }, deco: true },

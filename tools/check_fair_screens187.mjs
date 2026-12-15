@@ -3,11 +3,13 @@
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import {boards188,screens188} from './check_fair188.mjs';
+const check188=process.argv.includes('--188');
 const scratchRoot=process.cwd();
 import assert from 'node:assert/strict';
 import {first11,trimInstruments186,trimStudies186,trimRecon187} from './edition.mjs';
 const profile=fs.mkdtempSync(path.join(scratchRoot,'fair187-'));
-const browser=spawn(process.argv[2]||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',[
+const browser=spawn((check188?process.env.EDGE_BIN:process.argv[2])||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',[
   '--headless=new','--disable-gpu','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1',
   '--disable-background-networking','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-smooth-scrolling','--hide-scrollbars','--no-first-run','--mute-audio','--user-data-dir='+profile,'about:blank'
 ],{stdio:'ignore',windowsHide:true});
@@ -61,7 +63,7 @@ try {
         const body=q186('#modal-body');body.innerHTML=html;
         q186('#modal-actions').replaceChildren();
         for(const a of actions){const btn=document.createElement('button');btn.textContent=a.label;btn.onclick=a.onClick;
-          btn.className=a.primary?'primary':'';q186('#modal-actions').append(btn)}
+          btn.className=a.primary?'btn primary':'btn';q186('#modal-actions').append(btn)}
         after?.(body)
       }
     };true`);
@@ -73,7 +75,7 @@ try {
     const p='themes/'+t+'/';await run(read(p+'index.js')+'\n;true');
     await run((await run('G.ROOM_INDEX['+JSON.stringify(t)+']')).map(n=>read(p+'room'+String(n).padStart(2,'0')+'.js')).join('\n;\n')+'\n;true');
   }
-  const dest=path.resolve(process.argv[3]||'../../outputs/reports/187-08');
+  const dest=path.resolve(process.env.FAIR_OUTPUT||(check188?'../../outputs/reports/188-08':process.argv[3]||'../../outputs/reports/187-08'));
   fs.mkdirSync(dest,{recursive:true});
   await run(read('js/guidance.js')+'\n;true');
   await run(`
@@ -87,8 +89,8 @@ try {
       if(G.Guidance.target(c)!==l)throw Error(k+' hint misrouted');
       return document.fonts.ready.then(()=>true);
     };true`);
-  const capture=async(key,suffix='')=>{
-    await run('open187('+JSON.stringify(key)+')');
+  const capture=async(key,suffix='',current=false)=>{
+    if(!current)await run('open187('+JSON.stringify(key)+')');
     await sleep(260);
     const pic=await send('Page.captureScreenshot',{format:'png'});
     fs.writeFileSync(path.join(dest,key+suffix+'.png'),Buffer.from(pic.data,'base64'));
@@ -96,10 +98,17 @@ try {
     assert(width<=1,key+' horizontal overflow '+width);
     console.log('PASS screen',key+suffix);
   };
+  if(check188){
+    await run(read('js/experience186.js')+'\n;true');
+    await screens188(run,size,capture);
+  }
+  else {
   for(const key of ['04.11.map','06.6.board','05.2.habits','06.5.sorted','02.2.night','14.19.final','12.3.maryland','17.8.shelf'])await capture(key);
   await size(844,390);await capture('04.11.map','-wide');
   await size(390,844);
+  }
   const tests=async limit=>{
+    if(check188)await boards188(run,limit);
     const field=await run(fs.readFileSync('tools/check_fieldwork.js','utf8'));
     const retry=await run(fs.readFileSync('tools/check_retry182.js','utf8'));
     console.log('PASS',limit,field,JSON.stringify(retry).slice(0,420));

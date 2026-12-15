@@ -6,6 +6,22 @@ window.G = window.G || {};
 
 G.Sound = (() => {
   let ctx = null, out = null, noise = null, unlocked = false;
+  // One-shot sources can contain notes scheduled well into the future. Cut
+  // their route on suspend rather than re-opening those notes on unmute.
+  let pending=null,lastName='',lastAt=-Infinity,lastPage=-1,turn=null;
+  function direct(){
+    if(!pending||pending.context!==ctx){
+      pending=ctx.createGain();pending.gain.value=1;pending.connect(out);
+    }
+    return pending;
+  }
+  function retire(){
+    if(pending){
+      pending.gain.setValueAtTime(0,ctx.currentTime);
+      pending.disconnect();pending=null;
+    }
+    lastName='';lastAt=-Infinity;turn=null;
+  }
   // 크기 80 이 예전 크기(효과음 0.55·환경음 0.5). 제곱 곡선, 100 이면 약 1.56배.
   const DEF_VOL = 80, OUT_GAIN = 0.55;
   const vol = () => { const v = G.Save && G.Save.data && G.Save.data.sfxVol; return typeof v === 'number' ? Math.max(0, Math.min(100, Math.round(v))) : DEF_VOL; };
@@ -81,7 +97,24 @@ G.Sound = (() => {
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + fadeIn);
     g.gain.setValueAtTime(gain, t + Math.max(fadeIn, dur - fadeOut)); g.gain.linearRampToValueAtTime(0, t + dur);
-    src.connect(g); g.connect(out); src.start(t, off, dur + 0.02);
+    src.connect(g);
+    if(name==='page'){
+      // The previous leaf settles under the new one. Leave moving sound
+      // in the fingers, without stacking two loud page edges on a swipe.
+      if(turn){
+        const old=turn,level=old.g.gain.value;
+        old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(level,t);
+        old.g.gain.setTargetAtTime(0,t,.043);
+        old.src.stop(t+.203);
+      }
+      const air=ctx.createBiquadFilter();
+      air.type='highshelf';air.frequency.value=2850;air.gain.value=turn?-5.8:-3.7;
+      src.playbackRate.value=turn?1.063:.974;
+      g.connect(air);air.connect(direct());
+      turn={src,g};
+      src.onended=()=>{if(turn?.src===src)turn=null;src.disconnect();g.disconnect();air.disconnect()};
+    }else g.connect(direct());
+    src.start(t, off, dur + 0.02);
     return true;
   }
 
@@ -96,7 +129,7 @@ G.Sound = (() => {
     const f = ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
     if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, t + dur);
     const g = ctx.createGain(); env(g, t, a, d, peak);
-    s.connect(f); f.connect(g); g.connect(dest || out);
+    s.connect(f); f.connect(g); g.connect(dest || direct());
     s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
   }
   function tone(t, type, f0, f1, a, d, peak, filt, dest) {
@@ -105,7 +138,7 @@ G.Sound = (() => {
     const g = ctx.createGain(); env(g, t, a, d, peak);
     let last = o;
     if (filt) { const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = filt[0]; f.Q.value = filt[1]; o.connect(f); last = f; }
-    last.connect(g); g.connect(dest || out);
+    last.connect(g); g.connect(dest || direct());
     o.start(t); o.stop(t + a + d + 0.05);
     return o;
   }
@@ -217,7 +250,7 @@ G.Sound = (() => {
     const cacheKey=sample && !buffers[sample]?name+'-fallback':name;
     if(!foleyCache.has(cacheKey))foleyCache.set(cacheKey,makeFoley(name));
     const src=ctx.createBufferSource(),bus=ctx.createGain();
-    src.buffer=foleyCache.get(cacheKey);src.connect(bus);bus.connect(out);
+    src.buffer=foleyCache.get(cacheKey);src.connect(bus);bus.connect(direct());
     const voice={src,bus};activeFoley.add(voice);
     src.onended=()=>{activeFoley.delete(voice);src.disconnect();bus.disconnect()};
     src.start(Math.max(t,ctx.currentTime));
@@ -264,7 +297,9 @@ G.Sound = (() => {
     grip: t=>introSound('grip',t),
     pass: t=>introSound('pass',t),
     page: (t) => {   // 그림책 한 장 넘기기: 녹음(page.mp3)의 세 번 중 하나. 없으면 합성(종이가 휙 + 끝에 살짝 탁)
-      if (playSample('page', PAGE_AT[(Math.random() * PAGE_AT.length) | 0], 1.25, 0.45, 0.03, 0.3)) return;
+      const n=PAGE_AT.length;
+      lastPage=lastPage<0?Math.floor(Math.random()*n):(lastPage+1+Math.floor(Math.random()*(n-1)))%n;
+      if(playSample('page',PAGE_AT[lastPage],1.25,turn?.247:.323,.034,.34))return;
       hiss(t, 0.28, 'bandpass', 2400, 0.7, 0.03, 0.22, 0.22, 5200); hiss(t + 0.2, 0.06, 'lowpass', 900, 1, 0.002, 0.05, 0.18);
     },
     keyturn: (t) => {   // 꽂은 열쇠가 저절로 돈다: 녹음(key_turn.wav, 0.11초에 찰칵 → 0.58초에 철컥). 없으면 합성 딸깍딸깍 철컥
@@ -281,7 +316,7 @@ G.Sound = (() => {
       const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.setValueAtTime(32, t); lfo.frequency.linearRampToValueAtTime(44, t + dur);
       const lg = ctx.createGain(); lg.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.12); g.gain.setValueAtTime(0.16, t + dur - 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(bp); bp.connect(am); am.connect(g); g.connect(out);
+      o.connect(bp); bp.connect(am); am.connect(g); g.connect(direct());
       const dc = ctx.createConstantSource ? ctx.createConstantSource() : null; if (dc) { dc.offset.value = 0.5; dc.connect(am.gain); dc.start(t); dc.stop(t + dur + 0.05); }
       o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
       hiss(t + 0.3, 1.5, 'lowpass', 380, 0.8, 0.6, 0.9, 0.2, 700);
@@ -337,7 +372,12 @@ G.Sound = (() => {
       resume();
       // Let the visible prop supply the contact. Do not double it with a UI click.
       if(G.Inspect?.open&&G.Foley?.gesture?.(name))return;
-      SOUNDS[name](ctx.currentTime + 0.01);
+      const t=ctx.currentTime;
+      // UI repeats alone, keeping every input and deliberate pair of knocks.
+      const gap=({page:.334,click:.087,tap:.095,flip:.14,rustle:.23,creak:.31})[name];
+      if(gap&&name===lastName&&t-lastAt<gap)return;
+      lastName=name;lastAt=t;
+      SOUNDS[name](t + 0.01);
     } catch (e) { /* 소리 장치 없음 */ }
   }
   function setMute(m) {
@@ -354,7 +394,7 @@ G.Sound = (() => {
   function levels() {
     if (!ctx || !out || !ambOut) return;
     const now=ctx.currentTime, quiet=muted()||document.hidden;
-    if(quiet){stopIntro();G.Foley?.stop?.()}
+    if(quiet){stopIntro();G.Foley?.stop?.();retire()}
     // 이미 재생 중인 소리와 페이드 중인 환경음도 함께 차단한다.
     for(const [node,gain,attack] of [[out,OUT_GAIN,.04],[ambOut,AMB_GAIN,.08]]){
       node.gain.cancelScheduledValues(now);
@@ -370,6 +410,8 @@ G.Sound = (() => {
   const AMB_KINDS = ['rain', 'wind', 'sea', 'fire', 'gaslamp', 'clock', 'insects', 'crowd', 'train', 'drip', 'bell', 'hum', 'foghorn', 'tram', 'steam', 'shakuhachi'];
   const AMB_GAIN = 0.5, AMB_MAX = 3, FADE_IN = 2.1, FADE_OUT = 2.1, AHEAD = 0.6;
   let ambOut = null, wanted = [], loops = {}, ambTimer = null, bufs = {};
+  // At most one live graph per material, including the fading interval.
+  const fading=new Map();
 
   function longBuf(kind) {   // 4초짜리 흰·갈색 노이즈(1초짜리는 되풀이가 들린다). 갈색은 끝과 처음을 맞춰 이음매 딸깍을 없앤다.
     if (bufs[kind]) return bufs[kind];
@@ -650,14 +692,42 @@ G.Sound = (() => {
     AMB[name](L);
     return L;
   }
+  function dispose(L){
+    if(L.disposed)return;
+    L.disposed=true;
+    if(fading.get(L.name)===L)fading.delete(L.name);
+    if(L.clean!=null&&typeof clearTimeout==='function')clearTimeout(L.clean);
+    L.tick=null;
+    L.g.disconnect();
+    for(const n of L.nodes){
+      try { n.stop?.() } catch {}
+      n.disconnect();
+    }
+    L.nodes.length=0;
+  }
   function endLoop(L) {
-    const t = ctx.currentTime, g = L.g.gain;
-    L.tick = null;
-    swell(g,t,FADE_OUT,false);
-    setTimeout(() => {
-      L.nodes.forEach((n) => { try { if (n.stop) n.stop(); } catch (e) { /* 이미 멈춤 */ } try { n.disconnect(); } catch (e) { /* 이미 뗌 */ } });
-      try { L.g.disconnect(); } catch (e) { /* 이미 뗌 */ }
+    swell(L.g.gain,ctx.currentTime,FADE_OUT,false);
+    fading.set(L.name,L);
+    const token=L.token={};
+    L.clean=setTimeout(()=>{
+      if(fading.get(L.name)===L&&L.token===token)dispose(L);
     }, FADE_OUT * 1000 + 150);
+  }
+  function restoreLoop(name){
+    const L=fading.get(name);
+    if(!L)return startLoop(name);
+    fading.delete(name);L.token=null;
+    if(L.clean!=null&&typeof clearTimeout==='function')clearTimeout(L.clean);
+    const t=ctx.currentTime,p=L.g.gain,from=Math.max(0,Math.min(1,p.value));
+    p.cancelScheduledValues(t);p.setValueAtTime(from,t);
+    // Match the remaining power of the outgoing scene. Do not retrigger
+    // the current wave, clock or crackle on a quick out-and-back.
+    for(let i=1;i<=12;i++){
+      const rise=Math.sin(i*Math.PI/24);
+      p.linearRampToValueAtTime(Math.sqrt(from*from+(1-from*from)*rise*rise),t+FADE_IN*i/12);
+    }
+    place(L);
+    return L;
   }
   function ambTick() {
     if (!ctx) return;
@@ -670,9 +740,13 @@ G.Sound = (() => {
   // 바라는 목록(wanted)과 지금 도는 루프를 맞춘다: 음소거·입력 전·탭 숨김이면 모두 끈다
   function applyAmb() {
     if (!ctx || !unlocked || !ambOut) return;
-    const want = muted() || document.hidden ? [] : wanted;
-    Object.keys(loops).forEach((k) => { if (!want.includes(k)) { endLoop(loops[k]); delete loops[k]; } });
-    want.forEach((k) => { if (!loops[k]) try { loops[k] = startLoop(k); } catch (e) { /* 소리 장치 없음 */ } });
+    const silent=muted()||document.hidden;
+    const want=silent?[]:wanted;
+    if(silent)for(const L of fading.values())dispose(L);
+    Object.keys(loops).forEach((k) => { if (!want.includes(k)) { if(silent)dispose(loops[k]);else endLoop(loops[k]); delete loops[k]; } });
+    want.forEach((k) => { if (!loops[k]) try { loops[k] = restoreLoop(k); } catch (e) { /* 소리 장치 없음 */ } });
+    // Rapid room changes must not leave a tower of fading weather beds.
+    while(fading.size>AMB_MAX)dispose(fading.values().next().value);
     const any = Object.keys(loops).length;
     if (any && !ambTimer) { ambTimer = setInterval(ambTick, 200); ambTick(); }
     if (!any && ambTimer) { clearInterval(ambTimer); ambTimer = null; }
@@ -686,13 +760,13 @@ G.Sound = (() => {
   // 점검용: 소리 하나를 소리 없이 그려(OfflineAudioContext) 크기를 잰다. G.Sound.measure('rain', 20) → { rms, peak } (dBFS)
   async function measure(name, secs = 12) {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const off = new OAC(1, 44100 * secs, 44100), saved = [ctx, out, noise, bufs, ambOut];
+    const off = new OAC(1, 44100 * secs, 44100), saved = [ctx, out, noise, bufs, ambOut,pending,turn,lastPage];
     try {
-      ctx = off; noise = null; bufs = {};
+      ctx = off; noise = null; bufs = {};turn=null;lastPage=-1;
       out = off.createGain(); out.gain.value = 0.55; out.connect(off.destination);
       ambOut = off.createGain(); ambOut.gain.value = AMB_GAIN; ambOut.connect(off.destination);
       if (AMB[name]) { const L = startLoop(name); L.g.gain.cancelScheduledValues(0); L.g.gain.value = 1; if (L.tick) L.tick(secs); } else SOUNDS[name](0.01);
-    } finally { [ctx, out, noise, bufs, ambOut] = saved; }
+    } finally { [ctx, out, noise, bufs, ambOut,pending,turn,lastPage] = saved; }
     const d = (await off.startRendering()).getChannelData(0);
     let s = 0, p = 0;
     for (let i = 0; i < d.length; i++) { s += d[i] * d[i]; p = Math.max(p, Math.abs(d[i])); }

@@ -104,7 +104,11 @@ G.Memo = (() => {
     $('memo-text').hidden = sk; $('memo-sketch').hidden = !sk;
     // 탐정의 기록(결제)은 새 방식 테마만(연습 사건은 기록을 쌓지 않는다). 2026-12-10 시험: 첫 팁대로 노트를 열자 옆 탭이 결제 창이었다 →
     // 그 테마의 첫 장을 마치기 전에는 보이지 않는다(save.chapter 는 지금 들어와 있는 장의 번호, 0 = 1장)
-    if ($('btn-record')) $('btn-record').hidden = !cur.metric || !((G.Save.theme(cur.themeId).chapter || 0) >= 1);
+    if ($('btn-record')) {
+      const key='record:'+cur.themeId;
+      $('btn-record').hidden = !cur.metric || !((G.Save.theme(cur.themeId).chapter || 0) >= 1) ||
+        !(G.Shop.has(key)||G.Shop.offerPrice(key));
+    }
     if (sk) G.Sketch.load(cur.themeId);
     else $('memo-text').value = G.Save.theme(cur.themeId).memo || '';
   }
@@ -201,12 +205,13 @@ G.Record = (() => {
     if (G.Memo.open) G.Memo.hide();   // 수첩(패널)이 창보다 위에 있다
     if (!G.ROOMS[themeId] && !open.wait) { open.wait = true; return G.loadRooms(themeId, () => { open.wait = false; open(themeId); }); }
     if (G.Shop.has(sku(themeId))) return show(themeId);
-    const shown=G.Shop.priceText(sku(themeId));
+    const shown=G.Shop.offerPrice(sku(themeId));
+    if(!shown)return;
     G.UI.modal({
       title: '탐정의 기록', cls: 'shop',
       html: `<p>사건을 따라가며 탐정이 적어 둔 일지입니다. 어디까지 했는지 까먹었을 때 펼쳐 보세요.</p>
-        <p class="shop-note">풀지 않은 관문의 답은 적혀 있지 않습니다. 한 번 열면 이 사건 내내 계속 볼 수 있습니다. ${G.UI.esc(shown)}</p>`,
-      actions: [{ label: '닫기', quiet: true }, { label: '기록 펼치기', primary: true, onClick: () => G.Shop.buy(sku(themeId), (ok) => { if (ok) show(themeId); },shown) }],
+        <p class="shop-note">이 사건의 조사 기록을 계속 볼 수 있어요. 풀지 않은 관문의 답은 없어요.</p>`,
+      actions: [{ label: '닫기', quiet: true }, { label: G.UI.esc(shown)+' 결제', primary: true, onClick: () => G.Shop.buy(sku(themeId), (ok) => { if (ok) show(themeId); },shown) }],
     });
   }
 

@@ -21,7 +21,7 @@ G.registerRoom('16-d-zaka', 7, {
     { model: 'tatami-6jo', at: [2.275, 5.46], rot: 0, deco: true },
     { id: 'uramado', model: 'nikai-uramado', at: [2.275, 0], rot: 0, name: '뒤 창',
       look: '더위로 열어 둔 허리 높이 창. 창 너머로 이웃 지붕들이 하늘을 등지고 검게 이어진다.',
-      actions: [{ label: '몸을 내밀어 지붕을 본다', say: '처마 기와에 그을음과 먼지가 고르게 앉았다. 게다 자국 하나 없다. 퉁소는 북쪽을 보고 오른쪽(동), 한 집 건너 지붕 빨래대에서 울린다. 그 자리에선 이 창이 바로 눈앞이다.' }] },
+      actions: [{ label: '몸을 내밀어 지붕을 본다', say: '처마 기와에 그을음과 먼지가 고르다. 게다 자국은 없다.<br>북쪽을 보고 오른쪽 한 집 건너, 지붕 빨래대에서 퉁소 소리가 난다. 이 창이 훤히 보일 자리다.' }] },
     { id: 'degoushi', model: 'nikai-degoushi', at: [2.275, 7.28], rot: 180, name: '앞 창 격자',
       look: '촘촘한 세로 격자를 기둥에 못으로 박았다. 못대가리에 녹과 먼지가 그대로다. 격자 너머 길 건너 하쿠바이켄 창이 환하다.' },
     { id: 'tansu', model: 'tansu', at: [1.25, 3.92], rot: 0, state: { open: 'tan' }, name: '옷장', look: '삼나무 두 짝 옷장.',

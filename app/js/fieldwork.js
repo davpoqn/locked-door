@@ -450,7 +450,7 @@ G.Fieldwork = (() => {
     function trace(){
       const cipher=mode==='cipher';
       tip(cipher?'각 줄에서 소리 하나를 지나도록 위에서 아래로 그으세요. 잘못 고른 소리는 다시 누르세요.':
-        '한 줄에 하나씩 누르거나 선으로 이으세요.');
+        '한 줄에 하나씩 이으세요.');
       layout(seq(N,i=>'<div class="fw-stop"><small>'+esc(labels[i])+'</small><div>'+opt(i).map((x,j)=>btn(esc(x),'data-node="'+i+'" data-j="'+j+'"')).join('')+'</div></div>')+threads);
       const all=[...field.querySelectorAll('[data-node]')];
       lines=()=>{
@@ -466,7 +466,7 @@ G.Fieldwork = (() => {
     }
     function dossier(){
       const shutter=mode==='shutter',pool=opt(active);
-      tip(shutter?'손잡이로 관찰창을 옮겨 알맞은 단서를 가운데에 두고 고정하세요. 양옆 단추로도 움직입니다.':
+      tip(shutter?'손잡이나 화살표로 단서를 가운데 맞춰 고정하세요.':
         '문서 조각을 위의 해당 빈칸으로 끌어 놓으세요. 빈칸을 누른 다음 조각을 눌러도 됩니다.');
       let idx=Math.max(0,pool.indexOf(v[active]));
       if(shutter){
@@ -513,7 +513,7 @@ G.Fieldwork = (() => {
       const face=svg(200,200,dots(100,100,98,'#805a32')+dots(100,100,94,'#e7c483')+dots(100,100,91,'#203332')+
         seq(compass?32:60,i=>'<path d="M100 12v'+(i%(compass?4:5)?3:8)+'" stroke="#d3af75" transform="rotate('+i*(compass?11.25:6)+' 100 100)"/>')+
         seq(ring,i=>'<text x="'+(100+66*Math.sin(i*Math.PI*2/ring))+'" y="'+(105-66*Math.cos(i*Math.PI*2/ring))+'" fill="#f6e6c3" font-size="13" text-anchor="middle">'+(compass?esc(opt(0)[i]):i||12)+'</text>')+'<g class="needles"></g>');
-      tip(compass?'나침반을 끌어 방위를 정하고 한 방향씩 기록하세요.':'시침과 분침을 차례로 돌려 고정하세요. 24시간제는 오전·오후를 확인하세요.');
+      tip(compass?'바늘을 끌어 방향을 기록하세요.':!fixed&&width===4?'오전·오후를 확인하고 두 바늘을 차례로 고정하세요.':'두 바늘을 차례로 돌려 고정하세요.');
       layout((compass?tabs():'<div class="fw-tabs">'+seq(twin?4:2,i=>{
         const k=fixed?i:Math.floor(i/2)*width+(i%2?width-2:0),p=fixed?[v[i]]:v.slice(k,k+(i%2?Math.min(2,width-1):width-2));
         return btn('<small>'+(twin?(i<2?'시작 ':'끝 '):'')+(i%2?'분침':'시침')+'</small>'+(p.includes(null)?'—':esc(p.join(''))),'data-slot="'+k+'"',i===group*2+unit?'now':'')

@@ -29,7 +29,7 @@ G.Artisan = (() => {
     '3.1': ['iron',92,-14,0], // 감시소·궤도 수렴점
     '3.2': ['coal',101,44,-13,-18], // 막장 분기
     '3.3': ['coal',94,41,8,-10], // 방화문·탄차 궤도
-    '3.4': ['iron',92,47,12,-15], // 사무소와 갱도
+    '3.4': ['colliery',92,46,21,-15,.125], // 사무소와 갱도
     '3.5': ['coal',98,-20,-17], // 항아리와 판벽
     '3.6': ['coal',88,43,-10,-10], // 봉쇄벽과 인부
     '3.7': ['iron',87,44,11,-13], // 벽석과 불탄 갱목
@@ -80,7 +80,7 @@ G.Artisan = (() => {
     '6.12': ['lamp',69,-13,9], // 장관과 벽난로
     '7.0': ['iron',96,-14,8], // 유리창과 사무원
     '7.1': ['blue',98,-14,-27], // 창과 테이블
-    '7.2': ['paper',83,47,7,-16], // 입구와 다다미
+    '7.2': ['paper',83,50,18,-22], // 입구와 다다미
     '7.3': ['paper',93,48,-10,-15], // 층계와 마루
     '7.4': ['linen',84,-14,12], // 간이침대와 창
     '7.5': ['mist',84,45,5,-14,0.41], // 해안 망대와 사람
@@ -184,7 +184,7 @@ G.Artisan = (() => {
     '15.9': ['mist',92,-18,14], // 온실 유리와 인물
     '15.10': ['paper',61,-18,10], // 안방의 다다미와 사람
     '15.11': ['lamp',88,-13,13], // 대합실 벤치
-    '15.12': ['rail',96,53,-21,10,0.38], // 역 선로와 승강장
+    '15.12': ['yard',96,48,-23,12,0.31], // 역 선로와 승강장
     '16.1': ['lamp',64,-14,-3], // 찻집 창가 밝기
     '16.2': ['blue',108,38,13,-9,0.19], // 큰길 맞은편 상점
     '16.3': ['lamp',65,-17,8], // 서가·책등·고서
@@ -193,7 +193,7 @@ G.Artisan = (() => {
     '16.6': ['blue',93,34,8,-11], // 좁은 마당의 처마
     '16.7': ['blue',76,-17,11], // 창살과 다다미
     '16.8': ['blue',108,-13,9], // 골목의 인물과 등불
-    '16.9': ['paper',70,-15,3], // 하숙방과 책더미
+    '16.9': ['paper',54,-16,23], // 왼쪽에 책 둑을 남기고 오른쪽 어깨까지 담는다.
     '16.10': ['iron',96,43,-10,-13], // 가게 통로 그늘
     '17.0': ['oak',94,-16,12], // 공장 지배인
     '17.1': ['enamel',71,-21,-6], // 계산실 지폐와 작업대
@@ -236,6 +236,8 @@ G.Artisan = (() => {
     linen: [0xb6cad5,0x594c43,0xfbe7cb,1.05,.92],
     enamel:[0xacbfcf,0x4c4f4b,0xf7e6d5,1.02,.87],
     iron:  [0xaec1d0,0x393239,0xf4d29f,1.11,.97],
+    colliery:[0xb2c2d8,0x584334,0xffdfac,1.21,.90],
+    yard:  [0xafcadc,0x514840,0xecdcc4,1.11,.88],
     blue:  [0x91abce,0x343142,0xf2cf9d,1.16,.96],
     coal:  [0x849cb5,0x423024,0xffbd76,1.12,.91],
     paper: [0xacc1cf,0x554438,0xf5dfc4,.96,.83],
@@ -1628,6 +1630,20 @@ G.Artisan = (() => {
         for(let i=0;i<2;i++)for(const [a,b] of [[36,302],[359,233]]){
           const u=i*192+22;
           x.fillStyle='#563527';x.fillRect(u,a,148,b);
+          const veneer=x.createLinearGradient(u,0,u+148,0);
+          for(const [off,col] of [[0,'#291812'],[.44,'#67412b'],[.53,'#603824'],[1,'#351e18']])veneer.addColorStop(off,col);
+          x.fillStyle=veneer;x.fillRect(u+12,a+12,124,b-24);
+          x.save();x.translate(u+74,a+b*.5);
+          for(const side of [-1,1]){
+            x.save();x.scale(side,1);
+            for(let j=0;j<29;j++){
+              x.strokeStyle=j%3?'#bd865533':'#351d1488';x.lineWidth=2;x.beginPath();
+              x.moveTo(j*1.9,19-b*.5);x.quadraticCurveTo(5+j*1.15,-8,j*1.9,b*.5-19);x.stroke();
+            }
+            x.restore();
+          }
+          x.restore();
+          x.strokeStyle='#b88353';x.lineWidth=1.8;x.strokeRect(u+21,a+21,106,b-42);
           for(const [gap,c] of [[0,'#301d1a'],[4,'#966442'],[9,'#4a2f23'],[14,'#795238']]){
             x.strokeStyle=c;x.lineWidth=4;x.strokeRect(u+gap,a+gap,148-gap*2,b-gap*2);
           }
@@ -1751,8 +1767,164 @@ G.Artisan = (() => {
         else if(c===0xcfc8b6&&Math.abs(m.position.y-.06)<.001)m.material=surface(middle?'deck-seated':'deck',512,384,deck);
       }
     }
+    // Secondary finishes only on broad faces of known, non-interactive
+    // materials. Keep text, state decals and the original UV layout.
+    const nearNames=[
+      '', 'oak-door', 'library-table', 'bench', 'tatami-8jo', 'mutton-trolley',
+      'platform', '', 'yaneura-bay', 'greene-great-bed', 'lantern-room',
+      'dantsu', 'daubrecq-desk', '', '', '', '', 'kansou-dana', 'dining-chair', 'ward7-wall'
+    ];
+    function special(root,id){
+      if(!nearNames[theme]||id!==nearNames[theme])return;
+      root.traverse(m=>{
+        const g=m.geometry?.parameters,src=m.material;
+        if(!m.isMesh||!g||!src?.color||m.userData.hull||m.userData.canopy||
+           !m.visible||src.transparent||src.alphaMap||src.vertexColors||!m.geometry.attributes.uv)return;
+        const col=src.color.getHex(),plane=m.geometry.type==='PlaneGeometry';
+        let face='';
+        switch(theme){
+          case 1:
+            // The raised panels were cut to 0.8 minus 0.2 metres.
+            if(Math.abs(g.width-.6)<1e-6&&g.depth===.01&&g.height>.3)face='oak';
+            break;
+          case 2: case 6: case 12:
+            if(g.width>1 && g.height===.004 && g.depth>.65 && !src.map)face='baize';
+            if(theme===6&&g.width===1.84&&g.depth===.004)face='baize';
+            if(theme===6&&plane&&g.width===5&&src.map)face='drape';
+            break;
+          case 3: if(g.width===1.8&&g.depth===.34)face='plank';break;
+          case 4: if(plane&&g.width>1.7&&g.height>.86&&src.map)face='rush';break;
+          case 5: if(col===0xbdbab2)face='nickel';break;
+          case 8: if(g.height===.012&&g.depth===1.82&&src.map)face='attic';break;
+          case 9: if(plane&&g.width===2&&g.height===1.66)face='cover';break;
+          case 10: if(g.radiusTop!==undefined&&Math.max(g.radiusTop,g.radiusBottom)>1.85&&g.height>.7)face='copper';break;
+          case 11: if(plane&&g.width===2.7&&g.height===1.8&&src.map)face='tapestry';break;
+          case 17: if(plane&&g.width===.33&&g.height===.22&&src.map)face='stock';break;
+          case 18: if(g.width===.45&&g.height===.04&&src.map)face='velvet';break;
+          case 19: if(g.width===1.82&&g.height===3.6&&src.map)face='lime';break;
+        }
+        if(!face)return;
+        const key='detail/'+face+'/'+(src.map?.id||col);
+        if(!stock.has(key)){
+          const W=['rush','baize','cover','nickel','copper','drape'].includes(face)?512:256;
+          const H=face==='lime'||face==='cover'?512:256;
+          const x=paint(W,H),rnd=seed(theme*1003+117);
+          const rect=(u,v,a,b,c)=>{x.fillStyle=c;x.fillRect(u,v,a,b)};
+          const border=(i,c,s)=>{x.strokeStyle=c;x.lineWidth=s;x.strokeRect(i,i,W-i*2,H-i*2)};
+          const fleck=(n,c,d,a,b)=>{
+            for(let i=0;i<n;i++)rect(rnd()*W,rnd()*H,.3+rnd()*a,.5+rnd()*b,i%3?c:d);
+          };
+          if(src.map?.image)x.drawImage(src.map.image,0,0,W,H);
+          else rect(0,0,W,H,'#efebe3');
+          if(face==='nickel'){
+            // Brushed bands follow the lathed lid. No scene reflection map.
+            const g=x.createLinearGradient(0,0,W,0);
+            for(const [v,c] of [[0,'#a89d88'],[.12,'#f0e9d6'],[.23,'#847867'],[.29,'#d0bc94'],
+              [.38,'#a19582'],[.53,'#6d6459'],[.6,'#e5ddc6'],[.68,'#ad9d86'],[.71,'#e1d2b9'],[.84,'#635c50'],[1,'#a89d88']])g.addColorStop(v,c);
+            x.fillStyle=g;x.fillRect(0,0,W,H);
+            fleck(5500,'#31292117','#fffbef47',24,.35);
+          }else if(face==='drape'){
+            const folds=x.createLinearGradient(0,0,W,0);
+            for(let u=0;u<W;u+=32){
+              for(const [t,c] of [[0,'#351419'],[5,'#481820'],[11,'#782d31'],[19,'#712530'],[26,'#551a26'],[31,'#341116']]){
+                folds.addColorStop((u+t)/W,c);
+              }
+            }
+            x.fillStyle=folds;x.fillRect(0,0,W,H);
+            fleck(6800,'#ffd7a612','#24120c27',1,4);
+            for(const v of [13,H-23]){
+              rect(0,v,W,9,'#cda06799');rect(0,v+11,W,3,'#cda06780');
+            }
+          }else if(face==='baize'){
+            rect(0,0,W,H,theme===6?'#c8bcb0':'#c9c6b9');
+            fleck(12000,'#342d2350','#f8e9c979',2,.6);
+            for(const [w,c] of [[2,'#251605db'],[6,'#fff3cebf'],[10,'#69461e9e']])border(w,c,2);
+            for(const u of [17,W-17])for(const v of [17,H-17]){
+              x.strokeStyle='#fff2c7d4';x.beginPath();x.arc(u,v,9,0,TAU);x.stroke();
+            }
+          }else if(face==='copper'){
+            rect(0,0,W,H,'#9bb6ad6e');
+            for(let i=0;i<28;i++){
+              const u=i*W/28;
+              rect(u,0,2,H,'#1f2324ba');rect(u+2,0,1.6,H,'#d9c79da0');
+              for(let j=0;j<17;j++)rect(u+rnd()*16,rnd()*H,1,rnd()*47,'#39655b56');
+            }
+            fleck(4100,'#19393138','#c4b89a44',2,3);
+          }else if(face==='rush'||face==='attic'){
+            for(let u=0;u<W;u+=16)rect(u,0,16,H,rnd()<.5?'#92683919':'#f0dca51e');
+            if(face==='rush'){
+              for(let v=0;v<H;v+=18)for(let u=0;u<W;u+=3){
+                rect(u,v,1,16,'#4d361967');rect(u+1,v,1,16,'#ffffcf62');
+              }
+              rect(0,0,W,H,'#61512138');
+            }else{
+              // Along the grain only. No dark nail dots beside a peephole.
+              for(let i=0;i<530;i++)rect(rnd()*W,rnd()*H,.7,rnd()*33,'#3e2f1d46');
+              for(const u of [0,W-8])rect(u,0,8,H,'#28150e70');
+            }
+          }else if(face==='lime'){
+            // Fine aggregate and mineral bloom at the bottom of the wall.
+            fleck(5400,'#41372a17','#f6f5de3c',1.7,1.9);
+            rect(0,H*.6,W,H*.4,'#2442475c');rect(0,H*.6,W,4,'#353d37d2');rect(0,H*.6+4,W,1,'#e8e5ce');
+            for(let j=0;j<68;j++)pool(x,rnd()*W,H-8,rnd()*48+2,rnd()*110+4,'#67583e2b');
+          }else if(face==='stock'){
+            // Keep the original ink and cut lines under the paper tint.
+            rect(0,0,W,H,'#76562d16');
+            fleck(2300,'#563b1d17','#e9dfc72c',2,1);
+          }else if(face==='cover'||face==='tapestry'||face==='velvet'){
+            if(face==='tapestry')rect(0,0,W,H,'#26213239');
+            if(face==='velvet')rect(0,0,W,H,'#461d2c66');
+            for(let v=0;v<H;v+=3)rect(0,v,W,1,'#38231c31');
+            for(let u=0;u<W;u+=4)rect(u,0,1,H,'#e9dcb023');
+            for(const [inset,c,weight] of [[3,'#2d191997',4],[7,'#e0bc80bf',1.6],[11,'#41261cce',2],[14,'#e8cea289',1]])border(inset,c,weight);
+            if(face==='cover')for(let u=17;u<W-17;u+=7){
+              rect(u,18,3,1.8,'#d9b473c7');rect(u,H-19,3,1.8,'#d9b473c7');
+            }
+          }else{
+            fleck(1200,'#7f613b35','#f7ce9426',face==='oak'?1:16,face==='oak'?18:1);
+            if(face==='oak'){
+              for(const [inset,c,weight] of [[2,'#311f14be',5],[6,'#f6c38889',3],[12,'#36231799',5],[17,'#fbc68c79',1.8]])border(inset,c,weight);
+            }else{
+              for(const y of [H*.32,H*.67]){rect(0,y,W,4,'#190f0bb7');rect(0,y+4,W,2,'#be945ba0')}
+            }
+          }
+          const tx=map(x);sheets.set(key,tx);
+          const next=face==='nickel'?new T.MeshPhongMaterial({color:0x887f76,shininess:48,specular:0x443b30}):src.clone();
+          next.map=tx;next.userData.studio=true;
+          if(face==='stock')next.color.multiplyScalar(.71);
+          if(face==='copper')next.color.multiplyScalar(1.15);
+          if(face==='oak')next.color.lerp(new T.Color(0x946743),.39);
+          stock.set(key,next);
+        }
+        m.material=stock.get(key);
+      });
+    }
     function apply(root,p,opts=p.opts){
+      applyBase(root,p,opts);
+      special(root,p.model.split(':').pop());
+    }
+    function applyBase(root,p,opts){
       const id=p.model.split(':').pop();
+      // In Akechi's lodging the two lowest banks on the east wall met
+      // through his legs. Recess the facing stacks, keeping the outer
+      // extent on their immediate neighbours. The searchable bank is north.
+      if(theme===16&&rm.title==='아케치의 하숙'&&id==='hon-dote'&&p.deco&&p.rot===-90){
+        const end=p.at[1]<1 ? 1 : -1,parts=root.children;
+        const shelves=parts.filter(o=>o.geometry?.type==='BoxGeometry'&&o.geometry.parameters.width>.4);
+        const depth=o=>o.geometry.parameters.depth;
+        function trim(o,d){
+          const facing=parts[parts.indexOf(o)+1];
+          if(facing?.geometry?.type!=='PlaneGeometry')return;
+          o.scale.z=d/depth(o);o.position.z=d/2;facing.position.z=d+.002;
+        }
+        for(const shelf of shelves){
+          if(end*shelf.position.x<.25 || depth(shelf)<=.39)continue;
+          const next=shelves.find(o=>Math.abs(o.position.x)<.15&&Math.abs(o.position.y-shelf.position.y)<.05);
+          if(next&&depth(next)<depth(shelf))trim(next,depth(shelf));
+          trim(shelf,.39-Math.min(.085,shelf.position.y*.045));
+        }
+        for(const o of parts)if(o.geometry?.parameters?.width===.17 && end*o.position.x>.1 && o.position.z>.23)o.position.z=.21;
+      }
       // Daylight in the judge's study. A white, opaque glass shade
       // covered the seated guest's face in the overhead view. Keep its
       // fitting, silhouette, bounds and the second lamp's evening state.

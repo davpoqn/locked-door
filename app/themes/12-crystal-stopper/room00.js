@@ -97,7 +97,7 @@ G.registerRoom('12-crystal-stopper', 0, {
       looks: [{ if: 'placard_open', text: '선반 넷. 은 식기 상자, 접은 리넨, 빈 병들. 가운데 선반에 작은 벨벳 받침이 있다. "오래된 성물함" 같은 것은 어디에도 없다.' }],
       lock: {
         id: 'placard', log: '레오나르의 열쇠 넷 가운데 벽장에 맞는 것은 빈 대롱에 홈이 셋 난 라다.', type: 'choice', labels: ['열쇠'], options: ['가', '나', '다', '라'], answer: ['라'], maxTries: 2, button: '열쇠를 골라 꽂는다',
-        prompt: '레오나르의 꾸러미에서 열쇠 하나를 골라 꽂는다. 자물쇠 구멍: <b>가운데 쇠 핀, 둘레 홈 셋.</b>',
+        prompt: '배선실에서 주운 열쇠 꾸러미를 벽장에 대 본다. 자물쇠 구멍: <b>가운데 쇠 핀, 둘레 홈 셋.</b>',
         then: { set: 'placard_open', say: '열쇠가 핀에 끼워져 끝까지 들어가고, 홈 셋이 맞물리며 돌아간다. 벽장이 열렸다. 가운데 선반의 벨벳 받침 위에 작은 물건이 보인다. 챙겨서 현관으로 돌아가자.' },
       } },
     { id: 'stopperp', model: 'sample-stopper', at: [1.4, 0.3], y: 1.25, if: 'placard_open&!got_stopper', take: 'stopper', name: '가운데 선반의 작은 물건',

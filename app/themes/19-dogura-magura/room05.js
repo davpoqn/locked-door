@@ -64,7 +64,7 @@ G.registerRoom('19-dogura-magura', 5, {
     { model: 'swivel-armchair', at: [10.45, 5.46], rot: 90, deco: true },
     { id: 'oisu', model: 'swivel-armchair', at: [12.8, 5.46], rot: -90, opts: { large: true }, name: '큰 회전의자',
       look: '와카바야시가 앉았던 큰 회전의자.',
-      looks: [{ if: 'stove', text: '이제 마사키의 목소리가 이 자리에서 난다. "오늘은 다이쇼 15년 10월 20일이야. 와카바야시가 11월 20일이라던가? 일력은 어제 것을 안 뜯었을 뿐이고, 내 유언서 마지막 장 잉크도 아직 파랗지 않나." 납작한 위스키 병과 엽궐련 연기.' }] },
+      looks: [{ if: 'stove', text: '의자에서 마사키의 목소리가 난다. “오늘은 다이쇼 15년 10월 20일이야. 와카바야시는 11월 20일이라던가? 어제 일력도, 내 유언서 끝장의 파란 잉크도 그대로잖나.”<br><br>납작한 위스키 병과 엽궐련 연기.' }] },
     { model: 'flat-whisky', at: [12.0, 6.9], y: 0.76, rot: 0, deco: true },
     { id: 'castella', model: 'castella-tea-tray', at: [11.9, 4.1], y: 0.76, rot: 90, name: '카스텔라 쟁반',
       look: '소사가 노크하고 문 안에 들여놓고 간 카스텔라와 그을린 질주전자, 찻잔 둘. 소사는 곧 돌아갔다.' },

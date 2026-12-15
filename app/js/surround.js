@@ -10,9 +10,42 @@ G.surround = function (group, room, w, d) {
   const wood = !out && !mine && !coast;
   let seed = Array.from(title).reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,37);
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
-  // Outside the study, cedar planks catch bands of light beneath a
-  // latticed eave. Four adjoining strips, no surface inside the room.
-  if(room.theme==='11-shinri-shiken'&&title==='판사의 서재'){
+  const entry=room.theme==='07-kotou-no-oni'&&title==='기자키의 집';
+  if(room.theme==='03-koki'&&title==='갱내 사무소'){
+    // Keep the narrow railway outside the office. All four strips share
+    // one ballast bed, including sleepers, fishplates and opposing rails.
+    const c=document.createElement('canvas');c.width=c.height=512;
+    const x=c.getContext('2d');
+    const fill=(u,v,a,b,col)=>{x.fillStyle=col;x.fillRect(u,v,a,b)};
+    fill(0,0,512,512,'#1e1a19');
+    for(let i=0;i<14800;i++){
+      const u=rand()*512,v=rand()*416,a=1+rand()*4;
+      x.fillStyle=['#635747','#493c30','#3d3833','#27231f','#514a43'][i%5];
+      x.beginPath();x.moveTo(u-a,v);x.lineTo(u,v-a);x.lineTo(u+a,v);x.lineTo(u+a*.42,v+a*.65);x.fill();
+      fill(u-a*.4,v-a*.36,a,.64,i%2?'#c4ac8b80':'#0f0e0f86');
+    }
+    for(let i=0;i<14;i++){
+      const u=(i+.5)*512/14,delta=rand()*3;
+      fill(u-9,68,19,137,'#110f0ec9');fill(u-7,66+delta,13,132,'#5a4332');
+      fill(u-7,67+delta,1,131,'#9f7955');
+      for(let j=0;j<65;j++)fill(u+rand()*11-6,67+rand()*118,.6,rand()*14,'#22171971');
+      for(const v of [93,179]){
+        fill(u-7,v-10,16,21,'#292526');
+        for(const e of [-7,5])fill(u-2,v+e,3,3,'#847968');
+      }
+    }
+    for(const v of [93,179]){
+      fill(0,v-4,512,12,'#110e0ec8');fill(0,v-4,512,7,'#644936');
+      fill(0,v-3,512,4,'#746b60');fill(0,v-3,512,1,'#aa9f8c');
+    }
+    fill(0,0,512,23,'#302925');fill(0,20,512,3,'#726352');
+    const fade=x.createLinearGradient(0,0,0,460);
+    for(const [y,v] of [[0,'#0c0b0dc2'],[.22,'#110d0d38'],[.51,'#100e1145'],[1,'#100f13']])fade.addColorStop(y,v);
+    x.fillStyle=fade;x.fillRect(0,0,512,512);
+    return perimeter(c,true);
+  }
+  // Cedar planks run beneath the eaves, separate from the playable area.
+  if(entry||room.theme==='11-shinri-shiken'&&title==='판사의 서재'){
     const cv=document.createElement('canvas');cv.width=cv.height=512;
     const x=cv.getContext('2d');
     const box=(a,b,c,e,col)=>{x.fillStyle=col;x.fillRect(a,b,c,e)};
@@ -36,7 +69,7 @@ G.surround = function (group, room, w, d) {
     const shade=x.createLinearGradient(0,0,0,512);
     for(const [v,c] of [[0,'#0b090bc3'],[.14,'#1f192247'],[.28,'#14111a55'],[.36,'#080c1885'],[1,'#100f13']])shade.addColorStop(v,c);
     x.fillStyle=shade;x.fillRect(0,0,512,512);
-    x.save();x.transform(1,0,-.52,1,0,0);
+    x.save();x.transform(1,0,entry ? .27 : -.52,1,0,0);
     for(let k=0;k<24;k++){
       box(k*32,0,7,330,'#0c0d18a1');
       if(k%4===0)box(k*32,0,18,330,'#100f157e');
@@ -52,6 +85,9 @@ G.surround = function (group, room, w, d) {
     }
     const falloff=x.createLinearGradient(0,235,0,412);
     falloff.addColorStop(0,'#100f1300');falloff.addColorStop(1,'#100f13');x.fillStyle=falloff;x.fillRect(0,235,512,277);
+    return perimeter(cv,false);
+  }
+  function perimeter(cv,lit){
     const pos=[],uv=[];
     for(const [u,z,a,b,len] of [[0,0,1,0,w],[w,0,0,1,d],[w,d,-1,0,w],[0,d,0,-1,d]]){
       for(const [side,t] of [[0,0],[1,0],[0,1],[1,0],[1,1],[0,1]]){
@@ -64,7 +100,10 @@ G.surround = function (group, room, w, d) {
     geom.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     geom.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
     const map=new THREE.CanvasTexture(cv);map.wrapS=THREE.RepeatWrapping;
-    const apron=new THREE.Mesh(geom,new THREE.MeshBasicMaterial({map,userData:{fieldwork:true}}));
+    if(lit)geom.computeVertexNormals();
+    const Surface=lit?THREE.MeshLambertMaterial:THREE.MeshBasicMaterial;
+    const apron=new THREE.Mesh(geom,new Surface({map,userData:{fieldwork:true}}));
+    apron.receiveShadow=lit;
     apron.userData.noPick=apron.userData.noMeasure=true;
     group.add(apron);return;
   }
@@ -87,6 +126,20 @@ G.surround = function (group, room, w, d) {
     for(let j=0;j<580;j++){
       const v=rand()*560+215,u=630-68*Math.sin(v*.007)+(rand()+rand()-1)*76;
       x.fillStyle=j%3?'#93b7bb37':'#d5c99d55';x.fillRect(u,v,1+rand()*13,.3+rand()*1.4);
+    }
+    // Low broken swells in the lee of the gallery. Paint the existing
+    // sea sheet once, without a second alpha plane or an animated glint.
+    for(let j=0;j<32;j++){
+      const u=332+rand()*302,v=307+rand()*404,len=51+rand()*118,h=6+rand()*20;
+      const wave=t=>v+h*(t*t-t*1.7)+1.3*Math.sin(9*t+j);
+      for(let i=0;i<17;i++){
+        if(rand()>.73)continue;
+        const t=i/17,end=t+(rand()*.4+1)/17;
+        for(const [dy,c,w] of [[2.4,'#0a1c2d48',2.2],[0,'#92babb4a',1.3],[-1,'#c7cebf2e',.63]]){
+          x.strokeStyle=c;x.lineWidth=w;x.beginPath();
+          x.moveTo(u+t*len,wave(t)+dy);x.lineTo(u+end*len,wave(end)+dy);x.stroke();
+        }
+      }
     }
     const geo=new THREE.RingGeometry(2.627,18,192,1);
     // Make the two copies of the seam coincident, including the final

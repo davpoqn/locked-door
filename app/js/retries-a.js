@@ -36,10 +36,13 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   // 01
   '01.1.route': (c,v=[])=>{
     const seen=c?.st?.seen||{};
-    if(v.includes('떡갈나무')&&seen.oaks)return '“무른 흙을 밟고도 자국이 남지 않을까요? 직접 본 땅을 떠올려 보시죠.”';
-    if(v.includes('현관문')&&seen.pmess)return '“계단에는 여러 발이 겹쳤지요. 지금 쫓는 발과 밑창이 같았습니까?”';
-    if(v[0]==='연못 쪽'&&seen.pout&&seen.pin)return '“거꾸로 걸어 봅시다. 피가 떨어질 때 걸음이 빨라졌나요, 느려졌나요?”';
-    return G.RetryQuestion('“#first에서 #last까지, 중간에 걸음이 바뀔 자리가 있습니까?”')(c,v);
+    // Pick a comparison from the observed scene only. A changed path
+    // must not flip the message merely because it contains a decoy.
+    const check=seen.pout&&seen.pin?'피가 떨어진 곳에서 걸음 간격은 어떻게 달라졌나요?':
+      seen.pmess?'계단에 겹친 자국도 같은 밑창이었나요?':
+      seen.oaks?'무른 흙과 길 위에서 같은 밑창은 어떤 차이를 남겼을까요?':
+      '중간에 걸음이 바뀔 자리가 있습니까?';
+    return G.RetryQuestion('“#first에서 #last까지. '+check+'”')(c,v);
   },
   '01.2.card': G.RetryQuestion('‘#1’에 들어와 ‘#2’ 차림이라면, 장화를 챙길 틈은 언제였을까?'),
   '01.3.gap': G.RetryQuestion('#start부터 #end까지. 그사이 마틸드를 직접 보았다는 사람은 없었나?'),
@@ -54,7 +57,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   '01.10.final': G.RetryQuestion('‘#4’의 이름을 #5에 말한다면 세 현장을 한 사람의 동선으로 설명할 수 있을까?'),
   // 02
   '02.1.gryce1': G.RetryQuestion('‘#1’에 서서 의자 쪽을 보자. 그 자리에서 문까지 어떤 길로 움직일까?'),
-  '02.2.night': G.RetryQuestion('‘#first’부터 ‘#last’까지. 한 방에서 다른 방으로 옮길 틈도 있는 순서일까?'),
+  '02.2.night': G.RetryQuestion('‘#first’부터 ‘#last’까지. 몰리가 소리를 들을 때마다 어느 층에 있었는지 되짚어 보자.'),
   '02.3.third': G.RetryQuestion('띠가 ‘#2’에 들어왔다면 ‘#3’이라는 짐작과 맞을까?'),
   '02.4.glue': G.RetryQuestion('A를 ‘#1’, D를 ‘#4’에 두면 두 띠 사이에 들어갈 글자는 몇 개일까?'),
   '02.4.chrono': G.RetryQuestion('혼인일을 #2로 적었다. 그날 신부와 증인이 같은 곳에 있을 수 있었나?'),
@@ -64,7 +67,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   // 03
   '03.1.report': G.RetryQuestion('등 번호 ‘#1’에 따라가 보자. 등과 주인이 늘 함께 움직였을까?'),
   '03.2.statement': G.RetryQuestion('쇳소리가 난 곳은 ‘#3’. 그 자리에서 어느 쪽 등불이 보였을까?'),
-  '03.3.lastSample': G.RetryQuestion('#time에 시계를 멈추자. 시료를 뜬 때와 기록을 마친 때가 같을까?'),
+  '03.3.lastSample': G.RetryQuestion('#time에 뜬 시료라면 분석 수첩과 기구에 각각 무엇이 남았을까?'),
   '03.4.alibi': G.RetryQuestion('어머니의 자리를 ‘#4’와 ‘#5’에 찍었다. 그 사이 오갈 시간이 있었나?'),
   '03.5.lamp121': G.RetryQuestion('‘#2’와 ‘#3’. 불이 꺼진 일과 등을 놓은 일 중 어느 쪽이 먼저일까?'),
   '03.6.bait': G.RetryQuestion('‘#2’에서 온 탄괴라면 그 무게가 닿은 자리에 무엇이 남을까?'),
@@ -94,14 +97,14 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   // 05
   '05.0.wire': G.RetryQuestion('#time 도착으로 전보를 보내면 그 전에 탈 열차와 갈아탈 시간이 맞을까?'),
   '05.1.road': G.RetryQuestion('역에서 ‘#1’을 지나 ‘#4’ 쪽까지 걸어 보자. 바다는 어느 쪽일까?'),
-  '05.2.habits': G.RetryQuestion('‘#1’으로 본 커프스를 평소 초상과 견줘 보자. 주머니 속 물건과 시계 위치도 따로 살폈나?'),
+  '05.2.habits': G.RetryQuestion('커프스는 ‘#1’, 시계 위치는 ‘#3’. 드로잉과 비교한 모습이 직접 손보기 전이었나?'),
   '05.3.route': G.RetryQuestion('‘#2’에서 ‘#3’ 쪽으로 걸으면 어느 지점에서 소리가 날까?'),
   '05.4.returned': G.RetryQuestion('‘#7’까지 봤다고 치자. 마틴이 선 곳에서 모자와 외투는 어떻게 보였을까?'),
   '05.5.exit': G.RetryQuestion('계단에서 #1, 나간 곳은 ‘#4’. 문을 나서는 순간에도 이 셈이 성립할까?'),
   '05.6.loan': G.RetryQuestion('장부에 #money을 되돌려 넣자. 빌리기 전 잔액이 맞아떨어질까?'),
   '05.7.impostor': G.RetryQuestion('‘#5’의 몸에 맞춘 차림이라면 구두와 재킷에는 어떤 흔적이 남을까?'),
   '05.8.balcony': G.RetryQuestion('‘#4’ 쪽으로 빠져나간다면 침대와 문간에서 같은 모습이 보일까?'),
-  '05.9.telegram': G.RetryQuestion('‘#0’. 받는 사람이 이 말만 읽어도 무엇을 하란 뜻인지 알 수 있을까?'),
+  '05.9.telegram': G.RetryQuestion('‘#0’. 전보에 이 말을 넣으면 사진에 나온 재주를 대학에 묻는 문장이 될까?'),
   '05.10.depart': G.RetryQuestion('#time에 차를 출발시키자. 각 구간에 걸린 시간을 더하면 제때 도착할까?'),
   '05.11.manuscript': G.RetryQuestion('‘#2’에 사건이 일어났다면 그 시각에 ‘#1’의 모습을 누가 보았나?'),
   '05.12.reread': G.RetryQuestion('마로에 대한 판단은 ‘#1’, 부인에 대한 판단은 ‘#5’. 확인과 추측을 갈랐나?'),
@@ -118,7 +121,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   '06.6.board': G.RetryQuestion('사다리 가설과 ‘#2’. 그 일을 실제로 해냈다면 어디에 흔적이 남을까?'),
   '06.7.denzil': G.RetryQuestion('행선지는 ‘#1’, 까닭은 ‘#2’. 남에게 말한 까닭과 속셈이 같았을까?'),
   '06.8.heard': G.RetryQuestion('‘#1’을 가리켰다고 치자. 그 말을 들은 쪽에서도 같은 사람을 떠올렸을까?'),
-  '06.9.window': G.RetryQuestion('#start부터 #end까지. 갔다가 돌아오는 두 길이 모두 들어갈까?'),
+  '06.9.window': G.RetryQuestion('#start부터 #end까지 집에 있었다면 양쪽 열차 시각과 마차 시간이 모두 맞을까?'),
   '06.10.dark': G.RetryQuestion('‘#2’에서 가스를 잠갔다면 톰이 ‘#3’ 쪽으로 갈 때도 불이 켜져 있었을까?'),
   '06.11.door': G.RetryQuestion('안쪽 열쇠는 ‘#1’, 빗장 받이쇠는 ‘#2’. 문을 열기 전에도 그 모습일까?'),
   '06.12.judge': G.RetryQuestion('‘#4’에 ‘#5’ 쪽에서 움직였다면, 그때 방 안을 들여다본 사람은 누구였나?'),

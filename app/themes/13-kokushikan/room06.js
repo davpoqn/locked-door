@@ -65,7 +65,7 @@ G.registerRoom('13-kokushikan', 6, {
     { id: 'kumashiro', model: 'common:person', at: [6.6, 2.0], rot: -100,
       opts: { top: 'coat', topColor: '#2c2c30', bottom: 'pants', bottomColor: '#26262a', hat: 'bowler', hatColor: '#1e1e22', height: 1.72 },
       name: '구마시로 수사국장',
-      look: '"노부코는 방으로 옮겼소. 깨어나자마자 이름을 써 보라 했더니 이렇게 썼지." 수첩을 내민다. 카리용은 무거워 여자 힘으로 세 번 되풀이하면 녹초가 된다고 한다.',
+      look: '“노부코를 방으로 옮겼소. 깨자마자 제 이름을 쓰랬더니, 보시오.” 국장이 수첩을 내민다. 카리용은 무거워 그녀 힘으론 세 번만 울려도 녹초가 된단다.',
       actions: [{ label: '수첩을 받아 본다', if: '!got_sig', give: 'sig', say: '‘후리야기 노부코’. 비서 가미타니 노부코가 주인집 성을 썼다.' }] },
     // ── 빈방의 현을 확인한 뒤 올라온다 ──
     { id: 'hazekura', model: 'common:person', at: [1.6, 2.4], rot: 100, if: '$strings',

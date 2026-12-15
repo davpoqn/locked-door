@@ -38,7 +38,7 @@ G.registerRoom('15-tomurai', 4, {
         id: 'why', log: '읍내 정일표의 줄을 지워 가며 까닭을 가렸다. 매주 토요일 오후마다 되풀이되는 일은 즉매회뿐이다.', type: 'choice', labels: ['까닭'],
         slotOptions: [['일요 휴무', '실 공장', '이발소', '목욕탕', '달걀 장', '고치 장', '즉매회']],
         answer: ['즉매회'], maxTries: 3, button: '줄을 지워 간다',
-        prompt: '범인을 <b>토요일마다 B읍에 오게 하는</b> 일은 어느 줄인가.<br><small>칸을 누르면 보기가 바뀐다.</small>',
+        prompt: '수첩과 달력을 맞춰 보자. <b>번번이 B읍에 올 이유</b>가 될 만한 행사는 어느 줄인가.<br><small>칸을 누르면 보기가 바뀐다.</small>',
       } },
     { id: 'ando', model: 'common:person', at: [1.82, 0.42], rot: 0, solid: false,
       opts: { top: 'coat', topColor: '#24283a', bottom: 'pants', bottomColor: '#24283a', hat: 'kepi', hatColor: '#1e2230', height: 1.72 },
@@ -47,7 +47,7 @@ G.registerRoom('15-tomurai', 4, {
       looks: [{ if: 'has:bait&!got_ando-reply', text: '안도가 가타야마 손의 붉고 푸른 과자를 흘끔 본다.' }],
       actions: [
         { label: '오늘이 무슨 날이냐고 묻는다', say: '"3월 5일, 월요일이오."' },
-        { label: '미끼 과자를 보여 준다', if: 'has:bait&!got_ando-reply', give: 'ando-reply', say: '"그건 장례 때 올리는 과자요. 그런데 이 읍엔 장의사가 없소. 장례가 나면 H에서 불러오지요." B읍엔 전화가 없으니 직접 와서 물을 수밖에 없었다.' },
+        { label: '미끼 과자를 보여 준다', if: 'has:bait&!got_ando-reply', give: 'ando-reply', say: '“장례에 올리는 과자요. 이 읍엔 장의사가 없어 H에서 불러오지요.” B읍엔 전화도 없어 직접 묻고 다녀야 했다.' },
       ] },
     { model: 'hibachi', at: [0.45, 2.25], rot: 0, opts: { lit: true }, deco: true },
   ],

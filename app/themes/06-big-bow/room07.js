@@ -87,7 +87,7 @@ G.registerRoom('06-big-bow', 7, {
     { id: 'jane', model: 'common:person', at: [0.45, 3.1], rot: 90, opts: { top: 'coat', topColor: '#6a3a30', bottom: 'skirt', bottomColor: '#2e2420', hair: 'bob', hairColor: '#7a4a2a', skin: '#e0a080', height: 1.6 }, name: '가정부 제인',
       look: '곰보 자국에 벽돌가루처럼 붉은 얼굴, 눈웃음이 헤프다. « Oh, here we are again! »',
       looks: [
-        { if: 'ask.jane', text: '"나야 아침 10시에 와서 밤 10시에 가지. 그 화요일 아침? 10시 전엔 이 집에 없었어, 늘 그렇듯. 덴질 씨는 내가 언제 오는지 빤히 알아." 제인이 목소리를 낮춘다. "그 전날 밤? 월요일엔 10시 조금 전에 먼저 나갔지. 주인 나리는 그런 거 신경도 안 쓰셔."' },
+        { if: 'ask.jane', text: '“난 아침 10시부터 밤 10시까지야. 화요일도 아침 10시 전엔 여기 없었어. 덴질 씨야 내 시간을 빤히 알지.”<br><br>제인이 목소리를 낮춘다. “월요일엔 밤 10시 조금 전에 나갔어. 나리야 신경도 안 쓰셔.”' },
       ],
       actions: [{ label: '근무 시간을 묻는다', if: '!ask.jane', set: 'ask.jane', say: '제인이 앞치마에 손을 닦는다.' }] },
     { id: 'grodman', model: 'common:person', at: [0.4, 1.95], rot: 90, opts: { top: 'jacket', topColor: '#3a3028', hair: 'curly', hairColor: '#8a8580', height: 1.76 }, name: '그로드먼 씨',

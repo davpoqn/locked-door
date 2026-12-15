@@ -33,6 +33,24 @@ G.Music = (() => {
   // shelf must not restart the opening bars of the book, or vice versa.
   const positions = new Map();
   const overlap = v => v.path.includes('-nocturne.') ? 8 : TRACKS[v.key].f;
+  // Some recordings release to silence immediately before the open fifth
+  // at -8 s. Catch only that picked note, without raising the preceding rest.
+  const tailStrike={'02':.66,'03':.78,'05':.75,'06':.8,'08':.48,'11':.52,'14':.75,'15':.54,'19':.66};
+  function armTail(v,left){
+    if(v.armed||!v.path.includes('-nocturne.')||!v.shape||!tailStrike[v.key]||left>9.1||left<7.66)return;
+    const at=ctx.currentTime+left-8,p=v.shape.gain;
+    if(at<ctx.currentTime-.08)return;
+    v.armed=true;
+    const t=Math.max(ctx.currentTime,at-.275);
+    // There is no active shape here. Anchor the first ramp explicitly,
+    // even on engines where cancelling a future hold inserts no event.
+    p.cancelScheduledValues(t);
+    p.setValueAtTime(1,t);
+    p.linearRampToValueAtTime(tailStrike[v.key],Math.max(t+.016,at+.018));
+    p.setValueAtTime(tailStrike[v.key],at+.195);
+    p.linearRampToValueAtTime(.897,at+.804);
+    p.linearRampToValueAtTime(1,at+1.39);
+  }
   function remember(v) {
     if(!v?.busy||!v.path)return;
     const pos=v.pendingSeek ?? v.el.currentTime;
@@ -61,7 +79,7 @@ G.Music = (() => {
     [648,3.8,3],[1340,3.9,3],[393,2.8,2.5],[618,3.8,3.2],[374,3.1,2.4],
     [856,3.4,2.9],[734,3.5,3],[695,2.7,2.3],[524,2.9,2.2]
   ];
-  let foreground,notch,body,low,heldUntil=0;
+  let foreground,notch,body,low,heldUntil=0,lastFocus=-Infinity;
   function colour(centre,q){
     const f=ctx.createBiquadFilter();f.type='peaking';
     f.frequency.value=centre;f.Q.value=q;f.gain.value=0;return f;
@@ -73,7 +91,7 @@ G.Music = (() => {
   function tune(){
     if(!foreground||!ctx)return;
     const t=ctx.currentTime,mine=want==='03'&&alternate(want);
-    heldUntil=0;
+    heldUntil=0;lastFocus=-Infinity;
     for(const [p,value] of [[foreground.gain,1],[notch?.gain,0],[body?.gain,mine?3.9:0],[low?.gain,mine?-1.25:0]]){
       if(!p)continue;
       hold(p,t);p.setTargetAtTime(value,t,.28);
@@ -81,27 +99,29 @@ G.Music = (() => {
   }
   // A single, non-stacking envelope driven by actual audible contacts.
   // It runs on the audio clock, with no JS timer or background polling.
-  function focus(kind,space,delay=0){
+  function focus(kind,space,delay=0,answer=false){
     if(!lead||!foreground||!ctx||isMuted()||document.hidden||!want||want==='library')return;
     const row=masks[Number(want)-1];if(!row)return;
     const paper=/^(book|paper|pencil|trace|cloth|strips)$/.test(kind);
     const latch=/^(drawer|bolt|unlock|wheel|verdict|screen|hinge|door)$/.test(kind);
     const t=ctx.currentTime,on=t+Math.max(0,delay-.048);
-    const depth=(paper?1.08:latch?.88:.73)*(/^(mine|hall|vault)$/.test(space)?1.05:1);
-    const off=Math.max(heldUntil,on+(paper?.58:latch?.79:kind==='bell'?.62:.33));
-    if(on<t+.001&&off===heldUntil&&heldUntil-t>.14)return;
+    const repeated=t-lastFocus<.84;
+    lastFocus=t;
+    const depth=(answer?1.15:paper?1.08:latch?.88:.73)*(/^(mine|hall|vault)$/.test(space)?1.05:1);
+    const off=Math.max(heldUntil,on+(paper?.58:latch?.79:kind==='bell'?.62:.33)+(answer?.19:0));
+    if(!answer&&on<t+.001&&off===heldUntil&&heldUntil-t>.14)return;
     heldUntil=off;
     const move=(p,dip,normal)=>{
       hold(p,t);
       if(on>t)p.setValueAtTime(p.value,on);
-      p.linearRampToValueAtTime(dip,on+.037);
+      p.linearRampToValueAtTime(dip,on+(repeated&&!answer?.096:.037));
       p.setValueAtTime(dip,off);
-      p.setTargetAtTime(normal,off,.234);
+      p.setTargetAtTime(normal,off,answer?.3:repeated?.46:.234);
     };
     move(foreground.gain,10**(-depth*row[2]/20),1);
     if(!notch)return;
     const band=alternate(want)?row[0]:690;
-    notch.frequency.setTargetAtTime(paper?Math.max(825,band):band,t,.016);
+    notch.frequency.setTargetAtTime(paper?Math.max(825,band):band,t,repeated?.094:.016);
     move(notch.gain,-row[1]*depth,0);
   }
   // 소리 장치: 효과음(G.Sound)과 같은 것을 쓴다. 첫 입력 뒤에 생긴다.
@@ -126,7 +146,12 @@ G.Music = (() => {
   }
   function wire(v) {
     if (!ctx || v.g) return;
-    try { v.src = ctx.createMediaElementSource(v.el); v.g = ctx.createGain(); v.g.gain.value = 0; v.src.connect(v.g); v.g.connect(bed); v.el.volume = 1; }
+    try {
+      v.src=ctx.createMediaElementSource(v.el);
+      v.g=ctx.createGain();v.g.gain.value=0;
+      v.shape=ctx.createGain();v.shape.gain.value=1;
+      v.src.connect(v.g);v.g.connect(v.shape);v.shape.connect(bed);v.el.volume=1;
+    }
     catch (e) { v.g = null; }   // 이 브라우저는 audio 를 Web Audio 로 돌리지 못한다 → audio.volume 으로
   }
   function make() {
@@ -148,7 +173,9 @@ G.Music = (() => {
   function ramp(v, to, d) {
     const from = gainOf(v);
     if (v.fade) { clearInterval(v.fade); v.fade = null; }
-    const curve = (x) => (to > from ? from + (to - from) * Math.sin(x * Math.PI / 2) : to + (from - to) * Math.cos(x * Math.PI / 2));
+    // Preserve energy when a partly faded track is chosen again. Linear
+    // interpolation of its amplitude on top of the outgoing curves swelled.
+    const curve=x=>Math.hypot(from*Math.cos(x*Math.PI/2),to*Math.sin(x*Math.PI/2));
     d = Math.max(0.05, d);
     if (v.g && ctx) {
       const p = v.g.gain, t0 = ctx.currentTime, n = Math.max(6, Math.round(d * 8));
@@ -175,7 +202,7 @@ G.Music = (() => {
     v.vol = 0; v.busy = false; v.handed = false; v.stopAt = 0;
     if (lead === v) lead = null;
   }
-  function start(key, fadeIn, at) {
+  function start(key, fadeIn, at, looping=false) {
     const v = voice();
     v.busy = true; v.key = key; v.handed = false; v.stopAt = 0;
     if (!v.el.src.endsWith(url(key))) v.el.src = url(key);
@@ -183,6 +210,16 @@ G.Music = (() => {
     v.pendingSeek=at||0;
     const seek = () => { if(v.playToken!==token)return;try { v.el.currentTime = at || 0; } catch (e) { /* 무시 */ } v.pendingSeek=null; };
     v.path=url(key);
+    v.armed=false;
+    if(v.shape){
+      const t=ctx.currentTime,p=v.shape.gain;
+      p.cancelScheduledValues(t);p.setValueAtTime(1,t);
+      if(looping&&alternate(key)&&key==='11'){
+        // The two muted piano pickups land under the outgoing low note.
+        for(const [when,gain] of [[5.03,1],[5.37,.78],[5.85,.85],[6.59,1],[7.03,.70],[7.76,.76],[8.72,1]])
+          p.linearRampToValueAtTime(gain,t+when);
+      }
+    }
     if (at && v.el.readyState < 1) v.el.addEventListener('loadedmetadata', seek, { once: true }); else seek();
     if (v.g && ctx) { try { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; } catch (e) { /* 무시 */ } }
     else { v.vol = 0; try { v.el.volume = 0; } catch (e) { /* 무시 */ } }
@@ -210,10 +247,11 @@ G.Music = (() => {
     const v = lead;
     if (!v || !v.busy || v.handed || v.el.paused) return;
     const dur = v.el.duration, left = dur - v.el.currentTime, f = overlap(v);
+    if(isFinite(left))armTail(v,left);
     if (!isFinite(dur) || dur < f * 3 || left > f + 0.1) return;
     v.handed = true;
     const seconds=Math.max(.3,left-.06);
-    lead = start(v.key, seconds);
+    lead = start(v.key, seconds,0,true);
     fadeAway(v, seconds);
   }
   function ended(v) {   // 겹쳐 넘기기를 놓쳤을 때(잠깐 멈췄다 돌아옴 등): 곧바로 처음부터
@@ -237,17 +275,20 @@ G.Music = (() => {
     bus.gain.setTargetAtTime(gainNow(), ctx.currentTime, 0.08);
     if (!on) {
       remember(lead);
-      voices.forEach((v) => { if (v.busy && !v.stopAt) fadeAway(v, 0.8); });
+      voices.forEach((v) => { if (v.busy) fadeAway(v, 0.8); });
       lead = null;
     } else if (!lead || lead.key !== want || lead.path!==url(want)) {
       tune();
       remember(lead);
       const path=url(want);
       const resume=voices.find(v=>v.busy&&v.path===path&&!v.handed&&!v.el.paused);
+      const duration=lead?(want==='library'?1.84:SWITCH):RESUME_IN;
       if(resume){
-        lead=resume;resume.stopAt=0;ramp(lead,trim(want),SWITCH);
-      }else lead = start(want, lead ? SWITCH : RESUME_IN, positions.get(path));
-      voices.forEach((v) => { if (v !== lead && v.busy && !v.stopAt) fadeAway(v, SWITCH); });
+        lead=resume;resume.stopAt=0;ramp(lead,trim(want),duration);
+      }else lead = start(want,duration,positions.get(path));
+      // Also reschedule a pending 8-second loop handoff. Otherwise it can
+      // leak the old book for seconds after the library has become audible.
+      voices.forEach(v=>{if(v!==lead&&v.busy)fadeAway(v,duration)});
     }
     if (!timer) timer = setInterval(tick, 200);
   }
@@ -255,6 +296,11 @@ G.Music = (() => {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       remember(lead);
+      if(ctx&&bus){
+        bus.gain.cancelScheduledValues(ctx.currentTime);
+        bus.gain.setValueAtTime(0,ctx.currentTime);
+        tune();
+      }
       voices.forEach((v) => { if (v.busy) release(v); });
       lead = null;clearInterval(timer);timer=null;
       return;
@@ -303,6 +349,7 @@ G.Music = (() => {
   function setMuted(m) { const d = prefs(); d.musicMute = !!m; if (!m && !d.musicVol) d.musicVol = DEF; sync(true); }
   return {
     focus,
+    focusAnswer:(kind,space,delay)=>focus(kind,space,delay,true),
     scoreBus:()=>ctx&&bus&&bed&&!isMuted()&&!document.hidden&&want&&want!=='library'?{ctx,bus,bed,key:want}:null,
     mix(level,seconds=.22){
       if(!bed||!ctx)return;

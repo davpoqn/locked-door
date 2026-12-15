@@ -206,7 +206,11 @@
     const colors = Object.assign({}, meta.defaults || {}, (top && top.colors) || {}, (bot && bot.colors) || {}, (sho && sho.colors) || {}, (hair && hair.colors) || {}, (hat && hat.colors) || {}, s.colors);
     const matCache = new Map();
     const ghostMat = s.ghost ? new THREE.MeshBasicMaterial({ color: new THREE.Color(s.ghost), transparent: true, opacity: 0.42, depthWrite: false, skinning: true }) : null;
-    const hulls = [];
+    const hulls = [], listening=[];
+    // The r128 vertex path has eight position slots. Reserve one for
+    // blinking and leave already dense identity morphs alone.
+    const brow=holder.userData.studyHost ? 'Surprised' : s.top==='police' || s.top==='uniform' ? 'Angry' :
+      s.morph.npc_old>.38 ? 'Sorrow' : 'Fun';
     model.traverse((m) => {
       if (!m.isMesh) return;
       const part = partOf(m);
@@ -241,6 +245,10 @@
           if (s.morph[short] != null) m.morphTargetInfluences[i] = Math.max(0, Math.min(1, s.morph[short]));
           if (/Fcl_EYE_Close$/.test(key)) (holder.userData.blink = holder.userData.blink || []).push([m, i]);
         });
+        if(!s.ghost && m.morphTargetInfluences.filter(v=>v>0).length<=6){
+          const key=Object.keys(m.morphTargetDictionary).find(k=>k.endsWith('Fcl_BRW_'+brow));
+          if(key)listening.push([m,m.morphTargetDictionary[key]]);
+        }
       }
     });
     // 조사할 때 금빛 테두리: 옷 그대로 살짝 부풀린 뒷면(평소엔 안 보임). space.js setHighlight 가 userData.glow/ink 로 갈아 끼운다
@@ -252,6 +260,8 @@
       m.parent.add(h); h.position.copy(m.position); h.quaternion.copy(m.quaternion); h.scale.copy(m.scale);
     });
     const B = { fing: [] }; model.traverse((n) => {
+      if(n.name==='J_Bip_L_Shoulder')B.lS=n;
+      if(n.name==='J_Bip_R_Shoulder')B.rS=n;
       for (const key in BONES) if (n.name === BONES[key]) B[key] = n;
       const f = n.name.match(/^J_Bip_([LR])_(Index|Middle|Ring|Little|Thumb)([123])$/);
       if (f) B.fing.push([n, f[1] === 'R' ? -1 : 1, f[2], +f[3] - 1]);
@@ -273,13 +283,21 @@
     holder.add(model);
     const seed = hash(JSON.stringify(s.morph));
     const wide = s.k === 'f' || /kimono|happi|coat|hanbok/.test(s.top) || s.morph.npc_heavy > .3;
+    // The two conversation states in the lodging are the same man.
+    // Turn the whole stance slightly, keeping the pivot between the feet.
+    const reading=holder.userData.studyHost && !preview;
+    if(reading)model.rotation.y+=.69;
     const idle = {
-      side: seed < .5 ? 1 : -1, pace: 1.27 + seed * .44,
+      reading,
+      side: reading ? 1 : seed < .5 ? 1 : -1, pace: 1.27 + seed * .44,
       drop: wide ? 1.26 : 1.33,
       bend: s.top === 'police' ? .215 : .26 + seed * .095,
       fold: s.top === 'police' ? .34 : .265 + .08 * seed,
     };
     holder.userData.npc = { model, B, s, idle, ph: seed * 10, look: 0, lookY: 0, lookX: preview ? .24 : 0, blinkT: 1 + Math.random() * 3, blink: 0, rest: {} };
+    holder.userData.npc.listening=listening;
+    holder.userData.npc.focus=reading ? .7 : 0;
+    if(reading)holder.userData.npc.lookY=.35;
     if (B.lH) holder.userData.npc.rest.lH = B.lH.quaternion.clone();
     if (B.rH) holder.userData.npc.rest.rH = B.rH.quaternion.clone();
     pose(holder.userData.npc, 0, 0, null);
@@ -289,6 +307,7 @@
   function make(o = {}, who = null) {
     const holder = new THREE.Group();
     if (o._npcPreview) holder.userData.npcPreview = true;
+    if(who?.theme==='16-d-zaka' && /^akechi2?$/.test(who.id) && G.Play?.cur?.n===9)holder.userData.studyHost=true;
     const s0 = { h: o.height || (o.bottom === 'skirt' ? 1.58 : 1.72) };
     // 자리 상자(안 보임): 방이 크기를 재고 부딪힘을 잡는 데 쓴다(팔 벌린 T자 모양으로 재지 않게)
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, s0.h, 0.32), hullOff);
@@ -330,6 +349,19 @@
     // 팔꿈치가 몸통보다 약간 뒤에 있고 손은 그보다 앞으로 온다. 긴 소매는 옆선에서 띄운다.
     const lead = sg === idle.side;
     const lift = lead ? .12 * settle : 0;
+    if(idle.reading){
+      // Offset elbows and relax the fingers along the sleeve. One hand
+      // comes forward without reversing the wrist or rotating the legs.
+      upper?.rotation.set(.07+.006*breath,0,sg*((lead ? 1.29 : 1.31)+.009*shift));
+      lower?.rotation.set(0,-sg*((lead ? .24 : .19)+.021*settle),sg*.03);
+      if(wrist && rest){
+        wrist.quaternion.copy(rest);
+        wrist.rotateX(sg*(lead ? .14 : .085));
+        wrist.rotateY(sg*(lead ? .09 : .04));
+        wrist.rotateZ(sg*.05);
+      }
+      return;
+    }
     if (upper) upper.rotation.set(-.055 + .012 * breath + (lead ? .036 : -.018) + lift * .23,
       0, sg * (idle.drop + .009 * breath + .009 * shift - lift * .14));
     if (lower) lower.rotation.set(0, -sg * (idle.bend + (lead ? .068 : -.025) + lift + .014 * breath), sg * .034);
@@ -351,12 +383,15 @@
       else b.rotation.set(0, 0, sg * flex[j] * fingerWeight[f] * (idle.fold - .048 * ease + .008 * br));
     }
     // 무게 이동은 발이 밀리지 않도록 골반 위에서만 표현한다.
-    if (B.chest) B.chest.rotation.set(-br * .014, .022 * idle.side * settle, -.009 * shift);
+    if (B.lS) B.lS.rotation.z=(idle.reading ? .064 : .032)+.009*br;
+    if (B.rS) B.rS.rotation.z=-(idle.reading ? .031 : .026)-.006*br;
+    if (B.chest) B.chest.rotation.set(-br * .014, .022 * idle.side * settle+(idle.reading ? .083 : 0), -.009 * shift);
     if (B.spine) B.spine.rotation.set(.01 * br, Math.sin(t * .21) * .025, .014 * idle.side + .017 * shift);
     // 고개: 3.5 m 안에 들어오면 그쪽을 본다(좌우 ±0.8, 위아래 ±0.3), 아니면 천천히 둘러본다
     let wantY = Math.sin(t * 0.23) * 0.22, wantX = Math.sin(t * 0.31) * 0.04;
     // 확대창의 위쪽 카메라를 향해 시선을 조금 들어 모자챙에 눈이 가리지 않게 한다.
     if (holder?.userData.npcPreview) wantX += .24;
+    let attention=holder?.userData.npcPreview ? .74 : 0;
     if (eye && holder && B.head) {
       B.head.getWorldPosition(_hw);
       _d.copy(eye).sub(_hw);
@@ -364,9 +399,15 @@
       if (dist < 3.5 && dist > 0.2) {
         n.model.getWorldQuaternion(_q); _d.applyQuaternion(_q.invert());   // 모델 좌표(앞 -z)
         const yaw = Math.atan2(-_d.x, -_d.z), pitch = Math.atan2(_d.y, Math.hypot(_d.x, _d.z));
-        if (Math.abs(yaw) < 1.6) { wantY = Math.max(-0.8, Math.min(0.8, yaw)); wantX = Math.max(-0.3, Math.min(0.3, pitch)); }
+        if (Math.abs(yaw) < 1.6) {
+          wantY = Math.max(-0.8, Math.min(0.8, yaw)); wantX = Math.max(-0.3, Math.min(0.3, pitch));
+          attention=Math.min(1,(3.5-dist)/1.45)*(1-Math.abs(yaw)*.18);
+        }
       }
     }
+    n.focus+=(attention-n.focus)*(1-Math.exp(-dt*4));
+    const emphasis=(idle.reading ? .20 : .11)*n.focus*(.94+.06*br);
+    for(const [mesh,index] of n.listening)mesh.morphTargetInfluences[index]=emphasis;
     const kk = Math.min(1, dt * 3);
     n.lookY += (wantY - n.lookY) * kk; n.lookX += (wantX - n.lookX) * kk;
     if (B.neck) B.neck.rotation.set(n.lookX * 0.4, n.lookY * 0.4, 0);

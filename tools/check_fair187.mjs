@@ -2,6 +2,7 @@
 // Literal and order tests complement (but cannot replace) story and clue review.
 import {createRequire} from 'node:module';
 import {trimEdition} from './edition.mjs';
+import {fairness} from './check_fair188.mjs';
 const require=createRequire(import.meta.url);
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
 function inspect(edition){
@@ -27,6 +28,7 @@ for(const {id} of G.CATALOG.filter(t=>!t.tutorial&&!t.legacy)){
  }
 }
 const group=f=>Object.entries(Object.groupBy(rows,f)).map(([k,v])=>[k,v.length]);
+ if(process.argv.includes('--188'))fairness({G,rows,clean,lesson:(c,l)=>{G.Lesson(c,{lock:l},()=>{});return modal.html}});
  let banks=0,classic=0,checks=0;
  const gone=/정답|골라|고르세요|선택하세요|(?:입력|찍으)세요|undefined|NaN/;
  const output={};

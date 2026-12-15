@@ -44,7 +44,7 @@ G.registerRoom('18-furenzoku', 9, {
     { id: 'hitomi', model: 'common:person', at: [9.2, 8.6], rot: -90, solid: false, if: '!path_open',
       opts: { top: 'jacket', topColor: '#4a4238', bottom: 'pants', bottomColor: '#2e2b28', hair: 'short', hairColor: '#151312', height: 1.72 },
       name: '극작가 히토미 고로쿠', look: '싸움 명인이라는 정직한 사내. 그 밤 꽃병을 쳐든 피카이치에게 매달린 사람이다.',
-      actions: [{ label: '그 밤 일을 묻는다', say: '"홀엔 우리 남자 여섯이 있었소. 나, 가즈마, 가미야마, 단고, 미야케, 그리고 야시로 군. 전날 밤에도 우리가 그녀를 감쌌지. 그런데 그녀는 우리 쪽이 아니라 식당 문으로, 캄캄한 바깥으로 뛰쳐나갔소."' }],
+      actions: [{ label: '그 밤 일을 묻는다', say: '“홀엔 가즈마, 가미야마, 단고, 미야케, 야시로 군과 나, 남자 여섯이었소. 전날 밤에도 우리가 그녀를 감쌌소.<br><br>그런데 우릴 두고 식당 문으로, 캄캄한 바깥으로 뛰었지.”' }],
       lock: {
         id: 'path', log: '발자국을 따라가 보니 작은 실내화가 먼저 나가 소나무로 달아났다가 식당 문으로 돌아왔다.', type: 'choice', labels: ['먼저 나간 발', '실내화가 향한 곳', '돌아온 곳'],
         slotOptions: [['작은 실내화', '큰 구두'], ['소나무', '뒤 쪽문', '안채 쪽'], ['식당 문', '주방 창', '안채 쪽']],

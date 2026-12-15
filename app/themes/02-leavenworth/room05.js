@@ -140,7 +140,7 @@ G.registerRoom('02-leavenworth', 5, {
     // ── 오두막 위층: 계단참과 Q ──
     { id: 'q', model: 'common:person', at: [1.5, 4.4], rot: 0, if: '@morning', opts: { top: 'coat', topColor: '#5a4a3a', bottom: 'skirt', bottomColor: '#4a3a2e', hair: 'long', hairColor: '#5a4a3a', scarf: true, height: 1.66 }, name: '떠돌이 여자(Q)',
       look: '어젯밤 부엌 난롯가에서 재워 준 누더기 떠돌이 여자. 주머니에서 빨간 손수건 끝이 보인다. Q다. "8시에 아랫길 나무꾼이 발작을 일으킬 거요. 벨든 부인은 그리로 달려갈 거고."',
-      looks: [{ if: 'door.broken', text: '"어젯밤 두 분 다 나간 사이 위층에 불빛이 보여 부엌 경사 지붕 턱으로 기어올라 지붕 창으로 들여다봤소. 한나가 방 안을 오가다 구석에 몸을 굽혀 무언가를 하고, 그러고는 종이에서 흰 가루를 털어 삼키더군. 바보 같을 만큼 의기양양하게 웃으면서. 약인 줄 알았던 게지."' }],
+      looks: [{ if: 'door.broken', text: '“어젯밤 두 분이 나간 사이 위층에 불이 켜졌소. 부엌 지붕에 올라 지붕창으로 봤지.<br><br>한나가 서성이다 구석에 몸을 굽히더군. 종이에서 흰 가루를 털어 삼키며 어찌나 의기양양하게 웃던지. 약인 줄 알았던 게지.”' }],
       actions: [
         { label: '쪽지를 받는다', if: '!got_qplan', give: 'qplan', say: 'Q가 쪽지와 연필 평면도를 건넸다.' },
         { label: '벨든 부인의 드레스 주머니에서 찾은 것을 받는다', if: 'door.broken&!got_maryletter', give: 'maryletter', say: '"어젯밤 그 부인이 입은 드레스 주머니에 있던 거요. 큰 봉투 쪽은 찾으라고 하지 마시오."' },
@@ -171,7 +171,7 @@ G.registerRoom('02-leavenworth', 5, {
       actions: [{ label: '대야의 재를 손으로 헤친다', if: 'door.broken&!got_yfrag', give: 'yfrag', say: '재를 헤치자 흰 종이 재 사이에서 귀퉁이가 남은 노란 조각이 나왔다.' }] },
     { id: 'chest', model: 'linen-chest', at: [1.6, 1.99], rot: 180, state: { open: 'chest.open' }, name: '속옷 궤짝',
       look: '붉은 칠 소나무 궤짝.',
-      looks: [{ if: 'chest.open', text: '속옷마다 ‘A. Belden’이라고 잉크로 표시했다. 그런데 벨든 부인에게는 한참 작다. 한나에게 맞춰 짓고, 의심받지 않으려 부인의 이름을 단 것이다.' }],
+      looks: [{ if: 'chest.open', text: '속옷마다 잉크로 ‘A. Belden’이라 썼다. 벨든 부인이 입기엔 한참 작다.' }],
       actions: [{ label: '뚜껑을 연다', if: 'door.broken&!chest.open', set: 'chest.open', say: '뚜껑을 열자 개켜 둔 속옷이 가득하다. 바느질이 새것이다.' }] },
     { id: 'copy', model: 'hannah-copybook', at: [1.6, 1.99], y: 0.5, rot: 5, if: 'door.broken', take: 'copybook', name: '궤짝 위의 습자',
       look: '궤짝 위에 펼쳐 둔 습자 한 장.' },

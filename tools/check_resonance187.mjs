@@ -54,6 +54,8 @@ try {
     await sleep(100);if(await run("!!window.G?.Save?.data && document.readyState==='complete'"))break;
   }
   const events=["01.10.yard","02.4.glue","02.5.telegram","03.1.report","04.5.trail","05.4.returned","06.10.dark","07.2.entry","08.7.gossip","09.6.panel","10.5.ledger","11.4.saito4","12.1.panel","13.4.dial","14.11.safe","15.7.shop","15.11.train","16.5.uraguchi","17.8.shelf","18.10.cup","19.2.corridor","19.8.reizou","19.8.autopsy"];
+  const sample188=process.env.REACTION188==='1';
+  if(sample188)events.splice(0,events.length,'07.12.cut','11.6.shokai','14.15.wait','19.1.wake');
   const themes=await run(`G.Themes.all().map(t=>t.id)`);
   await run(`
     window.__qa={calls:0,photos:0,done:0};
@@ -63,6 +65,7 @@ try {
     G.Resonance.show=(...params)=>{const ok=show(...params);if(ok)__qa.photos++;return ok};
     G.Save.data.how2={fp:true,switchView:true,free:true};
     G.Save.data.mute=true;
+    G.Save.data.musicVol=65;G.Save.data.musicMute=true;
     window.newCase=async(t,n,k)=>{
       if(G.UI.isOpen())G.UI.dismiss();
       G.Save.data.shelvesV2={[G.Themes.all().map(t=>t.id).sort().join('|')]:[t]};
@@ -70,6 +73,8 @@ try {
       const stage=G.Themes.roomData(t,n),s=G.Save.theme(t);s.chapter=99;
       let st=G.Save.stageState(t,n,stage);st.introShown=true;
       if(k==='gossip')st.phase='noon';
+      if(k==='wake')Object.assign(st.flags,{dawn:true,hatch:true});
+      if(k==='cut'&&t.startsWith('07'))Object.assign(st.flags,{lost:true,found:true,ref:true,rewound:true});
       for(const flag of ({telegram:['door.broken','signal'],dial:['back','wound'],safe:['drawer'],shop:['noB'],shelf:['ok']})[k]||[])st.flags[flag]=true;
       if(k==='ledger'&&t.startsWith('10')){st.flags.got_tape=true;s.bag.inv.push('tape')}
       if(k==='telegram'){st.flags.got_copybook=true;s.bag.inv.push('copybook')}
@@ -132,7 +137,7 @@ try {
       if(q.photos!==1||q.calls!==1||q.cards||q.state.last?.key!==key)throw Error('solve '+JSON.stringify({q,entry}));
       await take(key+'-after');
       const committed=await run(`(()=>{finish09();G.Direction.solve(owner,target09,false);const {st,stage}=owner;
-        return {...__qa,note:note(),open:st.flags[target09.lock.id+'_open'],left:document.querySelectorAll('.scene-detail').length,mute:G.Sound.muted,verdicts:st.verdicts};
+        return {...__qa,note:note(),open:st.flags[target09.lock.id+'_open'],left:document.querySelectorAll('.scene-detail').length,mute:G.Sound.muted&&G.Music.muted&&!G.Sound.foleyBus()&&!G.Music.scoreBus(),verdicts:st.verdicts};
       })()`);
       if(committed.note!==1||committed.done!==1||!committed.open||committed.left||!committed.mute||committed.calls!==1)throw Error('post '+JSON.stringify(committed));
       log.push({key,ok:true,entry,q,committed});
@@ -155,7 +160,7 @@ try {
   if(path.dirname(profile)===os.tmpdir()&&path.basename(profile).startsWith('live187-')){
     for(let i=0;i<5;i++){
       try{await fs.promises.rm(profile,{recursive:true,force:true,maxRetries:2,retryDelay:115});break}
-      catch(e){if(!['EBUSY','EPERM','ENOTEMPTY'].includes(e.code)||i===4)throw e;await sleep(680)}
+      catch(e){if(!['EBUSY','EPERM','ENOTEMPTY'].includes(e.code))throw e;if(i===4)console.warn('Locked test profile',profile);await sleep(680)}
     }
   }
 }

@@ -90,7 +90,7 @@ G.registerRoom('02-leavenworth', 3, {
     { model: 'sash-window', at: [5.0, 0], rot: 0, opts: { color: '#5d7fae' }, deco: true },
     { model: 'connecting-door', at: [5.6, 4.84], rot: 180, opts: { open: true, locked: false }, deco: true },
     { id: 'molly', model: 'common:person', at: [4.3, 4.25], rot: 0, opts: { top: 'jacket', topColor: '#6a6f80', bottom: 'skirt', bottomColor: '#3a3a44', hair: 'long', hairColor: '#1e1a18', height: 1.58 }, name: '위층 하녀 몰리',
-      look: '하녀 몰리가 문간에서 새까매진 화격자를 보며 울상이다.<br>"정오에 제가 이 방 불에 석탄을 새로 넣었어요. 아가씨들이 심리에 내려가시고 난 뒤로는 아무도 이 방 불을 보지 않았고요. 엘리너 아가씨가 쏟으실 때까지 그대로 꺼져 가고 있었을 거예요."<br>"한나가 쓰던 머리 마는 종이요? 그건 얇은 박엽지예요. 아가씨들 머리는 한나가 그걸로 말아 드렸지요."' },
+      look: '몰리가 검게 탄 화격자를 본다.<br>“제가 정오에 석탄을 넣었어요. 아가씨들이 심리에 내려간 뒤론 아무도 불을 안 봤고요. 엘리너 아가씨가 쏟으실 때쯤엔 꺼져 가고 있었을 거예요.”<br><br>“머리 마는 종이요? 한나는 얇은 박엽지로 아가씨들 머리를 말아 드렸죠.”' },
 
     // ── 손님방과 벽장 ──
     { id: 'closet', model: 'spare-closet', at: [7.20, 0.86], rot: 90, state: { open: 'closet.open', ventOpen: 'vent.open' }, name: '손님방 붙박이 벽장',

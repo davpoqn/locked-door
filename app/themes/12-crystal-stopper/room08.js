@@ -46,7 +46,7 @@ G.registerRoom('12-crystal-stopper', 8, {
       lock: {
         id: 'bar', log: '창살 셋 중 녹슨 것을 가렸다. 소리가 둔하고 녹 비늘이 선 왼쪽 창살의 아래 끝이 무르니, 그곳을 줄로 자르기 시작했다.', type: 'choice', labels: ['자를 창살', '자를 곳'], slotOptions: [['왼쪽', '가운데', '오른쪽'], ['위', '아래']],
         answer: ['왼쪽', '아래'], maxTries: 3, button: '줄질을 시작한다',
-        prompt: '소리가 아래로 새지 않게, 한 번에 끝내야 한다. <b>어느 창살을, 어디서 자를까.</b>',
+        prompt: '소리가 퍼지지 않게, 한 번에 끝내야 한다. <b>어느 창살을, 어디서 자를까.</b>',
         then: { set: 'bar_open', say: '줄이 녹을 파고들었다. 반 시간 뒤 왼쪽 창살의 아래 끝이 끊어져, 바깥으로 휘어 벌어졌다. 사람 하나가 지날 틈이다.' },
       } },
     { id: 'bush0', model: 'laurel-bush', at: [1.3, 1.6], rot: 0, scale: 0.8, if: '!$hand', name: '홈의 관목 덤불',

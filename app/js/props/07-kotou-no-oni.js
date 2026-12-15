@@ -268,7 +268,18 @@
     for (let i = 0; i < 160; i++) { x.strokeStyle = r() < 0.5 ? 'rgba(120,96,50,.5)' : 'rgba(235,220,170,.5)'; const y = r() * h; x.beginPath(); x.moveTo(0, y); x.lineTo(w, y + (r() - 0.5) * 6); x.stroke(); }
   });
   const tatamiMat = (faded) => tmat(faded ? 'tatami-red' : 'tatami', 256, 512, (x, w, h) => {
-    x.fillStyle = faded ? '#987854' : '#af9d69'; x.fillRect(0, 0, w, h);
+    x.fillStyle = faded ? '#987854' : '#ab995e'; x.fillRect(0, 0, w, h);
+    // Uneven bundles are still readable at the small top-down scale.
+    const weft=rng(172);
+    for(let x0=0;x0<w;x0+=16){
+      x.fillStyle=weft()<.5?'#6a703f48':'#dbc67d42';x.fillRect(x0,0,16,h);
+      for(let v=0;v<h;v+=6){
+        x.fillStyle=weft()<.5?'#53462255':'#fff2b544';x.fillRect(x0+1,v,13,1.3);
+      }
+    }
+    const bloom=x.createRadialGradient(w*.54,h*.53,9,w*.54,h*.53,h*.52);
+    bloom.addColorStop(0,'#f5d49439');bloom.addColorStop(.64,'#c9b48110');
+    bloom.addColorStop(.99,'#413c298a');x.fillStyle=bloom;x.fillRect(0,0,w,h);
     // Light catches the rush bundle on one side of each warp thread.
     for(let j=0;j<h;j+=3)for(let a=0;a<w;a+=16){
       x.fillStyle=(j/3+a/16)%2?'#f0db9966':'#3c321d3d';
@@ -625,7 +636,15 @@
     build: (o = {}) => {
       const g = grp();
       g.add(B(0.88, 0.055, 1.76, 0xffffff, 0, 0.0275, 0, { mat: tatamiMat(!!o.faded) }));
-      [-1, 1].forEach((s) => g.add(B(0.032, 0.056, 1.76, K.heri, s * (0.44 - 0.016), 0.028, 0)));
+      const edge=tmat('indigo-hemp',32,512,(c,w,h)=>{
+        c.fillStyle='#202329';c.fillRect(0,0,w,h);
+        for(const i of [2,6,25,29]){c.fillStyle=i===6||i===25?'#766246':'#b9a379';c.fillRect(i,0,1.5,h)}
+        for(let y=0;y<h;y+=20){
+          c.strokeStyle='#645c4c';c.lineWidth=1.5;c.beginPath();c.moveTo(8,y);
+          c.lineTo(16,y+9);c.lineTo(24,y);c.stroke();
+        }
+      });
+      [-1,1].forEach(s=>g.add(B(.032,.056,1.76,0xffffff,s*(.44-.016),.028,0,{mat:edge})));
       return g;
     },
   });

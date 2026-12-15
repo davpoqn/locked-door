@@ -42,3 +42,24 @@
   #modal .wb-open .r187 :is(.r187-actions,.r187-adjust){flex-wrap:nowrap;margin-block:3px 0}
   #modal .wb-open .r187-actions button{flex:1 1 auto;min-width:0;padding-inline:2px}
 }
+/* Object gestures occupy the old rail's space. The lower row is also usable
+   without dragging, or with a keyboard or a switch. */
+#modal .wb-open .r188 .r187-axes{display:flex;gap:3px;flex-wrap:nowrap}
+#modal .wb-open .r188 .r187-axes button{min-width:0;flex:1 1 0;padding-inline:1px;min-height:42px;word-break:keep-all}
+#modal .wb-open .fw-field.r188{display:block}
+#modal .r188 svg{max-height:min(34vh,199px);aspect-ratio:2/1}
+#modal .r188-bell{transform-origin:31px 10px;transform-box:view-box}
+#modal .r188 .r187-results{font-variant-numeric:tabular-nums}
+@media(max-width:360px){
+  #modal .wb-open .r188 .r187-axes button{font-size:12px}
+  #modal .r188 :is(.r187-instruction,.r187-results){line-height:1.28;padding:3px}
+}
+@media(orientation:landscape) and (min-width:700px) and (max-height:500px){
+  #modal .wb-open .fw-field.r188{display:grid;grid-template-columns:minmax(160px,1fr) 139px;row-gap:1px}
+  #modal .r188 .r187-stage{grid-area:2/1/4/2;align-self:center}
+  #modal .r188 svg{max-height:clamp(102px,calc(100vh - 230px),172px);min-height:0}
+  #modal .r188 :is(.r187-instruction,.r187-results){padding:1px 0;line-height:1.27}
+  #modal .wb-open .r188 :is(.r187-axes,.r187-actions){grid-column:2;display:grid;grid-template-columns:1fr 1fr;margin:0;gap:3px;align-self:center}
+  #modal .wb-open .r188 .r187-axes button{min-height:40px;font-size:13px}
+  #modal .wb-open .r188 .r187-actions button,#modal .wb-open .r188 .r187-axes button:nth-child(3):last-child{grid-column:1/-1}
+}

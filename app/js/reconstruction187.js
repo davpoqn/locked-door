@@ -4,24 +4,24 @@ window.G=window.G||{};
 G.Recon187=(()=>{
   const cases={
     '01.3.gap':['증언의 빈 시간','시작점과 끝점을 옮겨 혼자였던 구간만 남기세요.','두 장의 시각표 사이가 언제 비는지 살펴보세요.',[['시작',0,15,1],['끝',0,15,10]]],
-    '02.6.paper':['괘선 투과대','빛에 비출 묶음을 정하고 고백서를 위아래로 밀어 보세요.','왼쪽은 원지, 오른쪽은 고백서예요. 줄의 농도와 남은 장수를 대조하세요.',[['묶음',1,12,1],['원지의 줄',1,16,3]]],
+    '02.6.paper':['괘선 투과대','묶음을 넘기고 고백서를 밀어 괘선을 포개세요.','오른쪽 위 묶음을 눌러 원지를 바꿔요. 고백서를 위아래로 밀어 줄의 진하기를 비교하세요.',[['묶음',1,12,1],['원지의 줄',1,16,3]]],
     '03.3.lastSample':['기록지의 박자','첫 줄을 잡고 간격을 벌려 채취 기록에 포개세요.','시료 수를 조절하면 마지막 눈금이 움직여요.',[['첫 시각',0,20,0],['간격',1,15,5],['시료 수',1,6,2]]],
     '04.4.peep':['천장 틈의 시야','천장 틈을 짚고 같은 밤을 두 시계로 재현하세요.','불을 끈 뒤 빛과 소리 중 어느 쪽의 기록이 남는지 비교하세요.',[['천장',0,3,1],['시계',0,1,1],['감각',0,1,1]]],
-    '05.10.depart':['밤길의 주행계','거리와 속도를 맞춰 도착지에서 출발지로 거슬러 가세요.','거리계는 마일, 속도계는 시속 마일입니다. 마지막 눈금은 출발 시각이에요.',[['거리',1,200,100],['시속',10,50,25]]],
-    '06.9.window':['두 열차 사이','두 시각을 정하고 마차로 왕복하는 시간을 양쪽에서 덜어내세요.','두 끝이 겹치면 집에 머물 시간은 없어요.',[['역에 있던 때',0,15,1],['다음 열차',0,30,17],['편도',0,15,4]]],
-    '07.12.cut':['사라진 실의 길이','끊긴 곳을 옮기면 되감을 수 있는 실의 양이 달라집니다.','실 끝의 가닥을 벌려 조사한 단면과 비교하고 현장에 원인을 놓아 보세요.',[['되감기',0,10,4],['단면',0,5,3],['원인',0,2,1]]],
+    '05.10.depart':['밤길의 주행계','거리와 속도로 출발 시각을 찾으세요.','거리계는 마일, 속도계는 시속 마일입니다. 마지막 눈금은 출발 시각이에요.',[['거리',1,200,100],['시속',10,50,25]]],
+    '06.9.window':['두 열차 사이','양쪽에서 마차 시간을 빼세요.','두 끝이 겹치면 집에 머물 시간은 없어요.',[['역에 있던 때',0,15,1],['다음 열차',0,30,17],['편도',0,15,4]]],
+    '07.12.cut':['사라진 실의 길이','실타래를 돌려 감고 실 끝을 쓸어 가닥을 벌리세요.','주운 실과 대조한 다음 아래 그림을 짚어 원인도 바꿔 보세요.',[['되감기',0,10,4],['단면',0,5,3],['원인',0,2,1]]],
     '08.8.akechi8':['태엽과 빈 방','태엽을 감은 때를 옮기며 벨과 정지 시각을 비교하세요.','방 안에서 병이 이동한 경로와 드나든 곳을 짚고 금연 기간을 거꾸로 세세요.',[['태엽',0,3,1],['병',0,2,0],['경로',0,3,0],['금연',0,2,1]]],
-    '09.3.report':['눈길의 겹자국','밑창을 대고 안쪽 길이를 재세요. 발이 젖은 길도 그려 보세요.','눈과 두 방향의 자국을 차례로 포개고 어떤 흔적이 가려지는지 확인하세요.',[['밑창',0,2,1],['길이',0,12,4],['길',0,2,0],['눈',0,1,0],['겹침',0,2,0]]],
+    '09.3.report':['눈길의 겹자국','밑창을 대고 젖은 길을 그리세요.','눈과 두 방향의 자국을 차례로 포개고 어떤 흔적이 가려지는지 확인하세요.',[['밑창',0,2,1],['길이',0,12,4],['길',0,2,0],['눈',0,1,0],['겹침',0,2,0]]],
     '10.4.origin':['바위와 등탑','돌을 해안 단면 위에 옮겨 표면과 놓였던 자리를 대조하세요.','끌어올리기와 계단으로 옮기기 두 길을 직접 그어 보세요.',[['돌의 자리',0,4,3],['운반 경로',0,1,1]]],
-    '11.6.shokai':['압수품 정산대','장부의 지폐 묶음을 쟁반 안팎으로 옮겨 합계를 만드세요.','같은 번호의 대장과 수령증은 같은 돈을 가리킬 수 있어요.',[['묶음',0,4,0],['장부',0,31,0]]],
+    '11.6.shokai':['압수품 정산대','지폐 묶음을 쟁반에 옮겨 보세요.','같은 번호의 대장과 수령증은 같은 돈을 가리킬 수 있어요.',[['묶음',0,4,0],['장부',0,31,0]]],
     '12.7.height':['절벽 단면자','절벽 기준선 위에 두 개의 눈금자를 이어 붙이세요.','각 길이의 부호는 위쪽과 아래쪽 방향을 뜻해요.',[['평지',0,90,40],['고문실',-60,60,0],['채광창',-20,20,0]]],
-    '13.4.dial':['밀랍 인형의 보행','한 걸음의 폭을 재고 발판을 밀어 인형을 걸리세요.','문턱의 거리와 멈춘 발을 함께 대조하세요.',[['보폭',1,20,12],['걸음',0,20,3]]],
+    '13.4.dial':['밀랍 인형의 보행','자에서 보폭을 맞추고 마루를 톡톡 짚어 걸으세요.','인형 앞을 짚으면 걷고 뒤를 짚으면 물러나요. 문턱에 닿는 발을 살펴보세요.',[['보폭',1,20,12],['걸음',0,20,3]]],
     '14.15.wait':['네거리 신호기','신호의 경계 두 곳을 옮겨 순찰차의 정지 구간을 만드세요.','갈라진 신호 주기에서 어느 구간이 정지 시간인지 비교하세요.',[['정지 시작',0,16,2],['재출발',0,16,7]]],
-    '15.5.how':['우리 앞의 진흙길','통과한 자리와 이동 방법을 바꿔 진흙에 생기는 흔적을 그리세요.','남은 부스러기까지 대조해 지난밤의 상황을 재현하세요.',[['통과',0,2,2],['이동',0,2,0],['먹이',0,2,2]]],
+    '15.5.how':['우리 앞의 진흙길','자리와 이동 방식을 바꿔 보세요.','남은 부스러기까지 대조해 지난밤의 상황을 재현하세요.',[['통과',0,2,2],['이동',0,2,0],['먹이',0,2,2]]],
     '16.1.when':['길 건너 격자','마신 잔을 되짚고 잔마다 걸린 시간을 맞춰 보세요.','창 너머의 빛을 바꿔 마지막으로 열린 순간을 재현하세요.',[['마신 잔',1,6,1],['한 잔',1,6,3],['안방 불',0,1,0]]],
-    '17.1.amount':['급료 봉투와 빈 가방','권종별로 사라진 다발만 가방에서 꺼내 보세요.','출금표와 지급 장부, 남은 돈을 견주어 보세요.',[['20엔권',0,24,0],['10엔권',0,24,0],['5엔권',0,24,0]]],
+    '17.1.amount':['급료 봉투와 빈 가방','톡 누르면 한 다발, 길게 밀면 다섯 다발씩 옮겨요.','오른쪽으로 밀어 꺼내고 왼쪽으로 밀어 돌려놔요. 지급한 돈과 가방에 남은 돈을 따로 세어 보세요.',[['20엔권',0,24,0],['10엔권',0,24,0],['5엔권',0,24,0]]],
     '18.7.route':['신사 뒤 갈림길','들어갈 길과 나올 길을 이어 이동 시간을 재세요.','신사에 머무를 시간을 넣으면 전체 시간이 달라집니다.',[['갈 때',0,1,0],['올 때',0,1,0],['머문 시간',0,15,0]]],
-    '19.1.wake':['젖빛 창의 새벽','종소리 띠를 옮겨 잠에서 깬 때와 날 밝을 때를 맞추세요.','방에 남은 물건을 짚거나 빈 곳에 이름표를 놓으세요.',[['첫 종',0,3,3],['새벽',0,3,0],['이름표',0,3,2]]]
+    '19.1.wake':['젖빛 창의 새벽','종을 울려 기억과 대조하고 빛과 이름표를 옮기세요.','위는 시계, 아래는 기억한 박자예요. 푸른 띠를 옮기고 이름표를 놓을 자리를 짚으세요.',[['첫 종',0,3,3],['새벽',0,3,0],['이름표',0,3,2]]]
   };
   const info=k=>cases[k];
   const modeOf=(c,L)=>info(c.themeId.slice(0,2)+'.'+c.n+'.'+L.id)&&'rebuild';
@@ -49,7 +49,7 @@ G.Recon187=(()=>{
   function model(k,p,i,st,opt){
     const [a,b,d,e,g]=p,seen=st.seen||{},f=st.flags||{},has=id=>!!st.inv?.includes(id);
     const take=(j,t)=>opt(j)?.[t]||'';
-    let art='',trial='',record=null,marks=[],select;
+    let art='',trial='',record=null,marks=[],select,tool;
     switch(k){
       case '01.3.gap':{
         // The notebook deals with two separate windows, not a linear jump of four hours.
@@ -69,12 +69,34 @@ G.Recon187=(()=>{
       case '02.6.paper':{
         const runs=[[0,0],[5,14],[0,0],[7,16],[6,15],[0,0],[7,18],[0,0],[4,13],[7,16],[0,0],[9,18]];
         const count=[8,12,12,f['q.recount']?12:11,12,12,12,12,11,11,12,12][a-1];
-        const sheet=(x,y,r,n)=>rect(x,y,132,4*n+4,cream,brown)+repeat(n,j=>line('M'+(x+6)+' '+(y+4+j*4)+'h119',j+1===r[0]?'#ead7bb':j+1===r[1]?brown:'#b69876',j+1===r[1]?2:.8));
-        art=sheet(22,3,f['q.lines']?runs[a-1]:[],27)+sheet(161,3+4*(b-3),f['c.lines']?[3,12]:[],17)+
-          hand(156,7+4*(b-1),rust)+rect(30,91,115,20,cream,shade)+text(87,106,'제'+a+'묶음'+(f['q.count']?' · '+count+'장':''),brown,14);
+        const defect=f['q.lines']?runs[a-1]:[],conf=f['c.lines'];
+        // Each sheet is ruled at the same pitch. A translucent wide overlap
+        // leaves both outside margins visible even when their inks coincide.
+        const y=n=>10+5*(n-1),h=y(b);
+        const stroke=(x,end,y,light,dark,col)=>line('M'+x+' '+y+'H'+end,
+          light?'#fff3d7':col,dark?2.9:light?1.8:.8);
+        const overlay=clamp(h-13,1,150);
+        art=rect(3,2,208,151,'#e7cd9f',brown)+
+          repeat(28,j=>stroke(15,203,y(j+1),j+1===defect[0],j+1===defect[1],'#825031'))+
+          rect(78,overlay,231,Math.min(5*16+8,155-overlay),'#fff8e78c','#674931')+
+          repeat(17,j=>h+(j-2)*5<3||h+(j-2)*5>153?'':stroke(81,296,h+(j-2)*5,conf&&j===2,conf&&j===11,'#296260'))+
+          repeat(3,j=>rect(221+j*3,5+j*3,84,46,'#dec69b',brown))+
+          text(268,31,'제'+a+'묶음',brown)+text(268,50,f['q.count']?count+'장':'장수 미상',brown,14)+
+          line('M69 '+h+'l-12 -6v12Z',brown,1,rust)+
+          line('M302 '+(h-3)+'l6 3 -6 3',brown,2)+
+          rect(6,119,68,31,brown,'#795736')+text(40,140,b+'번째',cream)+
+          rect(222,125,87,27,brown,'#795736')+text(266,144,'고백서',cream);
         trial='제'+a+'묶음 · 원지 '+b+'번째 줄';record=[...digits(a),...digits(b)];
-        marks=[flagText(f['c.lines'],'고백서 세 번째 줄은 옅고 열두 번째 줄은 진하다.'),flagText(f['q.recount'],'다시 세자 붙어 있던 두 장이 떨어졌다.')];
-        select=(x,y)=>x<155?[0,1+Math.round((x-22)/12)]:[1,Math.round((y-7)/4)+1];
+        marks=[flagText(conf,'고백서 세 번째 줄은 옅고 열두 번째 줄은 진하다.'),flagText(f['q.recount'],'다시 세자 붙어 있던 두 장이 떨어졌다.')];
+        tool={
+          actions:[['앞 묶음',0,-1],['뒤 묶음',0,1],['한 줄 위',1,-1],['한 줄 아래',1,1]],
+          demo:'M184 34v49m-7 -7l7 7 7 -7',
+          move:(z,x,v)=>{
+            if(z.x>214&&z.y<58)return [0,a+(x-z.x>14?-1:1)];
+            if(z.x<75)return [1,1+Math.round((v-10)/5)];
+            return [1,b+Math.round((v-z.y)/5)];
+          }
+        };
         break;
       }
       case '03.3.lastSample':{
@@ -134,17 +156,42 @@ G.Recon187=(()=>{
         break;
       }
       case '07.12.cut':{
-        const strand=(x,y,spread,col)=>repeat(8,j=>line('M'+x+' '+(y+3*j)+'q21 -3 '+(69+((j*5)%7-3)*spread)+' '+((j-3)*spread*.55),col,2));
-        const cut=a<5?0:1,shape=b>=3?0:1;
-        art=dot(48,54,18+a*2,navy,cream)+repeat(4+a,j=>group(48,54,'<ellipse rx="'+(10+a*1.75)+'" ry="8" stroke="'+gold+'" fill="none"/>',j*27))+
-          line('M46 83H'+(92+19*a)+'V99',gold,2)+dot(92+19*a,84,6,rust)+
-          strand(114,16,b,gold)+(seen.cutend?strand(210,16,0,mint):'')+(seen.refP||f.ref?strand(210,49,4,cream):'')+
-          text(141,112,'일행')+text(280,112,'입구')+
-          group(116+d*34,66,d===0?line('M-9 0l8 -15l11 15Z',cream,1,shade):d===1?line('M-11 0q6 -13 11 0q4 -11 11 -3',gold,2):dot(0,-10,4)+line('M0 -6v9m-6 -6h12',mint,2));
+        const strand=(x,y,spread,col)=>group(x,y,repeat(7,j=>line('M0 '+(j*2)+'q35 -2 '+(68+((j*5)%7-3)*spread)+' '+((j-3)*spread*.56),col,1.7)));
+        const cut=a<5?0:1,shape=b>=3?0:1,r=17+a*1.95;
+        const causes=[
+          line('M-14 5l7 -15 12 4 9 12Z',cream,1,shade),
+          line('M-16 -7q8 -6 16 4q8 -10 16 -4l-4 10 -8 -2 -4 6 -4 -6 -8 2Z',gold,1,brown),
+          dot(0,-7,5,cream)+line('M0 -1v8m-8 -6h16M-6 11l6 -5 6 5',cream,3)
+        ];
+        art=grid(2,2,314,155)+line('M49 85L'+(101+a*19)+' 108',gold,2)+
+          dot(49,48,43,brown,cream)+dot(49,48,r,'#84552a',gold)+
+          repeat(a+3,j=>group(49,48,'<ellipse rx="'+(r-.8)+'" ry="'+(r*.45)+'" stroke="'+cream+'" fill="none"/>',j*31+a*23))+
+          group(49,48,dot(0,0,9,navy,cream)+dot(0,-34,6,rust,cream),a*34)+
+          text(49,117,'감은 실')+text(49,139,a+' / 10',gold)+
+          strand(109,14,b,gold)+text(142,52,'실 끝',cream,14)+
+          (seen.cutend?strand(219,14,0,mint):'')+text(251,49,seen.cutend?'주운 실':'미확인',cream,14)+
+          (seen.refP||f.ref?strand(219,59,4,cream):'')+
+          span(101,291,108,shade)+dot(101+a*19,108,6,gold)+
+          text(121,79,'일행',cream,14)+text(293,98,'입구',cream,14)+
+          repeat(3,j=>group(132+j*70,136,rect(-31,-17,62,34,j===d?brown:navy,j===d?gold:shade)+causes[j]));
         trial=take(0,shape)+' · '+take(1,cut)+' · '+take(2,d);
         record=[take(0,shape),take(1,cut),take(2,d)];
         marks=[flagText(seen.cutend,'오른쪽 위 · 주운 실 끝.'),flagText(f.ref||seen.refP,'오른쪽 아래 · 바위에 비빈 토막.'),flagText(f.rewound,'되감은 실타래가 처음 굵기로 돌아왔다.')];
-        select=(x,y)=>y>76?[0,Math.round((x-92)/19)]:y>43?[2,Math.round((x-116)/34)]:[1,Math.round((x-110)/16)];
+        tool={
+          actions:[['풀기',0,-1],['감기',0,1],['가닥',1,1,true],['원인',2,1,true]],
+          demo:'M14 46a36 36 0 1 1 57 32l1 -11m-1 11 11 1',
+          move:(z,x,v)=>{
+            if(z.x<99){
+              const angle=Math.atan2(v-48,x-49),before=z.turn??Math.atan2(z.y-48,z.x-49);
+              const diff=angle-before;
+              z.arc=(z.arc||0)+Math.atan2(Math.sin(diff),Math.cos(diff));z.turn=angle;
+              return [0,a+(z.drag?Math.round(z.arc*5/Math.PI):z.x<49?-1:1)];
+            }
+            if(z.y>=116)return [2,Math.floor((x-97)/70)];
+            if(z.y>92)return [0,Math.round((x-101)/19)];
+            return [1,z.drag?b+Math.round((v-z.y)/10):(b+1)%6];
+          }
+        };
         break;
       }
       case '08.8.akechi8':{
@@ -225,15 +272,29 @@ G.Recon187=(()=>{
         break;
       }
       case '13.4.dial':{
-        const cm=5*a,dist=b*cm,unit=Math.min(.50,271/Math.max(400,dist)),x=25+dist*unit;
-        art=grid(6,7,307,105)+repeat(b,j=>boot(25+(1+j)*cm*unit,j%2?75:95,j%2>0,cream))+
-          (f.measured?line('M'+(25+400*unit)+' 6v106',mint,4):'')+
-          group(x,18,dot(0,0,9,cream)+line('M-5 9h10l10 32h-30Z',cream,1,'#406481')+line('M-6 42v9M6 42v9',gold,3))+
-          text(66,35,dist+' cm');
-        trial=cm+' cm씩 '+b+'걸음 · '+(!b?'출발':b%2?'오른발':'왼발');
+        const cm=5*a,dist=b*cm,unit=Math.min(.56,270/Math.max(400,dist));
+        const x=24+dist*unit,edge=24+400*unit;
+        art=rect(3,3,314,154,'#48362b','#ae865b')+
+          repeat(7,j=>line('M5 '+(6+j*17)+'H315','#765743'))+
+          repeat(13,j=>line('M'+(9+j*24)+' '+(j%3*17+6)+'v17','#b89369',.8))+
+          (f.measured?rect(edge-4,6,8,109,'#987248',cream)+text(Math.abs(x-edge-28)<28?edge-28:edge+28,25,'문턱',cream,14):'')+
+          repeat(b,j=>boot(24+(1+j)*cm*unit,j%2?75:99,j%2>0,j+1===b?gold:cream))+
+          group(x,27,dot(0,0,8,cream)+line('M-6 8h12l10 26h-32Z',cream,1,'#406481')+
+            line('M-6 35v8M6 35v8',gold,3))+
+          rect(5,117,310,38,navy,shade)+text(40,141,'보폭')+
+          line('M79 142H299',cream,2)+repeat(20,j=>line('M'+(79+j*11.5)+' 142v'+(j%5===4?-14:-6),cream))+
+          hand(79+(a-1)*11.5,144)+
+          (f.measured?line('M24 15h'+(50*unit)+'m0 -5v10M24 10v10',mint,2):'');
+        trial=cm+' cm × '+b+'걸음 · '+dist+' cm · '+(!b?'출발':b%2?'오른발':'왼발');
         record=digits(b);
         marks=[flagText(f.measured,'줄자 · 문지방까지 4 m, 걸음 간격 50 cm.')];
-        select=(x,y)=>[1,Math.round((x-25)/(cm*unit))];
+        // A tap makes a single step. Even a long swipe never teleports the doll.
+        tool={
+          actions:[['좁히기',0,-1],['넓히기',0,1],['뒤로',1,-1],['걷기',1,1]],
+          demo:'M82 94h49l-8 -6m8 6 -8 6',
+          move:(z,u,v)=>z.y>114?[0,1+Math.round((u-79)/11.5)]:
+            [1,b+((z.drag?u-z.x:u-x)<-6?-1:1)]
+        };
         break;
       }
       case '14.15.wait':{
@@ -279,13 +340,33 @@ G.Recon187=(()=>{
       }
       case '17.1.amount':{
         const amounts=[20,10,5],sum=(20*a+10*b+5*d)*100;
-        art=repeat(3,j=>group(0,10+j*37,
-          text(30,20,amounts[j]+'엔')+repeat(24,n=>rect(59+n*9,4,7,19,n<p[j]?gold:navy,n<p[j]?cream:shade,1))+
-          text(295,20,p[j],j===i?gold:cream)));
-        trial='한 다발은 100장 · '+sum.toLocaleString('ko-KR')+'엔';
+        const packet=(x,y,j,v)=>group(x,y,
+          repeat(Math.min(4,Math.ceil(v/5)),n=>rect(-26+n,-10-n*2,52,25,['#e2c58c','#b6d0b9','#d2ac9a'][j],brown))+
+          (v?line('M17 -13V14',brown,4)+text(-4,7,v+'',brown,16):line('M-15 0h30',shade,2)));
+        art=text(37,19,'권종')+text(132,19,'남은 묶음')+text(263,19,'꺼낸 돈')+
+          repeat(3,j=>{
+            const y=46+j*44;
+            // The stock in the test tray is a hypothetical pool, not a calculated answer.
+            const stock=has('denpyo')?[18,22,14][j]:null;
+            return group(0,y,rect(4,-21,312,42,j===i?'#264e46':navy,shade)+
+              text(37,5,amounts[j]+'엔',cream,16)+
+              (stock===null?text(130,5,'미확인',cream,14):packet(130,0,j,Math.max(0,stock-p[j])))+
+              line('M171 0h50m-7 -6 7 6 -7 6M178 -6l-7 6 7 6',gold,2)+packet(263,0,j,p[j])+
+              (stock!==null&&stock<p[j]?text(82,6,'!',rust,19):''));
+          });
+        trial='한 다발 100장 · '+sum.toLocaleString('ko-KR')+'엔';
         if(sum>0&&sum<100000)record=digits(sum,5);
         marks=[flagText(has('denpyo'),'출금 18 · 22 · 14다발'),flagText(f.payrollRead,'지급 3 · 2 · 4다발'),flagText(seen.kaban,'가방에는 5엔권 열 다발이 남았다.')];
-        select=(x,y)=>[Math.floor(y/39),Math.round((x-55)/9)];
+        tool={
+          actions:[['20엔',0,1],['10엔',1,1],['5엔',2,1]],
+          demo:'M135 48h106l-7 -7m7 7 -7 7',
+          move:(z,x,v)=>{
+            const row=clamp(Math.floor((z.y-24)/44),0,2),dx=x-z.x;
+            if(!z.drag)return [row,p[row]+(z.x>202?-1:1)];
+            const delta=Math.abs(dx)<25?0:Math.abs(dx)>88?5:1;
+            return [row,p[row]+Math.sign(dx)*delta];
+          }
+        };
         break;
       }
       case '18.7.route':{
@@ -306,19 +387,46 @@ G.Recon187=(()=>{
       case '19.1.wake':{
         const dawn=[7,8,10,11][b],first=a+1;
         const bell=j=>j%2?1:Math.round(j/2)%12||12;
-        const beats=repeat(11,j=>group(18+j*27,67,
-          repeat(Math.min(10,bell(first+j)),n=>dot(0,-n*5,2,cream))+
-          (j===0||j===10?dot(0,9,4,gold):'')));
-        art=grid(7,4,306,108)+rect(14+27*(dawn-first),9,b===1?54:27,53,'#82aab350',mint)+beats+
-          repeat(4,j=>rect(15+j*74,83,67,24,d===j?brown:navy,d===j?gold:shade)+text(49+j*74,100,({'배식 쪽지':'쪽지','없다':'빈 곳'})[take(2,j)]||take(2,j)||['침구','쪽지','명함','빈 곳'][j],cream,14));
+        const xx=j=>78+j*22;
+        const beats=repeat(11,j=>group(xx(j),48,
+          repeat(bell(first+j),n=>dot(0,-n*5,2.3,cream))+
+          (f.dawn&&j>=1&&j<=8?repeat([1,2,1,3,1,4,1,5][j-1],n=>dot(0,15+n*5,2.3,mint)):'')));
+        const names=['명함','빈 곳','침구','쪽지'];
+        const icon=name=>name==='침구'?rect(-22,-11,44,23,'#456562',cream,5)+
+            rect(-18,-9,13,16,cream,brown,3)+line('M0 -10v20m5 -20v20',mint):
+          name==='쪽지'?line('M-12 -12h18l7 7v17h-25Z',cream,1,'#beaa81')+
+            line('M6 -12v7h7M-8 -2H7M-8 3H5M-8 8h9',brown):
+          name==='명함'?rect(-20,-10,40,21,cream,brown)+dot(-12,-1,4,brown)+
+            line('M-4 -3h17M-4 3h12',brown):
+          '<rect x="-20" y="-11" width="40" height="23" fill="none" stroke="'+mint+'" stroke-dasharray="4 3"/>';
+        const badge=(x,y)=>group(x,y,line('M-13 -6h23l6 6 -6 6h-23Z',cream,1,gold)+
+          line('M-9 -2h12M-9 2h7',brown,1.5)+dot(10,0,1.6,brown),-12);
+        art=grid(64,5,250,87)+rect(xx(dawn-first)-9,7,b===1?43:20,82,'#96ced447',mint)+beats+
+          line('M65 55H312',shade)+
+          '<g class="r188-bell">'+group(31,29,dot(0,14,5,gold)+line('M-18 10Q-11 6 -11 -7A11 11 0 0 1 11 -7Q11 6 18 10Z',cream,1,brown)+line('M-18 11H18',gold,2))+'</g>'+
+          text(31,67,'첫 종',cream,14)+text(31,86,f.dawn?'기억':'',mint,14)+
+          repeat(4,j=>{
+            const name=({'배식 쪽지':'쪽지','없다':'빈 곳'})[take(2,j)]||take(2,j)||names[j];
+            return group(43+j*78,126,rect(-37,-27,74,55,j===d?'#574538':navy,j===d?gold:shade)+
+              group(-4,-11,icon(name))+(j===d?badge(16,-7):'')+text(0,19,name,cream,14));
+          });
         trial=take(0,a)+' · '+take(1,b)+' · '+take(2,d);
         record=[take(0,a),take(1,b),take(2,d)];
         marks=[flagText(f.dawn,'깬 뒤 1 · 2 · 1 · 3 · 1 · 4 · 1 · 5번. 다음 소리 전에 창이 푸르러졌다.'),flagText(seen.tray,'식사 쪽지에 방 번호가 보인다.')];
-        select=(x,y)=>y>78?[2,Math.floor((x-10)/74)]:[i===1?1:0,Math.floor(x/80)];
+        tool={
+          actions:[['종 울리기',0,1,true],['새벽빛',1,1,true],['이름표',2,1,true]],
+          demo:'M48 118H120l-8 -6m8 6 -8 6',
+          move:(z,x,v)=>{
+            if(z.y>=96)return [2,Math.floor((x-4)/78)];
+            if(z.x<65)return [0,(a+1)%4];
+            const t=(x-78)/22+first;
+            return [1,t<7.5?0:t<9.5?1:t<10.5?2:3];
+          }
+        };
         break;
       }
     }
-    return {art,trial,record,marks:marks.filter(Boolean),select};
+    return {art,trial,record,marks:marks.filter(Boolean),select,tool};
   }
   function mount(root,k,c,state,opt,record){
     const spec=info(k);
@@ -344,7 +452,29 @@ G.Recon187=(()=>{
     let i=Number.isInteger(axis)?clamp(axis,0,axes.length-1):0;
     let touch=null,slide=null,live=true,version=0;
     const edits=[];
-    const axisButtons=axes.map(([name],j)=>{
+    const device=model(k,p,i,c.st,opt).tool;
+    const taps=[];
+    if(device){
+      region.classList.add('r188');
+      svg.setAttribute('viewBox','0 0 320 160');
+      q('.r187-adjust').remove();
+      for(const [name,axis,increment,wrap] of device.actions){
+        const b=document.createElement('button');
+        b.type='button';b.textContent=name;
+        b.dataset.change=axis+':'+increment;
+        const [label,min,max]=axes[axis];
+        b.setAttribute('aria-label',label+' · '+name);
+        b.onclick=()=>{
+          if(!live||touch||slide)return;
+          const old=p.slice(),v=p[axis]+increment;
+          p[axis]=wrap&&v>max?min:clamp(v,min,max);
+          i=axis;commit(old);
+        };
+        taps.push(()=>{b.disabled=!wrap&&(increment>0?p[axis]>=max:p[axis]<=min)});
+        q('.r187-axes').append(b);
+      }
+    }
+    const axisButtons=device?[]:axes.map(([name],j)=>{
       const b=document.createElement('button');b.type='button';b.textContent=name;
       b.onclick=()=>{if(!touch&&!slide&&live){i=j;draw();store()}};
       q('.r187-axes').append(b);return b;
@@ -367,10 +497,13 @@ G.Recon187=(()=>{
       svg.setAttribute('aria-label',title+' · '+m.trial);
       hint.textContent=m.trial;
       axisButtons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
-      const [label,min,max]=axes[i];
-      range.min=min;range.max=max;range.value=p[i];
-      range.setAttribute('aria-label',label);range.setAttribute('aria-valuetext',m.trial);
-      q('[data-less]').disabled=p[i]<=min;q('[data-more]').disabled=p[i]>=max;
+      if(device)taps.forEach(update=>update());
+      else{
+        const [label,min,max]=axes[i];
+        range.min=min;range.max=max;range.value=p[i];
+        range.setAttribute('aria-label',label);range.setAttribute('aria-valuetext',m.trial);
+        q('[data-less]').disabled=p[i]<=min;q('[data-more]').disabled=p[i]>=max;
+      }
       take.disabled=!valid(m);
       back.disabled=!edits.length;
       if(!m.marks.length)log.hidden=true;
@@ -387,12 +520,17 @@ G.Recon187=(()=>{
         edits.push(old);G.FX?.tick?.();
       }
       draw();store();
+      if(old[0]!==p[0]&&!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+        svg.querySelector('.r188-bell')?.animate?.(
+          [0,-21,15,-9,4,0].map(angle=>({transform:'rotate('+angle+'deg)'})),{duration:420});
     }
     function step(n){
       if(!live||touch||slide)return;
       const old=p.slice();p[i]=clamp(p[i]+n,axes[i][1],axes[i][2]);commit(old);
     }
-    q('[data-less]').onclick=()=>step(-1);q('[data-more]').onclick=()=>step(1);
+    if(!device){
+      q('[data-less]').onclick=()=>step(-1);q('[data-more]').onclick=()=>step(1);
+    }
     back.onclick=()=>{
       if(!edits.length||!live||touch||slide)return;
       p=edits.pop();draw();store();
@@ -404,9 +542,19 @@ G.Recon187=(()=>{
     };
     function move(e){
       if(!touch||touch.id!==e.pointerId||!live)return;
-      const t=svg.getScreenCTM().inverse(),x=clamp(e.clientX*t.a+t.e,0,320),y=clamp(e.clientY*t.d+t.f,0,120);
-      const j=touch.axis,[,min,max]=axes[j],m=model(k,touch.start,j,c.st,opt);
-      const [r,v]=m.select?.(x,y,touch.start)||[j,min+Math.round((max-min)*clamp((x-12)/296,0,1))];
+      const ctm=svg.getScreenCTM();
+      if(!ctm){touch.out=true;return}
+      const t=ctm.inverse(),u=e.clientX*t.a+t.e,w=e.clientY*t.d+t.f;
+      const x=clamp(u,0,320),y=clamp(w,0,device?160:120);
+      const j=touch.axis,[,min,max]=axes[j],m=touch.model;
+      if(device){
+        touch.out=u<0||w<0||u>320||w>160;
+        if(touch.out){p=touch.start.slice();i=j;draw();return}
+        touch.x??=x;touch.y??=y;
+        if(Math.hypot(x-touch.x,y-touch.y)>6)touch.drag=true;
+      }
+      const [r,v]=device?m.tool.move(touch,x,y):
+        m.select?.(x,y,touch.start)||[j,min+Math.round((max-min)*clamp((x-12)/296,0,1))];
       if(!axes[r]||!Number.isFinite(v))return;
       p=touch.start.slice();
       p[r]=clamp(Math.round(v),axes[r][1],axes[r][2]);
@@ -415,32 +563,35 @@ G.Recon187=(()=>{
     }
     svg.onpointerdown=e=>{
       if(!live||touch||slide||e.button!==0)return;
-      touch={id:e.pointerId,axis:i,start:p.slice()};svg.setPointerCapture(e.pointerId);move(e);
+      touch={id:e.pointerId,axis:i,start:p.slice(),model:model(k,p,i,c.st,opt)};
+      svg.setPointerCapture(e.pointerId);move(e);
     };
     svg.onpointermove=move;
     svg.onpointerup=e=>{
       if(!live||!touch||touch.id!==e.pointerId)return;
-      move(e);const old=touch.start;touch=null;commit(old);
+      move(e);
+      if(touch.out){svg.onpointercancel(e);return}
+      const old=touch.start;touch=null;commit(old);
     };
     svg.onlostpointercapture=svg.onpointercancel=e=>{
       if(!touch||touch.id!==e.pointerId)return;
       p=touch.start;i=touch.axis;touch=null;draw();
     };
-    range.onpointerdown=e=>{
+    if(!device)range.onpointerdown=e=>{
       if(!live||touch||slide){e.preventDefault();return}
       slide=p.slice();
     };
-    range.oninput=()=>{
+    if(!device)range.oninput=()=>{
       if(!live||touch)return;
       const old=p.slice();
       p[i]=+range.value;
       if(slide)draw();else commit(old);
     };
-    range.onpointerup=range.onchange=()=>{
+    if(!device)range.onpointerup=range.onchange=()=>{
       if(!live||!slide)return;
       const old=slide;slide=null;commit(old);
     };
-    range.onpointercancel=()=>{
+    if(!device)range.onpointercancel=()=>{
       if(!slide)return;
       p=slide;slide=null;draw();
     };
@@ -450,11 +601,17 @@ G.Recon187=(()=>{
       clear(){i=0;p=defaults.slice();touch=slide=null;edits.length=0;delete state.trial187;draw()}
     };
   }
-  function lesson(k){
+  function lesson(k,rail=''){
     const spec=info(k);
     if(!spec)return '';
     const blank=model(k,spec[3].map(a=>a[3]),0,{},()=>[]);
-    return '<g transform="translate(0 1) scale(.93)">'+pattern+blank.art+'</g>';
+    if(blank.tool){
+      const still=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      const trace='<path d="'+blank.tool.demo+'" fill="none" stroke="#ff9658" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1">'+
+        (still?'':'<animate attributeName="stroke-dashoffset" from="1" to="0" dur="1.2s" fill="freeze"/>')+'</path>';
+      return '<g transform="translate(0 5) scale(.93)">'+pattern+blank.art+trace+'</g>';
+    }
+    return '<g transform="translate(0 1) scale(.93)">'+pattern+blank.art+'</g>'+rail;
   }
   return {modeOf,info,mount,lesson};
 })();

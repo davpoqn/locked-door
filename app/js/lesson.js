@@ -29,7 +29,21 @@ function plateFor(c,gate,classic=false,manual=false,comparison=null){
     const [title,a,b]=instrument;
     let scene;
     if(mode==='rebuild'){
-      scene=G.Recon187.lesson(key)+slider(140,120,.25);
+      // Keep the scene-specific illustration, but do not demonstrate with
+      // a real date, a candidate measurement or a list of route landmarks.
+      const rehearsal={
+        '01.3.gap':['시작','끝'], '02.6.paper':['묶음'],
+        '03.3.lastSample':['시각 가','시각 나'], '05.10.depart':['출발','도착'],
+        '06.9.window':['출발','도착','간격'], '07.12.cut':['가','나'],
+        '08.8.akechi8':['가','나','다'], '09.3.report':['길이'],
+        '12.7.height':['높이'], '13.4.dial':['거리'], '14.15.wait':['간격'],
+        '16.1.when':['분'], '17.1.amount':['가','…','나','…','다','…'],
+        '18.7.route':['가','나','다','라','마','휴식'], '19.1.wake':['가','나','다','라']
+      }[key];
+      let i=0;
+      const plateArt=G.Recon187.lesson(key,slider(140,120,.25));
+      scene=(rehearsal?plateArt.replace(/(<text\b[^>]*>)[^<]*(<\/text>)/g,
+        (_,open,close)=>open+(rehearsal[i++]??'·')+close):plateArt);
     }else if(mode==='study'){
       scene=row(47,['가','나','다'])+move(dot(64,69,7,brass),86,0,.35)+
         row(99,['갑','을','병'])+tap(148,100,2,1.4)+box(150,145,'가설 기록',132,30);
@@ -158,7 +172,7 @@ function plateFor(c,gate,classic=false,manual=false,comparison=null){
         cloth:['의상 복원','그림 아래에서 바꿀 옷의 부위를 고른 다음 특징을 눌러요.','인물을 마주 본 그림과 증언을 대조해요. 수정할 부위를 다시 고를 수 있어요.','모자',['짙은색','밝은색','없음']],
         stamp:['분류 도장','윗줄에서 도장을 고르고 해당하는 기록을 모두 눌러 찍어요.','같은 도장으로 다시 찍으면 그 표시가 지워져요.','도장',['기록 가','기록 나','기록 다']],
         weekday:['요일 대조','먼저 사건 기록을 고르고 해당 요일을 눌러요.','요일에 남은 번호와 기록의 순서를 대조한 뒤 다른 기록에도 요일을 지정하세요.','기록',['월','화','수']],
-        doors:['문패 걸기','가게 이름을 고른 다음 해당하는 문을 눌러요.','서쪽에서부터 세어요. 두 번째 가게도 같은 방식으로 문을 정하세요.','가게',['첫째 문','둘째 문','셋째 문']],
+        doors:['문패 걸기','가게 이름을 고른 다음 해당하는 문을 눌러요.','서쪽에서부터 세어요. 두 번째 가게도 같은 방식으로 문을 정하세요.','가게',['가 문','나 문','다 문']],
         ledger:['숫자 기록','채울 칸을 고르고 아래 숫자판에서 숫자를 눌러요.','수정할 자리를 다시 고르고 새 숫자를 누르면 그 칸만 바뀌어요.','빈칸',['1','2','3']],
         code:['활자 조판','채울 칸을 고르고 아래 활자판에서 글자를 눌러요.','수정할 자리를 먼저 누르면 그 글자만 다시 찍을 수 있어요.','빈칸',['A','B','C']]
       };

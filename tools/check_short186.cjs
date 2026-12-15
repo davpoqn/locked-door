@@ -12,6 +12,7 @@ let save,modal,opened,demonstrated;
 G.Space={nameOf:p=>p.name||p.id||'',refresh(){}};
 G.Save={theme:()=>save,data:{},persist(){}};
 G.Tutorial={id:'00-tutorial'};
+G.Breakthrough={record(){},valid:()=>false};
 G.Sampler={demo:(c,p)=>{demonstrated=p.lock.id;return {label:'demo'}},canEnter:()=>true};
 G.Post={isCase:()=>false};G.Honors={hint:()=>''};G.Shop={has:()=>false,adFree:()=>true};
 G.UI={modal:m=>{modal=m},toast(){},josa:(w,a)=>a,esc:String};
@@ -90,6 +91,14 @@ for(const {key,n,id,stage,p,l,space} of all){
           else apply({set:token});
         }
     }
+  }
+  if (l.need?.after) {
+    const before=stage.props.find(o=>o.lock?.id===l.need.after);
+    assert.ok(before?.lock.then && (!before.if||G.Play.cond(before.if)) && G.Play.lockReady(before),key+' evidence unavailable');
+    assert.equal(G.Play.lockReady(p),false,key+' early question');
+    G.Play.examine(p);
+    assert.ok(modal.html.includes(l.need.say),key+' missing investigation response');
+    G.Play.unlocked(before);
   }
   assert.ok(visible()&&G.Play.lockReady(p),key+' not reachable');
   opened=modal=demonstrated=null;

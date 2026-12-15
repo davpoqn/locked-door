@@ -391,7 +391,7 @@ G.Workbench=(()=>{
     if(mode==='splice'){
       // Film gate. The dial under the glass and the two transport keys move the
       // same strip. Nothing is recorded until the player presses the splice lever.
-      tip('필름을 밀어 장면을 고르고 아래 손잡이로 이어 붙이세요.');
+      tip('필름을 밀어 이어 붙이세요.');
       let j=Math.max(0,idx);
       show(tabs()+header()+'<div class="wb-film">'+btn('‹','data-prev aria-label="앞 장면"')+
         '<output></output>'+btn('›','data-next aria-label="뒤 장면"')+'</div>'+
@@ -416,7 +416,7 @@ G.Workbench=(()=>{
       return;
     }
     if(mode==='press'){
-      tip('판단할 기록을 고른 뒤 알맞은 도장을 찍으세요. 다시 찍으면 바뀝니다.');
+      tip('기록을 골라 도장을 찍으세요. 덧찍으면 바뀝니다.');
       show('<div class="wb-ledger">'+labels.map((lab,i)=>btn('<small>'+number(i)+'</small><span>'+esc(lab)+'</span><b>'+esc(v[i]??'미결')+'</b>','data-slot="'+i+'"',i===active?'now':v[i]?'ink':'')).join('')+'</div><div class="wb-stamps">'+options.map((x,j)=>btn(esc(x),'data-seal="'+j+'"',j===idx?'ink':'')).join('')+'</div>');
       field.querySelectorAll('[data-seal]').forEach(b=>b.onclick=()=>{
         commit(+b.dataset.seal);
@@ -425,7 +425,7 @@ G.Workbench=(()=>{
       return;
     }
     if(mode!=='thread')return false;
-    tip('왼쪽 기록을 고르고 붉은 핀에서 어울리는 쪽지까지 실을 이으세요. 쪽지만 눌러도 됩니다.');
+    tip('기록을 고르고 쪽지를 누르거나 실로 이으세요.');
     show('<div class="wb-board">'+tabs()+'<div class="wb-strings">'+
       '<svg aria-hidden="true"><line/></svg><button type="button" class="wb-pin" aria-label="실을 끌어 연결"></button></div><div class="wb-stack">'+
       options.map((x,j)=>btn(esc(x),'data-tie="'+j+'"',j===idx?'ink':'')).join('')+'</div></div>');

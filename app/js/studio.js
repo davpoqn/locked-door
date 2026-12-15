@@ -65,7 +65,7 @@ G.Studio=(()=>{
       field.querySelector('[data-plot]').onclick=()=>{const s=x.value.padStart(2,'0')+y.value;for(let i=0;i<3;i++)set(i,s[i]);draw()};return;
     }
     if(mode==='wheel'){
-      tip('바깥 고리를 돌려 위쪽 금빛 눈금에 단어 번호를 맞춘 뒤 새기세요. 아래 단어를 눌러도 됩니다.');
+      tip('원판을 돌리거나 단어를 눌러 새기세요.');
       let j=Math.max(0,index(pool,v[active]));
       const step=360/pool.length;
       const teeth=seq(48,k=>'<path d="M90 15V'+(k%4?18:21)+'" stroke="#ad9365" stroke-width=".8" transform="rotate('+k*7.5+' 90 90)"/>')+seq(pool.length,(k)=>'<g transform="rotate('+k*step+' 90 90)"><path d="M90 12V22" stroke="#efcc84" stroke-width="3"/><text x="90" y="40" text-anchor="middle" fill="#efcc84" font-size="15">'+(k+1)+'</text></g>');
@@ -84,7 +84,7 @@ G.Studio=(()=>{
       ok.onclick=()=>pick(j);spin(j);return;
     }
     if(mode==='strike'){
-      tip('진술에서 모순되는 항목을 그어 지우세요. 한 개만 남으면 채택됩니다. 지운 항목은 다시 눌러 살릴 수 있어요.');
+      tip('하나만 남기고 그어 지우세요. 다시 누르면 복구돼요.');
       const marks=state.cross||(state.cross={});
       const excluded=marks[active]||(marks[active]=v[active]==null?[]:pool.map((x,i)=>x===v[active]?-1:i).filter(i=>i>=0));
       show(tabs()+'<div class="st-statements">'+pool.map((x,i)=>btn(esc(x),'data-eliminate="'+i+'" aria-pressed="'+excluded.includes(i)+'"',excluded.includes(i)?'struck':x===v[active]?'ink':'')).join('')+'</div>');

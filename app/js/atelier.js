@@ -366,7 +366,8 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
         q('.dress-status').textContent=name+'  ·  '+(mine?(n===GIFT?'첫 사건 보상':n?'소장':'기본 의상'):left?'체험 중  '+time+' 남음':'미리보기')+(active?'  ·  착용 중':'');
         loan.hidden=!!(mine||left);
         keep.disabled=active&&mine;
-        shownPrice=G.Shop.priceText(sku(n));
+        shownPrice=G.Shop.offerPrice(sku(n));
+        keep.hidden=!mine&&!shownPrice;
         keep.textContent=active?(mine?'착용 중':'영구 소장  '+shownPrice):mine||left?'이 옷 입기':'소장  '+shownPrice;
         if(left&&!mine&&!active){loan.hidden=false;loan.textContent='이 옷 입기';keep.textContent='소장  '+shownPrice}
         else loan.textContent=G.Shop.adFree()?'6시간 체험':'광고 보고 6시간 체험';
@@ -385,6 +386,7 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
       }
       function transact(trial){
         if(gift||n===GIFT||!n)return;
+        if(!trial&&(!shownPrice||G.Shop.offerPrice(sku(n))!==shownPrice))return status();
         const choice=n;
         G.UI.hide();
         const done=(ok,closed)=>{

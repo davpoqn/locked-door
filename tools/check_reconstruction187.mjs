@@ -2,7 +2,8 @@
 // These are physical test settings, never copied into the game bundle.
 import assert from 'node:assert/strict';
 export async function checkRecon187({run,sleep,send,size,capture,limit}){
-  const pictures=limit===19&&process.env.FOCUS_187!=='logic';
+  const current=process.env.FOCUS_187==='188';
+  const pictures=limit===19&&!current&&process.env.FOCUS_187!=='logic';
   const trials=[
     [[2,5],[4,5]],[[4,7],[10,7]],[[8,8,3],[8,8,4]],[[3,0,0],[2,0,0]],
     [[126,21],[126,20]],[[5,15,6],[5,15,7]],[[0,0,2],[10,0,2]],[[0,2,3,1],[3,2,3,1]],
@@ -50,7 +51,20 @@ export async function checkRecon187({run,sleep,send,size,capture,limit}){
     window.turn187=(key,v)=>{
       const buttons=q186('.r187-axes').children,input=q186('.r187 input');
       const choose=(j,n)=>{buttons[j].click();input.value=n;input.dispatchEvent(new Event('input'))};
-      if(key.startsWith('11.')){
+      if(q186('.r188')){
+        if(input)throw Error(key+' unexpected range');
+        const state=G.Play.cur.st.locks[cases187[key].prop.lock.id];
+        for(const [i,n] of v.entries()){
+          const value=()=>state.trial187?.values[i]??G.Recon187.info(key)[3][i][3];
+          const step=delta=>Array.from(buttons).find(el=>el.dataset.change===i+':'+delta);
+          for(let tries=0;value()!==n&&tries<32;tries++){
+            const button=(n<value()&&step(-1))||step(1);
+            if(button.disabled)throw Error('blocked '+key+' '+i+' '+n);
+            button.click();
+          }
+          if(value()!==n)throw Error('tap alternative '+key+' '+i);
+        }
+      }else if(key.startsWith('11.')){
         const prior=G.Play.cur.st.locks[cases187[key].prop.lock.id].trial187?.values?.[1]||0;
         for(let i=0;i<5;i++)if(((v[1]^prior)>>i)&1){choose(0,i);buttons[1].click()}
         choose(0,0);
@@ -61,6 +75,10 @@ export async function checkRecon187({run,sleep,send,size,capture,limit}){
     return Object.keys(cases187).sort();
   })()`);
   assert.equal(keys.length,limit);
+  if(current){
+    const {checkHands188}=await import('./check_hands188.mjs');
+    await checkHands188({keys,run,send,sleep,capture,size,limit});
+  }
   console.log('AUDIT',await run('Object.values(cases187).map(({key,mode})=>key+" "+mode)'));
   for(const [w,h] of [[320,568],[844,390],[390,844]]){
     await size(w,h);await sleep(135);

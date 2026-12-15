@@ -1998,7 +1998,7 @@ G.Space = (() => {
     entries.forEach((e) => {
       if (!e.p.lock) return;
       let el = lockTags.get(e);
-      const live = show && (G.Play.cur?.themeId === '00-tutorial' || (st.hints>=2 && st.seen[e.id])) && lockLive(e) && (!e.p.lock.need?.requireCards||G.Play.lockReady(e.p)) && e !== near && e !== (fp?FP.target:target)?.e;
+      const live = show && (G.Play.cur?.themeId === '00-tutorial' || (st.hints>=2 && st.seen[e.id])) && lockLive(e) && (!e.p.lock.need||G.Play.lockReady(e.p)) && e !== near && e !== (fp?FP.target:target)?.e;
       if (!live) { if (el) el.hidden = true; return; }
       if (fp && Math.hypot(e.center.x - FP.stand.x, e.center.z - FP.stand.z) > 8) { if (el) el.hidden = true; return; }
       const sp = project(roomG.localToWorld(new V(e.center.x, e.top + (fp ? 0.08 : 0.5), e.center.z)));
@@ -2422,6 +2422,23 @@ G.Space = (() => {
   }
 
 
+  // Keep the viewing point on the room side of the enclosing walls/ceiling.
+  // A lens on a tall door may otherwise be in the next room. Widen it only
+  // when moving the eye closer, so the subject keeps its original framing.
+  function frameLens(eye, aim) {
+    const span=eye.distanceTo(aim);
+    if(fpMode()&&!room.outdoor){
+      const local=roomG.worldToLocal(eye), h=room.height||2.8;
+      local.set(clamp(local.x,.16,W-.16),clamp(local.y,.13,h-.19),clamp(local.z,.16,D-.16));
+      roomG.localToWorld(local);
+    }
+    const dist=Math.max(.05,eye.distanceTo(aim));
+    const fov=clamp(360/Math.PI*Math.atan(Math.tan(Math.PI/12)*span/dist),30,68);
+    if(Math.abs(lensCam.fov-fov)>.001){lensCam.fov=fov;lensCam.updateProjectionMatrix()}
+    lensCam.userData.aim=aim;
+    lensCam.position.copy(eye);
+    lensCam.lookAt(aim);
+  }
   function focus(p) {
     const e = entries.find((x) => x.p === p || (p && p._id && x.id === p._id));
     if (!e || !lensRenderer) return;
@@ -2439,6 +2456,19 @@ G.Space = (() => {
     if (e.def.kind !== 'wall' && size.y < 0.15) sMax = Math.min(sMax, 0.9);
     const d = 0.35 + sMax * 1.6;
     const cw = roomG.localToWorld(e.center.clone());
+    // Match the recorded portrait, facing the person in their local frame.
+    // The old high, fixed world angle could see only the ceiling or their back.
+    if (e.group.userData.npc && e.p.model==='common:person') {
+      const h=e.group.userData.npc.s?.height||1.7;
+      return frameLens(e.group.localToWorld(new V(.11,h*.85,h*.88)),
+        e.group.localToWorld(new V(0,h*.82,0)));
+    }
+    // The broken leaf is almost perpendicular to its frame. Its box centre
+    // points through the doorway. Look across the edge of the leaf instead.
+    if (e.p.model==='bedroom-door' && e.p.opts?.broken) {
+      return frameLens(e.group.localToWorld(new V(.46,1.15,1.31)),
+        e.group.localToWorld(new V(-.35,.965,.796)));
+    }
     let dirW;
     if (e.def.kind === 'wall') {
       const n = new V(0, 0, 1).applyAxisAngle(UP, ((e.p.rot || 0) * Math.PI) / 180).applyAxisAngle(UP, viewAng);
@@ -2449,12 +2479,9 @@ G.Space = (() => {
       const table = e.p.model === "library-table";
       const target = e.group.localToWorld(table ? new V(1.08,.766,.08) : new V(0,3.405,1.97));
       const eye = e.group.localToWorld(table ? new V(1.15,2.24,.50) : new V(.06,3.28,5.22));
-      lensCam.position.copy(eye); lensCam.lookAt(target);
-      lensCam.userData.aim = target; return;
+      return frameLens(eye,target);
     }
-    lensCam.userData.aim = null;
-    lensCam.position.copy(cw).addScaledVector(dirW, d);
-    lensCam.lookAt(cw);
+    frameLens(cw.clone().addScaledVector(dirW,d),cw);
   }
   function unfocus() {
     G.Macro?.clear();
@@ -2477,9 +2504,11 @@ G.Space = (() => {
         if (occRay.intersectBox(o.wbox, hp) && hp.distanceTo(lensCam.position) < len - 0.15) { o.group.visible = false; hid.push(o); }
       }
     }
-    lensRenderer.render(scene, lensCam);
-    hid.forEach((o) => { o.group.visible = true; });
-    token.visible = tv;
+    try { lensRenderer.render(scene, lensCam); }
+    finally {
+      hid.forEach((o) => { o.group.visible = true; });
+      token.visible = tv;
+    }
     const lens = $('lens').getBoundingClientRect();
     const cxl = lens.left + lens.width / 2, cyl = lens.top + lens.height / 2, r = lens.width / 2;
     const tp = project(roomG.localToWorld(focusE.center.clone()));

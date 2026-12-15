@@ -66,7 +66,7 @@ try {
   await send('Page.navigate',{url:pathToFileURL(path.resolve('app/index.html')).href});
   for(let i=0;i<120&&!await run('!!(window.G?.Play && G.Save.data && G.Hero3D.ready)');i++)await sleep(120);
   await run('G.Intro3D.stop();G.UI.hide();const cv=document.getElementById("space");cv.replaceWith(cv.cloneNode());true');
-  const debug=`entries,room,W,D,FP,blocked,findPath,clearLine,inspectHere,walkTo,camT,PAN,project,stopApproach,
+  const debug=`entries,room,W,D,FP,blocked,findPath,clearLine,inspectHere,walkTo,camT,PAN,project,stopApproach,lensCam,
     pending:()=>fpMode()?FP.target:target,
     reset(x,z){
       stopApproach();FP.stand.x=st.px=x;FP.stand.z=st.py=z;
@@ -121,6 +121,7 @@ try {
       return ids;
     })()`);
     const results=[],band=process.argv.find(v=>v.startsWith('--only='))?.slice(7).split(',');
+    await run('window.testLens='+JSON.stringify(process.argv.includes('--lens')));
     const probe=(id,n)=>{
       start(id,n);
       const out=[];
@@ -139,6 +140,16 @@ try {
             e.group.visible=e.visible=false;continue;
           }
           row.visible++;if(e.p.lock)row.locks++;
+          if(window.testLens){
+            s.focus(e.p);
+            const lc=d.lensCam,v=d.roomG.worldToLocal(lc.position.clone()),t=lc.userData.aim;
+            row.lenses=(row.lenses||0)+1;
+            if(!t||![...v.toArray(),...t.toArray(),lc.fov].every(Number.isFinite)
+                ||lc.position.distanceTo(t)<lc.near||lc.position.distanceTo(t)>lc.far
+                ||lc.fov<29.99||lc.fov>68.01)row.fail.push([e.id,'lens framing']);
+            if(mode==='fp'&&!d.room.outdoor&&(v.x<0||v.x>d.W||v.z<0||v.z>d.D||v.y<0||v.y>(d.room.height||2.8)))row.fail.push([e.id,'lens outside']);
+            s.unfocus();
+          }
           d.inspectHere(e);
           if(window.hitID!==e.id)row.fail.push([e.id,'inspect']);
           d.reset(x,z);s.goTo(e.p);

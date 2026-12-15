@@ -60,7 +60,7 @@ G.registerRoom('16-d-zaka', 4, {
         { label: '전등을 흔든다', if: 'twisted', set: 'rejoin', give: 'bulbtest', say: '갓이 달그락 흔들리는 순간 지직 — 깜빡이더니 불이 들어왔다. 그 밤 아케치가 당황해 전등을 건드리며 스위치를 비틀었을 때처럼.' },
       ] },
     { id: 'lamp3', model: 'tsuri-dento', at: [2.275, 1.82], y: 1.64, rot: 0, if: 'rejoin', opts: { lit: true, state: 'rejoined', swing: 0.2 }, name: '다시 켜진 전등',
-      look: '코드째 조금 흔들리며 켜져 있다. 아무도 스위치를 끄지 않았다. 선이 저절로 끊겼다가 흔들려 다시 붙은 것이다.' },
+      look: '전등이 코드째 흔들리며 빛을 낸다. 아무도 스위치를 끄지 않았다.' },
     { id: 'chadansu', model: 'chadansu', at: [1.35, 3.42], rot: 180, state: { open: 'cha' }, name: '찻장', look: '찻잔과 차 통. 흐트러진 데가 없다.',
       actions: [{ label: '위 미닫이를 연다', if: '!cha', set: 'cha', say: '찻잎 통과 사탕 단지. 손댄 흔적이 없다.' }] },
     { id: 'kyodai', model: 'kyodai', at: [2.15, 3.38], rot: 180, name: '경대', look: '안주인의 작은 경대. 거울을 덮은 꽃무늬 천이 반쯤 걷혀 있다.',

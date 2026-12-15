@@ -125,7 +125,20 @@
         x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(px + bw - 2, h - bh, 1, bh);
         x.fillStyle = r() > 0.4 ? 'rgba(200,170,90,.75)' : 'rgba(20,15,10,.5)';
         x.fillRect(px + 1, h - bh + 6, bw - 3, 2); x.fillRect(px + 1, h - 12, bw - 3, 2);
-        if (dusty) { x.fillStyle = 'rgba(170,160,140,.35)'; x.fillRect(px, h - bh, bw - 1, bh); }
+        if(dusty){
+          x.fillStyle='#a4987845';x.fillRect(px,h-bh,bw-1,bh);
+          if(k.startsWith('stack-')){
+            const cap=h-bh;
+            x.fillStyle='#170f10a9';x.fillRect(px,cap,1,bh);
+            x.fillStyle='#e1c29264';x.fillRect(px+1,cap+1,1,bh-1);
+            if(bw>=9){
+              const band=Math.round(cap+bh*.37);
+              x.fillStyle='#29150fae';x.fillRect(px+1,band,bw-3,14);
+              x.fillStyle='#d1a465aa';
+              for(const y of [band,band+14,h-18,h-9])x.fillRect(px+1,y,bw-3,1.6);
+            }
+          }
+        }
         px += bw + (r() > 0.93 ? 8 : 0);
       }
     });

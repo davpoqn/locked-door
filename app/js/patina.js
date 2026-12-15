@@ -726,8 +726,19 @@ function archivalFloor(x,rm,style,r){
       if(e.p.model==='common:person'&&e.group){
         const u=e.group.position.x,v=e.group.position.z,theta=e.group.rotation.y;
         ctx.save();ctx.scale(512/w,512/d);ctx.translate(u,v);ctx.rotate(-theta);
-        wash(ctx,0,0,.48,.38,'#100b08a1');
-        for(const side of [-1,1])wash(ctx,side*.09,.029,.115,.201,'#100905de');
+        if(rm.title==='갱내 사무소'||rm.title==='역 구내'){
+          // Perpendicular to the shoe, a small contact core and a broad
+          // low-contrast penumbra. No extra light or free-standing decal.
+          wash(ctx,0,.015,.55,.42,'#1a12108f');
+          wash(ctx,0,.028,.33,.23,'#19110f8e');
+          for(const side of [-1,1]){
+            wash(ctx,side*.092,.021,.108,.211,'#0f0d0aa3');
+            wash(ctx,side*.091,.024,.075,.142,'#120f0dee');
+          }
+        }else{
+          wash(ctx,0,0,.48,.38,'#100b08a1');
+          for(const side of [-1,1])wash(ctx,side*.09,.029,.115,.201,'#100905de');
+        }
         ctx.restore();continue;
       }
       const {min:a,max:b}=e.foot||e.box,dx=(b.x-a.x),dz=(b.z-a.z);

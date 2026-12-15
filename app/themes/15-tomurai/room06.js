@@ -72,7 +72,7 @@ G.registerRoom('15-tomurai', 6, {
       actions: [{ label: '끈을 풀어 숲 끝 소나무에 묶어 둔다', if: 'fled', set: 'moved', say: '끌고 가려 했으나 돼지는 경련을 일으켜 주저앉았다. 숲 끝 소나무에 묶어 두고 운전수를 B읍 파출소로 보냈다. “독을 먹인 거야.”' }] },
     { model: 'tied-rope', at: [17.0, 20.2], rot: 0, if: 'moved', opts: { tree: true }, deco: true },
     { id: 'candy', model: 'poison-candy-scatter', at: [12.8, 23.0], y: 0.29, rot: 0, if: '@0449', name: '선로 위의 과자',
-      look: '레일 사이에 꽃 모양 과자가 흩어졌다. 범인이 돼지에게 잔뜩 뿌린 것이다.',
+      look: '두 레일 사이에 꽃 모양 과자가 여럿 흩어져 있다.',
       actions: [{ label: '종이에 싸서 외투 주머니에 넣는다', if: 'fled&!got_bait', give: 'bait', say: '먹다 남은 과자 석 장 반을 갱지에 싸 넣었다. 가타야마는 처음부터 이것을 손에 넣으려 했다.' }] },
     { model: 'telegraph-pole', at: [4, 28.4], rot: 0, deco: true },
   ],

@@ -41,7 +41,7 @@ G.registerRoom('13-kokushikan', 11, {
       lock: {
         id: 'kuss', log: '갱도로 지하 묘실에 들어가 KÜSS가 가리키는 것을 찾았다. 로댕의 ‘입맞춤’이다.', type: 'choice', labels: ['네 글자가 가리키는 것'], button: '수첩에 적는다',
         options: ['로댕 ‘입맞춤’', '물망초 단지', '나무껍질 정자 시구', '장미창', '인형 시계'], answer: ['로댕 ‘입맞춤’'], maxTries: 3,
-        prompt: '문에 남은 <b>K · Ü · S · S</b>. 노부코가 남긴 말은 이 성관의 <b>무엇</b>을 가리키나.',
+        prompt: '문에 남은 <b>K · Ü · S · S</b>. 이 글자는 성관의 <b>무엇</b>을 가리키나.',
         then: { give: 'kussnote', say: 'Küss — 입맞춤하라. 큰 홀 벽난로 선반의 ‘입맞춤’, DER KUSS.' },
       } },
 
