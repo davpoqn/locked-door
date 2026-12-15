@@ -158,69 +158,25 @@ G.Library3D = (() => {
   // ───────── 책 ─────────
   const W = 0.46, H = 0.66, D = 0.11, SHELF_S = 0.62;
   let edgeV, edgeH;
-  // 표지 바탕: 천 결, 가장자리 그늘, 책등 쪽 그늘, 이중 테두리
-  function coverFrame(x, c, w, h) {
-    x.fillStyle = c.bg; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < 240; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`; x.fillRect(Math.random() * w, 0, 1 + Math.random() * 2, h); }
-    for (let i = 0; i < 180; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.06})`; x.fillRect(Math.random() * w, 0, 1 + Math.random() * 3, h); }
-    const vg = x.createRadialGradient(w / 2, h / 2, 140, w / 2, h / 2, 470); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.38)'); x.fillStyle = vg; x.fillRect(0, 0, w, h);
-    const sg = x.createLinearGradient(0, 0, 44, 0); sg.addColorStop(0, 'rgba(0,0,0,.5)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = sg; x.fillRect(0, 0, 44, h);
-    x.strokeStyle = hexA(c.accent, 0.65); x.lineWidth = 3; x.strokeRect(36, 36, w - 72, h - 72); x.lineWidth = 1.3; x.strokeRect(48, 48, w - 96, h - 96);
-  }
   const eraShort = (t) => String(t.era || '').split(',')[0].trim();
-  // 해결 전 표지: 한국어 사건 이름과 나라·시대만. 원제·작가는 숨긴다(해결하면 드러난다).
-  function hiddenCoverCanvas(t, icon) {
-    const c = t.cover;
-    return canvas(512, 736, (x, w, h) => {
-      coverFrame(x, c, w, h);
-      x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-      x.fillStyle = c.accent; x.font = '400 24px "Gowun Batang", serif';
-      x.fillText(`${(G.COUNTRY && G.COUNTRY[t.country]) || ''} · ${eraShort(t)}`, w / 2, 116, w - 120);
-      x.fillRect(w / 2 - 60, 140, 120, 1.6);
-      x.fillStyle = c.ink;
-      if ([...t.title].length <= 5) { x.font = '700 76px "Gowun Batang", serif'; x.fillText(t.title, w / 2, 290, w - 110); }
-      else {
-        x.font = '700 62px "Gowun Batang", serif';
-        const words = t.title.split(' '); let l1 = '', l2 = '';
-        words.forEach((wd) => { if (!l2 && x.measureText((l1 ? l1 + ' ' : '') + wd).width < 380) l1 = (l1 ? l1 + ' ' : '') + wd; else l2 = (l2 ? l2 + ' ' : '') + wd; });
-        if (!l1) { l1 = l2; l2 = ''; }
-        x.fillText(l1, w / 2, l2 ? 252 : 290, w - 110); if (l2) x.fillText(l2, w / 2, 330, w - 110);
-      }
-      if (icon) x.drawImage(icon, w / 2 - 58, 400, 116, 116);
-      x.fillStyle = hexA(c.accent, 0.9); x.font = '400 21px "Gowun Batang", serif'; x.fillText('원작 · ? ? ?', w / 2, 620);
-      x.fillStyle = hexA(c.ink, 0.55); x.font = '400 16px "Gowun Dodum", sans-serif'; x.fillText('사건을 해결하면 드러납니다', w / 2, 652);
-    });
+  const plates = new Map();
+  // 서재 입장을 기다리게 하지 않는다. 늦게 도착한 삽화는 그 책의 현재 상태에만 덧입힌다.
+  function loadPlate(t, i) {
+    const img = new Image();
+    img.onload = () => {
+      plates.set(t.id, img);
+      const bk = books[i];
+      if (bk?.userData.coverKey) refreshCover(bk, true);
+    };
+    img.src = G.Bindings.image(t);
   }
-  // 잠긴 책(세 권씩 열리는 서재): 숨긴 표지를 어둡게 덮고 사슬과 자물쇠를 건다. 제목은 보인다.
-  function lockedCoverCanvas(t, icon) {
-    const base = hiddenCoverCanvas(t, icon);
-    return canvas(512, 736, (x, w, h) => {
-      x.drawImage(base, 0, 0);
-      x.fillStyle = 'rgba(6,6,10,.58)'; x.fillRect(0, 0, w, h);
-      // 사슬: 표지를 가로지르는 고리 띠 둘
-      const chain = (y0, y1) => {
-        const n = 13;
-        for (let i = 0; i <= n; i++) {
-          const k = i / n, cx = 20 + (w - 40) * k, cy = y0 + (y1 - y0) * k;
-          x.save(); x.translate(cx, cy); x.rotate(Math.atan2(y1 - y0, w - 40));
-          x.strokeStyle = '#1b1d22'; x.lineWidth = 11; x.beginPath(); x.ellipse(0, 0, 22, i % 2 ? 7 : 12, 0, 0, Math.PI * 2); x.stroke();
-          x.strokeStyle = '#9aa3b2'; x.lineWidth = 6; x.stroke(); x.restore();
-        }
-      };
-      chain(330, 470); chain(470, 330);
-      // 자물쇠
-      x.save(); x.translate(w / 2, 400);
-      x.strokeStyle = '#1b1d22'; x.lineWidth = 22; x.beginPath(); x.arc(0, -18, 40, Math.PI, 0); x.lineTo(40, 10); x.moveTo(-40, -18); x.lineTo(-40, 10); x.stroke();
-      x.strokeStyle = '#8d96a6'; x.lineWidth = 13; x.stroke();
-      x.fillStyle = '#d4a63a'; x.strokeStyle = '#1b1d22'; x.lineWidth = 6;
-      x.beginPath(); x.roundRect ? x.roundRect(-62, 4, 124, 96, 16) : x.rect(-62, 4, 124, 96); x.fill(); x.stroke();
-      x.fillStyle = '#1b1d22'; x.beginPath(); x.arc(0, 40, 11, 0, Math.PI * 2); x.fill(); x.fillRect(-6, 44, 12, 30);
-      x.restore();
-      x.fillStyle = 'rgba(6,6,10,.75)'; x.fillRect(40, 588, w - 80, 78);
-      x.textAlign = 'center'; x.fillStyle = '#f3ead8'; x.font = '700 30px "Gowun Batang", serif'; x.fillText('잠긴 책', w / 2, 624);
-      x.fillStyle = 'rgba(243,234,216,.75)'; x.font = '400 17px "Gowun Dodum", sans-serif'; x.fillText('골라야 열리는 책', w / 2, 654);
-    });
+  function jacket(t, icon, art, options) {
+    return canvas(512, 736, x => G.Bindings.paint(x, t, art, icon, options));
   }
+  const hiddenCoverCanvas = (t, icon, art = plates.get(t.id)) => jacket(t, icon, art);
+  const lockedCoverCanvas = (t, icon, art = plates.get(t.id)) => jacket(t, icon, art, {locked:true});
+  const realCoverCanvas = (t, icon, stamp, art = plates.get(t.id)) => jacket(t, icon, art, {revealed:true, stamp});
+
   // 도장(표지 오른쪽 아래와 사건 기록 카드): 붉은 잉크, 해결 날짜·시각과 탐정 이름. 군데군데 잉크가 덜 묻었다.
   const pad2 = (n) => String(n).padStart(2, '0');
   const dstr = (d) => `${d.getFullYear()}. ${pad2(d.getMonth() + 1)}. ${pad2(d.getDate())}`;
@@ -241,40 +197,6 @@ G.Library3D = (() => {
       x.globalCompositeOperation = 'destination-out';
       for (let i = 0; i < 900; i++) { x.globalAlpha = Math.random() * 0.65; x.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.2, 1 + Math.random() * 2.2); }
       x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
-    });
-  }
-  // 해결 뒤 표지: 원제·작가. stamp(캔버스)가 있으면 오른쪽 아래에 도장.
-  function realCoverCanvas(t, icon, stamp) {
-    const c = t.cover, latin = t.script === 'latin';
-    return canvas(512, 736, (x, w, h) => {
-      coverFrame(x, c, w, h);
-      const kick = `${(G.COUNTRY && G.COUNTRY[t.country]) || ''} · ${t.year}`;
-      if (latin) {
-        x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-        x.fillStyle = c.accent; x.font = '400 24px "Gowun Batang", serif'; x.fillText(kick, w / 2, 116);
-        x.fillRect(w / 2 - 60, 140, 120, 1.6);
-        x.fillStyle = c.ink; x.font = '600 56px "Cormorant Garamond", Georgia, serif';
-        const lines = []; let cur = '';
-        t.original.split(' ').forEach((wd) => { const s = cur ? cur + ' ' + wd : wd; if (x.measureText(s).width > 360 && cur) { lines.push(cur); cur = wd; } else cur = s; });
-        lines.push(cur);
-        const y0 = 214 + (3 - lines.length) * 26;
-        lines.forEach((ln, i) => x.fillText(ln, w / 2, y0 + i * 60));
-        x.fillStyle = c.accent; x.fillRect(w / 2 - 60, y0 + (lines.length - 1) * 60 + 30, 120, 1.6);
-        if (icon) x.drawImage(icon, w / 2 - 62, 432, 124, 124);
-        x.fillStyle = c.ink; x.font = 'italic 600 32px "Cormorant Garamond", Georgia, serif'; x.fillText(t.author, w / 2, 648);
-      } else {
-        x.textAlign = 'left'; x.fillStyle = c.accent; x.font = '400 24px "Gowun Batang", serif'; x.fillText(kick, 76, 108);
-        const chars = [...t.original].filter((ch) => ch !== ' '), n = chars.length;
-        const size = n <= 2 ? 116 : n <= 4 ? 88 : n <= 5 ? 74 : n <= 7 ? 60 : 50;
-        x.textAlign = 'center'; x.textBaseline = 'top'; x.fillStyle = c.ink;
-        x.font = `700 ${size}px "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif`;
-        chars.forEach((ch, i) => x.fillText(ch, 392, 148 + i * size * 1.03));
-        x.globalAlpha = 0.92; x.font = '700 34px "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif';
-        [...t.author].filter((ch) => ch !== ' ').forEach((ch, i) => x.fillText(ch, 150, 176 + i * 38));
-        x.globalAlpha = 1;
-        if (icon) x.drawImage(icon, w / 2 - 58, 560, 116, 116);
-      }
-      if (stamp) { x.save(); x.translate(w - 133, h - 149); x.rotate(-0.21); x.drawImage(stamp, -113, -113, 226, 226); x.restore(); }
     });
   }
   function spineCanvas(t) {
@@ -1687,6 +1609,7 @@ G.Library3D = (() => {
     STEP = TAU / list.length;
     bindInput();
     layout();
+    list.forEach(loadPlate);
     // 표지 글꼴과 문양이 준비되면 책을 만든다
     ready = (async () => {
       await loadHero(sex());
@@ -1696,7 +1619,7 @@ G.Library3D = (() => {
         const cjk = list.filter((t) => t.script !== 'latin').map((t) => t.original + t.author).join('');
         const ko = list.map((t) => t.title + t.authorKo + eraShort(t)).join('') + '프랑스미국영국일본한국 ·0123456789제장원작?사건해결탐정.:' + playerName();
         await Promise.all([
-          document.fonts.load('400 16px "Gowun Dodum"', '사건을 해결하면 드러납니다'),
+          document.fonts.load('400 16px "Gowun Dodum"', '사건을 해결하면 원작 공개잠긴 책 · 미리보기'),
           document.fonts.load('600 17px "Cormorant Garamond"', 'CASE CLOSED'),
           document.fonts.load('600 56px "Cormorant Garamond"', list.map((t) => t.original).join(' ')),
           document.fonts.load('italic 600 32px "Cormorant Garamond"', list.map((t) => t.author).join(' ')),
@@ -1708,7 +1631,7 @@ G.Library3D = (() => {
         ]);
       })();
       await Promise.race([fonts.catch(() => {}), new Promise((r) => setTimeout(r, 3500))]);
-      const icons = await Promise.all(list.map((t) => loadImg(G.ICON(t.icon).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" `).replace('stroke="currentColor"', `stroke="${t.cover.accent}"`))));
+      const icons = await Promise.all(list.map((t) => loadImg(G.ICON(t.icon).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" `).replace('stroke="currentColor"', `stroke="#ffe19a"`))));
       list.forEach((t, i) => makeBook(t, i, icons[i]));
     })();
   }

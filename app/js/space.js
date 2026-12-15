@@ -279,6 +279,7 @@ G.Space = (() => {
     if(mark)mark.visible=false;
   }
   function clear() {
+    scene.fog = null;
     G.Macro?.clear();
     G.Direction?.clear();
     stopApproach();
@@ -326,7 +327,7 @@ G.Space = (() => {
     if (sw && (st.viewPick === 'fp' || st.viewPick === 'top')) mode = st.viewPick;
     tokDir = null; pendFace = null;
     const fp = fpMode();
-    viewAng = viewBase = fp ? 0 : (CUT_ANG[rm.cut || 's'] || 0);
+    viewAng = viewBase = fp ? 0 : G.Artisan?.garden(rm) ? .32 : (CUT_ANG[rm.cut || 's'] || 0);
     PAN.on = PAN.drag = false;   // 조감 기울기는 TOP.elev(45°)로 고정한다(예전에 끌어서 바꿔 저장한 camElev 는 이제 쓰지 않는다)
     pivot.rotation.y = viewAng;
     roomG.position.set(-W / 2, 0, -D / 2);
@@ -341,7 +342,7 @@ G.Space = (() => {
     const style = rm.floorStyle || (rm.outdoor ? 'earth' : 'tile');
     voidBoxes = voidsOf(rm);
     roomG.add(outer = outerGround(rm, style));
-    if (!fp && !voidBoxes.length) G.surround?.(roomG,rm,W,D);
+    if (!fp && !voidBoxes.length && !G.Artisan?.garden(rm)) G.surround?.(roomG,rm,W,D);
 
     const baseFloor = (style === 'tile' ? T.floorTex(rm.floor || '#5b4a38') : groundTex(style, rm.floor || '#3d3227'));
     const ft = voidBoxes.length ? baseFloor.clone() : baseFloor;
@@ -362,6 +363,7 @@ G.Space = (() => {
     buildPartitions(rm, H);
     buildBuildings(rm);
     (rm.props || []).forEach((p, i) => addEntry(p, i));
+    G.Artisan?.dress(rm, roomG, floorMesh, scene, H, fp);
     G.Casebook?.setup(G.Play.cur,roomG,entries);
     buildLights(rm);
     makeLamps();
@@ -616,7 +618,9 @@ G.Space = (() => {
     const T = G.Toon;
     const color = (side) => (rm.walls && rm.walls[side]) || rm.wall || '#8d8a82';
     const mat = (side, len, h) => {
-      return new THREE.MeshLambertMaterial({map:G.Patina.wall(color(side),len,h,rm.title+side)});
+      const map=G.Patina.wall(color(side),len,h,rm.title+side);
+      G.Artisan?.wall(rm,map,len,h,side);
+      return new THREE.MeshPhongMaterial({map,bumpMap:map,bumpScale:.017,specular:0x090805,shininess:14,userData:{fieldwork:true}});
     };
     const lip = 0.22;
     const spec = {
@@ -686,8 +690,11 @@ G.Space = (() => {
         const L = b - a, c = (a + b) / 2;
         const cx = horiz ? c : x1, cz = horiz ? z1 : c;
         const sx = horiz ? L : t, sz = horiz ? t : L;
-        const m = tex.clone(); m.needsUpdate = true; m.repeat.set(L / 1.2, h / 1.2);
-        const box = T.box(sx, h, sz, 0, cx, h / 2, cz, { mat: T.mat(0xffffff, { map: m }) });
+        const detail=!rm.outdoor&&G.Artisan?.partition(rm,tex,L,h);
+        const m = detail||tex.clone();
+        if(!detail){m.needsUpdate=true;m.repeat.set(L / 1.2, h / 1.2)}
+        const mat=detail?new THREE.MeshPhongMaterial({map:m,bumpMap:m,bumpScale:.016,specular:0x171510,shininess:22,userData:{fieldwork:true}}):T.mat(0xffffff,{map:m});
+        const box = T.box(sx, h, sz, 0, cx, h / 2, cz, {mat});
         box.userData.wall = true; roomG.add(box);
         roomG.add(T.box(sx + 0.01, 0.03, sz + 0.01, 0x15171d, cx, h + 0.015, cz, { edges: false }));
         wallBoxes.push(new THREE.Box3(new V(cx - sx / 2, 0, cz - sz / 2), new V(cx + sx / 2, h, cz + sz / 2)));
@@ -764,6 +771,7 @@ G.Space = (() => {
         }
       }
       G.Patina.architecture(grp,b,T);
+      if (G.Artisan?.garden(rm)) G.Artisan.pavilion(grp,b,roofMat,wt);
       (b.chimneys || []).forEach(([x, z]) => grp.add(T.box(0.6, rH + 1.0, 0.5, b.chimney || '#7a4a3a', x, h + (rH + 1.0) / 2, z)));
       grp.traverse((m) => { if (m.isMesh && !m.userData.hull) { m.castShadow = true; m.receiveShadow = true; } });
       grp.userData.wall = true;
@@ -816,6 +824,7 @@ G.Space = (() => {
     if (e.group && key === e.key) return false;
     if (e.group) { roomG.remove(e.group); disposeTree(e.group); }
     const g = e.def.build(e.p.model === 'common:person' ? Object.assign({ _who: { theme: room.theme, id: e.p.id, name: e.p.name } }, opts) : opts);
+    G.Artisan?.foliage(g, e.p, opts);
     const off = digOf(e, true).off || [0, 0];   // 플레이어가 밀어 둔 만큼
     g.position.set(e.p.at[0] + off[0], e.p.y || 0, e.p.at[1] + off[1]);
     g.rotation.y = ((e.p.rot || 0) * Math.PI) / 180;
@@ -823,7 +832,7 @@ G.Space = (() => {
     if (e.p.scale) g.scale.setScalar(e.p.scale);
     if (e.p.sx) g.scale.x = e.p.sx;
     g.userData.spaceEntry = e;
-    g.traverse((m) => { if (m.isMesh && !m.userData.hull) { m.castShadow = !e.p.finish; m.receiveShadow = true; } });
+    g.traverse((m) => { if (m.isMesh && !m.userData.hull) { m.castShadow = !e.p.finish && !m.userData.imprint; m.receiveShadow = true; } });
     roomG.add(g);
     e.group = g; e.key = key; e.opts = opts;
     measure(e);
@@ -883,6 +892,10 @@ G.Space = (() => {
       hemi.color.setHex(0xb4c6dd); hemi.intensity = room.outdoor ? .67 : .55;
       keyLight.color.setHex(0xffe5bf); keyLight.intensity = room.outdoor ? .77 : .66;
       amb.intensity = .23;
+      if (G.Artisan?.garden(room)) {
+        hemi.color.setHex(0xb1d2ea); hemi.groundColor.setHex(0x51443a);
+        hemi.intensity=.78; keyLight.color.setHex(0xffdda9); keyLight.intensity=.88;
+      }
     }
     if (heroLight) heroLight.intensity = m.hero || 0;
     if (sky && sky.visible) {   // 하늘과 방 밖 땅을 시각에 맞춘다
@@ -997,7 +1010,7 @@ G.Space = (() => {
   function collectPick() {
     pickList = [];
     roomG.traverse((m) => {
-      if (!m.isMesh || m.userData.hull || m === token) return;
+      if (!m.isMesh || m.userData.hull || m.userData.noPick || m === token) return;
       // 등장인물의 뼈대 메시(SkinnedMesh)는 빼고 자리 상자(npcBox)로 고른다: r128 은 뼈대 메시를 꼭짓점마다 뼈 변환해 레이캐스트해
       // 사람 둘 있는 방에서 겨냥 한 번이 ~115ms(헤드리스), 1인칭이 초당 6~7장으로 끊겼다(12-15 사진 보드 교차검증, 10편 3번 방).
       if (m.isSkinnedMesh && npcHolder(m)) return;
@@ -1885,15 +1898,21 @@ G.Space = (() => {
     if (u.sp) { u.sp.scale.set(u.H / 2 * k * u.flip, u.H * k, 1); u.sp.material.rotation = Math.sin(walkT) * 0.04 * walkAmp; } else token.scale.setScalar(k);
     lastX = st.px; lastZ = st.py;
 
-    ELEV = ((room.buildings?.length && camera.aspect < 1 ? 34 : TOP.elev) * Math.PI) / 180;
+    const garden = G.Artisan?.garden(room);
+    ELEV = ((garden ? 32 : room.buildings?.length && camera.aspect < 1 ? 34 : TOP.elev) * Math.PI) / 180;
     const tanV = Math.tan((camera.fov * Math.PI) / 360), asp = camera.aspect, se = Math.sin(ELEV), ce = Math.cos(ELEV);
     const c = Math.abs(Math.cos(viewAng)), s = Math.abs(Math.sin(viewAng));
     const ew = c * W + s * D, ed = s * W + c * D;
     // 가까이 볼 때의 거리: 짧은 변이 약 (half×2) m. 세로로 좁은 화면은 너비를 다 맞추면 너무 멀어져 탐정이 콩알만 해지므로 너비는 0.75 비율까지만 맞춘다
     const close = (asp < 1 ? TOP.halfPortrait : TOP.half) / Math.min(tanV * Math.max(asp, 0.75), tanV / se);
     const fit = Math.max((ew / 2 + 0.8) / (tanV * asp), ((ed / 2 + 0.8) * se) / tanV);    // 방 전체가 보이는 거리
-    const want = lerp(close, Math.max(close, fit), room.buildings?.length && asp<1 ? zoom + .045*(1-zoom) : zoom);
+    const framing=garden&&asp<1 ? zoom*(.52+.48*zoom) : room.buildings?.length&&asp<1 ? zoom+.045*(1-zoom) : zoom;
+    const want = lerp(close, Math.max(close, fit), framing);
     camD = first ? want : camD + (want - camD) * (1 - Math.exp(-dt * 6));
+    if (garden && scene.fog) {
+      scene.fog.near = camD + 1;
+      scene.fog.far = camD + 16;
+    }
     const hw = camD * tanV * asp, hd = (camD * tanV) / se;
     const pw = roomG.localToWorld(new V(st.px, 0, st.py));
     let gx = first ? pw.x : camT.x, gz = first ? pw.z : camT.z;
@@ -1916,7 +1935,7 @@ G.Space = (() => {
     PAN.px = pw.x; PAN.pz = pw.z;
     // 방 밖을 너무 많이 비추지 않게 붙잡되, 화면 아래쪽(+z)은 조작 버튼에 말이 가리지 않게 조금 더 내려 준다
     const fitc = (v, half, size, more = 0) => { const lo = -size / 2 + half - 1, hi = size / 2 - half + 1 + more; return lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi); };
-    gx = fitc(gx, hw, ew); gz = fitc(gz, hd, ed, hd * 0.35);
+    gx = fitc(gx, hw, ew); gz = fitc(gz, hd, ed, hd * (garden&&asp<1 ? .17 : .35));
     if (PAN.on) { PAN.x = gx; PAN.z = gz; }   // 방 끝 너머로 끈 만큼은 쌓이지 않게
     if (first || PAN.drag) camT.set(gx, TOP.lookY, gz);   // 끄는 동안은 손가락에 바로 붙는다
     else { const k = 1 - Math.exp(-dt * 6); camT.x += (gx - camT.x) * k; camT.z += (gz - camT.z) * k; }
@@ -2105,7 +2124,14 @@ G.Space = (() => {
       for(const [m,base] of state.meshes)m.material=base;
       e.faded=false;
     }else{
-      for(const [base,copy] of state.materials)copy.opacity=base.opacity*e.fade;
+      for(const [base,copy] of state.materials){
+        copy.opacity=base.opacity*e.fade;
+        // A fixed cutout threshold would abruptly remove the entire crown.
+        if(base.userData?.sprigs) {
+          copy.opacity=Math.pow(e.fade,.69);
+          copy.alphaTest=base.alphaTest*copy.opacity;
+        }
+      }
     }
   }
   function fadeOccluders(dt,first) {
@@ -2171,7 +2197,7 @@ G.Space = (() => {
     const box=new THREE.Box3();
     function visit(node){
       if(node!==e.group&&!node.visible)return;
-      if(node.isMesh&&!node.userData.npcBox&&!node.userData.hull&&!node.userData.noMeasure){
+      if(node.isMesh&&!node.userData.npcBox&&!node.userData.hull&&(!node.userData.noMeasure||node.userData.portrait)){
         const mesh=new THREE.Mesh(node.geometry,node.material);
         mesh.matrixAutoUpdate=false;
         mesh.matrix.multiplyMatrices(inv,node.matrixWorld);

@@ -23,6 +23,13 @@ G.Locks = (() => {
   // Give a direction to investigate without exposing the correct option.
   function contradiction(c,L,picked,mode,phys) {
     // A failed attempt should suggest a method, never identify the first wrong slot.
+    if(mode==='route' && c?.themeId==='01-yellow-room' && c.n===1 && Array.isArray(picked)) {
+      const st=c.st;
+      if(picked.includes('떡갈나무')&&st.seen?.oaks)return '떡갈나무 아래에는 흙이 무른데도 발자국이 하나도 없었다.';
+      if(picked.includes('현관문')&&st.seen?.pmess)return '계단 앞에는 헌병들의 구두 자국이 뒤엉켜 있다. 장화 자국은 어디서 끊겼을까?';
+      if(st.flags?.bootPair && picked[0]==='연못 쪽')return '핏방울은 뛰어 달아난 쪽에만 떨어졌다. 이 방향으로 걸으면 피가 먼저 보인다.';
+      if(st.flags?.bootPair && picked.includes('현관문'))return '다르작이 열쇠를 들어 보인다. “그날 밤 이 열쇠를 누가 갖고 있었는지 기억하십니까?”';
+    }
     const cue={
       route:'현장에 남은 흔적을 들어올 때와 나갈 때로 나눠 순서를 살펴보세요.',
       file:'각 기록의 출처와 내용을 함께 읽고 다시 분류해 보세요.',
@@ -100,7 +107,7 @@ G.Locks = (() => {
       html: `<p>${prompt}</p>${G.Inquiry.pinned(G.Play.cur)}<div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
       actions: [{ label: mode ? '추리 확인' : phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => submit() }],
       close: () => { closed=true; clearTimeout(settle); desk?.dispose(); G.Save.persist(); },
-      focus: obj, cls: mode ? 'lockbox fw-modal' : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
+      focus: obj, cls: mode ? 'lockbox fw-modal'+(mode==='route'?' route-desk':'') : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
       after: (body) => {
         const lockEl = body.querySelector('.padlock'), slotsEl = body.querySelector('.lock-slots');
 
@@ -254,7 +261,9 @@ G.Locks = (() => {
             const exact=choice?JSON.stringify(picked)===JSON.stringify(L.answer):val.toUpperCase()===String(L.answer).toUpperCase();
             if(!exact){
               if(actions)actions.hidden=true;
-              msg.className='lock-msg';msg.textContent='아직 맞물리지 않아요. 다시 맞춰 보세요.';
+              msg.className='lock-msg';msg.textContent=contradiction(G.Play.cur,L,picked,mode,phys);
+              const tip=body.querySelector('.fw-tip');
+              if(tip){tip.textContent=msg.textContent;msg.textContent='';tip.scrollIntoView?.({block:'nearest'});}
               return;
             }
           }

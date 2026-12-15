@@ -24,7 +24,7 @@ G.registerRoom('17-nisen-douka', 1, {
   props: [
     { id: 'table', model: 'keisan-dai', at: [2.7, 2.1], rot: 0, opts: { lunch: true }, name: '임시 계산 탁자',
       look: '흰 천을 깐 긴 탁자 둘. 의자는 뒤로 밀려 있고 펜이 놓인 채다. 12시 사이렌에 모두 식당으로 갔다고 한다.',
-      actions: [{ label: '봉투 채우기 장부를 펼친다',
+      actions: [{ label: '봉투 채우기 장부를 펼친다', set: 'payrollRead',
         say: '‘오전 봉투 채우기 사용 — 20엔 3다발, 10엔 2다발, 5엔 4다발.’ 나머지 다발은 가방에 둔 채 점심을 먹으러 갔다.' }] },
     { id: 'kaban', model: 'shina-kaban', at: [4.6, 2.1], rot: -90, opts: { open: true, robbed: true }, name: '가장 큰 가죽 가방',
       look: '돈을 넣어 두던 가장 큰 가죽 가방. 20엔·10엔 다발이 들어 있던 칸은 텅 비었다. 5엔 다발만 남았다 — 세어 보니 열 개.',

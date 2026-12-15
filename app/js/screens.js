@@ -698,27 +698,36 @@ G.Screens = (() => {
     if (!need) return;
     const list = G.Themes.all().filter(t => !t.legacy && G.Themes.locked(t.id));
     const sel = new Set(), esc = G.UI.esc;
+    const heading = () => '읽을 책 고르기　'+sel.size+' / '+need;
+    const nextLabel = () => sel.size===need?'선택 확인':(need-sel.size)+'권 더 고르기';
     let scroll = 0;
-    function toggle(t) {
+    function toggle(t, tick) {
       if (sel.has(t.id)) sel.delete(t.id);
       else if (sel.size < need) sel.add(t.id);
       else return G.UI.toast('먼저 체크한 책을 한 권 해제해 주세요.');
       G.FX?.tick();
-      grid();
+      if (!tick) return grid();
+      // 목록에서는 누른 책만 갱신해 스크롤과 키보드 초점을 그대로 둔다.
+      tick.setAttribute('aria-pressed', String(sel.has(t.id)));
+      $('modal-title').textContent = heading();
+      const next = $('modal-actions').querySelector('.primary');
+      next.textContent = nextLabel();
+      next.disabled = sel.size !== need;
     }
     function detail(t) {
       G.UI.modal({ title:t.title, cls:'book-choice',back:grid,
-        html:'<p class="book-era">'+esc(t.era)+' · '+G.Honors.level(t)+'</p><p class="book-syn">'+esc(t.hook)+' '+esc(t.teaser||'')+'</p>',
+        html:G.Bindings.synopsis(t),
         actions:[{label:'‹ 목록',onClick:grid},
           {label:'삽화로 보기', onClick:()=>G.Storybook.open(t.id,()=>detail(t),{again:true,preview:true})},
           {label:sel.has(t.id)?'선택 해제':'선택하기',primary:true,keep:true,onClick:()=>toggle(t)}] });
     }
     function confirm() {
       if(sel.size!==need)return;
-      const names = [...sel].map(id=>esc(G.Themes.get(id).title));
+      const books = [...sel].map(id=>G.Themes.get(id));
+      const names = books.map(t=>esc(t.title));
       const more = list.length>need;
       G.UI.modal({title:'이대로 확정할까요?', cls:'book-choice',back:grid,
-        html:'<div class="book-slip">'+names.map(x=>'<b>✓　'+x+'</b>').join('')+'</div><p>확정한 책은 다른 책으로 바꿀 수 없어요.</p>'+
+        html:'<div class="book-slip">'+books.map(G.Bindings.slip).join('')+'</div><p>확정한 책은 다른 책으로 바꿀 수 없어요.</p>'+
           (more?'<p>고른 사건을 <b>한 편 해결할 때마다</b> 새 책을 한 권 더 고를 수 있어요. 이미 연 책은 계속 읽을 수 있어요.</p>':'<p>이제 서재의 모든 책이 열려요.</p>'),
         actions:[{label:'다시 고르기',onClick:grid},{label:need+'권 확정하기',primary:true,onClick:()=>{
           const initial=!G.Themes.chosen().length;
@@ -733,18 +742,16 @@ G.Screens = (() => {
     }
     function grid() {
       const toStudy=()=>G.Library3D.returnStudy();
-      G.UI.modal({title:'읽을 책 고르기　'+sel.size+' / '+need,cls:'book-choice',back:toStudy,
-        html:'<p class="book-note">표지를 눌러 줄거리를 읽고, 왼쪽 위 원으로 골라요. 별이 적을수록 쉬워요.</p><div class="pick-books">'+
-          list.map((t,i)=>'<div class="pick-card" style="--bg:'+t.cover.bg+';--ink:'+t.cover.ink+';--ac:'+t.cover.accent+'">'+
-            '<button class="pb" type="button" data-read="'+i+'"><b>'+esc(t.title)+'</b><small>'+G.Honors.level(t)+'</small></button>'+
-            '<button class="book-tick" data-pick="'+i+'" aria-label="'+esc(t.title)+' 선택" aria-pressed="'+sel.has(t.id)+'"></button></div>').join('')+'</div>',
-        actions:[{label:'‹ 서재로',onClick:toStudy},{label:sel.size===need?'선택 확인':(need-sel.size)+'권 더 고르기',primary:true,onClick:confirm}],
+      G.UI.modal({title:heading(),cls:'book-choice',back:toStudy,
+        html:'<div class="binding-list"><p class="book-note">표지로 줄거리를 보고 <span>왼쪽 위 원으로 골라요.</span> <span>별이 적을수록 쉬워요.</span></p><div class="pick-books">'+
+          list.map((t,i)=>G.Bindings.card(t,i,sel.has(t.id))).join('')+'</div></div>',
+        actions:[{label:'‹ 서재로',onClick:toStudy},{label:nextLabel(),primary:true,onClick:confirm}],
         after:body=>{
           $('modal-actions').querySelector('.primary').disabled=sel.size!==need;
           body.scrollTop=scroll;
           body.querySelectorAll('[data-pick],[data-read]').forEach(b=>b.onclick=()=>{
             scroll=body.scrollTop;
-            if(b.dataset.pick!==undefined)toggle(list[b.dataset.pick]);
+            if(b.dataset.pick!==undefined)toggle(list[b.dataset.pick], b);
             else detail(list[b.dataset.read]);
           });
         }});
@@ -966,7 +973,7 @@ G.Play = (() => {
     if (!nd) return true;
     if(nd.requireCards){
       const found=new Set(G.Cards.list(cur.themeId).map(x=>x.id));
-      return p.lock.cards.every(id=>found.has(id));
+      return p.lock.cards.every(id=>found.has(id)) && (!nd.proof || !!cur.st.flags[nd.proof]);
     }
     const { st } = cur;
     if (st.flags[`${p.lock.id}_open`] || (st.locks && st.locks[p.lock.id])) return true;
@@ -1256,7 +1263,8 @@ G.Play = (() => {
     if (!say&&!cur.st.held) G.Direction?.inspect(cur,o);
     if (o.trace) return G.traceExamine(cur, o, refresh);
     const p = o, { st } = cur;
-    const sayPage = (got) => (say ? `${label ? `<h4 class="page-act">${G.UI.esc(plain(label))}</h4>` : ''}<div class="say">${asHtml(say)}</div>${extra || ''}${got}` : null);
+    const sketch = () => G.VisualEvidence?.clue(cur,p) || '';
+    const sayPage = (got) => (say ? `${label ? `<h4 class="page-act">${G.UI.esc(plain(label))}</h4>` : ''}<div class="say">${asHtml(say)}</div>${sketch()}${extra || ''}${got}` : null);
     if (st.held && !say && st.inv.includes(st.held) && useItem(p)) return;   // 맞지 않으면 든 채로 보통 조사
     if (p._clue === false && !say) return poke(p);   // 조사 문구가 없는 장식 소품: 들여다보기 + 반응 멘트
     const found = () => {};   // 처음 본 것만으로는 쿵이 없다(단서인지 알려 주지 않는다). 쿵은 행동으로 무엇을 해냈을 때(act·useItem)
@@ -1276,7 +1284,7 @@ G.Play = (() => {
       G.Casebook?.actions(cur,p,acts);
       acts.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
       G.Save.persist(); refresh();
-      G.UI.modal({ title: G.Space.nameOf(p), html: look + (say ? '' : got), say: sayPage(got), actions: acts, focus: p });
+      G.UI.modal({ title: G.Space.nameOf(p), html: sketch() + look + (say ? '' : got), say: sayPage(got), actions: acts, focus: p });
       return found();
     }
     st.seen[p._id] = true;
@@ -1296,11 +1304,15 @@ G.Play = (() => {
     G.Save.persist(); refresh();
     if(waiting&&p.lock.need.requireCards){
       const cards=G.Cards.list(cur.themeId).filter(x=>p.lock.cards.includes(x.id));
-      const found=cards.length?'<p>확인한 단서 · '+cards.map(x=>G.UI.esc(x.title)).join(' / ')+'</p>':'';
-      return G.UI.modal({title:G.Space.nameOf(p),html:look+'<div class="say">'+asHtml(p.lock.need.say)+'</div>'+found,actions,focus:p});
+      const progress = '<p class="trace-count">확인한 흔적　<b>'+cards.length+' / '+p.lock.cards.length+'</b>'+(cards.length===p.lock.cards.length && !st.flags.bootPair?'　·　장화 대조 필요':'')+'</p>';
+      let line=p.lock.need.say;
+      if(p.lock.need.proof && !st.flags[p.lock.need.proof] && cards.length===p.lock.cards.length){
+        line=st.flags.bootSource ? '“본을 뜬 곳 말고 다른 자리에서도 같은 장화의 흔적이 보입니까?”' : '“발자국이 여럿이군요. 같은 장화가 남긴 자국이라는 증거가 있습니까?”';
+      }
+      return G.UI.modal({title:G.Space.nameOf(p),html:sketch()+look+'<div class="say">'+asHtml(line)+'</div>'+progress,actions,focus:p});
     }
     const wait = waiting && p.lock.need.say ? `<div class="say">${asHtml(p.lock.need.say)}</div>` : '';
-    G.UI.modal({ title: G.Space.nameOf(p), html: look + wait + (say ? '' : got), say: sayPage(got), actions, focus: p });
+    G.UI.modal({ title: G.Space.nameOf(p), html: sketch() + look + wait + (say ? '' : got), say: sayPage(got), actions, focus: p });
     found();
   }
 
@@ -1564,11 +1576,30 @@ G.Play = (() => {
     const id = st.held, u = p.use && p.use[id];
     if (!u) return false;
     if(id==='tpl_boot' && p.id==='bush' && !st.flags['bush.open']) return false;
-    if (!compared && id === 'tpl_boot' && cur.themeId === '01-yellow-room' && cur.n === 1 && G.Fieldwork) {
-      const owner = cur;
-      G.Fieldwork.comparePrint(p, () => { if (owner === cur && st.held === id) useItem(p, true); });
+    const garden = cur.themeId === '01-yellow-room' && cur.n === 1;
+    const here = p.id || p._id;
+    // Older saves have the paper but no provenance. The player can make a new rubbing.
+    if(garden && id==='tpl_boot' && here===st.flags.bootSource) {
+      examine(p,'이 자국에서 뜬 본이다. 다른 곳에 남은 자국과 비교해 보자.','본을 뜬 자리');
       return true;
     }
+    if (!compared && id === 'tpl_boot' && cur.themeId === '01-yellow-room' && cur.n === 1 && G.Fieldwork) {
+      const owner = cur;
+      G.Fieldwork.comparePrint(p, () => { if (owner === cur && st.held === id) useItem(p, true); }, () => {
+        // Record the match when the paper lands, even if the player closes the close-up.
+        if (owner!==cur || st.held!==id || !st.flags.bootSource || st.flags.bootPair ||
+          !['pin','pout','bush','hedge'].includes(here) || here===st.flags.bootSource) return;
+        st.flags.bootPair=st.flags.bootSource+'-'+here;
+        G.Save.persist(); refresh();
+        G.FX?.found?.();
+      });
+      return true;
+    }
+    if(garden && id==='paper' && u.give==='tpl_boot'){
+      st.flags.bootSource=here;
+      if(st.inv.includes('tpl_boot'))st.held='tpl_boot';
+    }
+    const match = garden && compared && id==='tpl_boot' && ['pin','pout','hedge','bush'].includes(here);
     if (u.consume) st.inv = st.inv.filter((x) => x !== id);
     const fresh = list(u.give).filter((g) => !st.flags['got_' + g]);   // 같은 곳에 두 번 대도 같은 물건을 또 넣지 않는다
     apply(Object.assign({}, u, { give: fresh }));
@@ -1577,7 +1608,9 @@ G.Play = (() => {
     G.Save.persist(); refresh();
     if (G.Cards) G.Cards.used(cur, p, id);
     const extra = st.held && st.held !== id ? `<p class="held-note">✋ <b>${item(st.held).name}</b>${josa(item(st.held).name)} 손에 들었다. 쓸 곳을 누르면 대 본다.</p>` : '';
-    examine(p, u.say, `${item(id).name}${josa(item(id).name)} 썼다`, extra);
+    const report = match && !st.flags.bootSource ? '어디서 뜬 본인지 기록이 없다. 종이와 가위로 새 본을 뜨자.' :
+      match ? '오른쪽 뒤꿈치에 징 하나가 비었다. 두 곳 모두 같은 장화가 남긴 자국이다.' : u.say;
+    examine(p, report, `${item(id).name}${josa(item(id).name)} 썼다`, extra);
     if (achieved(u) && !u.give && G.FX) G.FX.found();
     return true;
   }

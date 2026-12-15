@@ -198,16 +198,50 @@
         x.save();
         solePath(x, cx, cyy, L, Wd, s.kind !== 'boot', s.ang || 0);
         if(opt.garden){
-          x.lineWidth=24;x.strokeStyle='rgba(111,74,41,.53)';x.stroke();
-          x.lineWidth=11;x.strokeStyle='rgba(239,204,150,.93)';x.stroke();
+          // 밟힌 흙 안쪽에는 그늘, 앞으로 밀린 진흙 턱에만 비스듬히 빛이 닿는다.
+          x.lineWidth=34;x.strokeStyle='#452b197a';x.stroke();
+          x.lineWidth=19;x.strokeStyle='#936338b3';x.stroke();
+          solePath(x,cx-3,cyy+4,L,Wd,false,s.ang||0);
+          x.lineWidth=9;x.strokeStyle='#c6985cb8';x.stroke();
+          solePath(x,cx,cyy,L,Wd,false,s.ang||0);
+          // The path is already in pixels. Move the grain and heel into the
+          // local coordinates of this particular impression.
+          x.translate(cx,cyy);x.rotate(s.ang||0);
+          const g=x.createLinearGradient(-Wd/2,L/3,Wd/2,-L/3);
+          g.addColorStop(0,'#302216');g.addColorStop(.26,'#976f48');
+          g.addColorStop(.66,'#b08a5a');g.addColorStop(1,'#342216');
+          x.fillStyle=g;x.fill();
+          x.save();x.clip();
+          x.lineWidth=13;x.strokeStyle='#221814b0';x.stroke();
+          x.fillStyle='#291a12a6';x.fillRect(-Wd/2,L*.204,Wd,6);
+          x.fillStyle='#d6a671b3';x.fillRect(-Wd/2,L*.204+6,Wd,3);
+          for(let j=0;j<380;j++){
+            x.fillStyle=j%3?'#1b160e55':'#f1d2a75c';
+            x.fillRect((r()-.5)*Wd,(r()-.5)*L,1+r()*6,1+r()*3);
+          }
+          x.restore();
+          const c=Math.cos(s.ang||0),d=Math.sin(s.ang||0);
+          for(let j=0;j<88;j++){
+            const u=(r()-.5)*1.46*Wd,v=(r()-.5)*1.15*L;
+            if(x.isPointInPath(cx+u*c-v*d,cyy+u*d+v*c))continue;
+            x.fillStyle=j%4?'#8459329c':'#b38f60ab';
+            x.beginPath();x.ellipse(u,v,1+r()*6,1+r()*3,r()*PI,0,PI*2);x.fill();
+          }
         }
-        x.fillStyle = opt.fill; x.fill();
+        else { x.fillStyle = opt.fill; x.fill(); }
         if (opt.rim) { x.lineWidth = 4; x.strokeStyle = opt.rim; x.stroke(); }
         x.restore();
         if (s.kind === 'boot') { // 징 자국
           x.save(); x.translate(cx, cyy); x.rotate(s.ang || 0); x.fillStyle = opt.nail;
-          for (let k = 0; k < 14; k++) { const t = k / 13, yy = -L * 0.42 + t * L * 0.55, xx = (Wd * 0.38) * (k % 2 ? 1 : -1) * (0.75 + 0.25 * Math.sin(t * 3)); x.beginPath(); x.arc(xx, yy, 3, 0, 7); x.fill(); }
-          for (let k = 0; k < 5; k++) { if(opt.garden&&!opt.scuffed&&s.dx>0&&k===3)continue; x.beginPath(); x.arc((k - 2) * Wd * 0.14, L * 0.36, 3, 0, 7); x.fill(); }
+          const stud=(u,v)=>{
+            if(opt.garden){
+              x.fillStyle='#d9b17d';x.beginPath();x.arc(u-.6,v+1.8,5,0,7);x.fill();
+              x.fillStyle=opt.nail;
+            }
+            x.beginPath();x.arc(u,v,opt.garden?5:3,0,7);x.fill();
+          };
+          for (let k = 0; k < 14; k++) { const t = k / 13; stud((Wd * 0.38) * (k % 2 ? 1 : -1) * (0.75 + 0.25 * Math.sin(t * 3)), -L * 0.42 + t * L * 0.55); }
+          for (let k = 0; k < 5; k++) { if((opt.garden||key==='bush')&&!opt.scuffed&&s.dx>0&&k===3)continue; stud((k - 2) * Wd * 0.14, L * 0.36); }
           x.restore();
         } else { // 뒷굽
           x.save(); x.translate(cx, cyy); x.rotate(s.ang || 0); x.fillStyle = opt.nail; x.fillRect(-Wd * 0.3, L * 0.28, Wd * 0.6, L * 0.2); x.restore();
@@ -470,11 +504,11 @@
           if(o.scuffed){s.ang=[.76,-.52,.35,-.91][i];s.dx*=.7}
         });
         const t=trailTex('garden-'+(o.scuffed?'cross':o.blood?'out':'in'),3,steps,{
-          garden:true,scuffed:o.scuffed,fill:'#ae8056',nail:'#2a180d',powder:'#ae825480',blood:o.blood,seed:17
+          garden:true,scuffed:o.scuffed,nail:'#190f09',powder:'#ae825480',blood:o.blood,seed:17
         });
         const mark=new THREE.Mesh(new THREE.PlaneGeometry(.54,3),
-          new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,alphaTest:.03,side:THREE.DoubleSide}));
-        mark.rotation.x=-H;mark.position.y=.034;
+          new THREE.MeshPhongMaterial({map:t,specular:0x342e29,shininess:19,color:0xbdb6ad,emissiveMap:t,emissive:0x978979,transparent:true,depthWrite:false,alphaTest:.03,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,userData:{fieldwork:true}}));
+        mark.rotation.x=-H;mark.position.y=.007;mark.userData.imprint=true;
         mark.renderOrder=6;
         return grp(mark);
       }

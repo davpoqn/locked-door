@@ -218,7 +218,8 @@ G.Fieldwork = (() => {
     let active=0, tool=0, pressed=0, pendingToken=null, pendingSlot=null;
     const redo=()=>{const j=v.indexOf(null);active=j<0?0:j};
     redo();
-    root.innerHTML='<div class="fw-top"><b>'+esc(title)+'</b><small></small></div><p class="fw-tip"></p><div class="fw-field"></div><div class="fw-foot"></div>';
+    const visual=G.VisualEvidence?.desk(G.Play?.cur,L.id)||'';
+    root.innerHTML='<div class="fw-top"><b>'+esc(title)+'</b><small></small></div>'+visual+'<p class="fw-tip" role="status"></p><div class="fw-field"></div><div class="fw-foot"></div>';
     const field=root.querySelector('.fw-field'), foot=root.querySelector('.fw-foot');
     const tip=t=>root.querySelector('.fw-tip').textContent=t;
     const progress=()=>{root.querySelector('.fw-top small').textContent=v.filter(x=>x!==null).length+' / '+N};
@@ -262,8 +263,8 @@ G.Fieldwork = (() => {
       connect(field,[v.map(x=>list.find(b=>b.dataset.node===x))]);progress();
     }
     function route(){
-      tip('다섯 지점을 지나도록 선을 그리세요. 지점을 하나씩 눌러도 됩니다. 이미 이은 곳을 누르면 그 전으로 돌아갑니다.');
-      const points=[[79,87],[16,78],[49,75],[78,60],[40,46],[65,27],[27,24],[19,91],[14,8]];
+      tip('다섯 지점을 잇거나 차례로 누르세요. 다시 누르면 그곳부터 지워져요.');
+      const points=[[79,87],[16,74],[49,75],[78,60],[40,46],[65,27],[27,27],[19,92],[14,8]];
       layout(svg(320,300,'<defs><pattern id="pen-hatch" width="6" height="6" patternTransform="rotate(38)" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#937d56" stroke-width="2"/></pattern></defs><path fill="#789389" d="M0 0H100Q36 100 0 55Z"/><path d="M298 183L143 145V25H298Z" fill="url(#pen-hatch)" stroke="#5e4931" stroke-width="3"/><path d="M0 290L145 228L230 184" stroke="#b5a47f" stroke-width="20" fill="none"/><path d="M33 48L104 115M96 226L57 248" stroke="#6b7953" stroke-width="11" stroke-dasharray="4 2"/><path d="M290 46V12L284 26M290 12L296 26" stroke="#5e4931" fill="none"/>')+
         opt(0).map((x,i)=>btn('<i></i>'+esc(x),'data-node="'+esc(x)+'" style="left:'+points[i][0]+'%;top:'+points[i][1]+'%"')).join('')+threads);
       lines=paintPath;paintPath();
@@ -279,11 +280,11 @@ G.Fieldwork = (() => {
       },()=>{last='';save();draw()},()=>{v=JSON.parse(previous)[0];draw()});
     }
     function timeline(){
-      tip('아래 조각을 빈자리에 끌어 놓거나 순서대로 누르세요. 놓은 두 조각은 끌어 서로 바꿀 수 있어요.');
       const stack=L.id==='pack', street=L.id==='row', books=L.id==='genko';
+      tip(books&&visual?'첫 장면과 끝 장면이 이어지도록 원고를 순서대로 누르거나 왼쪽 빈칸에 끌어 놓으세요.':'아래 조각을 빈자리에 끌어 놓거나 순서대로 누르세요. 놓은 두 조각은 끌어 서로 바꿀 수 있어요.');
       const order=Array.from({length:N},(_,i)=>stack?N-i-1:i);
       const tag=x=>books?'<i style="background:'+({'빨간 끈':'#9b301e','검은 끈':'#232021','파란 끈':'#276681','누런 끈':'#d2a344','흰 끈':'#fff'})[x]+'"></i>':'';
-      const options=opt(0).slice().sort((a,b)=>a.localeCompare(b,'ko'));
+      const options=books?opt(0).slice():opt(0).slice().sort((a,b)=>a.localeCompare(b,'ko'));
       layout('<div class="fw-rack '+(stack?'stack':street?'street':books?'books':'')+'">'+order.map(i=>btn('<small>'+esc(labels[i])+'</small>'+tag(v[i])+esc(v[i]||'···'),'data-slot="'+i+'"',i===active?'now':v[i]?'ink':'')).join('')+'</div><div class="fw-bank">'+options.map((x,j)=>btn(tag(x)+esc(x),'data-token="'+j+'"',v.includes(x)?'spent':'')).join('')+'</div>');
       wire(field,(b,action,from)=>{
         if(!['drop','tap'].includes(action))return;
@@ -444,7 +445,8 @@ G.Fieldwork = (() => {
     function calendar(){
       let month=+(v.slice(0,2).join(''))||1;
       const drawMonth=()=>{
-        const days=[31,29,31,30,31,30,31,31,30,31,30,31][month-1];
+        // 화환 두 건은 모두 쇼와 9년(1934)이다. 2월 말일을 넘겨 세는 달력이다.
+        const days=[31,28,31,30,31,30,31,31,30,31,30,31][month-1];
         layout('<div class="fw-roller">'+btn('‹','aria-label="지난달"')+'<strong>'+month+'월</strong>'+btn('›','aria-label="다음 달"')+'</div><div class="fw-month">'+seq(days,i=>btn(i+1,'data-day="'+(i+1)+'"',+v.slice(0,2).join('')===month&&+v.slice(2).join('')===i+1?'ink':''))+'</div>');
         field.querySelectorAll('.fw-roller button').forEach((b,i)=>b.onclick=()=>{month=(month+(i?12:10))%12+1;cue();drawMonth()});
         field.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{v=(String(month).padStart(2,'0')+b.dataset.day.padStart(2,'0')).split('');tick();drawMonth()});
@@ -483,6 +485,7 @@ G.Fieldwork = (() => {
     const draw=()=>{
       if(modes[mode])modes[mode]();
       else G.Studio.render({mode,v,opt,labels,active,set,draw,tip,field,layout,tabs,bindSlots,btn,esc,seq,wire,state,save,id:L.id});
+      G.VisualEvidence?.decorate(field,G.Play?.cur,L.id,v,active);
       progress();lines()
     };
     const obs=new ResizeObserver(()=>lines());obs.observe(field);
@@ -507,22 +510,43 @@ G.Fieldwork = (() => {
     }};
   }
 
-  function sole(color,outline,damaged){
+  // Offset rim and cut-out heel register distinguish an impression from the tracing paper.
+  function sole(color,outline,damaged,trace=false){
     const studs=[[0,-53],[-14,-46],[14,-46],[-19,-29],[19,-29],[-15,-10],[15,-10],[-12,32],[12,32],[-12,51],[12,51]];
-    return '<path d="M-20 -44C-11 -69 13 -69 21 -44Q30 -23 17 2L13 21H-14L-18 3Q-29 -21 -20 -44ZM-15 26H15L17 52Q0 68 -17 52Z" fill="'+color+'" stroke="'+outline+'" stroke-width="2"/>'+
-      studs.map(([x,y],i)=>damaged&&i===10?'':dots(x,y,2.6,outline)).join('')+
-      seq(4,i=>'<path d="M-10 '+(-36+i*10)+'l10 5 10 -5" stroke="'+outline+'" fill="none"/>');
+    const silhouette='M-20 -44C-11 -69 13 -69 21 -44Q30 -23 17 2L13 21H-14L-18 3Q-29 -21 -20 -44ZM-15 26H15L17 52Q0 68 -17 52Z';
+    return '<path d="'+silhouette+'" transform="translate(1 2)" fill="'+(trace?'#26170520':'#d2a874')+'"/>'+
+      '<path d="'+silhouette+'" fill="'+color+'" stroke="'+outline+'" stroke-width="1.7"/>'+
+      '<path d="'+silhouette+'" fill="none" stroke="'+(trace?'#215248':'#ca9663')+'" stroke-width=".8" stroke-dasharray="2 1.4" transform="scale(.87 .92)"/>'+
+      studs.map(([x,y],i)=>damaged&&i===10?'':trace?'<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="none" stroke="'+outline+'" stroke-width="1.4"/>':dots(x,y+1,2.8,'#d4a97a')+dots(x,y,2.7,'#26190f')).join('')+
+      seq(4,i=>'<path d="M-10 '+(-36+i*10)+'l10 5 10 -5" stroke="'+outline+'" stroke-width="1.5" fill="none"/>')+
+      '<path d="M-7 35h14m-14 4h14m-14 4h14" stroke="'+outline+'" opacity=".65"/>';
   }
-  function comparePrint(p,done){
+  function printBed(p){
+    let a=3103;
+    const rand=()=>((a=Math.imul(a,1664525)+1013904223>>>0)/4294967296);
+    const stone=()=>{const x=rand()*290,y=rand()*202,r=.5+rand()**3*4;
+      return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+Math.floor(rand()*180)+') scale('+r.toFixed(2)+')" opacity=".6"><path d="M-1 .3L-.5 -.5 .5 -.7 1 0 .6 .55 -.6 .7Z" fill="#4e3626"/><path d="M-1 .3L-.5 -.5 .5 -.7 1 0 -.25 -.17Z" fill="#ddb582"/></g>'};
+    const grit=seq(100,stone);
+    const clay='<defs><radialGradient id="print-clay"><stop stop-color="#c79661"/><stop offset="1" stop-color="#62472f"/></radialGradient><linearGradient id="rub"><stop stop-color="#efe8be"/><stop offset="1" stop-color="#fcf6cf"/></linearGradient><pattern id="fine-ash" width="41" height="53" patternUnits="userSpaceOnUse">'+seq(50,i=>dots(+(rand()*41).toFixed(1),+(rand()*53).toFixed(1),i%4===0?.84:.48,i%2?'#271d15':'#fbdfa5'))+'</pattern></defs>';
+    return clay+'<path fill="url(#print-clay)" d="M0 0H290V202H0Z"/>'+grit+
+      '<path fill="url(#fine-ash)" opacity=".36" d="M0 0H290V202H0Z"/><path d="M0 37L110 30 124 165 1 174Z" fill="#26191033"/><path fill="url(#rub)" d="M0 32L107 26 121 161 0 169Z"/><path d="M8 38L102 32 115 155 8 162Z" fill="none" stroke="#aa8450" stroke-width=".7"/>'+
+      (p.id==='pout'?dots(245,66,3.7,'#6e2116')+dots(249,72,1.6,'#691710')+dots(240,61,1.4,'#841b0f'):'')+
+      '<path d="M153 184h114v9H153Z" fill="#ead4a1"/>'+seq(28,i=>'<path d="M'+(154+i*4)+' 184v'+(i%5===0?7:3)+'" stroke="#412b19"/>');
+  }
+  function comparePrint(p,done,onMatch){
     const same=p.id!=='pmess',dest={x:201,y:98,a:({pin:12,pout:-18,hedge:42,bush:-48,pmess:12})[p.id]??12};
     const pos={x:59,y:96,a:dest.a+(p.id==='bush'?60:-30)};
     const print=(x,y,a,s)=>'<g transform="translate('+x+' '+y+') rotate('+a+')">'+s+'</g>';
     const ground=print(dest.x,dest.y,dest.a,sole('#755c42','#36271e',same))+
       (same?'':'<g opacity=".58">'+print(215,99,-28,sole('#937959','#423326',false))+'</g>');
-    const view=svg(290,202,'<defs><pattern id="sand" patternUnits="userSpaceOnUse" width="27" height="23">'+dots(4,6,1,'#947e57')+dots(21,16,1.3,'#d2bd94')+'</pattern></defs><path fill="#baa47c" d="M0 0H290V202H0Z"/><path fill="url(#sand)" d="M0 0H290V202H0Z"/>'+ground+'<g class="fw-sole">'+sole('#e5edde80','#134843',true)+'</g>');
+    const lens='<g class="heel-zoom" visibility="hidden"><path d="M112 111L'+(dest.x+12*Math.cos(dest.a*Math.PI/180)-51*Math.sin(dest.a*Math.PI/180))+' '+(dest.y+51*Math.cos(dest.a*Math.PI/180)+12*Math.sin(dest.a*Math.PI/180))+'" stroke="#ffda7c" stroke-width="1.6"/>'+print(dest.x,dest.y,dest.a,'<circle cx="12" cy="51" r="9" stroke="#ffe296" stroke-width="2" fill="none"/>')+
+      '<circle cx="65" cy="99" r="54" fill="#352716" stroke="#c7a863" stroke-width="2"/><circle cx="65" cy="99" r="49" fill="#966844" stroke="#fff3cd"/>'+
+      '<path d="M32 74H98L101 117Q65 144 29 117Z" stroke="#241905" stroke-width="3" fill="#4b3521"/><path d="M50 91h30m-30 5h30m-30 5h30" stroke="#a07e51" stroke-width="2"/>'+
+      dots(42,84,6,'#141512')+dots(88,84,6,'#141512')+dots(42,112,6,'#141512')+'<circle cx="88" cy="112" r="10" fill="none" stroke="#ffe58b" stroke-width="2.5" stroke-dasharray="4 2"/></g>';
+    const view=svg(290,202,printBed(p)+ground+'<g class="fw-sole">'+sole('#fffbd688','#144441',true,true)+'</g>'+lens);
     let turn,ended=false;
     const owner=G.Play.cur;
-    G.UI.modal({title:p.name,cls:'print-lab',html:'<p>종이 본을 자국에 겹쳐 보자. 발끝은 어느 쪽일까?</p><div class="fw-print">'+view+'</div><p class="fw-verdict" role="status"></p>',
+    G.UI.modal({title:p.name,cls:'print-lab',html:'<p>장화 자국과 본을 포개 보자.</p><div class="fw-print">'+view+'</div><p class="fw-verdict" role="status"></p>',
       actions:[{label:'↶ 왼쪽으로',keep:true,onClick:()=>turn(-30)},{label:'오른쪽으로 ↷',keep:true,onClick:()=>turn(30)}],
       after:body=>{
         const art=body.querySelector('.fw-print svg'),layer=art.querySelector('.fw-sole'),status=body.querySelector('.fw-verdict');
@@ -537,7 +561,8 @@ G.Fieldwork = (() => {
             status.textContent=release?(same?'뒤꿈치의 빈 징 자리가 포개진다.':'겹친 자국이 너무 많다.'):'이대로 손을 떼어 보세요.';
             if(release&&!ended){
               ended=true;cue();
-              setTimeout(()=>{if(owner===G.Play.cur&&art.isConnected&&G.UI.isOpen()){G.UI.hide();done()}},630);
+              if(same){art.querySelector('.heel-zoom').setAttribute('visibility','visible');onMatch?.();}
+              setTimeout(()=>{if(owner===G.Play.cur&&art.isConnected&&G.UI.isOpen()){G.UI.hide();done()}},same?1240:740);
             }
           }
         }

@@ -27,3 +27,24 @@
 body:has(.modal.lockbox:not([hidden])) :is(#lens,#lens-line){display:none}
 .modal.observe.lockbox{justify-content:center;padding-inline:max(16px,env(safe-area-inset-left),env(safe-area-inset-right))}
 }
+
+.trace-count{color:#60472d;font-size:15px}.trace-count b{letter-spacing:.05em;color:#185547}
+.print-lab .fw-verdict{word-break:keep-all}
+@media(prefers-reduced-motion:no-preference){.heel-zoom[visibility=visible]{transform-origin:65px 99px;animation:heel-in .28s ease-out both}}
+@keyframes heel-in{from{opacity:0;transform:scale(.76)}to{opacity:1;transform:scale(1)}}
+
+/* Keep the route and the evidence side by side when the device is sideways. */
+@media (orientation:landscape) and (max-height:540px) and (min-width:555px){
+  .modal.observe.route-desk .modal-box{width:min(94vw,740px)}
+  .modal.route-desk .modal-head{padding:2px 12px;min-height:42px}
+  .modal.route-desk .modal-body{background:#efe7d5;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) min(48%,max(250px,calc(100dvh - 62px - env(safe-area-inset-bottom) - env(safe-area-inset-top))));gap:4px 12px;padding:5px 9px;font-size:14px}
+  .route-desk .fw-work:not([hidden]){display:contents}
+  .route-desk .fw-route{grid-column:2;grid-row:1/9;width:100%;max-width:none;margin:0}
+  .route-desk .modal-body>p,.route-desk .fw-work .fw-tip{margin:0;line-height:1.45;word-break:keep-all}
+  .route-desk .fw-work .fw-top{padding:4px 8px}
+  .route-desk .fw-work .fw-foot{padding:0}
+  .route-desk .fw-route button{font-size:12px;white-space:nowrap}
+  .route-desk .fw-work .fw-route .ve-icon{width:20px}
+  .route-desk .lock-tries{display:none}
+  .route-desk .lock-msg:empty{display:none}
+}
