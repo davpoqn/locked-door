@@ -1,7 +1,6 @@
 /* 조사표와 약장 보관함 */
 .hon-level{white-space:nowrap;font-variant-numeric:tabular-nums}
 .hon-level b{color:#efbb58;letter-spacing:1px}
-.lib-cell .hon-level{font-size:11px}
 .pick-books .hon-level{display:block;font-size:12px}
 .pick-books .hon-level b,.map-note .hon-level b{color:inherit}
 #lib-count{cursor:pointer;min-height:38px;pointer-events:auto}

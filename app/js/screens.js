@@ -451,20 +451,13 @@ G.Screens = (() => {
     const last = G.Save.data.last;
     const focus = [themeId, last?.theme].find(id => id && !G.Themes.locked(id)) || G.Themes.chosen()[0];
     G.Library3D.onPick = enter;
-    // Only offer the introductory lesson and free picks after the shelf opens.
-    clearTimeout(renderLibrary.t);
-    G.Library3D.onBrowse=()=>{
-      if(current!=='library'||G.Library3D.phase!=='ring'||G.UI.isOpen())return;
-      G.Library3D.onBrowse=null;
-      if(G.Themes.picksLeft()>0)pickBooks();
-    };
     const afterPractice=!!api.afterPractice; api.afterPractice=false;
-    // 책을 막 골랐으면 서재 입구로 돌려보내지 않고 책장에서 고른 책을 앞에 세운다
+    // 첫 연습을 끝내면 서재 안에서 곧장 고른다. 이후에는 선택권이 남아도 자동으로 목록을 띄우지 않는다.
+    const firstChoice=!G.Themes.chosen().length && G.Themes.picksLeft()>0;
     const picked=api.browseTo; api.browseTo=null;
-    const browse=afterPractice || !!picked || prev==='library' && G.Library3D.phase==='ring';
-    const firstPicks=!!api.firstPicks; api.firstPicks=false;
-    G.Library3D.show({ walk, browse, afterPractice, firstPicks, focus: firstPicks ? G.Themes.chosen()[0] : clear || close || open || picked || focus || null, open: !!open, clear, close });
-    const pb = $('lib-pick'); if (pb) { const n = G.Themes.picksLeft(); pb.hidden = !n; pb.textContent = `책 고르기 · ${n}권`; }
+    const browse=!firstChoice && (afterPractice || !!picked || prev==='library' && G.Library3D.phase==='ring');
+    G.Library3D.show({ walk, browse, fanOut:!!picked, focus: clear || close || open || picked || focus || null, open: !!open, clear, close });
+    if(firstChoice && afterPractice)pickBooks();
   }
   // 책을 고르면(회오리 연출 뒤) 이어할 공간으로 바로 들어간다.
   // 이어할 곳: 마지막에 있던 공간 → 지금 도전할 공간. (다 푼 책은 서재에서 사건 기록 카드를 보여 주므로 여기로 오지 않는다)
@@ -689,21 +682,24 @@ G.Screens = (() => {
   }
   const playerName = () => (G.Save.data && G.Save.data.name) || '무명 탐정';
 
-  // ----- 설정: 저장 내보내기·불러오기·초기화 -----
-// 확정 전에는 이 창 안에서만 선택을 보관한다.
+  // 첫 선택은 세 권을 모두 고른다. 이후에는 남은 선택권 중 일부만 써도 된다.
+  // 확정하기 전에는 저장 파일을 바꾸지 않는다.
   function pickBooks(pre) {
-    if(G.Tutorial?.offer()) return;
-    const left=G.Themes.picksLeft();
-    const need=G.Themes.chosen().length ? Math.min(1,left) : left;
-    if (!need) return;
+    const limit=G.Themes.picksLeft();
+    if(!limit || G.Tutorial?.offer())return;
+    const initial=!G.Themes.chosen().length;
     const list = G.Themes.all().filter(t => !t.legacy && G.Themes.locked(t.id));
-    const sel = new Set(), esc = G.UI.esc;
-    const heading = () => '읽을 책 고르기　'+sel.size+' / '+need;
-    const nextLabel = () => sel.size===need?'선택 확인':(need-sel.size)+'권 더 고르기';
-    let scroll = 0;
+    const sel = new Set();
+    const ready = () => initial ? sel.size===limit : sel.size>0;
+    const heading = () => (initial?'읽을 책 고르기':'새 책 고르기')+'　'+sel.size+' / '+limit;
+    const nextLabel = () => ready()?sel.size+'권 선택 확인':initial?(limit-sel.size)+'권 더 고르기':'선택 확인';
+    const fromRecord=G.Library3D.phase==='record';
+    const backLabel=initial?'‹ 서재로':fromRecord?'‹ 기록으로':'‹ 책장으로';
+    const note=initial?'별이 적을수록 쉬워요.':limit===1?'새 책을 한 권 고를 수 있어요.':'최대 '+limit+'권까지 고를 수 있어요. 남은 선택권은 다음에 써도 돼요.';
+    let scroll=0, focusIndex=list.findIndex(t=>t.id===pre);
     function toggle(t, tick) {
       if (sel.has(t.id)) sel.delete(t.id);
-      else if (sel.size < need) sel.add(t.id);
+      else if (sel.size < limit) sel.add(t.id);
       else return G.UI.toast('먼저 체크한 책을 한 권 해제해 주세요.');
       G.FX?.tick();
       if (!tick) return grid();
@@ -712,7 +708,7 @@ G.Screens = (() => {
       $('modal-title').textContent = heading();
       const next = $('modal-actions').querySelector('.primary');
       next.textContent = nextLabel();
-      next.disabled = sel.size !== need;
+      next.disabled = !ready();
     }
     function detail(t) {
       G.UI.modal({ title:t.title, cls:'book-choice',back:grid,
@@ -722,33 +718,42 @@ G.Screens = (() => {
           {label:sel.has(t.id)?'선택 해제':'선택하기',primary:true,keep:true,onClick:()=>toggle(t)}] });
     }
     function confirm() {
-      if(sel.size!==need)return;
+      if(!ready())return;
       const books = [...sel].map(id=>G.Themes.get(id));
-      const names = books.map(t=>esc(t.title));
-      const more = list.length>need;
+      const more = list.length>books.length;
+      const remaining=limit-books.length;
       G.UI.modal({title:'이대로 확정할까요?', cls:'book-choice',back:grid,
         html:'<div class="book-slip">'+books.map(G.Bindings.slip).join('')+'</div><p>확정한 책은 다른 책으로 바꿀 수 없어요.</p>'+
+          (remaining?'<p>남은 <b>'+remaining+'권</b>은 나중에 고를 수 있어요.</p>':'')+
           (more?'<p>고른 사건을 <b>한 편 해결할 때마다</b> 새 책을 한 권 더 고를 수 있어요. 이미 연 책은 계속 읽을 수 있어요.</p>':'<p>이제 서재의 모든 책이 열려요.</p>'),
-        actions:[{label:'다시 고르기',onClick:grid},{label:need+'권 확정하기',primary:true,onClick:()=>{
-          const initial=!G.Themes.chosen().length;
+        actions:[{label:'다시 고르기',onClick:grid},{label:books.length+'권 확정하기',primary:true,onClick:()=>{
           if(G.Save.data.postLesson!=='done' && G.Tutorial?.offer()) return;
-          if(!G.Themes.choose([...sel]))return show('library');
-          api.firstPicks=initial;
+          if(!G.Themes.choose([...sel])){
+            G.UI.toast('읽을 수 있는 책이 바뀌었어요. 다시 골라 주세요.');
+            if(G.Themes.picksLeft())pickBooks();
+            return;
+          }
           G.FX?.noted(null);
           api.browseTo=[...sel][0];
           show('library');
-          G.UI.toast(names.join(' · ')+' 열림',3000);
+          G.UI.toast('책 '+books.length+'권을 열었어요.',1800);
         }}] });
     }
     function grid() {
-      const toStudy=()=>G.Library3D.returnStudy();
-      G.UI.modal({title:heading(),cls:'book-choice',back:toStudy,
-        html:'<div class="binding-list"><p class="book-note"><span>표지를 눌러 읽고 왼쪽 위 원으로 골라요.</span> <span>별이 적을수록 쉬워요.</span></p><div class="pick-books">'+
+      // 첫 선택은 서재, 추가 선택은 방금 보던 책장 또는 해결 기록 위에서 열린다.
+      $('toast').hidden = true;
+      const cancel=initial ? ()=>G.Library3D.returnStudy() : null;
+      G.UI.modal({title:heading(),cls:'book-choice book-picker',back:cancel,
+        html:'<div class="binding-list"><p class="book-note"><span>표지를 눌러 읽고 왼쪽 위 원으로 골라요.</span> <span>'+note+'</span></p><div class="pick-books">'+
           list.map((t,i)=>G.Bindings.card(t,i,sel.has(t.id))).join('')+'</div></div>',
-        actions:[{label:'‹ 서재로',onClick:toStudy},{label:nextLabel(),primary:true,onClick:confirm}],
+        actions:[{label:backLabel,onClick:cancel},{label:nextLabel(),primary:true,onClick:confirm}],
         after:body=>{
-          $('modal-actions').querySelector('.primary').disabled=sel.size!==need;
+          $('modal-actions').querySelector('.primary').disabled=!ready();
           body.scrollTop=scroll;
+          if(focusIndex>=0){
+            body.querySelector('[data-read="'+focusIndex+'"]')?.scrollIntoView({block:'center'});
+            focusIndex=-1;
+          }
           body.querySelectorAll('[data-pick],[data-read]').forEach(b=>b.onclick=()=>{
             scroll=body.scrollTop;
             if(b.dataset.pick!==undefined)toggle(list[b.dataset.pick], b);
@@ -756,8 +761,7 @@ G.Screens = (() => {
           });
         }});
     }
-    const book=list.find(t=>t.id===pre);
-    if(book)detail(book);else grid();
+    grid();
   }
 
 

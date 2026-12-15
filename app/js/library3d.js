@@ -553,11 +553,17 @@ G.Library3D = (() => {
 
   // ───────── 글자(아래 이름표) ─────────
   let shownIdx = -1;
-  // 아래 이름표와 도구(책 목록·이어하기)는 책이 둘러서 있을 때만
+  // 처음 세 권을 고른 뒤에는 새 선택권이 생겼을 때만 추가 선택을 제안한다.
+  function offerPicks(button, visible) {
+    const n = visible && G.Themes.chosen().length ? G.Themes.picksLeft() : 0;
+    button.hidden = !n;
+    if (n) button.textContent = `새 책 고르기 · ${n}권`;
+  }
   function showInfo(on) {
     const el = $('lib-info'); if (el) el.classList.toggle('off', !on);
     const tl = $('lib-tools'); if (tl) tl.classList.toggle('off', !on);
     const sc = $('screen-library'); if (sc) sc.classList.toggle('ui-on', !!on);
+    offerPicks($('lib-pick'), on);
     if (on) refreshResume();
   }
   // 노란 단추: 지금 앞에 온 책으로 들어간다(하던 책이면 "이어하기 · 노란 방 · 제 1 장", 새 책이면 "이 책 열기 · …")
@@ -567,52 +573,29 @@ G.Library3D = (() => {
     const p = progressOf(t), done = solved(t), lock = !done && !t.legacy && G.Themes.locked && G.Themes.locked(t.id);
     const e = G.UI.esc;
     b.hidden = false;
-    b.innerHTML = p ? `이어하기 · <b>${e(t.title)} · ${e(p.head)}</b>` : done ? `사건 기록 · <b>${e(t.title)}</b>` : lock ? `${G.Themes.picksLeft()?'고르기':'미리보기'} · <b>${e(t.title)}</b>` : `이 책 열기 · <b>${e(t.title)}</b>`;
+    const action = p ? '이어하기' : done ? '사건 기록' : lock ? '미리보기' : '이 책 열기';
+    const detail = p ? t.title + ' · ' + p.head : t.title;
+    b.setAttribute('aria-label', action + ' · ' + detail);
+    b.innerHTML = action + ' <span>· <b>' + e(detail) + '</b></span>';
   }
   // 고리를 그 책 쪽으로(가까운 방향으로) 돌린다
   function turnTo(i) { RING.target = RING.angle + wrapA(-i * STEP - RING.angle); }
   function resume() { if (phase === 'ring') choose(frontIndex()); }
-  // 책 목록: 19권을 표지 격자로 한눈에(해결·진행 중·잠김 표시). 누르면 그 책으로 고리가 돈다.
-  function openList() {
-    if (phase !== 'ring') return;
-    if(!G.Themes.chosen().length && G.Themes.picksLeft())return G.Screens.pickBooks();
-    const grid = $('lib-grid'); grid.innerHTML = '';
-    const front = frontIndex();
-    let nDone = 0, nProg = 0;
-    books.forEach((bk, i) => {
-      const t = list[i], p = progressOf(t), done = solved(t), locked = !done && !t.legacy && G.Themes.locked && G.Themes.locked(t.id);
-      if (done) nDone++; else if (p) nProg++;
-      const src = bk.userData.coverMat && bk.userData.coverMat.map && bk.userData.coverMat.map.image;
-      let url = '';
-      if (src) { const c = document.createElement('canvas'); c.width = 138; c.height = 198; c.getContext('2d').drawImage(src, 0, 0, 138, 198); url = c.toDataURL('image/jpeg', 0.82); }
-      const cell = document.createElement('button');
-      cell.className = 'lib-cell' + (locked ? ' locked' : '') + (i === front ? ' front' : '');
-      const [cls, txt] = done ? ['done', '해결'] : p ? ['prog', `진행 중 · ${p.ch ? p.ch + '장' : '책갈피'}`] : locked ? ['lock', '🔒 잠김'] : ['', '새 책'];
-      cell.innerHTML = `${url ? `<img src="${url}" alt="">` : ''}<span class="nm">${G.UI.esc(t.title)}</span>${G.Honors.level(t)}<span class="st ${cls}">${txt}</span>`;
-      cell.onclick = () => { closeList(); if(locked && G.Themes.picksLeft())return G.Screens.pickBooks(t.id); turnTo(i); };
-      grid.appendChild(cell);
-    });
-    $('lib-list-sum').textContent = `해결 ${nDone} · 진행 중 ${nProg} · 모두 ${list.length}권`;
-    $('lib-listsheet').hidden = false;
-  }
-  function closeList() { $('lib-listsheet').hidden = true; }
   function fillInfo(i) {
     if (i === shownIdx || !list[i]) return; shownIdx = i;
     const pos = $('lib-pos'); if (pos) pos.innerHTML = `<b>${i + 1}</b> / ${list.length}`;
     refreshResume();
     const t = list[i], ch = G.Themes.stages(t.id), p = progressOf(t), done = solved(t);
     const state = p ? (p.ch ? `제${p.ch}장에 책갈피` : '책갈피') : (G.Screens.stateLine && G.Screens.stateLine(t)) || (t.legacy ? '연습 사건' : '새 사건');
-    const hint = $('lib-hint');
-    if (hint) hint.textContent = p ? '누르면 책갈피 끼운 쪽이 펼쳐집니다' : done ? '누르면 사건 기록과 도장을 봅니다' : '책을 누르면 사건 속으로 들어갑니다';
+    $('lib-caption').textContent = (t.caption || '').replace(/([.?!]) /g, '$1\n');
     // 원제·작가는 해결한 책에만(해결 전에는 나라·시대만)
     const info = done ? solvedInfo(t) : null, country = (G.COUNTRY && G.COUNTRY[t.country]) || '';
-    $('lib-kick').textContent = t.legacy ? `연습 사건 · ${eraShort(t)}` : info ? `${t.original} · ${t.authorKo} · ${t.year}` : `${country} · ${eraShort(t)} · 원작은 해결하면 공개`;
+    $('lib-kick').textContent = t.legacy ? `연습 사건 · ${eraShort(t)}` : info ? `${t.original} · ${t.authorKo} · ${t.year}` : `${country} · ${eraShort(t)}`;
     if (!info && !t.legacy && G.Themes.locked && G.Themes.locked(t.id)) {
       const canPick = G.Themes.picksLeft() > 0;
       $('lib-kick').textContent = '아직 고르지 않은 책';
       $('lib-name').textContent = t.title;
       $('lib-sub').innerHTML = G.Honors.level(t)+' · '+(canPick ? '줄거리 · 삽화 보기' : G.Sampler.pass(t.id) ? '1장 체험 열림' : '무료 삽화 · 1장 체험');
-      if (hint) hint.textContent = canPick ? '읽고 싶은 책을 골라 여세요' : '책을 눌러 미리 보세요';
       return;
     }
     $('lib-name').textContent = t.title;
@@ -777,7 +760,10 @@ G.Library3D = (() => {
         destination=null;hero.position.y=0;heroMat.rotation=0;heroView('front');
         $('study-mark').hidden=true;$('study-actions').dataset.target='';
         if(action==='dress'){heroAmp=0;G.Hero3D?.pose(0,0,0,0);G.Atelier.open()}
-        if(action==='shelf'&&!G.Tutorial?.offer())revealShelf(run)
+        if(action==='shelf'&&!G.Tutorial?.offer()){
+          if(!G.Themes.chosen().length && G.Themes.picksLeft())G.Screens.pickBooks();
+          else revealShelf(run);
+        }
       }
     }
     shadow.position.copy(hero.position);shadow.position.y=.006;
@@ -800,10 +786,9 @@ G.Library3D = (() => {
     tween(.27,k=>{cv.style.opacity=String(.2+.8*k)});
     snd('page');
     await booksOut(id,focusIdx);
-    if(alive(id)&&phase==='ring')api.onBrowse?.();
   }
   function returnStudy(){
-    if(phase!=='ring'||!$('lib-listsheet').hidden)return;
+    if(phase!=='ring'||G.UI.isOpen())return;
     focusIdx=frontIndex();++run;
     lastStop='shelf';enterStudy(false,true);
   }
@@ -955,7 +940,7 @@ G.Library3D = (() => {
     try { $('lib-bm-note').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
   }
   function hideSheets() {
-    ['lib-listsheet', 'lib-bm', 'lib-note', 'lib-pages', 'lib-last', 'lib-rec', 'lib-bubble', 'lib-badge', 'lib-fly'].forEach((k) => { const el = $(k); if (el) el.hidden = true; });
+    ['lib-bm', 'lib-note', 'lib-pages', 'lib-last', 'lib-rec', 'lib-bubble', 'lib-badge', 'lib-fly'].forEach((k) => { const el = $(k); if (el) el.hidden = true; });
     const rv = $('lib-reveal'); if (rv) rv.classList.add('off');
   }
   // "여기서부터 이어 하기"
@@ -1038,7 +1023,7 @@ G.Library3D = (() => {
     const m = medal();
     if (!m.total) { el.hidden = true; return; }
     el.hidden = false;
-    el.onclick=()=>{if(phase==='ring'&&$('lib-listsheet').hidden)G.Honors.collection()};
+    el.onclick=()=>{if(phase==='ring'&&!G.UI.isOpen())G.Honors.collection()};
     el.innerHTML = m.season ? `<span class="medal-dot" aria-hidden="true"></span>명탐정 · 도장 <b>${m.count}</b> / ${m.total}` : `도장 <b>${m.count}</b> / ${m.total}`;
     el.insertAdjacentHTML('beforeend','<span aria-hidden="true">약장 ›</span>');
     if (pop) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
@@ -1131,9 +1116,10 @@ G.Library3D = (() => {
       inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); done(); } };
     });
   }
-  function recButtons(mode) {   // mode: 'clear'(방금 해결: 서재로만) | 'view'(다시 볼 때)
+  function recButtons(mode) {   // 방금 해결한 기록에서만 새 책 선택을 제안한다.
     $('lib-rec-last').hidden = mode !== 'view';
     $('lib-rec-pages').hidden = mode !== 'view';
+    offerPicks($('lib-rec-pick'),mode==='clear');
     $('lib-rec-btns').style.visibility = 'visible';
   }
   // 해결한 책을 고르면: 앞으로 나와(덮인 채) 사건 기록 카드
@@ -1472,7 +1458,10 @@ G.Library3D = (() => {
     $('study-door').onclick=()=>goTo(...mapSpot('dress'),'dress');
     $('lib-return').onclick=returnStudy;
     $('lib-prev').onclick = () => { if (phase === 'ring') RING.target += STEP; };
-    $('lib-list').onclick = openList; $('lib-list-close').onclick = closeList; $('lib-resume').onclick = resume;
+    $('lib-resume').onclick = resume;
+    $('lib-rec-pick').onclick = () => {
+      if(phase==='record'&&!G.UI.isOpen())G.Screens.pickBooks();
+    };
     $('lib-next').onclick = () => { if (phase === 'ring') RING.target -= STEP; };
     $('lib-bm-go').onclick = goOn;
     $('lib-bm-back').onclick = backToRing;
@@ -1506,7 +1495,7 @@ G.Library3D = (() => {
         }
         return;
       }
-      if (phase !== 'ring') return;
+      if (phase !== 'ring' || (e.key==='Enter' && e.target?.closest?.('button'))) return;
       if(e.key==='Escape')returnStudy();
       if (e.key === 'ArrowLeft') RING.target += STEP;
       else if (e.key === 'ArrowRight') RING.target -= STEP;
@@ -1618,7 +1607,7 @@ G.Library3D = (() => {
       const fonts = (async () => {
         if (!document.fonts || !document.fonts.load) return;
         const cjk = list.filter((t) => t.script !== 'latin').map((t) => t.original + t.author).join('');
-        const ko = list.map((t) => t.title + t.authorKo + eraShort(t)).join('') + '프랑스미국영국일본한국 ·0123456789제장원작?사건해결탐정.:' + playerName();
+        const ko = list.map((t) => t.title + t.authorKo + eraShort(t) + (t.caption || '')).join('') + '프랑스미국영국일본한국 ·0123456789제장원작?사건해결탐정.:' + playerName();
         await Promise.all([
           document.fonts.load('400 16px "Gowun Dodum"', '사건을 해결하면 원작 공개잠긴 책 · 미리보기'),
           document.fonts.load('600 17px "Cormorant Garamond"', 'CASE CLOSED'),
@@ -1659,11 +1648,14 @@ G.Library3D = (() => {
     } else if (opts.close) {   // 게임에서 나왔다: 펼친 책이 덮이며 둘러선다
       phase = 'idle';
       ready.then(() => { if (!alive(id)) return; const ci = list.findIndex((t) => t.id === opts.close); if (ci >= 0) closeScene(ci); else ringNow(id, focusIdx); });
+    } else if (opts.fanOut && !reduce) {
+      // 확정한 첫 책이 앞에 오도록 기존 공중 펼침 연출을 한 번만 재생한다.
+      phase='arrive'; glow.material.opacity=.85; snd('page');
+      booksOut(id, focusIdx);
     } else if (!opts.open && !opts.browse) enterStudy(opts.walk);
     else {
       phase = 'idle';
       ringNow(id, focusIdx).then(() => {
-        if(opts.afterPractice && alive(id) && phase==='ring')api.onBrowse?.();
         if (opts.open && alive(id) && phase === 'ring') choose(focusIdx); });
     }
     frame();

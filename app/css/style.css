@@ -742,14 +742,13 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 .lib-info { position: absolute; z-index: 2; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
   display: flex; align-items: center; justify-content: center; gap: 14px; pointer-events: none; transition: opacity .35s, transform .35s; }
 .lib-info.off { opacity: 0; transform: translateY(14px); }
-/* 서재 아래쪽: 글씨 뒤 어두운 띠(깔개 위에서도 읽히게), 큰 화살표, 위치(3 / 19), 아래 도구(책 목록·이어하기) */
+/* 서재 아래쪽: 글씨 뒤 어두운 띠, 화살표, 책 위치, 서재로 돌아가기·책 열기 */
 #screen-library .lib-info { bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); }
 #screen-library::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 300px; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .35s;
   background: linear-gradient(to top, rgba(10,7,5,.92) 0%, rgba(10,7,5,.78) 45%, rgba(10,7,5,0) 100%); }
 #screen-library.ui-on::after { opacity: 1; }
 #screen-library .lib-arrow { width: 52px; height: 52px; font-size: 30px; background: rgba(13,10,8,.8); border-color: rgba(230,176,74,.75); }
 #screen-library #lib-sub { color: #d2c4a6; }
-#screen-library .lib-hint { color: #cbbd9f; opacity: 1; }
 .lib-pos { margin: 0 0 4px !important; font-size: 12px; letter-spacing: .12em; color: #cbbd9f; font-variant-numeric: tabular-nums; }
 .lib-pos b { color: #e6b04a; font-weight: 700; }
 .lib-tools { position: absolute; z-index: 3; left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
@@ -759,22 +758,6 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 .lib-tool.primary { flex: 1; max-width: 360px; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(180deg, #ffcf5f, #e9a52c); color: #241703; border: 2px solid #111; box-shadow: 0 3px 0 #111; }
 .lib-tool.primary b { font-weight: 900; }
 .lib-tool[hidden] { display: none; }
-.lib-listsheet { position: absolute; z-index: 30; inset: 0; display: flex; flex-direction: column; background: rgba(12,9,6,.96);
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) max(14px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 14px) max(14px, env(safe-area-inset-left, 0px)); }
-.lib-listsheet[hidden] { display: none; }
-.lib-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.lib-list-head h3 { margin: 0; font-family: "Gowun Batang", serif; font-size: 22px; color: #f3ead8; }
-.lib-list-head small { font-family: "Gowun Dodum", sans-serif; font-size: 13px; color: #a89a82; margin-left: 8px; }
-.lib-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 10px; align-content: start; padding-bottom: 8px; }
-.lib-cell { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0; padding: 0; color: #f3ead8; text-align: center; }
-.lib-cell img { width: 100%; aspect-ratio: 46 / 66; object-fit: cover; border-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.08); }
-.lib-cell.locked img { filter: grayscale(.7) brightness(.6); }
-.lib-cell .nm { font-family: "Gowun Batang", serif; font-size: 13px; line-height: 1.25; }
-.lib-cell .st { font-size: 11px; border-radius: 999px; padding: 2px 8px; background: rgba(255,255,255,.08); color: #cbbd9f; }
-.lib-cell .st.done { background: rgba(230,176,74,.2); color: #ffd98a; }
-.lib-cell .st.prog { background: rgba(195,50,43,.25); color: #ff9a86; }
-.lib-cell .st.lock { color: #8a8070; }
-.lib-cell.front img { outline: 3px solid #e6b04a; outline-offset: 2px; }
 .lib-info > * { pointer-events: auto; }
 .lib-meta { text-align: center; min-width: 0; max-width: 520px; }
 .lib-meta p { margin: 0; }
@@ -784,7 +767,37 @@ body:has(#memo:not([hidden])) #place-name, body:has(.modal:not([hidden])) #place
 #lib-sub b { color: #e6b04a; font-weight: 400; letter-spacing: 2px; }
 #lib-sub em { font-style: normal; color: #e6b04a; }
 #lib-sub i { font-style: normal; color: #ff8a74; }
-.lib-hint { margin-top: 8px !important; font-size: 12px; color: #a89a82; opacity: .8; }
+/* 양옆의 화살표는 제목 높이에 둔다. 설명은 책 아래 폭을 모두 써서 어절을 보존한다. */
+#screen-library .lib-meta { width: 100%; max-width: 540px; pointer-events: none; }
+#screen-library .lib-arrow { position: absolute; top: 12px; }
+#lib-prev { left: 0; }
+#lib-next { right: 0; }
+#lib-name, #lib-kick { padding-inline: 54px; word-break: keep-all; }
+#lib-caption {
+  margin: 8px auto 0;
+  font: 400 clamp(15px,4.5vw,17px)/1.85 "Gowun Batang","AppleMyungjo","Batang",serif;
+  letter-spacing: -.01em;
+  color: #e9dfce;
+  text-shadow: 0 1px 5px #100b08;
+  word-break: keep-all;
+  text-wrap: balance;
+  white-space: pre-line;
+}
+#lib-caption:empty { display: none; }
+@media (max-width: 374px) {
+  #lib-resume > span { display: none; }
+}
+@media (max-height: 730px), (max-width: 365px) {
+  #lib-caption { font-size: 15px; line-height: 1.55; margin-top: 5px; }
+  #screen-library #lib-name { font-size: 22px; margin: 1px 0; }
+  #lib-kick { font-size: 12px; letter-spacing: 0; }
+  #screen-library .lib-arrow { top: 4px; width: 44px; height: 44px; }
+  #lib-name, #lib-kick { padding-inline: 45px; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #lib-caption { font-size: 14px; line-height: 1.4; margin-top: 2px; white-space: normal; }
+  #screen-library.ui-on .lib-info { bottom: calc(env(safe-area-inset-bottom, 0px) + 62px); }
+}
 .lib-arrow { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(230,176,74,.4); background: rgba(13,10,8,.55); font-size: 24px; line-height: 1; color: #e6b04a; }
 .lib-arrow:focus-visible { outline: 2px solid #e6b04a; outline-offset: 3px; }
 #warp-veil { position: fixed; inset: 0; z-index: 60; background: #fff; opacity: 0; display: grid; place-items: center; pointer-events: none; }
@@ -1042,7 +1055,6 @@ body.mag-mode #space { cursor: zoom-in; }
 /* 가로 휴대폰(높이가 낮다): 서재 아래 이름표·도구를 작게 */
 @media (orientation: landscape) and (max-height: 500px) {
   #screen-library .lib-info { bottom: calc(env(safe-area-inset-bottom, 0px) + 54px); }
-  #screen-library .lib-hint { display: none; }
   #screen-library #lib-name { font-size: 24px; margin: 2px 0 0; }
   #screen-library .lib-arrow { width: 42px; height: 42px; font-size: 24px; }
   #screen-library::after { height: 190px; }
