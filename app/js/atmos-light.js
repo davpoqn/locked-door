@@ -121,7 +121,7 @@ G.AtmosLight=(()=>{
         }
         const geo=own(new T.BufferGeometry());
         geo.setAttribute('position',new T.BufferAttribute(pos,3));
-        const dust=new T.Points(geo,own(new T.PointsMaterial({...add,size:.019,color:0xffe6b7})));
+        const dust=new T.Points(geo,own(new T.PointsMaterial({...add,size:.03,map:glow||(glow=halo()),color:0xffe6b7})));
         dust.position.set(x,.03,y);layer.add(dust);beams.push({e,plane,dust,x,y,seed:r()*TAU});
       }
     }

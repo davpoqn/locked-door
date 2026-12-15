@@ -1,0 +1,129 @@
+/* Small work surfaces. No viewport-wide minimum and no persistent overlay. */
+#modal .wb-open .f-notes{font:600 14px/1.45 "Gowun Batang",serif;margin:4px 0 0;min-width:0}
+#modal .wb-open .f-notes summary{cursor:pointer;min-height:38px;padding:9px 5px;color:#4d3a23;border-top:1px dashed #9b8257}
+#modal .wb-open .f-notes p{margin:2px 0;padding:6px 9px;font:inherit;text-align:left;background:#fff7dd;box-shadow:1px 2px 2px #31240f27}
+#modal .wb-open .f-notes p+p{border-top:1px solid #b6a485}
+#modal .wb-open .f-papers{display:flex;flex-wrap:wrap;gap:5px}
+#modal .wb-open .f-papers details{flex:auto}
+#modal .wb-open .f-papers details[open]{flex-basis:100%}
+#modal .wb-open .f-papers summary{font-size:13px}
+#modal .wb-open :is(.f-model,.f-notes,.f-index,.f-bank,.f-label) :is(span,button,p,b,small){word-break:keep-all;overflow-wrap:normal}
+#modal .wb-open :is(.f-chars,.f-station)[hidden]{display:none}
+#modal .wb-open:is([data-tool=route],[data-tool=switches],[data-tool=cipher]) .fw-foot button{min-height:40px;font-size:13px}
+#modal .wb-open:is([data-tool=route],[data-tool=switches],[data-tool=cipher]) .fw-foot{padding:2px 7px}
+#modal .wb-open .fw-route button[data-node]{min-height:43px;min-width:44px;font-size:13px;white-space:nowrap;padding:2px 5px}
+#modal .wb-open .fw-route .ve-icon{width:24px}
+#modal .wb-open .fw-route{width:calc(100% - 14px);margin:8px auto;max-width:400px}
+#modal .wb-open .fw-route .fw-threads polyline{stroke-linecap:round;stroke-linejoin:round;stroke:#923521}
+#modal .wb-open .fw-route .fw-rubber{stroke-width:1.8px;stroke:#492b14}
+
+/* Brass rotating cylinders. The cast surround and aperture stay still. */
+.f-escutcheon{max-width:356px;margin:0 auto;position:relative;padding:12px 11%;border:3px ridge #a7794b;border-radius:9px;box-shadow:inset 0 0 10px #210f0ca8,0 4px 5px #371b0f55;background:
+  radial-gradient(ellipse at 50% 53%,transparent 40%,#0d0b0b6e),
+  repeating-linear-gradient(3deg,#753f27 0 2px,#794527 2px 4px,#68391e 4px 5px,#744026 5px 11px)}
+.f-escutcheon:before,.f-escutcheon:after{content:"";position:absolute;top:calc(50% - 6px);width:12px;height:12px;background:radial-gradient(circle at 30% 31%,#fff0a0,#99713f 53%,#4f3218);box-shadow:0 2px 2px #140d07;border-radius:50%}
+.f-escutcheon:before{left:3%}.f-escutcheon:after{right:3%}
+.f-yoke{position:absolute;inset:28% 5%;background:linear-gradient(#624223,#b88a54 12%,#efd998 26%,#77532b 64%,#3d2714 82%,#c2935c);border:2px solid #55351b;border-radius:9px;box-shadow:0 2px 2px #291912;transition:transform .36s ease-in}
+.fw-win .f-yoke{transform:translateY(-12px)}
+.f-dials{position:relative;display:flex;gap:4px;padding:6px;border-radius:5px;border:2px ridge #bc8c47;background:linear-gradient(100deg,#432817,#a98450 30%,#6a4b2e 65%,#422512);box-shadow:0 3px 4px #190f08bb}
+.f-drum{flex:1 1 0;min-width:0;touch-action:none;cursor:grab;user-select:none;isolation:isolate;position:relative;background:linear-gradient(#382410,#ab8753 12%,#e9ce8d 29%,#f5dd9f 49%,#d3a265 65%,#9c743d 86%,#342210);border:1px solid #1a1008;box-shadow:0 1px 0 #c7a167,inset 0 0 3px #331d07;border-radius:5px;overflow:hidden}
+.f-drum:before{content:"";position:absolute;inset:0;z-index:-1;box-shadow:inset 2px 0 #ffdc7e88,inset -2px 0 #ffed9844;background:repeating-linear-gradient(175deg,#81552515 0 1px,transparent 2px 4px)}
+#modal .fw-work .f-drum button{display:block;width:100%;min-height:44px;padding:0;background:transparent;border:0;color:#412a17;font:bold 22px/1 "Gowun Batang",serif;border-radius:0;box-shadow:none;cursor:grab;touch-action:none;text-shadow:0 1px 0 #ffefb9}
+#modal .fw-work .f-drum button[data-step="0"]{background:#1f3934;color:#ffe4a0;font-size:25px;border-block:2px groove #89582d;text-shadow:0 1px 1px #0b1612}
+#modal .fw-work .f-drum button:focus-visible{outline:2px solid #9c3414}
+.f-drum button span{display:inline-block;transform:translateY(var(--slip,0px));pointer-events:none}
+.f-drum button:not([data-step="0"]) span{transform:translateY(var(--slip,0px)) scaleY(.85)}
+.f-chars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-top:6px}
+#modal .fw-work .f-chars button{min-height:41px;font-size:17px}
+#modal .fw-work .f-chars button[aria-pressed=true]{background:#204440;color:#fce4a6}
+
+/* Engraved lever bank. Labels retain natural word boundaries. */
+.f-index{display:flex;gap:4px}
+#modal .wb-open .f-index button{min-width:0;flex:1 1 0;min-height:44px;border:1px solid #8b754f;background:linear-gradient(#fbf1d4,#e1cca4);color:#653d23;box-shadow:0 1px 0 #866c48}
+#modal .wb-open .f-index button b{display:block;font:700 16px/1.2 Georgia,serif}
+#modal .wb-open .f-index button span{display:none}
+#modal .wb-open .f-index button.f-set{background:#315149;border-color:#233f39;color:#fff2c8}
+#modal .wb-open .f-index button.now{background:#fff5d4;color:#812f1d;outline:2px solid #8d3e20;outline-offset:-3px}
+#modal .wb-open .f-index button.f-set b:before{content:'✓';margin-right:2px;font-size:12px}
+.f-station{margin-top:6px}
+.f-label{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:15px;text-align:left;min-height:34px}
+.f-label span{color:#215045;text-align:right;font-size:14px}
+.f-track{position:relative;display:grid;grid-template-columns:repeat(var(--count),1fr);align-items:center;height:44px;margin-bottom:5px;border:1px solid #51351f;background:linear-gradient(#81532f,#5a331f 27%,#432918 63%,#6c4123);border-radius:4px;cursor:grab;touch-action:none;box-shadow:inset 0 2px 1px #bd9057,inset 0 -1px 1px #321b0f}
+.f-track:before{content:"";position:absolute;inset:calc(50% - 4px) 3%;background:#180e08;border-radius:8px;box-shadow:0 1px 0 #bc955d}
+.f-track i{display:block;position:relative;justify-self:center;width:10px;height:16px;border-radius:6px;box-shadow:inset 0 0 2px #281912,0 1px 0 #a57946;background:#160d07}
+.f-track em{position:absolute;transform:translateX(-50%);width:28px;height:30px;border-radius:50%;background:radial-gradient(circle at 36% 22%,#fff8ba,#f4d58c 13%,#bd8f52 33%,#6b3b1f 63%,#2f1e12 73%,#ae7940 83%);border:1px solid #3f2919;box-shadow:0 3px 2px #120903,0 4px 5px #160c04;transition:left .1s;pointer-events:none}
+.f-track:active em{transition:none}
+.f-bank{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px}
+#modal .wb-open .f-bank button{min-height:45px;padding:6px 4px;font-size:14px}
+#modal .wb-open .f-bank button[aria-pressed=true],#modal .wb-open .f-bank button.f-lit{color:#ffedbe;background:#234940;border-color:#152c25}
+.f-bank[style="--cols:2"] button:last-child:nth-child(odd){grid-column:1/-1}
+#modal .wb-open .f-lab{margin:5px auto 0;max-width:375px;border:2px solid #86633e;background:linear-gradient(150deg,#213b3b,#102627);box-shadow:inset 0 0 10px #0e1413;position:relative}
+.f-model{display:flex;justify-content:center;align-items:center;gap:6px}
+.f-model svg{display:block;width:54%;max-height:159px;min-width:0}
+.f-readout{display:grid;gap:4px;justify-items:start;flex:1;font:600 13px/1.35 "Gowun Batang",serif;color:#f8efd6}
+.f-readout b{color:#f4d485;font-weight:700;border-bottom:1px solid #8b7454;padding-bottom:3px}
+.f-motor{display:flex;align-items:center;gap:6px;padding:0 6px;border-top:1px solid #544a34}
+#modal .wb-open .f-motor button{min-width:60px;min-height:40px;color:#ffe8ae;font-size:14px;border:none;box-shadow:none;background:transparent}
+#modal .wb-open .f-motor input{display:block;margin:0;width:100%;min-width:0;height:40px;accent-color:#d7b26e;touch-action:pan-y;cursor:pointer}
+@media(orientation:portrait){
+ /* This desk already hides the magnifier. Reclaim its reserved top strip. */
+ #modal.fw-modal.observe.lockbox .modal-box{max-height:calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #modal .wb-open:has(.f-lab) .wb-file .wb-fold{display:block;width:100%;text-align:left;font-size:13px;margin:0;padding:4px 6px;min-height:33px;background:none;border:none;box-shadow:none;text-decoration:underline}
+ #modal .wb-open .wb-file:not(.open) .wb-content:has(.f-lab)>:not(.f-lab){display:none}
+ #modal .wb-open .wb-file:not(.open) .wb-content>.f-lab{display:block}
+ #modal .wb-open:has(.f-lab) .wb-file{padding:2px 5px}
+ #modal .wb-open:has(.f-lab) .f-lab{margin:0 auto 4px}
+}
+@media(orientation:portrait) and (max-height:660px){
+ /* Keep short questions intact. Longer prompts are behind the existing
+    disclosure, with the active question and mechanism always visible. */
+ #modal .wb-open[data-tool=route] .wb-file:not(.open) .wb-content>p:first-child,
+ #modal .wb-open:has(.f-drum) .wb-file:not(.open) .wb-content>p:first-child{display:block;-webkit-line-clamp:unset;overflow:visible;font-size:14px}
+ #modal .wb-open[data-tool=switches] .wb-file:not(.open) .wb-content>p:first-child{display:none}
+}
+@media(orientation:landscape) and (min-width:510px){
+ #modal .wb-content:has(.f-lab){display:flex;flex-direction:column}
+ #modal .wb-content>.f-lab{order:-1;width:100%;margin:0 auto 6px}
+ #modal.route-desk .modal-body:has(.wb-open){display:block}
+ #modal.route-desk .wb-open{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto auto}
+ #modal.route-desk .wb-open .wb-tray{display:contents}
+ /* Keep a real hit-test box on browsers supporting nested grids. Older
+    WebKit uses display:contents so the sheet and map still share a row. */
+ @supports (grid-template-rows:subgrid){
+   #modal.route-desk .wb-open .wb-file{grid-row:1;grid-column:1;z-index:1}
+   #modal.route-desk .wb-open .wb-tray{display:grid;grid-row:1/6;grid-column:1/3;grid-template-rows:subgrid;grid-template-columns:subgrid;overflow:visible}
+   #modal.route-desk .wb-tray .fw-top{grid-area:2/1}
+   #modal.route-desk .wb-tray .fw-tip{grid-area:3/1}
+   #modal.route-desk .wb-tray .fw-foot{grid-area:4/1}
+   #modal.route-desk .wb-tray .lock-msg{grid-area:5/1}
+ }
+ #modal.route-desk .wb-open .fw-route{grid-row:1/6;grid-column:2;align-self:center;width:min(98%,calc(100dvh - 78px));min-width:224px;max-width:380px;margin:0 auto}
+ #modal.route-desk .wb-open .fw-route .ve-icon{width:18px}
+ #modal.route-desk .fw-work .fw-tip{margin:4px 7px}
+ #modal.route-desk .wb-open .fw-route button[data-node]{font-size:12px;min-height:39px;padding:2px 4px}
+ #modal .wb-open .f-model svg{max-height:139px}
+}
+@media(max-height:660px) and (orientation:portrait),(orientation:landscape) and (max-height:420px){
+ #modal .wb-open .f-label{font-size:14px;min-height:26px}
+ #modal .wb-open .f-track{height:38px}
+ #modal .wb-open .f-model svg{max-height:101px}
+ #modal .wb-open .f-readout{gap:2px}
+ #modal .wb-open .f-motor button,#modal .wb-open .f-motor input{min-height:35px;height:35px}
+ #modal .wb-open:is([data-tool=route],[data-tool=switches],[data-tool=cipher]) .fw-foot button{min-height:36px}
+ #modal .wb-open .f-station{margin-top:3px}
+ #modal .wb-open .f-bank button{min-height:40px;font-size:13px;padding:3px}
+ #modal .wb-open .f-index button{min-height:40px}
+ #modal .wb-open .f-escutcheon{padding-block:8px}
+ #modal .wb-open .f-drum button{min-height:39px}
+}
+@media(orientation:landscape) and (max-height:355px){
+ #modal .wb-open .f-index button,#modal .wb-open .f-bank button{min-height:37px}
+ #modal .wb-open .f-track{height:33px}
+ #modal .wb-open[data-tool=switches] .fw-field{margin:3px}
+ #modal .wb-open[data-tool=switches] .fw-tip{font-size:12px;margin:3px}
+ #modal .wb-open .f-label{font-size:13px}
+ #modal .wb-open .f-label span{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .f-yoke,.f-track em{transition:none}
+}

@@ -95,25 +95,135 @@ G.Workbench=(()=>{
     const field=work.querySelector('.fw-field');
     const topOfTray=()=>{if(tray.scrollHeight>tray.clientHeight+12)tray.scrollTop=0};
     requestAnimationFrame(()=>{if(work.isConnected){topOfTray();leaf.scrollTop=0}});
-    field.addEventListener('click',()=>{
+    const removeMiss=()=>{
       const tip=tray.querySelector('.fw-tip');
       if(tip?.classList.contains('wb-miss'))tip.classList.remove('wb-miss');
-    },true);
+    };
+    // Wheel turns, undo and drag releases don't necessarily fire a click.
+    // Do not clear the note during a cancelled gesture.
+    const tip=tray.querySelector('.fw-tip');
+    if(tip && typeof MutationObserver!=='undefined'){
+      const observer=new MutationObserver(()=>{
+        if(!tip.querySelector('.wb-trial'))removeMiss();
+      });
+      observer.observe(tip,{childList:true});
+    }
   }
-  function retry(body,tip,times){
+  const moving=()=>!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // Field sketches are computed entirely from the submitted gesture. Never
+  // indicate a 'bad' stop, a correct position or a score. Coordinates and
+  // angles are numbers only; all handwritten text goes through textContent.
+  function sketch(mode,hand,opt){
+    const path=d=>'<path d="'+d+'"/>';
+    const dot=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
+    const rotate=(x,deg,d)=>'<path transform="rotate('+deg+' '+x+' 15)" d="'+d+'"/>';
+    const clock=(x,h,m)=>dot(x,15,12)+dot(x,15,1)+
+      rotate(x,30*h+m/2,'M'+x+' 15v-6')+rotate(x,6*m,'M'+x+' 15v-10');
+    let ink='';
+    if(mode==='clock'){
+      const twin=hand.length===6||String(hand[0]).includes('시');
+      const size=twin?hand.length/2:hand.length;
+      for(let i=0;i<hand.length;i+=size){
+        const t=hand.slice(i,i+size).join('').replace(/[^0-9]/g,'');
+        ink+=clock(twin?(i?45:15):30,Number(t.slice(0,-2)),Number(t.slice(-2)));
+      }
+    }else if(mode==='compass'){
+      hand.forEach((v,i)=>{
+        const x=10+i*20;
+        ink+=dot(x,15,9)+rotate(x,45*opt(i).indexOf(v),'M'+x+' 21V9m-3 4 3-4 3 4');
+      });
+    }else if(mode==='signal'){
+      hand.forEach((v,i)=>{
+        const n=v==='연타'?5:parseInt(v,10);
+        for(let j=0;j<n;j++)ink+=path('M'+(i*20+10+(j-(n-1)/2)*3)+' 9v12');
+      });
+    }else if(mode==='route'){
+      const positions=[[49,26],[11,19],[30,22],[50,17],[26,13],[42,7],[20,7],[11,26],[10,4]];
+      const points=hand.map((v,i)=>positions[opt(i).indexOf(v)]).filter(Boolean);
+      if(points.length)ink=path('M'+points.join(' L'))+points.map(([x,y])=>dot(x,y,2)).join('');
+    }else if(mode==='switches'||mode==='tracks'||mode==='trail'){
+      const dots=hand.map((v,i)=>{
+        const choices=opt(i),x=6+i*48/Math.max(1,hand.length-1);
+        const y=5+20*choices.indexOf(v)/Math.max(1,choices.length-1);
+        if(mode==='switches')ink+=path('M'+x+' 3v24');
+        return [x,y];
+      });
+      if(mode!=='switches')ink+=path('M'+dots.join(' L'));
+      ink+=dots.map(([x,y])=>dot(x,y,2.3)).join('');
+    }
+    if(!ink)return '';
+    return '<svg width="60" height="30" viewBox="0 0 60 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+ink+'</svg>';
+  }
+  function echo(note,mode,hand,opt,before,labels){
+    if(!note?.ownerDocument||!hand?.length)return;
+    const doc=note.ownerDocument;
+    const slip=doc.createElement('span');
+    slip.className='wb-trial';
+    slip.style.cssText='display:block;text-align:left;line-height:1.5;word-break:keep-all;text-wrap:pretty';
+    const art=sketch(mode,hand,opt);
+    if(art){
+      const fig=doc.createElement('span');
+      fig.style.cssText='display:block;float:left;margin:3px 8px 0 0;line-height:0';
+      fig.innerHTML=art;
+      slip.append(fig);
+    }
+    const heading=doc.createElement('b');
+    heading.textContent='가설 보류　';
+    slip.append(heading,note.textContent);
+    note.replaceChildren(slip);
+    G.Typeset?.apply?.(slip);
+    if(moving())slip.animate?.([{opacity:.45,transform:'translateY(-2px)'},{opacity:1,transform:'none'}],{duration:160});
+    if(!before||before.length!==hand.length)return;
+    // The comparison is opt-in and only shows the player's edits. Every
+    // change uses the same ink and order, even for a totally different guess.
+    const changes=hand.map((v,i)=>before[i]===v?null:i).filter(i=>i!==null);
+    if(!changes.length)return;
+    const toggle=doc.createElement('button');
+    toggle.className='wb-help';toggle.type='button';toggle.textContent='바꾼 곳 보기';
+    toggle.style.cssText='min-height:40px;text-decoration:underline;background:none;color:inherit;box-shadow:none;border:none';
+    toggle.setAttribute('aria-expanded','false');
+    const list=doc.createElement('span');
+    list.hidden=true;
+    for(const i of changes){
+      const row=doc.createElement('span');
+      row.style.cssText='display:block;text-align:left;border-top:1px dashed #936d5355;margin:.2em 0;padding:.25em 0;word-break:keep-all';
+      const lab=doc.createElement('small');
+      lab.style.cssText='display:block;color:inherit;font-size:.94em';
+      lab.textContent=(i+1)+' · '+labels[i];
+      row.append(lab,before[i]+' → '+hand[i]);list.append(row);
+    }
+    toggle.onclick=()=>{
+      list.hidden=!list.hidden;
+      toggle.textContent=list.hidden?'바꾼 곳 보기':'비교 접기';
+      toggle.setAttribute('aria-expanded',String(!list.hidden));
+    };
+    note.append(toggle,list);
+  }
+  function retry(body,tip,times,mode,hand,opt,before,labels){
     tip.classList.add('wb-miss');
+    echo(tip,mode,hand,opt,before,labels);
     const field=body.querySelector('.fw-field');
-    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-      const el=field.querySelector('.now,[data-set]')||field;
-      el.animate?.([{transform:'translateX(0)'},{transform:'translateX(-3px)'},{transform:'translateX(2px)'},{transform:'translateX(0)'}],{duration:235});
+    if(field&&moving()){
+      // A single mechanical rebound, never a shake on a particular answer.
+      const layer=field.querySelector('.fw-threads,.fw-face,.st-plate,.wb-film')||field;
+      layer.animate?.([{opacity:1},{opacity:.73},{opacity:1}],{duration:235});
     }
     if(times>=3&&G.Play?.hint){
       const help=document.createElement('button');
       help.type='button';help.className='wb-help';help.textContent='힌트 보기';
       help.onclick=()=>G.Play.hint();tip.append(' ',help);
     }
-    // Scroll only as far as needed to bring the contradiction back into view.
-    tip.scrollIntoView?.({block:'nearest',inline:'nearest'});
+    // Never drag the player back up a long board on every small correction.
+    // When the question is out of view, anchor a copy of the short response
+    // below the board instead; it is cleared on the next save by Fieldwork.
+    const region=tip.closest('.wb-tray'),frame=body.getBoundingClientRect();
+    const edge=Math.max(region?.getBoundingClientRect().top??0,frame.top);
+    const msg=body.querySelector('.lock-msg');
+    if(msg&&tip.getBoundingClientRect().bottom<=edge){
+      msg.className='lock-msg bad';
+      msg.append(...tip.childNodes);
+      if(msg.getBoundingClientRect().top>=frame.bottom)msg.scrollIntoView?.({block:'nearest',inline:'nearest'});
+    }else if(times===1)tip.scrollIntoView?.({block:'nearest',inline:'nearest'});
   }
   function render({mode,field,opt,v,active,labels,btn,esc,draw,set,layout,tip,bindSlots,tabs}){
     const options=opt(active),value=v[active],idx=options.indexOf(value);
@@ -184,5 +294,5 @@ G.Workbench=(()=>{
     pin.onpointerup=e=>{if(drag?.id===e.pointerId){const node=hit(e);clean();if(node&&field.contains(node))commit(+node.dataset.tie)}};
     pin.onpointercancel=pin.onlostpointercapture=clean;
   }
-  return {title,mount,retry,render};
+  return {title,mount,retry,render,echo};
 })();

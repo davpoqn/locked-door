@@ -565,9 +565,20 @@ function archivalFloor(x,rm,style,r){
     }
   }
   // 소품을 옮기면 다음 refresh에서 접촉 그림자만 한 장 다시 그린다.
+  function bootShadow(){
+    const c=canvas(128,128);
+    wash(c,64,66,63,51,'#0e0b0ab3');
+    for(const x of [51,77])wash(c,x,66,17,29,'#0a0806ba');
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(.82,.78),new THREE.MeshBasicMaterial({
+      map:texture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,userData:{fieldwork:true}
+    }));
+    m.name='Shoe contact';m.rotation.x=-Math.PI/2;m.position.y=.004;
+    m.userData.noPick=true;m.userData.noMeasure=true;
+    return m;
+  }
   function contacts(floor,group,entries,rm){
     const [w,d]=rm.size;
-    const visible=entries.filter(e=>e.visible&&e.box&&!e.p.finish&&e.box.min.y<.18&&e.box.max.y>.16&&e.box.max.x-e.box.min.x<Math.min(w*.91,5));
+    const visible=entries.filter(e=>e.visible&&e.box&&!e.p.finish&&e.box.min.y<.18&&e.box.max.y>.16&&(e.foot||e.box.max.x-e.box.min.x<Math.min(w*.91,5)));
     const key=visible.map(e=>[e.id,e.box.min.x,e.box.min.z,e.box.max.x,e.box.max.z].join(':')).join('/');
     if(floor.userData.contactKey===key)return;
     floor.userData.contactKey=key;
@@ -575,7 +586,8 @@ function archivalFloor(x,rm,style,r){
     if(!plane){
       const c=canvas(512,512);
       plane=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:texture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
-      plane.position.set(w/2,.002,d/2);plane.rotation.x=-Math.PI/2;
+      const terrazzo=entries.some(e=>e.p.model==='jinzoseki-floor');
+      plane.position.set(w/2,terrazzo?.031:.002,d/2);plane.rotation.x=-Math.PI/2;
       floor.userData.contact=plane;group.add(plane);
     }
     const ctx=plane.material.map.image.getContext('2d');
@@ -589,6 +601,13 @@ function archivalFloor(x,rm,style,r){
     ctx.setTransform(1,0,0,1,0,0);
     const inv=group.matrixWorld.clone().invert(),m4=new THREE.Matrix4(),bb=new THREE.Box3();
     for(const e of visible){
+      if(e.p.model==='common:person'&&e.group){
+        const u=e.group.position.x,v=e.group.position.z,theta=e.group.rotation.y;
+        ctx.save();ctx.scale(512/w,512/d);ctx.translate(u,v);ctx.rotate(-theta);
+        wash(ctx,0,0,.48,.38,'#100b08a1');
+        for(const side of [-1,1])wash(ctx,side*.09,.029,.115,.201,'#100905de');
+        ctx.restore();continue;
+      }
       const {min:a,max:b}=e.foot||e.box,dx=(b.x-a.x),dz=(b.z-a.z);
       if(!Number.isFinite(dx+dz)||dx*dz<.004||dz>5)continue;
       const x=256*(a.x+b.x)/w,y=256*(a.z+b.z)/d;
@@ -648,5 +667,5 @@ function archivalFloor(x,rm,style,r){
     for(const i of [4,8,14,16,23]){x.strokeStyle='#684324';x.lineWidth=i===8?4:1;x.strokeRect(i,i,w-i*2,h-i*2)}
     wash(x,w*.5,h*.6,w*.63,h*.52,'#ffdc8d35');
   }
-  return {ceiling,wall,ground,roof,architecture,contacts,paper,straw};
+  return {ceiling,wall,ground,roof,architecture,contacts,paper,straw,bootShadow};
 })();

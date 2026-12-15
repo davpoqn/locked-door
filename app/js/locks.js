@@ -23,13 +23,6 @@ G.Locks = (() => {
   // Give a direction to investigate without exposing the correct option.
   function contradiction(c,L,picked,mode,phys) {
     // A failed attempt should suggest a method, never identify the first wrong slot.
-    if(mode==='route' && c?.themeId==='01-yellow-room' && c.n===1 && Array.isArray(picked)) {
-      const st=c.st;
-      if(picked.includes('떡갈나무')&&st.seen?.oaks)return '떡갈나무 아래에는 흙이 무른데도 발자국이 하나도 없었다.';
-      if(picked.includes('현관문')&&st.seen?.pmess)return '계단 앞에는 헌병들의 구두 자국이 뒤엉켜 있다. 장화 자국은 어디서 끊겼을까?';
-      if(st.flags?.bootPair && picked[0]==='연못 쪽')return '핏방울은 뛰어 달아난 쪽에만 떨어졌다. 이 방향으로 걸으면 피가 먼저 보인다.';
-      if(st.flags?.bootPair && picked.includes('현관문'))return '다르작이 열쇠를 들어 보인다. “그날 밤 이 열쇠를 누가 갖고 있었는지 기억하십니까?”';
-    }
     const key=c?.themeId?.slice(0,2)+'.'+c?.n+'.'+L.id;
     const line=G.RetryLines?.[key];
     if(line)return typeof line==='function'?line(c,picked):line;
@@ -67,6 +60,7 @@ G.Locks = (() => {
 
   function open(obj, classic = false) {
     const L = obj.lock;
+    G.Guidance?.focus(G.Play.cur, L.id);
     const s = state(L);
     // The two reordered finales retain all compatible picks from build 181.
     if(L.from181&&!s.sectionOrder){
@@ -80,7 +74,7 @@ G.Locks = (() => {
     if(!classic)G.Direction?.cue(G.Play.cur,'puzzle');
     const mode = !classic && G.Fieldwork?.modeOf(G.Play.cur, L);
     const ownerAtOpen=G.Play.cur;
-    let desk=null, closed=false, settle=0;
+    let desk=null, closed=false, settle=0, confirm;
     const current=()=>!closed && ownerAtOpen===G.Play.cur;
     s.until = 0; s.heats = 0;
     const choice = L.type === 'choice';
@@ -117,7 +111,7 @@ G.Locks = (() => {
     G.UI.modal({
       title: obj.name,
       html: `<p>${prompt}</p>${G.Inquiry.pinned(G.Play.cur)}<div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
-      actions: [{ label: mode ? '추리 확인' : phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => submit() }],
+      actions: [{ label: mode ? '추리 확인' : phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => confirm?.() }],
       close: () => { closed=true; clearTimeout(settle); desk?.dispose(); G.Save.persist(); },
       focus: obj, cls: mode ? 'lockbox fw-modal'+(mode==='route'?' route-desk':'') : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
       after: (body) => {
@@ -134,6 +128,19 @@ G.Locks = (() => {
         });
         const inputs = [...body.querySelectorAll(dial ? '.dial' : 'input')];
         let solved = false;
+        const dismissMiss=()=>{
+          const stale=body.querySelector('.lock-msg');
+          if(stale?.classList?.contains('bad')){stale.textContent='';stale.className='lock-msg'}
+        };
+        // Remember just the previous distinct full hypothesis. This belongs
+        // to the open sheet, not to the notebook or the permanent save.
+        let previousTrial,olderTrial;
+        const logTrial=hand=>{
+          if(!previousTrial||hand.some((v,i)=>previousTrial[i]!==v)){
+            olderTrial=previousTrial;previousTrial=hand.slice();
+          }
+          return olderTrial;
+        };
         // ---------- 다이얼 ----------
         const showAt = (i, v) => {   // v: 실수(굴리는 중), 가운데 칸이 v 번째 보기
           const el=inputs[i],empty=v===null;
@@ -153,8 +160,7 @@ G.Locks = (() => {
             if (classic) {delete s.hand;delete s.cross;}
             s.draft = values.map((v,j) => v==null?null:optsOf(j)[v]);
             G.Save.persist();
-            const stale=body.querySelector('.lock-msg');
-            if(stale?.classList?.contains('bad')){stale.textContent='';stale.className='lock-msg'}
+            dismissMiss();
             // Wait for wheel momentum and all fingers to stop. Keep a manual
             // attempt for number puzzles with explicit feedback and the lesson.
             if(!mode&&!classic&&L.type==='digits'&&!L.feedback&&!G.Post?.isCase(ownerAtOpen)){
@@ -221,6 +227,8 @@ G.Locks = (() => {
         else inputs.forEach((inp, i) => {
           inp.value=String((s.hand||s.letters)?.[i]||'').slice(0,1);
           const store=()=>{
+            if(solved||!current())return;
+            dismissMiss();
             s.letters=inputs.map(x=>x.value);
             if(classic)s.hand=s.letters.map(x=>x.trim().toUpperCase()||null);
             G.Save.persist();
@@ -287,24 +295,27 @@ G.Locks = (() => {
           }
           const picked = placed || (dial ? values.map((v, i) => optsOf(i)[v]) : null);
           const val = placed ? placed.join(choice ? '·' : '') : choice ? picked.join('·') : dial ? picked.join('') : inputs.map((x) => x.value.trim()).join('');
+          // Verdict only. Feedback receives the draft, never the answer,
+          // correct-slot indices, a distance score or a hidden clue.
+          const attempt=picked||[...val];
           if(automatic){
             const exact=choice?JSON.stringify(picked)===JSON.stringify(L.answer):val.toUpperCase()===String(L.answer).toUpperCase();
             if(!exact){
               if(actions)actions.hidden=true;
-              msg.className='lock-msg';msg.textContent=contradiction(G.Play.cur,L,picked,mode,phys);
+              msg.className='lock-msg';msg.textContent=contradiction(G.Play.cur,L,attempt,mode,phys);
               const tip=body.querySelector('.fw-tip');
               if(tip){
                 tip.textContent=msg.textContent;msg.textContent='';
                 // Automatic rechecks can happen on every edit. No penalties, no
                 // automatic hints and no scroll jump while the player is correcting.
                 if(tip.dataset){
-                  const sign=JSON.stringify(picked);
+                  const sign=JSON.stringify(attempt);
                   if(s.retryLast!==sign){
                     s.retryLast=sign;s.rechecks=(s.rechecks||0)+1;
                     if(s.rechecks===1)G.Direction?.cue(G.Play.cur,'doubt');
-                    G.Workbench?.retry(body,tip,s.rechecks);
                     G.Save.persist();
                   }
+                  G.Workbench?.retry(body,tip,s.rechecks,mode,attempt,optsOf,logTrial(attempt),L.labels);
                 }
               }
               return;
@@ -320,7 +331,7 @@ G.Locks = (() => {
           const right = choice ? JSON.stringify(picked) === JSON.stringify(L.answer) : val.toUpperCase() === String(L.answer).toUpperCase();
           if (right) {
             solved = true; if(actions)actions.hidden=false; desk?.win(); delete s.hand; delete s.cross; delete s.draft; delete s.letters; delete s.rechecks; delete s.retryLast;
-            inputs.forEach((x) => x.classList.add('off'));
+            inputs.forEach((x) => {x.classList.add('off');if(!dial)x.readOnly=true});
             const scored=G.Direction?.solve(G.Play.cur,obj,phys);
             const beat=G.Breakthrough.valid(G.Play.cur)&&G.Breakthrough.impact(body,L,phys,scored,obj);
             msg.className = 'lock-msg ok cb-seal'; msg.textContent = phys ? '철컥. 잠금이 풀렸다.' : '✓ 추리를 기록했다.';
@@ -341,12 +352,14 @@ G.Locks = (() => {
           s.wrong++; s.total++; st.wrong++;
           if(s.total===1)G.Direction?.cue(G.Play.cur,'doubt');
           if (G.FX) G.FX.wrong(desk ? body.querySelector('.fw-work') : lockEl || slotsEl);
-          // 중간안(12-14 사용자 승인): 긴 대기는 없지만, 근접 알림은 이 자물쇠에서 세 번 틀린 뒤부터(보기를 돌려 찍어 맞히기 어렵게). 그때부터 힌트 단추도 함께
+          // An exact repeat is detectable from our own log. It does not
+          // reveal whether this trial is closer than any other trial.
           const stuck = s.total >= 3;
-          let note = contradiction(G.Play.cur,L,picked,mode,phys);
-          // Give aggregate feedback only. Never reveal which slots are correct.
-          if(choice&&stuck&&picked.length>=3)note+=' '+G.Inquiry.compare(picked,L.answer);
-          if (L.feedback === 'sb') {
+          const sign=JSON.stringify(attempt),repeat=s.retryLast===sign;
+          s.retryLast=sign;
+          let note = contradiction(G.Play.cur,L,attempt,mode,phys);
+          if(repeat&&stuck)note+=' 같은 시도를 반복해도 새로 얻을 단서는 거의 없어요.';
+          if (L.feedback === 'sb' && !G.Breakthrough?.valid?.(G.Play.cur)) {
             // 숫자야구식: S는 숫자와 자리가 모두 맞음, B는 숫자만 맞음
             const ans = String(L.answer);
             const S = [...val].filter((d, i) => d === ans[i]).length;
@@ -354,10 +367,9 @@ G.Locks = (() => {
             (s.history = s.history || []).push({ g: val, s: S, b: B });
             note = `덜컥. ${S}S ${B}B`;
           }
-          if (G.Post?.isCase(G.Play.cur)) note = s.total === 1
-            ? '출발 시각에서 10분을 빼세요. 위쪽의 계산 도움말도 펼쳐 보세요.'
-            : '7시 20분보다 10분 전이에요. 세 칸을 7 · 1 · 0으로 맞춰 보세요.';
+          if (G.Post?.isCase(G.Play.cur)) note = '시계에 적은 시각에서 준비 시간을 더하면 출발 시각이 될까요?';
           msg.className = 'lock-msg bad'; msg.textContent = note;
+          G.Workbench?.echo?.(msg,mode||G.Fieldwork?.modeOf?.(ownerAtOpen,L),attempt,optsOf,logTrial(attempt),L.labels);
           if (stuck && G.Play.hint) {
             const hb = document.createElement('button');
             hb.type = 'button'; hb.className = 'lock-hintbtn'; hb.textContent = '힌트 보기';
@@ -368,12 +380,12 @@ G.Locks = (() => {
           G.Save.persist();
 
           render();
-          if (!desk && !dial && !inputs[0].disabled) inputs[0].select();
+          // Preserve the caret so a typing error does not force a rewrite.
+          if (!desk && !dial && inputs.includes(document.activeElement)) document.activeElement.select();
         }
-        open.submit = submit;
+        confirm = submit;
       },
     });
-    function submit() { if (open.submit) open.submit(); }
   }
 
   return { open };

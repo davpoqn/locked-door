@@ -18,5 +18,6 @@ assert.equal(G.KR19.available(),false);
 G.RELEASE=false;G.CATALOG.length=11;
 assert.equal(G.KR19.available(),false);
 assert.equal(G.Shop.price('master'),undefined);
-assert.equal(G.Shop.price('all'),49000);
+assert.equal(G.Shop.price('all'),undefined); // 11편판에는 19편 상품을 판매하지 않는다.
+assert.equal(G.Shop.price('all19'),undefined);
 console.log('PASS KR19 pricing, savings, edition and release guards');

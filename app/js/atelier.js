@@ -276,7 +276,7 @@ function wear(v,no){
   G.Hero3D?.freshAll?.();
 }
 async function open(initial){
-  if(G.Themes.chosen().length<3)return G.UI.toast('책장에서 먼저 읽을 책 세 권을 골라 주세요.',2800);
+  if(G.Themes.chosen().length<3 && G.Themes.picksLeft()>0)return G.UI.toast('책장에서 먼저 읽을 책을 골라 주세요.',2800);
   if(!unlocked())return G.UI.toast('본편 한 장을 마치면 의상실이 열려요.',2800);
   let gift=pending();
   syncDress();
@@ -367,7 +367,7 @@ const caption=['모래색 트렌치코트와 펠트 모자','차콜 스트라이
         keep.disabled=active&&mine;
         keep.textContent=active?(mine?'착용 중':'영구 소장  '+G.Shop.priceText(sku(n))):mine||left?'이 옷 입기':'소장  '+G.Shop.priceText(sku(n));
         if(left&&!mine&&!active){loan.hidden=false;loan.textContent='이 옷 입기';keep.textContent='소장  '+G.Shop.priceText(sku(n))}
-        else loan.textContent='광고 보고 6시간 체험';
+        else loan.textContent=G.Shop.adFree()?'6시간 체험':'광고 보고 6시간 체험';
         loan.toggleAttribute('data-equip',!!left);
         body.querySelectorAll('[data-look]').forEach((b,i)=>{
           const locked=!owned(i)&&!remaining(i);

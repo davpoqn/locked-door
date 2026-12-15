@@ -7,7 +7,7 @@ G.registerRoom('15-tomurai', 1, {
   place: 'H역 화물 홈',
   intro: '1934년 2월 11일 새벽 5시 30분, 서리 낀 H역 화물 홈에 444호가 닿는다. 조수 스기모토가 담배를 물고 바퀴를 보러 내려가려 한다.',
   view: 'top', outdoor: true,
-  size: [26, 11.2], cut: 'n', zoom: 0.75,
+  size: [26, 11.2], cut: 'n', zoom: 0.215,
   floor: '#5f5a52', floorStyle: 'gravel',
   mood: 'night',
   ambience: ['train', 'wind', 'steam'],
@@ -18,7 +18,7 @@ G.registerRoom('15-tomurai', 1, {
     { at: [11.4, 2.6, 4.5], color: '#ff8a2a', power: 1.6, range: 4, if: 'fire' },
     { at: [14.3, 1.0, 2.3], color: '#fff0c8', power: 0.8, range: 3 },
   ],
-  start: [7.0, 1.6],
+  start: [9.25, 1.6],
   items: {
     oilcan: { name: '기름통', model: 'oil-can', look: '긴 주둥이의 기름통. 스기모토가 바퀴를 볼 때 들고 내려가는 것이다.' },
     staffcard: {

@@ -2,7 +2,7 @@
 // 수익 구조는 design/09-play-redesign.md 6·7절, design/10-app-release.md 3-0절.
 //   - 모든 테마는 무료로 끝까지 한다. 소장하지 않은 테마는 장과 장 사이에 광고(showAd('stage')).
 //   - 테마를 사면 영구 소장, 그 테마는 광고 없음(adFree).
-//   - 힌트 1 무료, 힌트 2부터 보상형 광고(showAd('hint')) 또는 결제. 정답 보기·탐정의 기록은 결제.
+//   - 힌트 1 무료, 힌트 2부터 보상형 광고(showAd('hint')) 또는 결제. 정답 보기는 과거 구매 내역만 유지.
 // 구매 기록은 G.Save(저장의 purchases)에 둔다. 앱에서는 스토어 영수증이 진짜 기록이고, 여기 저장은 그 사본이다.
 //
 // 개발 모드(localhost·127.0.0.1 이거나 주소에 ?dev=1): 광고와 결제를 작은 확인 창으로 흉내 낸다.
@@ -13,17 +13,17 @@ window.G = window.G || {};
 G.Shop = (() => {
   // 상품(sku)
   //   theme:<테마>                 테마 1개 소장 3,300원
-  // 한국 19편판은 pricing-kr.js 기준. 스토어 권한 연동 전에는 가격 미리보기만 제공.
+  // 한국 19편판은 pricing-kr.js 기준. 출시판의 실제 표시는 스토어의 현지 가격.
   //   hint:<테마>:<방>:<번호>       힌트 2 이상 낱개(가격 미정. 보상형 광고로도 연다)
   //   answer:<테마>:<방>:<자물쇠>   정답 보기 2,200원(보지 말라는 억지력 가격)
   //   record:<테마>                 탐정의 기록 1,100원(한 번 사면 그 테마 내내)
-  const PRICE = { outfit: 1100, theme: 3300, 'pack:5': 14900, 'pack:10': 27900, all: 49000, hint: 1100, answer: 2200, record: 1100 };
+  const PRICE = { outfit: 1100, theme: 3300, hint: 1100, answer: 2200, record: 1100 };
   const kindOf = (sku) => (PRICE[sku] !== undefined ? sku : String(sku).split(':')[0]);
   function price(sku) {
-    const key = String(sku).startsWith('theme:') ? 'theme' : sku;
+    const key = sku === 'all19' ? 'all' : String(sku).startsWith('pack:3:') ? 'pack:3' : kindOf(sku);
     if (G.KR19 && G.CATALOG?.filter(t => !t.tutorial).length === 19) {
-      if (Object.hasOwn(G.KR19.prices, key)) return G.KR19.prices[key];
-      if (String(key).startsWith('pack:')) return undefined;
+      if (Object.prototype.hasOwnProperty.call(G.KR19.prices, sku)) return G.KR19.prices[sku];
+      if (Object.prototype.hasOwnProperty.call(G.KR19.prices, key)) return G.KR19.prices[key];
     }
     return PRICE[kindOf(sku)];
   }
@@ -42,11 +42,26 @@ G.Shop = (() => {
     } catch (e) { return false; }
   })();
 
-  const has = (sku) => G.Save.bought(sku);
-  // 테마 소장: 그 테마를 샀거나 전부를 샀다
-  const owns = (themeId) => has('theme:' + themeId) || has('all') || has('master');
-  // 광고 없이 하기: 지금은 소장과 같다. 나중에 '광고 제거' 상품이 생기면 여기서 함께 본다.
-  const adFree = (themeId) => has('adfree') || has('master') || owns(themeId);
+  const has = sku => G.Save.bought(sku) && !(G.RELEASE && G.Save.data?.purchases?.[sku]?.dev);
+  const individual = id => !!id && (has('theme:' + id) || Object.keys(G.Save.data?.purchases || {})
+    .some(s => s.startsWith('pack:3:') && has(s) && G.Store?.packBooks?.(s).includes(id)));
+  const allBooks = () => has('all') || has('all19') || has('master');
+  const owns = id => allBooks() || individual(id);
+  const adFree = id => has('adfree') || has('master') || has('all') || individual(id);
+  function canBuy(sku) {
+    if (has(sku) || sku === 'all' || sku === 'pack:3' || kindOf(sku) === 'answer') return false;
+    if (sku === 'adfree') return !adFree();
+    if (sku === 'master' || sku === 'all19') {
+      return !allBooks() && !(sku === 'master' && adFree()) && G.CATALOG.some(t => !t.tutorial && !owns(t.id));
+    }
+    const eligible = id => !owns(id) && !G.Themes?.chosen?.().includes(id);
+    if (sku.startsWith('theme:')) return eligible(sku.slice(6));
+    if (sku.startsWith('pack:')) {
+      const ids = G.Store?.packBooks?.(sku);
+      return ids?.length === 3 && ids.every(eligible);
+    }
+    return true;
+  }
 
   // 상품 이름(확인 창에 쓴다)
   function label(sku) {
@@ -57,7 +72,7 @@ G.Shop = (() => {
     if (k === 'master') return '마스터 에디션';
     if (k === 'adfree') return '광고 제거';
     if (k === 'pack') return `테마 ${a}개 묶음`;
-    if (k === 'all') return '테마 '+G.CATALOG.length+'개 전부';
+    if (k === 'all' || k === 'all19') return '전체 소장';
     if (k === 'hint') return `${tt(a)} 공간 ${b} · 힌트 ${c}`;
     if (k === 'answer') return `${tt(a)} 공간 ${b} · 정답 보기`;
     if (k === 'record') return `${tt(a)} 탐정의 기록`;
@@ -90,9 +105,10 @@ G.Shop = (() => {
   //   'stage' → 전면 광고. 닫히면(보았든 건너뛰었든) done(true). 못 불러오면 그냥 지나간다.
   //   'hint'  → 보상형 광고. 보상을 받았을 때만 done(true), 중간에 닫거나 못 불러오면 안내 뒤 done(false).
   function showAd(kind, done) {
+    done = done || (() => {});
     const reward = {outfit:'선택한 탐정 의상 6시간 체험', hint:'힌트', trial:'이 책의 1장', demo:'조작 시범',interpretation:'탐정의 해석'}[kind];
     if(kind!=='stage' && !reward)return done(false);
-    done = done || (() => {});
+    if (adFree()) return done(true);
     if (G.Store && G.Store.ads) {
       if (kind === 'stage') return G.Store.showAd('stage', 0).then(() => done(true), () => done(true));
       const close = wait('광고를 불러오는 중입니다.');
@@ -111,12 +127,16 @@ G.Shop = (() => {
   }
 
   // 결제. 이미 샀으면 바로 done(true). 산 것은 G.Save 에 남는다.
+  let busy = false;
   function buy(sku, done) {
     done = done || (() => {});
     if (has(sku)) return done(true);
+    if (busy || !canBuy(sku)) return done(false);
     // 앱: 스토어 결제(store.js). 스토어 상품 id 는 G.Store.pidOf(sku). answer·hint 처럼 방마다 다른 것은 소모성 상품 하나를 사고 이 sku 를 기록한다.
     if (G.Store && G.Store.iap) {
-      return G.Store.purchase(sku).then((r) => {
+      busy = true;
+      return G.Store.purchase(sku).catch(() => ({ error:'off' })).then((r) => {
+        busy = false;
         if (r.ok) { G.Save.addPurchase(sku, { tx: r.tx, store: G.Store.platform }); return done(true); }
         if (r.cancelled) return done(false);
         // 시험판(G.WEBTEST): 스토어에 아직 상품이 없으면(유료 앱 계약·상품 등록 전) 예전 흉내 창으로 연다
@@ -146,7 +166,7 @@ G.Shop = (() => {
   }
 
   // 가격 글자: 앱에서 스토어 가격을 받아 왔으면 그것(나라마다 통화가 다르다), 아니면 정해 둔 원화 가격
-  const priceText = (sku) => (G.Store && G.Store.priceText(sku)) || won(price(sku));
+  const priceText = (sku) => G.Store?.priceText?.(sku) || (G.RELEASE ? '가격 확인 중' : won(price(sku)));
 
   // 스토어가 "이 사람이 산 것"이라고 알려 준 비소모성(theme·all·record)을 저장에 되살린다. 새로 되살린 개수를 돌려준다.
   function revive(skus) {
@@ -169,5 +189,5 @@ G.Shop = (() => {
     });
   }
 
-  return { owns, adFree, showAd, buy, restore, has, betweenStages, price, priceText, won, label, get dev() { return dev; } };
+  return { owns, adFree, canBuy, showAd, buy, restore, has, betweenStages, price, priceText, won, label, get dev() { return dev; } };
 })();

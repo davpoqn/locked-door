@@ -111,8 +111,32 @@ G.Artisan = (() => {
     return {leaf,finish};
   }
 
+  function verge(group,rm){
+    const n=parseInt(rm.theme,10)||0,r=seed(7119+47*n);
+    const bed=leaves(group,r,'Roadside shrubs, grasses and autumn leaves',false);
+    const autumn=[0,1,8,16,19].includes(n);
+    const cols=autumn?[0x535839,0x707039,0x827536,0x777a3b,0x9d6230]:[0x324940,0x465f3c,0x495332,0x6b7743,0x85734a];
+    function strip(start,end,at){
+      const phase=r()*TAU;
+      for(let u=start;u<end;u+=.29+r()*.19){
+        const height=.55+.18*Math.cos(phase+u*1.9)+.19*r();
+        // Mounded sprays share a slow colour drift. Varying their tilt keeps
+        // the ground covered when the viewing angle changes on rotation.
+        for(let j=0;j<25;j++){
+          const v=j<5?2.43+r()*.53:j<19?2.94+r()*2.56:5.61+r()*6.45;
+          const [x,z]=at(u+r()*.44,v);
+          const k=j<5?.33:.65+r()*.77;
+          const h=(j<5?.16:height)*(.61+.63*r());
+          const tone=cols[j%7===0?4:Math.floor((.5+.47*Math.sin(u*2+phase)+r())*2)];
+          const angle=r()*TAU;
+          bed.leaf(x,h,z,k,k*.91,tone,(.73+.61*r())*(1-.044*(v-2.43)),angle,.61+.88*r(),.27*Math.cos(angle),.96,.27*Math.sin(angle));
+        }
+      }
+    }
+    return {strip,finish:bed.finish};
+  }
   function foliage(group,p,opts){
-    const hedge=p.model==='hedge-ditch';
+    const hedge=p.model.split(':').pop()==='hedge-ditch';
     const sources=[];
     group.traverse(m=>{
       if(m.isMesh&&!m.userData.hull&&(m.userData.canopy||(hedge&&m.geometry.type==='SphereGeometry')))sources.push(m);
@@ -782,6 +806,118 @@ G.Artisan = (() => {
     mat.specular.setHex(0x393531);mat.shininess=28;
   }
 
+  // The prop library shares solid swatches across chapters. Give large
+  // unpainted surfaces room-local finishes, including replacement states.
+  // Decals, letters, indicators, portraits, clothing and glass are left alone.
+  function finishes(rm){
+    const stock=new Map(),sheets=new Map(),theme=parseInt(rm.theme,10)||0;
+    const place=styleOf(rm),cool=place==='steel'||place==='glaze';
+    const dye=new T.Color('#'+tones[theme]),dusty=rm.outdoor||place==='steel';
+    const identity=Array.from(rm.title||'').reduce((n,c)=>Math.imul(n,33)^c.charCodeAt(0),theme+9173);
+    function paintSurface(kind){
+      if(sheets.has(kind))return sheets.get(kind);
+      const n=kind==='oak'||kind==='upright'?512:256,x=paint(n,n),r=seed(identity+kind.length*7);
+      x.fillStyle='#f6f4f0';x.fillRect(0,0,n,n);
+      if(kind==='oak'||kind==='upright'){
+        if(kind==='upright'){x.translate(n,0);x.rotate(PI/2)}
+        // Grain bends around two small knots; edge polish follows the cut.
+        const knots=[[.17+r()*.19,.14+r()*.24],[.61+r()*.26,.59+r()*.28]];
+        for(let i=-12;i<n+12;i+=.52+r()*.52){
+          x.lineWidth=.42+1.78*r();
+          x.strokeStyle=i%6<1?'#fff7d591':r()<.65?'#40221138':'#7e542719';
+          const u0=r()<.3?r()*n:0,len=n*(.13+r()*1.55);
+          x.beginPath();
+          for(let u=u0;u<=Math.min(n+4,u0+len);u+=4){
+            let v=i+Math.sin(.02*u+.09*i)*2.45+Math.sin(u*.047+i*.023)*1.28+r()*.6;
+            for(const [a,b] of knots){
+              const du=(u-a*n)/51,dv=(v-b*n)/16;
+              v+=dv*17*Math.exp(-(du*du+dv*dv));
+            }
+            x.lineTo(u,v);
+          }
+          x.stroke();
+        }
+        for(const [a,b] of knots)pool(x,a*n,b*n,19,4,'#3318048e',-.11);
+      }else if(kind==='cloth'){
+        for(let i=1;i<n;i+=3){
+          x.fillStyle='#54363036';x.fillRect(i,0,.82,n);x.fillRect(0,i,n,.74);
+          x.fillStyle='#fffacccc';x.fillRect(i+1,0,.9,n);
+        }
+        for(let i=0;i<n;i+=14)pool(x,i,139,12,232,'#50332737',.04);
+      }else{
+        for(let i=0;i<142;i++){
+          const l=.8+r()*25;
+          pool(x,r()*n,r()*n,l,l*(kind==='brass'?.46:.91),i%3?'#4733251c':'#31493932',r()*TAU);
+        }
+        if(kind==='brass'||kind==='iron')for(let i=0;i<490;i++){
+          x.fillStyle=i%3?'#25191542':'#fff8e6ab';x.fillRect(r()*n,r()*n,r()*47,.28+.51*r());
+        }
+      }
+      for(let j=0;j<4;j++){
+        const shade=x.createLinearGradient(0,0,0,n*.17);
+        shade.addColorStop(0,'#24150b96');shade.addColorStop(.055,'#f6dd9e89');
+        shade.addColorStop(.12,'#4a2e1c43');shade.addColorStop(1,'#4a2e1c00');
+        x.fillStyle=shade;x.fillRect(0,0,n,n*.17);
+        for(let i=0;i<(dusty?159:75);i++){
+          x.fillStyle=i%3?'#5c321952':'#fff1c89d';x.fillRect(r()*n,r()**3*9,1+r()*7,.55+r());
+        }
+        x.translate(n,0);x.rotate(PI/2);
+      }
+      const t=map(x);sheets.set(kind,t);return t;
+    }
+    // Width and height select the grain direction in the model's local frame.
+    const size=new V();
+    function apply(root,p){
+      const id=p.model.split(':').pop();
+      const joinery=/(desk|draw|bench|chair|table|door|shelf|case|cabinet|chest|cupboard|wardrobe|frame|stair|window|crate|rail|clock|fence|trunk|gate|stove|sofa|piano|organ|stand|pillar|post|altar|curtain|counter|ladder|dresser|ward|lattice|plank|platform|book|screen|shutter|tansu|lounge|radio-set|band-dan|pipe|column|cart|beam|bed|rack|hatch|mantel|stool|mirror|bunk|locker|boat|panel|sconce|machine|pump|fountain|stone|statue|timber|brick|balcony|bamboo|shrine|fireplace)/.test(id);
+      const fittings=/(oshii?re|zabuton|futon|buton|shoji|fusuma|tokonoma|hibachi|fuzukue|tsukue|zakue|chabudai|honbako|hondana|hashira|engawa|mado|iriguchi|saobuchi|dokei|shinkabe|denchu|dansu|byobu|dana|tana|koushido|yotaku|butsudan|tokowaki|genkan|kaidan|yaneura|ishigaki|ishidoro|yatai|omote|kinko|(-|^)isu|(-|^)doa|(-|^)dai)/.test(id);
+      const joseon=/(teibeul|chaeksang|uija|jang$|jang-|ot-jang|deulchang|panmun|chimdae|meorimat-tak|jwasang|bulsang|seokgo-sang|golmok-dam|ondol-bang|cheungcheungdae|sulsang|yang-gwan|anbang|choga|ssarimun|namdaemun|jeoncha|nanggan|sigye|gwedo)/.test(id);
+      const structures=/(tenjo-ura|koya-bari|tsurigi-ne|terrace-front|pavement|street-lamp|diving-tower|cream-stall|onigawara|dobei-wall|well-grove|old-well|gallery-deck|lantern-room|lucarne-tunnel|coach-bay|box-seat|pigsty|pig-trough|hon-dote|hon-yama)/.test(id);
+      const machine=/rail|radio|stove|pump|machine|sconce|clock|iron|pipe|gate|beam|locker|hatch|winch|lamp-apparatus|elevator-soe|jeondeung|deungjan|street-lamp|tamjodeung|gwedo|nanggan|kinko/.test(id);
+      const stone=/stone|plinth|fountain|statue|pillar|column|brick|ishigaki|ishidoro|rock|boulder|well-bottom|old-well|lighthouse-tower|bubuam|bawi|byeorang|cave-|pavement|seokgo-sang|golmok-dam/.test(id);
+      if(p.finish||!(joinery||fittings||joseon||structures||machine||stone))return;
+      const soft=/chair|sofa|bed|curtain|lounge|band-dan|zabuton|buton|futon|(-|^)isu|uija|chimdae/.test(id);
+      root.traverse(m=>{
+        const src=m.material,g=m.geometry;
+        if(!m.isMesh||m.isSkinnedMesh||m.userData.hull||m.userData.canopy||m.userData.npcShared||!src?.isMeshToonMaterial||src.map||src.transparent||src.alphaMap||src.opacity<1||src.visible===false||src.emissive?.getHex()||src.vertexColors||src.side!==T.FrontSide||!g?.attributes?.uv)return;
+        if(!g.boundingBox)g.computeBoundingBox();
+        g.boundingBox.getSize(size);
+        const long=Math.max(size.x,size.y,size.z);
+        if(long<.12||Math.min(size.x,size.y,size.z)<.009)return;
+        const {r,g:green,b}=src.color,hi=Math.max(r,green,b),lo=Math.min(r,green,b);
+        const wood=r>green*1.1&&green>b*1.06,painted=green>r&&green>b;
+        let kind;
+        const blanket=id==='guest-bed'&&src.color.getHex()===0x7a6e5e;
+        if(soft&&(blanket||(r>green*1.65&&b>green*.67)||green>r*1.28||b>r*1.24||lo>.62||/buton|futon/.test(id)))kind='cloth';
+        else if(wood&&r>.52&&green>.27&&r<green*1.39&&green>b*1.56&&long<.45)kind='brass';
+        else if(stone&&hi-lo<.24)kind='stone';
+        else if(machine&&hi-lo<.095&&hi<.56)kind='iron';
+        else if((wood||painted)&&lo>.038&&hi<.86)kind=size.y>size.x*1.28?'upright':'oak';
+        else return;
+        const key=kind+'-'+src.color.getHex();
+        if(!stock.has(key)){
+          const metal=kind==='brass'||kind==='iron',matte=kind==='cloth'||kind==='stone';
+          const tex=paintSurface(kind);
+          const color=src.color.clone();
+          const neutral=(.28*r+.60*green+.12*b);
+          const grey=new T.Color(neutral,neutral,neutral);
+          color.lerp(grey,metal?.05:painted?.085:cool?.19:.13);
+          color.lerp(dye,.047);
+          const mtl=new T.MeshPhongMaterial({color,map:tex,specular:metal?0x605442:matte?0x060605:0x20170f,
+            shininess:metal?54:matte?8:32,userData:{studio:true,surface:kind}});
+          stock.set(key,mtl);
+        }
+        m.material=stock.get(key);
+      });
+    }
+    function dispose(){
+      for(const m of stock.values())m.dispose();
+      for(const t of sheets.values())t.dispose();
+      stock.clear();sheets.clear();
+    }
+    return {apply,dispose};
+  }
+
   function dress(rm,group,floor,scene,H,fp){
     if(rm.theme==='13-kokushikan'&&rm.title==='앞뜰과 분수'){
       const stone=relief(group,'Carved dripstones and rain chains');
@@ -829,5 +965,5 @@ G.Artisan = (() => {
       mat.bumpScale=rm.floorStyle==='boards'?.014:rm.floorStyle==='tile'?.009:.023;
     }
   }
-  return {garden,pavilion,foliage,dress,wall,partition};
+  return {garden,pavilion,foliage,dress,wall,partition,verge,finishes};
 })();

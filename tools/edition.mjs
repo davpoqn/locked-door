@@ -25,14 +25,23 @@ export function trimEdition(dir) {
     'const openings='+JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(literal)).filter(([key])=>include(key))),null,2)+';'));
   edit('js/fieldwork.js',s=>s.replace(/const plan = (\{[\s\S]*?\});/,(_,literal)=>
     'const plan = '+JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(literal)).filter(([key])=>include(key))),null,2)+';'));
-  // Inline only the retry cues for the books present in this edition.
+  edit('js/guidance.js',s=>s.replace(/const (chapters|neutral) = (\{[\s\S]*?\n  \});/g,(_,name,literal)=>{
+    const obj=vm.runInNewContext('('+literal+')',{}, {timeout:1500});
+    const kept=Object.entries(obj).filter(([k])=>include(k)||k.startsWith('00.')||k.startsWith('apartment13.'));
+    if(name==='chapters' && kept.reduce((n,[,locks])=>n+Object.keys(locks).length,0)!==157)throw Error('Incorrect first11 guidance coverage');
+    return 'const '+name+' = '+JSON.stringify(Object.fromEntries(kept))+';';
+  }));
+  // Keep the shared question factory. Serializing closures with toString()
+  // alone would discard their per-lock pattern, making the first mistake throw.
   const retryContext={G:{}};retryContext.window=retryContext;
   for(const id of ['a','b','c'])edit('js/retries-'+id+'.js',s=>{
-    const context={G:{}};context.window=context;
-    vm.runInNewContext(s,context,{timeout:1500});
+    const boundary=s.indexOf('G.RetryLines =');
+    if(boundary<0)throw Error('Missing retry map '+id);
+    const context={G:{RetryQuestion:pattern=>({pattern})}};
+    vm.runInNewContext(s.slice(boundary),context,{timeout:1500});
     const lines=Object.entries(context.G.RetryLines).filter(([key])=>include(key)).map(([key,value])=>
-      JSON.stringify(key)+': '+(typeof value==='function'?value.toString():JSON.stringify(value)));
-    const snippet='G.RetryLines=Object.assign(G.RetryLines||{},{\n'+lines.join(',\n')+'\n});\n';
+      JSON.stringify(key)+': '+(typeof value==='function'?value.toString():typeof value?.pattern==='string'?'G.RetryQuestion('+JSON.stringify(value.pattern)+')':JSON.stringify(value)));
+    const snippet=s.slice(0,boundary)+'G.RetryLines=Object.assign(G.RetryLines||{},{\n'+lines.join(',\n')+'\n});\n';
     vm.runInNewContext(snippet,retryContext,{timeout:1500});
     return snippet;
   });

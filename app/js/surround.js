@@ -9,6 +9,7 @@ G.surround = function (group, room, w, d) {
   const wood = !out && !mine && !coast;
   let seed = Array.from(title).reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,37);
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+  const verge=garden && G.Artisan?.verge?.(group,room);
   const pos=[], col=[], obj=new THREE.Object3D(), v=new THREE.Vector3(), tint=new THREE.Color();
   const flat=new THREE.PlaneGeometry().rotateX(-Math.PI/2), block=new THREE.BoxGeometry(), rock=new THREE.IcosahedronGeometry(1,0);
   function place(geo,x,y,z,a,b,c,color,ang=0,light=1) {
@@ -32,7 +33,7 @@ G.surround = function (group, room, w, d) {
     };
     const strip=(z,a,h,color)=>at(length/2,z,h/2-.019,end-start,a,h,color);
     const lip=wood?0x32241d:mine?0x403830:coast?0x424943:0x74654e;
-    strip(pad/2,pad,.006,wood?0x171519:mine?0x191716:coast?0x223b40:0x37332b);
+    strip(pad/2,pad,.006,wood?0x171519:mine?0x191716:coast?0x223b40:0x29291f);
     if(wood){
       // Shadowed adjoining floor, brass inlaid runner and threshold boards.
       for(let i=0;i<29;i++){
@@ -91,6 +92,14 @@ G.surround = function (group, room, w, d) {
         const z=2.35+rand()*7;
         at(start+rand()*(end-start),z,.002,.13+rand()*.3,.09,.009,j%3?0x28251c:0x4d452a,rand()*6,1-z*.046);
       }
+      if(verge){
+        // All planting stays behind the rail, with a low edge nearest the walk.
+        verge.strip(start,end,(u,v)=>{
+          const edge=side===0?-v:side===1?d+v:side===2?-v:w+v;
+          return horizontal?[u,edge]:[edge,u];
+        });
+        continue;
+      }
     }
     for(let row=0;row<4;row++){
       for(let x=start+.55;x<end;x+=.76+rand()*.66){
@@ -112,6 +121,7 @@ G.surround = function (group, room, w, d) {
     }
   }
   flat.dispose();block.dispose();rock.dispose();
+  if(verge)verge.finish();
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));

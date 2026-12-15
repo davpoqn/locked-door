@@ -33,17 +33,17 @@ const L = {
 
 ■ 이렇게 즐깁니다
 · 읽고 싶은 사건 세 편을 골라 무료로 시작합니다. 한 편을 해결할 때마다 한 편을 더 고를 수 있습니다.
-· 기다리지 않고 바로 열고 싶은 사건은 하나씩 소장할 수 있고, 소장한 사건에서는 장 사이 광고가 나오지 않습니다.
-· 막히면 힌트를 쓰세요. 힌트는 두 번까지 무료, 그다음은 광고를 보거나 구매해서 받습니다.
+· 단편과 세 편 묶음을 소장하면 해당 사건의 광고가 사라집니다. 전체 소장은 광고를 유지하며, 마스터 에디션에는 광고 제거가 포함됩니다.
+· 첫 힌트는 무료입니다. 다음 힌트는 광고를 보거나 구매해서 받습니다.
 · 회원가입이 없고, 진행 상황은 기기에 자동으로 저장됩니다.
 
 수록 사건: 노란 방 · 레번워스 저택 · 봉인된 갱도 · 음수 · 화이트 게이블스 · 글로버 가 11번지 · 외딴섬의 귀신 · 천장 위의 산책자 · 그린 저택 · 등대의 귀신 · 심리시험 · 수정 마개 · 흑사관 · 마인 · 장례 기관차 · D언덕의 헌책방 · 2전 동화 · 불연속 · 도구라 마구라
 
 문의: support@whatsurthoughtindepth.fyi`,
   reviewNotes: `로그인이 없습니다. 첫 화면의 인트로가 끝나면 탐정을 고르고, 서재에서 사건 세 편을 골라 시작합니다.
-인앱 구매: 서재에서 잠긴 사건을 누르면 소장 창, 방 안 수첩의 '탐정의 기록' 탭, 힌트 3회째부터 힌트·정답 보기 구매 창이 뜹니다.
-설정 › 구매 복원.
-No login. After the intro, pick a detective, then choose three cases in the library. In-app purchases: tap a locked case (unlock), the "탐정의 기록" tab in the notebook (case journal), and hints from the third one (hint / show answer). Settings › Restore purchases.`,
+연습을 마치고 세 권을 고른 뒤 설정 › 서재 소장 안내에서 사건 소장과 광고 제거, 설정 › 구매 복원에서 복원이 가능합니다.
+의상 구매는 본편 첫 장을 마치고 옷장에서 확인합니다. 두 번째 힌트부터 구매하거나 보상형 광고로 열 수 있습니다.
+No login. Complete practice and choose three books. Settings › 서재 소장 안내 lists permanent purchases. Settings › 구매 복원 restores purchases. Finish one main story chapter to unlock the wardrobe. Further hints are available after the first free hint.`,
 };
 const CHECK = { name: 30, subtitle: 30, promotionalText: 170, keywords: 100, description: 4000, reviewNotes: 4000 };
 for (const [k, n] of Object.entries(CHECK)) if (L[k].length > n) throw new Error(`${k} 가 ${L[k].length}자(최대 ${n})`);

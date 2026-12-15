@@ -34,7 +34,7 @@ G.Space = (() => {
   };
 
   let renderer, scene, camera, canvas, pivot, roomG, token, keyLight, hemi, amb, heroLight;
-  let lensRenderer = null, lensCam, focusE = null;
+  let lensRenderer = null, lensCam, focusE = null, finishes = null;
   let room = null, st = null, onExamine = null, cond = () => false;
   let entries = [], solids = [], lightObjs = [], wallBoxes = [], voidBoxes = [], bldgs = [], pickList = [];
   let near = null, target = null, stuck = 0, aimE = null;   // aimE: 방금 누른 물건(가까이 있으면 이름표가 이것을 가리킨다)
@@ -119,6 +119,10 @@ G.Space = (() => {
   }
   function buildToken() {
     const g = new THREE.Group(), body = new THREE.Group();
+    // A soft grounding shadow moves with the detective, including whilst
+    // changing direction. Keep it independent of the VRM rig and its pose.
+    const shade=G.Patina?.bootShadow?.();
+    if(shade)g.add(shade);
     if (use3D() && G.Hero3D.attach(body)) {   // 애니풍 탐정(VRM): 걷는 쪽으로 몸을 돌린다
       if (G.Hero3D.fresh) G.Hero3D.fresh(renderer);   // 서재·처음 화면이 그리던 모델: 빛 uniform 을 이 방 것으로 다시 건다
       g.add(body);
@@ -266,7 +270,7 @@ G.Space = (() => {
       if (m.isSkinnedMesh && m.skeleton && m.userData.npcShared) m.skeleton.dispose();
       if (m.userData.npcShared || m.userData.hull) return;
       if (m.geometry) m.geometry.dispose();
-      [].concat(m.material || []).forEach((mt) => { if (mt) { texOf(mt, texs); if(mt.userData?.fieldwork || mt.map?.userData?.fieldwork) mt.dispose(); } });
+      [].concat(m.material || []).forEach((mt) => { if (mt&&!mt.userData?.studio) { texOf(mt, texs); if(mt.userData?.fieldwork || mt.map?.userData?.fieldwork) mt.dispose(); } });
     });
     texs.forEach((t) => t.dispose());
   }
@@ -282,6 +286,7 @@ G.Space = (() => {
     scene.fog = null;
     G.Macro?.clear();
     G.Direction?.clear();
+    finishes?.dispose();finishes=null;
     stopApproach();
     walkT=walkAmp=FP.walkT=lastT=0;
     G.Casebook?.clear();
@@ -362,6 +367,7 @@ G.Space = (() => {
     if (!rm.outdoor && fp) buildCeiling(rm, H);
     buildPartitions(rm, H);
     buildBuildings(rm);
+    finishes=G.Artisan?.finishes?.(rm);
     (rm.props || []).forEach((p, i) => addEntry(p, i));
     G.Artisan?.dress(rm, roomG, floorMesh, scene, H, fp);
     G.Casebook?.setup(G.Play.cur,roomG,entries);
@@ -375,6 +381,10 @@ G.Space = (() => {
     else keyLight.position.set(-R * 0.87, R * 1.04 + 3, R * 0.72 + 2);
     keyLight.target.position.set(0, 0, 0);
     const sc = keyLight.shadow.camera, s = R * 0.9 + 1;
+    // The shadow frustum is resized per room. Keep the receiver offset near
+    // one shadow texel, rather than lifting feet off the floor in large halls.
+    keyLight.shadow.normalBias = clamp(1.45*s/keyLight.shadow.mapSize.x,.003,.018);
+    keyLight.shadow.bias = -.00021;
     sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 0.5; sc.far = R * 4 + 20;
     sc.updateProjectionMatrix();
 
@@ -406,14 +416,14 @@ G.Space = (() => {
   }
 
   // (x, z)에서 가장 가까운 빈 바닥(blocked 아님). 5 cm 간격 고리로 3 m 까지 찾는다
-  function freeNear(x, z) {
+  function freeNear(x, z, accept=null) {
     x = clamp(x, RADIUS + 0.01, W - RADIUS - 0.01); z = clamp(z, RADIUS + 0.01, D - RADIUS - 0.01);
-    if (!blocked(x, z)) return [x, z];
-    for (let r = 0.05; r <= 3; r += 0.05) {
+    if (!blocked(x, z) && (!accept||accept(x,z))) return [x, z];
+    for (let r = 0.05; r <= (accept ? .851 : 3); r += 0.05) {
       const n = Math.max(8, Math.round((2 * Math.PI * r) / 0.05));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-        if (!blocked(px, pz)) return [px, pz];
+        if (!blocked(px, pz) && (!accept||accept(px,pz))) return [px, pz];
       }
     }
     return null;
@@ -825,6 +835,7 @@ G.Space = (() => {
     if (e.group) { roomG.remove(e.group); disposeTree(e.group); }
     const g = e.def.build(e.p.model === 'common:person' ? Object.assign({ _who: { theme: room.theme, id: e.p.id, name: e.p.name } }, opts) : opts);
     G.Artisan?.foliage(g, e.p, opts);
+    finishes?.apply(g,e.p);
     const off = digOf(e, true).off || [0, 0];   // 플레이어가 밀어 둔 만큼
     g.position.set(e.p.at[0] + off[0], e.p.y || 0, e.p.at[1] + off[1]);
     g.rotation.y = ((e.p.rot || 0) * Math.PI) / 180;
@@ -832,7 +843,7 @@ G.Space = (() => {
     if (e.p.scale) g.scale.setScalar(e.p.scale);
     if (e.p.sx) g.scale.x = e.p.sx;
     g.userData.spaceEntry = e;
-    g.traverse((m) => { if (m.isMesh && !m.userData.hull) { m.castShadow = !e.p.finish && !m.userData.imprint; m.receiveShadow = true; } });
+    g.traverse((m) => { if (m.isMesh && !m.userData.hull) { m.castShadow = !e.p.finish && !m.userData.imprint && !(fpMode()&&m.userData.wallLining); m.receiveShadow = true; } });
     roomG.add(g);
     e.group = g; e.key = key; e.opts = opts;
     measure(e);
@@ -843,11 +854,12 @@ G.Space = (() => {
   function measure(e) {
     roomG.updateMatrixWorld(true);
     const inv = roomG.matrixWorld.clone().invert();
-    const bb = new THREE.Box3();
+    const bb = new THREE.Box3(), local = new THREE.Matrix4();
     e.group.traverse((m) => {
       if (!m.isMesh || m.userData.hull || m.userData.noMeasure) return;
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-      bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv));
+      // Compute the box once in room axes. Reboxing the world AABB after rotation inflates the collision hull.
+      bb.union(m.geometry.boundingBox.clone().applyMatrix4(local.multiplyMatrices(inv,m.matrixWorld)));
     });
     e.box = bb;
     e.wbox = bb.clone().applyMatrix4(roomG.matrixWorld);   // 가림 판정용(월드 좌표)
@@ -985,17 +997,35 @@ G.Space = (() => {
   }
 
   // 깃발·시각이 바뀌면 상태가 달라진 소품만 다시 만든다.
-  function refresh() {
+  function refresh(initial=false) {
     if (!room) return;
+    const fp=fpMode(),px=fp?FP.stand.x:st.px,pz=fp?FP.stand.z:st.py;
+    // Keep previous boxes by reference. measure() replaces, never mutates them.
+    const before=!initial && Number.isFinite(px+pz) && !blocked(px,pz)
+      ? solids.map(e=>({box:e.box,foot:e.foot})) : null;
     applyMood();
+    // The locked door fills the partition gap. Objects inside the cross room
+    // cannot be inspected from the corridor or by switching to a longer reach.
+    const sealed = room.theme==='02-leavenworth' && entries.some(e =>
+      e.p.model==='pine-door' && e.p.state?.locked && cond(e.p.state.locked));
     solids = [];
     entries.forEach((e) => {
       const p = e.p;
+      e.behindDoor = sealed && p.at[0] < 3.1 && p.at[1] < 2.2;
       e.visible = (!p.if || cond(p.if)) && !(p.take && st.flags['got_' + p.take]);
       if (e.visible) buildEntry(e);
       e.group.visible = e.visible;
       if (e.visible && e.solid) solids.push(e);
     });
+    if(before && blocked(px,pz)){
+      // An opening door or new prop can envelop the player. Retreat only over previously free ground.
+      const q=freeNear(px,pz,(x,z)=>Math.hypot(x-px,z-pz)<=.85 && clearLine(px,pz,x,z,before));
+      if(q) {
+        target=FP.target=null;
+        if(fp){FP.stand.x=st.fpx=q[0];FP.stand.z=st.fpz=q[1]}
+        else{lastX=st.px=q[0];lastZ=st.py=q[1]}
+      }
+    }
     lightObjs.forEach((l) => { const d = l.userData.def; l.visible = !d.if || cond(d.if); });
     if (!voidBoxes.length) G.Patina.contacts(floorMesh,roomG,entries,room);
     lamps.forEach(placeLamp);
@@ -1065,8 +1095,18 @@ G.Space = (() => {
   }
   // 같은 벽에 붙은 물건은 조사할 수 있지만, 뒷방에 있는 물건을 벽 너머로 집지는 않는다.
   const armRay = new THREE.Ray(), armHit = new V();
+  // Distant scenery with a specific observation point. Keep the physical collider intact.
+  function reachBox(e) {
+    const at=e.p.model==='park-wall' && room.theme==='01-yellow-room' && e.id==='wall' ? 'hedge' : null;
+    if(at && !e.p.lock && !e.p.take && !e.p.actions && !e.p.use) {
+      const other=entries.find(o=>o.id===at && o.visible);
+      if(other) return other.foot || other.box;
+    }
+    return e.foot || e.box;
+  }
   function canReach(e,x,z,range) {
-    const b = e.foot || e.box;
+    if(e.behindDoor)return false;
+    const b = reachBox(e);
     const dx = clamp(x,b.min.x,b.max.x)-x, dz = clamp(z,b.min.z,b.max.z)-z;
     const d = Math.hypot(dx,dz);
     if (d > range) return false;
@@ -1080,7 +1120,7 @@ G.Space = (() => {
     }
     return true;
   }
-  const dist = e => boxDist(e.foot || e.box, st.px, st.py);
+  const dist = e => boxDist(reachBox(e), st.px, st.py);
 
   function update(dt, frozen) {
     if (!room) return;
@@ -1141,7 +1181,7 @@ G.Space = (() => {
   // ---------- 1인칭: 걷기·둘러보기·손 뻗어 조사 ----------
   // 토글·WASD 로 걷고(앞뒤·옆걸음), 화면을 끌거나 ← → 로 몸을 돌린다. 가까운 물건은 그 자리에서 손을 뻗어 조사하고,
   // 먼 물건이나 바닥을 누르면 그쪽으로 걸어간다(물건이면 닿는 거리에서 바로 조사).
-  const fpDist = (e) => boxDist(e.foot || e.box, FP.stand.x, FP.stand.z);
+  const fpDist = (e) => boxDist(reachBox(e), FP.stand.x, FP.stand.z);
   const _fw = new V(), _rt = new V();
   function updateFp(dt, frozen) {
     const inp = frozen ? { x: 0, y: 0, turn: 0 } : G.Input.fp();
@@ -1562,6 +1602,7 @@ G.Space = (() => {
   // A tap uses the same accessible space as walking, without moving the camera,
   // queuing a second interaction or teleporting through a wall.
   function inspectHere(e){
+    if(e.behindDoor)return G.UI.toast('문이 잠겨 있어 안쪽은 살펴볼 수 없어요.',1600);
     const fp=fpMode(), x=fp?FP.stand.x:st.px,z=fp?FP.stand.z:st.py;
     if(!canReach(e,x,z,fp?FP_REACH:REACH) && !findPath({e,x:e.center.x,z:e.center.z},x,z)){
       G.UI.toast('여기서는 닿지 않아요. 다른 쪽을 살펴보세요.',1600);
@@ -1642,12 +1683,35 @@ G.Space = (() => {
   // 물건이면 손이 닿는 칸 아무 데나, 땅이면 누른 자리(막혀 있으면 1.5 m 안의 가장 가까운 빈 칸)가 목표다.
   // 길이 없으면 null: 예전처럼 곧장 걷다가 막히면 멈춘다.
   const boxDist = (b, x, z) => Math.hypot(x - clamp(x, b.min.x, b.max.x), z - clamp(z, b.min.z, b.max.z));
-  function clearLine(ax, az, bx, bz) {
-    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.08);
-    for (let i = 1; i <= n; i++) { const t = i / n; if (blocked(ax + (bx - ax) * t, az + (bz - az) * t)) return false; }
+  // A swept disc against room rectangles. Endpoints alone miss rounded corners.
+  function clearLine(ax, az, bx, bz, shapes=solids) {
+    if(bx<RADIUS || bz<RADIUS || bx>W-RADIUS || bz>D-RADIUS)return false;
+    const dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz;
+    const minX=Math.min(ax,bx),maxX=Math.max(ax,bx),minZ=Math.min(az,bz),maxZ=Math.max(az,bz);
+    function cuts(b,r){
+      const x0=b.min.x,x1=b.max.x,z0=b.min.z,z1=b.max.z;
+      if(maxX<=x0-r||minX>=x1+r||maxZ<=z0-r||minZ>=z1+r)return false;
+      if(hitsRect(bx,bz,r,b)||hitsRect(ax,az,r,b))return true;
+      if(!len2)return false;
+      // A segment entering the box or its side strips crosses an original face axis.
+      for(let i=0;i<2;i++){
+        const x=(i?x1:x0)-ax,z=(i?z1:z0)-az;
+        if(dx!==0){const t=x/dx,y=az+t*dz;if(t>0&&t<1&&y>z0-r&&y<z1+r)return true;}
+        if(dz!==0){const t=z/dz,y=ax+t*dx;if(t>0&&t<1&&y>x0-r&&y<x1+r)return true;}
+        for(let j=0;j<2;j++){
+          const w=(j?z1:z0)-az,u=x*dx+w*dz;
+          if(u>0&&u<len2&&(x*dz-w*dx)**2 < r*r*len2)return true;
+        }
+      }
+      return false;
+    }
+    for(const e of shapes)if(cuts(e.foot||e.box,e.foot?RADIUS:RADIUS-.04))return false;
+    for(const b of wallBoxes)if(cuts(b,RADIUS-.02))return false;
+    for(const b of voidBoxes)if(cuts(b,RADIUS-.02))return false;
     return true;
   }
   function findPath(t, startX = st.px, startZ = st.py) {
+    if(t.e?.behindDoor)return null;
     if(!t.e && clearLine(startX,startZ,t.x,t.z))return [];
     const path = routeGrid(t,startX,startZ,.2,fpMode() ? .82 : REACH*.85);
     if (path) return path;
@@ -1677,7 +1741,7 @@ G.Space = (() => {
       if (goal < 0) return null;
       if (blocked(t.x, t.z)) { t.x = cx(goal); t.z = cz(goal); }   // 누른 자리가 막혀 있으면 가장 가까운 빈 칸으로
     }
-    const box = t.e && (t.e.foot || t.e.box);
+    const box = t.e && reachBox(t.e);
     const isGoal = t.e ? (k) => ok(k) && canReach(t.e,cx(k),cz(k),reach) : (k) => k === goal;
     const h = t.e ? (k) => Math.max(0, boxDist(box, cx(k), cz(k)) - reach) : (k) => Math.hypot(cx(k) - cx(goal), cz(k) - cz(goal));
     let s = cellOf(startX, startZ);
@@ -1841,11 +1905,12 @@ G.Space = (() => {
   // 물건 하나로 가서 조사한다(자물쇠 이름표·"지금 할 일" 줄을 눌렀을 때): 닿으면 바로, 멀면 걸어가서
   function goToEntity(e) {
     if (!room || !e || !e.visible || G.UI.blocking()) return;
+    if(e.behindDoor)return G.UI.toast('문이 잠겨 있어 안쪽은 살펴볼 수 없어요.',1600);
     stopApproach();aimE = e;
     if (fpMode()) { fpUse(e); return; }
     target = null;
     if (canReach(e,st.px,st.py,REACH)) { onExamine(e.p); return; }
-    const b = e.foot || e.box;
+    const b = reachBox(e);
     walkTo({ x: clamp((b.min.x + b.max.x) / 2, RADIUS + 0.05, W - RADIUS - 0.05), z: clamp((b.min.z + b.max.z) / 2, RADIUS + 0.05, D - RADIUS - 0.05), e });
   }
   // 안 푼 자물쇠 이름표: 자물쇠(답하는 문·사람) 위에 "🔒 이름"을 늘 띄운다. 단서를 충분히 본 뒤(풀 준비)에는 금빛으로 숨쉰다.

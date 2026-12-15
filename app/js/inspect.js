@@ -24,6 +24,7 @@ G.Inspect = (() => {
     renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(32, 1, 0.01, 50);
     hemi = new THREE.HemisphereLight(0xcfd6e6, 0x1a1510, 0.35);
@@ -40,6 +41,12 @@ G.Inspect = (() => {
     cloth.rotation.x = -Math.PI / 2; cloth.position.y = -0.62; cloth.receiveShadow = true;
     scene.add(cloth);
     spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024);
+    // The longest edge of the inspected object is normalised to 1.1.
+    // Offset the receiving surface by roughly a shadow texel at arm's length.
+    spot.shadow.normalBias=.0022;
+    spot.shadow.bias=-.0002;
+    spot.shadow.camera.far=12;
+    spot.shadow.camera.updateProjectionMatrix();
 
     const pts = new Map();
     let last = null, pinch0 = 0, r0 = 0, px=0, py=0;
@@ -189,28 +196,73 @@ G.Inspect = (() => {
   function normalize(g) {
     const bb = new THREE.Box3();
     g.updateWorldMatrix(true, true);
-    g.traverse((m) => { if (m.isMesh && !m.userData.hull) { m.geometry.computeBoundingBox(); bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
+    // VRM의 표정용 원본 정점과 숨긴 의상은 실제 키에 포함하지 않는다.
+    // 모델을 불러오는 중에도 현장에서 쓰는 자리 상자의 크기는 유효하다.
+    const bounds = (g.userData.npcPreview && g.children.find(m => m.userData.npcBox)) || g;
+    bounds.traverse((m) => { if (m.isMesh && !m.userData.hull) { m.geometry.computeBoundingBox(); bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
     const size = bb.getSize(new V()), c = bb.getCenter(new V());
-    const s = 1.1 / Math.max(size.x, size.y, size.z, 0.01);
+    // 키가 긴 인물은 바닥 천(y=-.62) 바로 위까지 쓴다. 기본 카메라에 살짝 비껴 서게 하고
+    // 짙은 제복과 검은 배경 사이의 윤곽만 보완한다. 조명은 이 창의 그룹과 함께 제거된다.
+    const portrait = !!g.userData.npcPreview;
+    const s = (portrait ? 1.20 : 1.1) / Math.max(size.x, size.y, size.z, 0.01);
     const wrap = new THREE.Group();
     g.position.sub(c);
     wrap.add(g); wrap.scale.setScalar(s);
+    if (portrait) {
+      g.rotation.y = .42;
+      const fill = new THREE.DirectionalLight(0xfff1dd, .24);
+      fill.position.set(-1, 1.7, 2.5);
+      wrap.add(fill, fill.target);
+    }
     g.traverse((m) => { if (m.isMesh && !m.userData.hull) { m.castShadow = true; m.receiveShadow = true; } });
     return wrap;
   }
 
+  let finishKit=null;
+  function discard(){
+    resetTouch();undress?.();undress=null;
+    finishKit?.dispose();finishKit=null;
+    if(!obj)return;
+    holder.remove(obj);
+    G.Npc3D?.releasePreview?.(obj);
+    const materials=new Set(),textures=new Set(),geometries=new Set();
+    obj.traverse(m=>{
+      if(m.userData.npcShared)return;
+      if(m.geometry)geometries.add(m.geometry);
+      const mat=m.material;
+      if(mat?.userData?.fieldwork){
+        materials.add(mat);
+        // Canvas textures in the shared prop library are also in use in
+        // the room. Only the isolated foliage generated here is private.
+        if(mat.userData.sprigs&&mat.map)textures.add(mat.map);
+      }
+    });
+    for(const item of [...materials,...textures,...geometries])item.dispose();
+    obj=null;
+  }
   // { model: '<테마>:<키>', opts, title, html, actions:[{label, primary, onClick}] }
   function show(o) {
     if (!renderer) setup();
-    resetTouch();undress?.();undress=null;
+    discard();
     if(!open||o.model!==show.lastModel){zoom=1;cropX=cropY=0;backOn=false;show.lastModel=null}
     cur = o;
-    if (obj) { holder.remove(obj); obj.traverse((m) => m.geometry && m.geometry.dispose()); obj = null; }
     // 뒤에서 비추면 달라지는 물건(def.backlit: 종이 속 워터마크 등)만 그 단추를 보이고, 비추면 그 모습으로 만든다
     const def = G.PropLib.get(o.model), canBack = !!(def && def.backlit);
     if (!canBack) backOn = false;
     const g = G.PropLib.build(o.model, Object.assign({}, o.opts || {}, backOn ? { backlit: true } : {}));
-    if (g) { undress=G.Macro?.dress(g,o.model);obj = normalize(g); holder.add(obj); }
+    if (g) {
+      const room=G.Space?.debug?.room;
+      if(room&&G.Artisan&&def?.kind!=='hand'&&o.model!=='common:person'){
+        const id=o.model.split(':').pop();
+        const source=room.props?.find(p=>p.model===o.model||p.model===id);
+        const prop=source||{model:o.model,at:[0,0]};
+        // This renderer has its own uniforms. Never borrow the room's kit.
+        finishKit=G.Artisan.finishes?.(room);
+        G.Artisan.foliage?.(g,prop,o.opts||{});
+        finishKit?.apply(g,prop);
+      }
+      undress=G.Macro?.dress(g,o.model);obj = normalize(g); holder.add(obj);
+    }
     // 같은 물건을 다시 띄울 때(조명 바꾸기)는 보던 각도를 그대로 둔다
     if (o.model !== show.lastModel) { theta = o.kind === "wall" ? 0.25 : 0.6; phi = o.kind === "hand" ? 0.75 : 1.1; radius = 3.0; vel = 0; A.off.set(0, 0, 0); A.want.set(0, 0, 0); A.wob = A.bump = A.flip = 0; }
     show.lastModel = o.model;
@@ -270,7 +322,7 @@ G.Inspect = (() => {
   function close() {
     if (!open) return;
     open = false; cancelAnimationFrame(raf);
-    resetTouch();undress?.();undress=null;
+    discard();
     $('inspect').hidden = true;
     $('inspect').classList.remove('peek');
     if (cur && cur.onClose) { const f = cur.onClose; cur = null; f(); }

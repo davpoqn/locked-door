@@ -215,11 +215,20 @@
     }
   });
   // 인조석(研ぎ出し) 바닥
-  const terrazzoMat = (key, base, seed) => tmat('terrazzo-' + key, 256, 256, (x, w, h) => {
+  const terrazzoMat = (key, base, seed) => tmat('terrazzo-' + key, 512, 512, (x, w, h) => {
     x.fillStyle = base; x.fillRect(0, 0, w, h);
-    speck(x, w, h, 1300, '#3c3a36', 1.7, seed, 0.25, 0.65);
-    speck(x, w, h, 600, '#e8e4da', 1.5, seed + 1, 0.25, 0.6);
-    speck(x, w, h, 220, '#7a6450', 2.3, seed + 2, 0.2, 0.5);
+    speck(x, w, h, 5100, '#3c3a36', 1.65, seed, 0.17, 0.49);
+    speck(x, w, h, 2600, '#e8e4da', 1.55, seed + 1, 0.21, 0.5);
+    speck(x, w, h, 740, '#7a6450', 2.3, seed + 2, 0.16, 0.42);
+    // Uneven polish in the older aggregate and shallow sweeps of the mop.
+    const r=rng(seed+3);
+    for(let i=0;i<13;i++){
+      const a=w*r(),b=h*r(),angle=6.28*r();
+      for(let j=0;j<17;j++){
+        x.strokeStyle=j%3?'#1624240b':'#e6eada15';x.lineWidth=.52+r();
+        x.beginPath();x.arc(a,b,84+j*1.42,angle+r()*.14,angle+.6+r()*.18);x.stroke();
+      }
+    }
     const g = x.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.7); g.addColorStop(0, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(0,0,0,.12)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
   });
   const plasterMat = (key, base, seed, o = {}) => tmat('plaster-' + key, 256, 256, (x, w, h) => {
@@ -260,8 +269,12 @@
     desc: '7호실과 병동 복도의 단단하고 차가운 人造石 바닥(구간 1·2). 다이쇼 말 관립 병원에 흔한 회색 인조석 연마(研ぎ出し) 바닥 1間 각, 검은 쇄석·흰 대리석 알갱이, 칸마다 놋쇠 줄눈(고증 추정). 화자는 이 위에 대자로 누운 채 깨어난다. 상태: o.dawn 이면 새벽빛이 푸르스름하게 비친 색.',
     build: (o = {}) => {
       const g = grp();
-      g.add(TB(1.82, 0.028, 1.82, terrazzoMat('base', o.dawn ? '#7f8a90' : '#8d8a82', 7), 0, 0.014, 0, { edges: false }));
-      [-1, 1].forEach((s) => { g.add(B(1.82, 0.002, 0.004, K.brassD, 0, 0.029, s * 0.908, { ink: false })); g.add(B(0.004, 0.002, 1.82, K.brassD, s * 0.908, 0.029, 0, { ink: false })); });
+      const tile=terrazzoMat(o.dawn?'dawn':'base',o.dawn?'#7f8a90':'#8d8a82',7);
+      const cool=new THREE.MeshPhongMaterial({color:0xadafb3,map:tile.map,specular:0x17181a,shininess:25,userData:{fieldwork:true}});
+      g.add(TB(1.82, 0.028, 1.82, cool, 0, 0.014, 0, { ink:false }));
+      // Aged brass divider. Keep the narrow join visible without a luminous stripe.
+      const divider=0x5c584a;
+      [-1, 1].forEach((s) => { g.add(B(1.82, 0.001, 0.002, divider, 0, 0.0285, s * 0.909, { ink: false })); g.add(B(0.002, 0.001, 1.82, divider, s * 0.909, 0.0285, 0, { ink: false })); });
       return g;
     },
   });
@@ -271,13 +284,22 @@
     desc: '「青黒い混凝土」 벽(구간 1). 세 면에 하나씩 크고 세로로 긴 磨硝子 창, 바깥쪽에 검은 철격자와 철망으로 2중 막았다. 젖빛유리라 얼굴은 악귀 같은 그림자로만 비친다. 창 0.9×1.8m·창턱 1.05m, 벽 두께 15cm, 거푸집 널 자국·시멘트 걸레받이(고증 추정). 상태: o.window = false 면 창 없는 벽(6호실과의 두꺼운 콘크리트 한 겹 벽, 침대가 놓이는 쪽), o.knock 이면 두드린 자국(핏자국 없음), o.bent 면 철격자 아래 한 구석이 조금 휜다(아래쪽 한 구석만), o.glass = "dawn"/"day"/"night" 로 유리 빛.',
     build: (o = {}) => {
       const g = grp(), W = 1.82, H = 3.6, D = 0.15, cm = concreteMat(o.knock ? 'ward-k' : 'ward', '#56605f', o.knock ? 12 : 11, { knock: o.knock });
-      if (o.window === false) g.add(TB(W, H, D, cm, 0, H / 2, D / 2));
+      // Continue the same timber formwork across panels and the sill. The
+      // window holes are real cutouts, so the crooked bars are still visible.
+      const face=new THREE.MeshPhongMaterial({color:0xe9f1fc,emissive:0x171e21,map:cm.map,specular:0x070706,shininess:9,userData:{fieldwork:true}});
+      const cast=(w,h,x,y)=>{
+        const block=TB(w,h,D,face,x,y,D/2,{ink:false});
+        block.userData.wallLining=true;
+        const {position,uv,normal}=block.geometry.attributes;
+        for(let i=0;i<position.count;i++)if(Math.abs(normal.getZ(i))>.9)
+          uv.setXY(i,.5+(position.getX(i)+x)/W,(position.getY(i)+y)/H);
+        g.add(block);
+      };
+      if (o.window === false) cast(W,H,0,H/2);
       else {
         const ww = 0.9, wh = 1.8, sill = 1.05, sw = (W - ww) / 2;
-        g.add(TB(sw, H, D, cm, -W / 2 + sw / 2, H / 2, D / 2));
-        g.add(TB(sw, H, D, cm, W / 2 - sw / 2, H / 2, D / 2));
-        g.add(TB(ww, sill, D, cm, 0, sill / 2, D / 2));
-        g.add(TB(ww, H - sill - wh, D, cm, 0, sill + wh + (H - sill - wh) / 2, D / 2));
+        cast(sw,H,-W/2+sw/2,H/2);cast(sw,H,W/2-sw/2,H/2);
+        cast(ww,sill,0,sill/2);cast(ww,H-sill-wh,0,sill+wh+(H-sill-wh)/2);
         g.add(B(ww + 0.04, 0.04, 0.06, K.concD, 0, sill - 0.02, D + 0.02));   // 안쪽 창턱
         const win = sashWindow(ww, wh, frostMat(o.glass), { fc: 0x8d948f, frame: 0.045 });
         win.position.set(0, sill, 0.1); g.add(win);
@@ -380,6 +402,50 @@
     },
   });
 
+  function bedLinen(w,h,d,y,z,kind,towel){
+    const pillow=kind==='pillow';
+    const cloth=tex('linen-'+kind+(towel?'-towel':''),256,256,(x,a,b)=>{
+      const r=rng(23);
+      x.fillStyle=kind==='mattress'?'#b3ab9a':towel?'#d3d5d2':'#d4d1c9';x.fillRect(0,0,a,b);
+      for(let i=0;i<256;i+=2){
+        x.fillStyle=i%4?'#89868220':'#fff8ed35';x.fillRect(0,i,a,1);x.fillRect(i,0,1,b);
+      }
+      for(let k=0;k<26;k++){
+        const u=r()*a,v=k%2?0:b;
+        x.strokeStyle='#65666620';x.lineWidth=.3+1.6*r();x.beginPath();x.moveTo(u,v);
+        x.quadraticCurveTo(u+7,v+(128-v)*.11,u+r()*19,v+(128-v)*r()*.33);x.stroke();
+      }
+      for(const v of [4,8,246,250]){x.fillStyle='#72706c88';x.fillRect(0,v,a,1);x.fillStyle='#f5eee3b3';x.fillRect(0,v+1,a,1)}
+      if(pillow&&towel){x.fillStyle='#71848985';x.fillRect(0,113,a,24);x.fillRect(0,141,a,3)}
+      if(kind==='sheet'){
+        x.fillStyle='#52534d38';x.fillRect(0,0,a,28);
+        x.fillStyle='#f7f3e9';x.fillRect(0,25,a,2);
+      }
+    });
+    const geo=new THREE.BoxGeometry(w,h,d,24,6,26),pos=geo.attributes.position;
+    const half=new THREE.Vector3(w/2,h/2,d/2),rad=h*(pillow?.48:.33);
+    const lim=half.clone().addScalar(-rad),q=new THREE.Vector3(),u=new THREE.Vector3();
+    for(let i=0;i<pos.count;i++){
+      q.fromBufferAttribute(pos,i);
+      u.x=Math.sign(q.x)*Math.min(Math.abs(q.x),lim.x);
+      u.y=Math.sign(q.y)*Math.min(Math.abs(q.y),lim.y);
+      u.z=Math.sign(q.z)*Math.min(Math.abs(q.z),lim.z);
+      q.sub(u).setLength(rad).add(u);
+      const a=q.x/half.x,b=q.z/half.z;
+      if(pillow){
+        q.y*=(1-.53*(a**4+b**4)*.78);
+        q.x*=1-.08*b**4;q.z*=1-.047*a**4;
+        q.y+=.004*Math.sin(26*a)*b**6;
+      }else if(kind==='sheet'){
+        q.y+=.003*Math.sin(a*20+.93*b)+.003*Math.cos(b*14)*a**4;
+        q.y+=.009*Math.exp(-((b+.8)**2)*500);
+      }
+      pos.setXYZ(i,q.x,q.y,q.z);
+    }
+    geo.computeVertexNormals();
+    const mat=new THREE.MeshLambertMaterial({map:cloth,color:0xcbd6df,userData:{fieldwork:true}});
+    return M(geo,0,0,y,z,{mat,ink:false});
+  }
   R('iron-bed', {
     name: '튼튼한 철제 침대', room: '1 7호실 / 4 6호실', kind: 'floor', size: [1.0, 1.09, 2.03],
     desc: '창 없는 벽 밑에 튼튼한 철제 침대 하나, 입구 쪽을 머리맡으로 놓였고 새하얀 침구가 반듯이 깔려 아무도 잔 적 없는 듯하다(구간 1). 6호실에도 안쪽 벽 밑에 철제 침대, 흰 타월로 싼 큰 베개와 흰 담요(구간 2). 흰 칠 무쇠 파이프(칠이 벗겨진 자리), 머리판 1.05m·발판 0.8m, 철망 스프링, 다리는 바닥 고정 쇠(보호실, 고증 추정). 머리 쪽이 -z. 상태: o.towel 이면 6호실의 타월 싼 큰 베개와 흰 담요, o.mussed 면 이불이 흐트러진다.',
@@ -397,12 +463,11 @@
       });
       [-1, 1].forEach((s) => g.add(B(0.035, 0.05, L, 0xffffff, s * (W / 2 - 0.005), 0.36, 0, { mat: wp })));
       g.add(B(W - 0.04, 0.012, L - 0.04, 0x555a5c, 0, 0.37, 0));   // 철망 스프링
-      g.add(B(W - 0.04, 0.13, L - 0.06, K.ticking, 0, 0.44, 0));   // 요
-      g.add(B(W - 0.03, 0.01, L - 0.05, K.linen, 0, 0.51, 0));   // 홑청
+      g.add(bedLinen(W-.04,.13,L-.06,.44,0,'mattress'));
+      g.add(bedLinen(W-.03,.018,L-.05,.51,0,'cover'));
       if (o.mussed) g.add(lump(W - 0.1, 0.14, 1.1, K.linenS, 0.03, 0.57, 0.35, 73, { amp: 0.3, detail: 1 }));
-      else g.add(B(W - 0.02, 0.035, 1.35, o.towel ? 0xe4e2da : K.linen, 0, 0.53, 0.27));
-      if (o.towel) { g.add(lump(0.62, 0.16, 0.38, 0xf1f0ea, 0, 0.59, -0.72, 52, { amp: 0.12 })); g.add(B(0.64, 0.006, 0.05, 0xc9cfd0, 0, 0.62, -0.72, { ink: false })); }
-      else g.add(lump(0.5, 0.11, 0.32, K.linen, 0, 0.565, -0.74, 31, { amp: 0.12 }));
+      else g.add(bedLinen(W-.02,.044,1.35,.534,.27,'sheet',o.towel));
+      g.add(bedLinen(o.towel?.62:.54,o.towel?.16:.128,o.towel?.38:.34,o.towel?.594:.579,-.72,'pillow',o.towel));
       return g;
     },
   });

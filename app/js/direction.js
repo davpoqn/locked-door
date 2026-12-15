@@ -6,6 +6,7 @@ G.Direction=(()=>{
     [4,3,.26,1.4],[0,4,.23,1],[0,3,.31,1.7],[3,4,.18,1],[0,3,.21,1.3],
     [2,4,.2,.8],[8,4,.16,.83],[2,4,.25,1.2],[10,3,.4,2.4]];
   let cur,debug,active=[],rest=0,base=1,curve,solved,group,until=0,lastClue=-Infinity,lastPuzzle=-Infinity;
+  let lastMix=-1;
   const live=()=>cur&&cur===G.Play.cur&&!document.hidden;
   function quiet(){
     curve=null;until=0;rest=0;
@@ -16,11 +17,12 @@ G.Direction=(()=>{
       setTimeout(()=>old.disconnect(),120);
       group=null;
     }
-    G.Music?.mix?.(1);
+    lastMix=-1; G.Music?.mix?.(1);
   }
   // Soft felt attack. The upper partials fade before the soundboard resonance.
   function phrase(ctx,out,key,event){
-    const [root,third,pace,tail]=colours[key-1];
+    const [root,legacyThird,pace,tail]=colours[key-1];
+    const third=G.Music?.original?3:legacyThird;
     const pitches={
       clue:[7,12],deduce:[0,7,12+third],doubt:[-12,1],
       last:[-12,-5,0],win:[0,7,12],ending:[-12,0,third,7,12,12+third,19]
@@ -28,11 +30,11 @@ G.Direction=(()=>{
     if(!pitches)return;
     const start=ctx.currentTime+(/win|ending/.test(event)?.85:event==='doubt'?.35:.16);
     const muted=/last|doubt/.test(event),soft=muted||event==='clue';
-    const gain=(soft?.062:.117)*(event==='ending'?.87:1);
+    const gain=(soft?.052:.094)*(event==='ending'?.87:1);
     pitches.forEach((step,i)=>{
       const t=start+i*pace*(muted?1.9:1),dur=tail*(muted?1.75:1)*(event==='clue'?.6:1);
       const hz=440*2**((48+root+step-69)/12);
-      for(const [ratio,vol,decay] of [[1,1,1],[2.002,.29,.64],[3.009,.11,.33],[4.022,.045,.18]]){
+      for(const [ratio,vol,decay] of [[.9993,.6,1],[1.0007,.4,.94],[2.001,.30,.64],[3.006,.12,.36],[4.012,.052,.21]]){
         const o=ctx.createOscillator(),g=ctx.createGain();
         o.frequency.value=hz*ratio;
         const peak=gain*vol*(1-.083*i),rise=muted?.115:.009;
@@ -86,9 +88,11 @@ G.Direction=(()=>{
       const m=active[i];
       try{m.frame(cur,debug,dt,time)}catch(e){active.splice(i,1);console.error('Scene frame',e);m.clear()}
     }
-    const level=G.UI.isOpen()?.54:.82;
+    // Keep the same performance across doorways. Move it behind the room
+    // while evidence is open, especially for a puzzle requiring close listening.
+    const level=G.UI.isOpen()?.47:cur.stage?.outdoor?.72:.82;
     if(curve&&curve.currentTime<rest)return;
-    if(curve||level!==base){
+    if(curve||level!==base||lastMix!==level){lastMix=level;
       G.Music.mix(level,curve?.65:.35);base=level;curve=null;
     }
   }

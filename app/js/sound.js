@@ -1,4 +1,4 @@
-// 효과음·환경음: 브라우저에서 바로 합성한다(외부 파일 없음). 첫 사용자 입력 뒤에만 소리가 난다.
+// 효과음·환경음은 현장 합성과 번들에 담긴 짧은 녹음으로 구성한다.
 // G.Sound.play('knock' | 'tap' | 'rustle' | 'creak' | 'click' | 'scrape' | 'flip' | 'surprise' | 'squeak' | 'flap')
 // G.Sound.ambience(['rain', 'clock']) — 방에 깔리는 환경음(방 데이터 ambience, 최대 3개). 빈 배열이나 null 이면 서서히 끈다.
 // 크기(0~100)는 저장 데이터 sfxVol, 음소거는 mute 에 둔다. 효과음과 환경음이 함께 따른다(설정의 소리 줄·음소거 단추).
@@ -333,7 +333,12 @@ G.Sound = (() => {
 
   function play(name) {
     if (document.hidden || !unlocked || !ctx || muted() || !SOUNDS[name]) return;
-    try { resume(); SOUNDS[name](ctx.currentTime + 0.01); } catch (e) { /* 소리 장치 없음 */ }
+    try {
+      resume();
+      // Let the visible prop supply the contact. Do not double it with a UI click.
+      if(G.Inspect?.open&&G.Foley?.gesture?.(name))return;
+      SOUNDS[name](ctx.currentTime + 0.01);
+    } catch (e) { /* 소리 장치 없음 */ }
   }
   function setMute(m) {
     if (G.Save && G.Save.data) { G.Save.data.mute = !!m; if (!m && vol() === 0) G.Save.data.sfxVol = DEF_VOL; G.Save.persist(); }
@@ -528,7 +533,13 @@ G.Sound = (() => {
       const bus = gain(L, 1), dl = keep(L, ctx.createDelay(1)), dlp = filt(L, 'lowpass', 1800, 0.5), fb = gain(L, 0.38);
       dl.delayTime.value = 0.21; bus.connect(L.g); bus.connect(dl); chain(dl, dlp, fb, dl); dlp.connect(L.g);
       const s = src(L, 'brown'), lp = filt(L, 'lowpass', 110, 0.6), g = gain(L, 0.06); chain(s, lp, g, L.g);
-      L.tick = (t1) => every(L, 'd', t1, () => rnd(0.9, 4.4), (t) => { const f = rnd(700, 1600); tone(t, 'sine', f, f * 1.9, 0.002, rnd(0.07, 0.13), rnd(0.02, 0.045), null, bus); });
+      L.tick = (t1) => every(L, 'd', t1, () => rnd(0.9, 4.4), (t) => {
+        const f=rnd(840,1750),p=rnd(.015,.028);
+        hiss(t,.041,'bandpass',f*1.5,1.4,.001,.027,p*2.3,0,bus);
+        tone(t+.004,'sine',f,f*1.26,.0015,.041,p*.78,null,bus);
+        hiss(t+.014,.08,'bandpass',f*.89,.65,.005,.051,p*1.21,0,bus);
+        if(Math.random()<.38)tone(t+.046,'sine',f*1.31,f*1.55,.001,.022,p*.39,null,bus);
+      });
     },
     bell(L) {   // 먼 종, 가끔: 30~70초마다 1~3번. 어긋난 배음(험·프라임·단3도·5도·옥타브…)을 길게 울리고 멀어서 높은 소리를 깎는다
       const bus = filt(L, 'lowpass', 1500, 0.5); bus.connect(L.g);
@@ -602,9 +613,29 @@ G.Sound = (() => {
     },
   };
 
+  // Reuse one tiny routing graph per ambient layer. The level node is separate
+  // from fade-in/out, so moving a meter never restarts a wave or a clock tick.
+  function place(L,first=false){
+    if(!L.level)return;
+    const a=G.RoomTone?.field?.(L.name)||{pan:0,level:1,cut:16000};
+    const t=ctx.currentTime;
+    const smooth=(param,value,eps)=>{
+      if(!param||!Number.isFinite(value))return;
+      if(first)param.setValueAtTime(value,t);
+      else if(Math.abs(param.value-value)>eps)param.setTargetAtTime(value,t,.21);
+    };
+    smooth(L.level.gain,a.level,.007);
+    smooth(L.pan?.pan,a.pan,.012);
+    smooth(L.air?.frequency,Math.min(a.cut,ctx.sampleRate*.44),45);
+  }
   function startLoop(name) {
     const L = { name, nodes: [], g: ctx.createGain() }, t = ctx.currentTime;
-    L.g.gain.setValueAtTime(0.0001, t); L.g.gain.linearRampToValueAtTime(1, t + FADE_IN); L.g.connect(ambOut);
+    L.g.gain.setValueAtTime(0.0001, t); L.g.gain.linearRampToValueAtTime(1, t + FADE_IN);
+    L.level=gain(L,1);
+    L.air=filt(L,'lowpass',10000,-3);
+    L.pan=ctx.createStereoPanner?keep(L,ctx.createStereoPanner()):null;
+    chain(L.g,L.air,L.level,...(L.pan?[L.pan]:[]),ambOut);
+    place(L,true);
     AMB[name](L);
     return L;
   }
@@ -620,7 +651,10 @@ G.Sound = (() => {
   function ambTick() {
     if (!ctx) return;
     const t1 = ctx.currentTime + AHEAD;
-    Object.values(loops).forEach((L) => { if (L.tick) try { L.tick(t1); } catch (e) { L.tick = null; } });
+    Object.values(loops).forEach((L) => {
+      place(L);
+      if (L.tick) try { L.tick(t1); } catch (e) { L.tick = null; }
+    });
   }
   // 바라는 목록(wanted)과 지금 도는 루프를 맞춘다: 음소거·입력 전·탭 숨김이면 모두 끈다
   function applyAmb() {

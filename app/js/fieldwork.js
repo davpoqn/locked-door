@@ -265,6 +265,10 @@ G.Fieldwork = (() => {
 
   function bind(root,L,state,mode,onComplete) {
     let ready=false, revision=0;
+    const tools=G.Field185;
+    const c=G.Play?.cur,key=(L.t||c?.themeId||'').slice(0,2)+'.'+(L.n??c?.n)+'.'+L.id;
+    tools?.prepare(L,key,mode,state);
+    const drawer=tools&&key==='11.4.drawer', tower=tools&&key==='10.6.tsurube';
     const N=L.labels.length, opt=i=>L.slotOptions?.[i]||L.options||[], labels=L.labels;
     const fixed=L.type==='choice';
     const title=L.measure?.title?L.measure.title:N===2&&L.id==='height'?'채광창 높이':({road:'역에서 해안까지',pack:'옷 더미',row:'거리 배치',genko:'원고 다섯 권',draw:'풍경 재구성',order:'소리의 순서',height:'신장 추정',sort:'두 시각의 흔적'})[L.id]||names[mode]||G.Workbench?.title(G.Play?.cur,L)||G.Studio.names[mode]||'사건 기록';
@@ -277,7 +281,9 @@ G.Fieldwork = (() => {
     redo();
     const reference=L.reference?.(G.Play?.cur);
     const visual=reference?'<div class="ve-reference">'+reference+'</div>':G.VisualEvidence?.desk(G.Play?.cur,L.id)||'';
-    root.innerHTML='<div class="fw-top"><b>'+esc(title)+'</b><small></small></div>'+visual+'<p class="fw-tip" role="status"></p><div class="fw-field"></div><div class="fw-foot"></div>';
+    const instrumentName=drawer?'글자 맞춤 자물쇠':tower?'두레박 실험':title;
+    root.innerHTML='<div class="fw-top"><b>'+esc(instrumentName)+'</b><small></small></div>'+visual+(tools?.notes(c,key)||'')+'<p class="fw-tip" role="status"></p><div class="fw-field"></div><div class="fw-foot"></div>';
+    const apparatus=tower?tools.tower(root):null;
     const field=root.querySelector('.fw-field'), foot=root.querySelector('.fw-foot');
     const tip=t=>root.querySelector('.fw-tip').textContent=t;
     const progress=()=>{root.querySelector('.fw-top small').textContent=v.filter(x=>x!==null).length+' / '+N};
@@ -323,14 +329,31 @@ G.Fieldwork = (() => {
       connect(field,[v.map(x=>list.find(b=>b.dataset.node===x))]);progress();
     }
     function route(){
-      tip('다섯 지점을 잇거나 차례로 누르세요. 다시 누르면 그곳부터 지워져요.');
-      const points=[[79,87],[16,74],[49,75],[78,60],[40,46],[65,27],[27,27],[19,92],[14,8]];
-      layout(svg(320,300,'<defs><pattern id="pen-hatch" width="6" height="6" patternTransform="rotate(38)" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#937d56" stroke-width="2"/></pattern></defs><path fill="#789389" d="M0 0H100Q36 100 0 55Z"/><path d="M298 183L143 145V25H298Z" fill="url(#pen-hatch)" stroke="#5e4931" stroke-width="3"/><path d="M0 290L145 228L230 184" stroke="#b5a47f" stroke-width="20" fill="none"/><path d="M33 48L104 115M96 226L57 248" stroke="#6b7953" stroke-width="11" stroke-dasharray="4 2"/><path d="M290 46V12L284 26M290 12L296 26" stroke="#5e4931" fill="none"/>')+
+      const garden=tools&&key==='01.1.route'&&N===5;
+      tip(garden?'다섯 곳을 이으세요. 중간 점을 끌면 그 자리만 바뀌고, 누르면 그곳부터 지워져요.':'다섯 지점을 잇거나 차례로 누르세요. 다시 누르면 그곳부터 지워져요.');
+      const points=[[80,89],[16,66],[49,77],[81,59],[43,48],[74,24],[39,26],[16,90],[12,10]];
+      layout(svg(320,300,tools?.garden(c)||'<path d="M298 183L143 145V25H298Z" fill="#cdbb91"/><path d="M0 290L145 228L230 184" stroke="#b5a47f" stroke-width="20" fill="none"/>')+
         opt(0).map((x,i)=>btn('<i></i>'+esc(x),'data-node="'+esc(x)+'" style="left:'+points[i][0]+'%;top:'+points[i][1]+'%"')).join('')+threads);
       lines=paintPath;paintPath();
-      let last='';
+      let last='',moving=-1;
       wire(field,(b,action)=>{
         const val=b.dataset.node;if(!val)return;
+        // Drag a completed interior pin to exchange two stops, or replace just
+        // one with an unused landmark. A drag starting at the tail extends it.
+        if(garden&&action==='start'){
+          const at=v.indexOf(val);
+          if(at>=0&&(v[at+1]!=null||!v.includes(null)))moving=at;
+        }
+        if(moving>=0){
+          if(action==='drop'){
+            const at=v.indexOf(val);
+            if(at!==moving){
+              if(at>=0)v[at]=v[moving];
+              v[moving]=val;cue();paintPath();
+            }
+          }
+          return;
+        }
         if(action==='drop'||(action==='drag'&&val===last))return;
         last=val;const i=v.indexOf(val);
         if(i>=0){if(action==='tap')v.fill(null,i);else if(action==='start')v.fill(null,i+1);else return}
@@ -661,7 +684,9 @@ G.Fieldwork = (() => {
     }
     const modes={route,timeline,stamp:board,link:board,place:board,cipher:trace,trail:trace,file:dossier,shutter:dossier,panel,clock:instrument,compass:instrument,calendar,scale,signal,ledger:keys,code:keys};
     const draw=()=>{
-      if(modes[mode])modes[mode]();
+      if(drawer)tools.dials({layout,field,opt,v,labels,set,draw,tip});
+      else if(tools&&mode==='switches')tools.levers({layout,field,opt,v,labels,set,draw,tip,active,apparatus,select:i=>{active=i;draw()}});
+      else if(modes[mode])modes[mode]();
       else if(['thread','splice','press'].includes(mode))G.Workbench.render({mode,field,opt,v,active,labels,btn,esc,draw,set,layout,tip,bindSlots,tabs});
       else G.Studio.render({mode,v,opt,labels,active,set,draw,tip,field,layout,tabs,bindSlots,btn,esc,seq,wire,state,save,id:L.id});
       G.VisualEvidence?.decorate(field,G.Play?.cur,L.id,v,active);
@@ -684,9 +709,9 @@ G.Fieldwork = (() => {
     };
     foot.querySelector('[data-clear]').onclick=()=>{v.fill(null);delete state.cross;active=pressed=0;pendingSlot=pendingToken=null;tick();draw()};
     draw();previous=snapshot();ready=true;
-    const dispose=()=>{ready=false;obs.disconnect()};
+    const dispose=()=>{ready=false;obs.disconnect();apparatus?.stop()};
     return {read:()=>v.includes(null)?null:v.slice(),dispose,win:()=>{
-      dispose();root.classList.add('fw-win');root.inert=true;delete state.cross;tip(({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
+      dispose();root.classList.add('fw-win');root.inert=true;delete state.cross;tip(drawer?'세 글자가 한 줄에 맞았다. 고리가 풀렸다.':tower?'빛과 소리가 그날 밤의 기록과 맞아떨어졌다.':({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
     }};
   }
 

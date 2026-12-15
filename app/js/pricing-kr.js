@@ -1,40 +1,132 @@
-// 한국 19편판 가격안. 실제 거래 금액과 권한은 스토어 연동 단계에서 별도로 검증한다.
+// 19편판의 기준 가격과 상품 구성. 출시판에서는 스토어가 돌려준 가격으로만 구매한다.
 G.KR19 = (() => {
-  const prices = Object.freeze({ theme: 3300, 'pack:3': 8900, all: 44900, adfree: 6600, master: 49000 });
-  const available = () => !!G.WEBTEST && !G.RELEASE && G.Themes.all().length === 19;
+  const prices = Object.freeze({ theme: 3300, 'pack:3': 8900, all: 44900, adfree: 6600, master: 49000,
+    outfit: 1100, hint: 1100, answer: 2200, record: 1100 });
+  // 추천 조합 시안. 출시 전 실제 등록한 조합만 나열하고, 판매를 끝낸 조합도 영수증에서 복원한다.
+  const sets = Object.freeze({
+    '01_06_08':'닫힌 방의 증인', '02_05_09':'저택의 그림자', '03_10_15':'기계가 멈춘 밤',
+    '04_11_16':'의심의 심리학', '07_12_17':'감춰진 문서', '13_14_19':'가면과 환상', '06_09_18':'엇갈린 증언'
+  });
+  const packs = Object.freeze(Object.keys(sets).map(code => 'pack:3:' + code));
+  const available = () => G.Themes.all().length === 19 && (!!G.Store?.iap || (!!G.WEBTEST && !G.RELEASE));
   function quote(sku) {
-    if (!Object.hasOwn(prices, sku)) throw new Error('Unknown KR19 SKU');
+    if (!Object.prototype.hasOwnProperty.call(prices, sku)) throw new Error('Unknown KR19 SKU');
     const amount = prices[sku];
     const base = { 'pack:3': prices.theme * 3, all: prices.theme * 19,
       master: prices.theme * 19 + prices.adfree }[sku] || amount;
     return { amount, base, saved: base - amount, percent: Math.round((base-amount)*100/base) };
   }
-  function preview() {
-    if (!available()) return;
-    const won = G.Shop.won;
-    const row = (id, title, desc) => {
-      const p = quote(id);
-      return `<div class="kr-offer"><div><strong>${title}</strong><small>${desc}</small></div>
-        <div><b>${won(p.amount)}</b>${p.saved ? '<small>'+p.percent+'% 할인</small>' : ''}</div></div>`;
-    };
-    const p = quote('master');
+
+  const esc = s => G.UI.esc(String(s));
+  const name = id => G.Themes.get(id).title;
+  const title = sku => sku.startsWith('pack:') ? sets[sku.slice(7)] || '세 편 소장' : G.Shop.label(sku);
+  const desc = sku => {
+    if (sku.startsWith('pack:')) return G.Store.packBooks(sku).map(name).join(' · ');
+    if (sku.startsWith('theme:')) return '이 책을 영구 소장하고 이 사건의 광고를 없앱니다.';
+    if (sku === 'adfree') return '전면·보상형 광고 제거 · 사건 소장 별도';
+    if (sku === 'master') return '전 19편 영구 소장과 광고 제거';
+    return '전 19편 영구 소장 · 광고 유지';
+  };
+  const simulated = () => !G.Store?.iap && G.Shop.dev;
+  const price = sku => simulated() ? G.Shop.won(G.Shop.price(sku)) : G.Store.priceText(sku);
+  function confirm(sku, back) {
+    if (!price(sku) || !G.Shop.canBuy(sku)) return back();
+    const count = G.Themes.all().filter(t => G.Shop.owns(t.id)).length;
+    const overlap = (sku === 'all19' || sku === 'master') && count
+      ? '<p>이미 소장한 ' + count + '편이 포함됩니다. 별도 차감은 없습니다.</p>' : '';
+    const note = sku.startsWith('pack:') ? '<p>세 편을 영구 소장합니다. 이 세 편에서는 광고가 사라집니다.</p>' : '';
     G.UI.modal({
-      title: '서재 소장 안내', cls: 'kr-preview',
-      html: `<div class="kr-sheet"><div class="kr-special">
-          <div class="kr-cap">탐정의 서재　·　전 19권</div>
-          <strong>마스터 에디션</strong>
-          <div>전체 19편 영구 소장 + 광고 제거</div>
-          <div class="kr-total"><b>${won(p.amount)}</b><span>${p.percent}% 할인</span></div>
-          <div>개별 구매 합계 ${won(p.base)} 대비<br><b>${won(p.saved)} 절약</b></div>
-        </div>
-        ${row('theme','한 편 소장','원하는 한 편을 바로 열기')}
-        ${row('pack:3','세 편 소장','원하는 세 편을 바로 열기')}
-        ${row('all','전체 소장','19편 모두 열기 · 광고 유지')}
-        ${row('adfree','광고 제거','테마 소장 별도')}
-        <div class="kr-note">할인율은 같은 구성을 한 편씩 구매한 합계 기준입니다. 마스터 에디션은 광고 제거 가격을 더해 비교합니다.</div>
-        <div class="kr-foot">한국 가격 미리보기 · 결제되지 않습니다</div></div>`,
-      actions: [{ label: '설정으로', primary: true, onClick: () => G.Screens.settings() }]
+      title: title(sku), cls:'kr-preview',
+      html: '<div class="kr-sheet"><p>' + esc(desc(sku)) + '</p>' + note + overlap +
+        '<p>설정에서 구매 내역을 복원할 수 있습니다.</p></div>',
+      actions:[{ label:'돌아가기', quiet:true, onClick:back },
+        { label:esc(price(sku)) + ' 구매', primary:true, onClick:() => {
+          G.Shop.buy(sku, ok => {
+            if (ok) G.UI.toast('서재에 반영했어요.');
+            if (!G.UI.isOpen()) back();
+          });
+        }}], back
     });
   }
-  return { prices, quote, preview, available };
+  function preview() {
+    if (!available()) return;
+    if (simulated()) return sheet();
+    // 로딩 도중 닫았거나 다른 창으로 이동한 경우에는 끼어들지 않는다.
+    let active = true;
+    G.UI.modal({title:'서재 소장 안내',html:'<p>스토어에서 가격을 확인하고 있어요.</p>',
+      actions:[{label:'설정으로',onClick:()=>G.Screens.settings()}], close:()=>{active=false;}});
+    G.Store.refresh().then(ok => {
+      if (!active) return;
+      if (ok) return sheet();
+      G.UI.modal({title:'서재 소장 안내',html:'<p>스토어에서 상품을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.</p>',
+        actions:[{label:'설정으로',onClick:()=>G.Screens.settings()},{label:'다시 시도',onClick:preview}]});
+    });
+  }
+  function sheet() {
+    if (!available()) return;
+    const one = G.Themes.all().map(t=>'theme:'+t.id).filter(s=>G.Shop.canBuy(s) && price(s));
+    const more = G.Themes.all().filter(t=>G.Shop.canBuy('theme:'+t.id));
+    const registered = packs.filter(s=>G.Shop.canBuy(s) && price(s));
+    const action = (key,text,detail,amount='') =>
+      '<button type="button" class="kr-offer" data-offer="'+esc(key)+'"><strong>'+esc(text)+'</strong>'+
+      '<b>'+esc(amount)+' ›</b><small>'+esc(detail)+'</small></button>';
+    const row = sku => G.Shop.canBuy(sku) && price(sku) ? action(sku,title(sku),desc(sku),price(sku)) : '';
+    const all = ['master','all19','adfree'].map(row).join('');
+    const commonPrice = skus => skus.length && skus.every(s=>price(s)===price(skus[0])) ? price(skus[0]) : '';
+    const cards = all + (one.length ? action('single','한 편 소장','한 편 영구 소장과 해당 사건 광고 제거',commonPrice(one)) : '') +
+      (more.length>=3 && (simulated() || registered.length) ? action('bundle','세 편 소장','세 편 영구 소장과 해당 사건 광고 제거',commonPrice(registered)) : '');
+    const p = quote('master');
+    const comparable = simulated() || ['master','adfree',...G.Themes.all().map(t=>'theme:'+t.id)].every(s=>G.Store.sameKRW(s));
+    const discount = comparable && G.Shop.canBuy('master') ? '<div class="kr-note">마스터는 한 편씩 19편과 광고 제거를 따로 산 합계 ' +
+      G.Shop.won(p.base) + '보다 ' + p.percent + '% 저렴합니다.</div>' : '';
+    const status = ['소장 ' + G.Themes.all().filter(t=>G.Shop.owns(t.id)).length + ' / 19권', G.Shop.adFree()?'광고 제거 적용 중':''].filter(Boolean).join(' · ');
+    G.UI.modal({title:'서재 소장 안내',cls:'kr-preview',html:
+      '<div class="kr-sheet"><div class="kr-special"><div class="kr-cap">탐정의 서재</div>'+
+      '<strong>'+esc(status)+'</strong></div>'+
+      (cards || '<p>더 구매할 수 있는 상품이 없습니다.</p>') +
+      '<div class="kr-note">한 편을 해결할 때마다 다음 책이 열려요. 구매해도 무료 선택권은 그대로 남아요.</div>'+discount+
+      (simulated()?'<div class="kr-foot">시험용 가격표 · 실제 결제 없음</div>':'')+'</div>',
+      actions:[{label:'설정으로',onClick:()=>G.Screens.settings()}],
+      after:body=>body.querySelectorAll('[data-offer]').forEach(b=>b.onclick=()=>{
+        const sku=b.dataset.offer;
+        if (sku === 'single' || sku === 'bundle') {
+          const multi=sku==='bundle';
+          const rows = (multi?registered:one).map(row).join('');
+          const info = multi?'<p>아래 조합 중에서 고르세요. 직접 고르면 함께 구매할 수 있는 책이 표시됩니다.</p>':'';
+          const actions = [{label:'목록으로',onClick:sheet}];
+          if (multi) actions.push({label:'직접 고르기',primary:true,onClick:()=>choose(more,registered)});
+          return G.UI.modal({title:multi?'세 편 소장':'한 편 소장',cls:'kr-preview',back:sheet,actions,
+            html:'<div class="kr-sheet">'+info+rows+'</div>',after:el=>el.querySelectorAll('[data-offer]').forEach(
+              button=>button.onclick=()=>confirm(button.dataset.offer,sheet))});
+        }
+        confirm(sku,sheet);
+      })});
+  }
+  function choose(themes,registered) {
+    const sets = registered.map(G.Store.packBooks);
+    const possible = id => simulated() || sets.some(ids=>ids.includes(id) && [...selected].every(s=>ids.includes(s)));
+    const selected = new Set();
+    let active=true;
+    G.UI.modal({title:'세 편 고르기',cls:'kr-preview',close:()=>{active=false;},back:sheet,
+      html:'<div class="kr-sheet">'+themes.filter(t=>possible(t.id)).map(t=>'<label class="kr-choose"><input type="checkbox" value="'+esc(t.id)+'">'+
+        esc(t.title)+'</label>').join('')+'</div>',
+      actions:[{label:'목록으로',onClick:sheet},{label:'0 / 3',keep:true,primary:true,onClick:()=>{
+        if (selected.size !== 3) return;
+        const sku=G.Store.packSku([...selected]);
+        const ok=sku && (simulated() || registered.includes(sku));
+        if (!active) return;
+        if (ok && price(sku)) return confirm(sku,sheet);
+        G.UI.toast('이 조합은 현재 스토어에서 구매할 수 없어요.',3500);
+      }}],after:body=>{
+        const btn=document.querySelector('#modal-actions .primary');
+        btn.disabled=true;
+        const checks=[...body.querySelectorAll('input')];
+        checks.forEach(el=>el.onchange=()=>{
+          if(el.checked)selected.add(el.value);else selected.delete(el.value);
+          checks.forEach(c=>{c.disabled=!c.checked && (selected.size>=3 || !possible(c.value));});
+          btn.disabled=selected.size!==3;btn.textContent=btn.disabled?selected.size+' / 3':'가격 확인';
+        });
+      }});
+  }
+  return { prices, quote, packs, sets, preview, available };
 })();

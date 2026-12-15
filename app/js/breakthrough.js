@@ -73,13 +73,43 @@ G.Breakthrough=(()=>{
     const list=solved(c.stage,c.st);
     return '<div class="bt-stage"><b>✓ 퍼즐 해결　'+list.length+' / '+locks(c.stage).length+'</b></div>'+panel(c,l);
   }
+  const resolutions={
+    route:'동선 복원',tracks:'경로 확인',trail:'흔적 연결',clock:'시각 확인',calendar:'날짜 확인',
+    compass:'방위 확인',signal:'신호 완성',code:'해독 완료',cipher:'해독 완료',wheel:'해독 완료',
+    eclipse:'관측 재현',stamp:'분류 완료',timeline:'순서 복원',press:'판정 완료',thread:'실마리 연결',
+    switches:'장치 재현',link:'근거 연결',faceprint:'인상 복원',cloth:'옷차림 복원',splice:'장면 연결',
+    shutter:'대조 완료',file:'기록 복원',panel:'위치 확인',scale:'측정 완료',ledger:'계산 완료',
+    strike:'진술 검토 완료',doors:'문패 확인',weekday:'요일 확인',place:'배치 복원'
+  };
+  function finishStroke(body,mode){
+    const tip=body.querySelector('.fw-tip');
+    tip?.classList.remove('wb-miss');
+    if(!window.Element || !body.querySelectorAll || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    const field=body.querySelector('.fw-field')||body.querySelector('.lock-slots');
+    if(!field)return;
+    // Follow the player's actual strokes on the paper instead of revealing
+    // a diagram of an ideal answer. All cells settle during the existing beat.
+    let marks=Array.from(field.querySelectorAll('[data-slot],.dial-win,.lock-slot input'));
+    if(mode==='route')marks=Array.from(field.querySelectorAll('[data-node].ink')).sort((a,b)=>
+      Number(a.querySelector('i')?.textContent)-Number(b.querySelector('i')?.textContent));
+    if(!marks.length)marks=Array.from(field.querySelectorAll('button.ink,.fw-face,.st-plate,.wb-film'));
+    const sweep=Math.min(32,210/Math.max(1,marks.length));
+    marks.forEach((el,i)=>el.animate?.([
+      {boxShadow:'inset 0 0 0 0 #d4b16a00'},
+      {boxShadow:'inset 0 0 0 2px #efcd7c, inset 0 0 15px #ffdc7166',offset:.36},
+      {boxShadow:'inset 0 0 0 1px #d4b16a00'}
+    ],{delay:i*sweep,duration:277,easing:'ease-out'}));
+  }
   function impact(body,l,phys,scored=false,obj){
     const modal=body.closest('#modal');if(!modal)return;
     const bar=modal.querySelector('#modal-actions .primary');if(!bar)return;
     bar.disabled=true;
+    bar.hidden=false;
     bar.classList.add('bt-correct');
     const n=Array.isArray(l.answer)?l.answer.length:String(l.answer).length;
-    bar.innerHTML='<span class="bt-notches" aria-hidden="true">'+Array.from({length:Math.min(12,n)},(_,i)=>'<i style="--i:'+i+'"></i>').join('')+'</span>'+(phys?'잠금 해제':'추리 성공')+'　✓';
+    const mode=G.Fieldwork?.modeOf?.(G.Play.cur,l);
+    bar.innerHTML='<span class="bt-notches" aria-hidden="true">'+Array.from({length:Math.min(12,n)},(_,i)=>'<i style="--i:'+i+'"></i>').join('')+'</span>'+(phys?'잠금 해제':resolutions[mode]||'추리 성공')+'　✓';
+    try{finishStroke(body,mode)}catch(e){console.warn('Solve stroke unavailable',e)}
     if(!scored)G.Sound?.play('resolve');
     try{return G.Mechanism?.show(body,bar,G.Play.cur,obj,phys)}
     catch(e){console.warn('Solve illustration unavailable',e)}

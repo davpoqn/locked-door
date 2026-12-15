@@ -515,16 +515,68 @@
   // ======================================================================
   // 1. 명수대 무도회 홀 — 1·2장
   // ======================================================================
+  // Feed one ribbon through the pleats, so light gathers in the nap and the
+  // hollow of each fold stays dark. The facing occupies the original 4 cm.
+  function bandValance(w,h){
+    const geo=new THREE.PlaneGeometry(w,h,184,8),pos=geo.attributes.position;
+    const texture=TX('velvet',512,128,(x,a,b)=>{
+      const r=rng(941);
+      x.fillStyle='#7e2934';x.fillRect(0,0,a,b);
+      for(let i=0;i<2800;i++){
+        x.fillStyle=i%3?'#1b101428':'#fba57619';x.fillRect(r()*a,r()*b,.8,r()*26);
+      }
+      for(const v of [6,110,114,121]){
+        x.fillStyle='#401617';x.fillRect(0,v,a,3);
+        x.fillStyle='#c69049';x.fillRect(0,v,a,1.4);
+      }
+      for(let i=0;i<a;i+=8){
+        x.fillStyle='#c18849';x.fillRect(i,113,2,11);
+      }
+    });
+    for(let i=0;i<pos.count;i++){
+      const t=pos.getX(i)/w+.5,v=.5-pos.getY(i)/h;
+      const theta=t*32*PI+.42*Math.sin(t*29)*v;
+      pos.setZ(i,.015*Math.cos(theta)+.003*Math.cos(theta*2));
+      pos.setY(i,pos.getY(i)-.007*v*v*Math.cos(theta));
+    }
+    geo.computeVertexNormals();
+    const mat=new THREE.MeshPhongMaterial({map:texture,specular:0x26120a,shininess:11,userData:{fieldwork:true}});
+    return M(geo,mat,0,h/2+.012,1.225,{ink:false});
+  }
   R('band-dan', {
     name: '밴드 무대(상단)', room: '1 명수대 무도회 홀', kind: 'floor', size: [4.01, 2.3, 3],
     desc: '원작 1장 「한쪽 상단(무대)에 밴드」, 2장 어릿광대가 「밴드 옆 한구석에서 히죽히죽」. 높이 0.45m 나무 단, 앞에 주름 천 휘장, 옆 계단 두 칸. 위에 1930년대 댄스 밴드의 업라이트 피아노, 드럼(큰북·작은북·심벌), 세워 둔 콘트라베이스, 보면대 넷과 의자 넷(연주자는 엔진이 둔다). 편성은 고증 추정.',
     build: () => {
       const g = new THREE.Group(), W = 4.0, D = 2.4, h = 0.45, top = h;
       add(g, B(W, 0.05, D, C.oak, 0, h - 0.025, 0), B(W - 0.04, h - 0.05, D - 0.04, C.oakD, 0, (h - 0.05) / 2, 0));
-      g.add(drape(W, h - 0.06, 0x6a2a2a, 0, 0.01, D / 2 + 0.01, { n: 30, d: 0.02 }));
+      g.add(bandValance(W,h-.06));
       [0, 1].forEach((i) => g.add(B(0.6, h / 2 * (i + 1) - 0.02, 0.3, C.oak, W / 2 - 0.4, (h / 2 * (i + 1)) / 2, D / 2 + 0.3 - i * 0.3 + 0.15)));
       // 업라이트 피아노
       add(g, B(1.4, 1.2, 0.55, C.ebony, -1.1, top + 0.6, -D / 2 + 0.35), B(1.3, 0.04, 0.25, C.ebony, -1.1, top + 0.72, -D / 2 + 0.72), S(1.2, 0.02, 0.14, C.white, -1.1, top + 0.745, -D / 2 + 0.7, { t: 0.002 }));
+      const keys=TX('upright-keys',832,96,(x,w,h)=>{
+        x.fillStyle='#ded8bf';x.fillRect(0,0,w,h);
+        for(let j=0;j<52;j++){
+          x.fillStyle='#352a22';x.fillRect(16*j,0,2,h);
+          if(j%7!==1&&j%7!==4&&j<51){
+            x.fillStyle='#19171c';x.fillRect(j*16+12,0,10,59);
+            x.fillStyle='#584642';x.fillRect(j*16+13,0,2,55);
+          }
+        }
+      });
+      g.add(flat(1.2,.14,keys,-1.1,top+.756,-.50));
+      const panel=TX('upright-case',512,152,(x,w,h)=>{
+        x.fillStyle='#291b1c';x.fillRect(0,0,w,h);
+        for(const [i,c] of [[2,'#936635'],[6,'#0c0909'],[13,'#65462c']]){
+          x.strokeStyle=c;x.lineWidth=2;x.strokeRect(i,i,w-i*2,h-2*i);
+          for(const a of [24,345])x.strokeRect(a+i,22+i,142-2*i,108-2*i);
+        }
+        x.strokeStyle='#a67b47';x.lineWidth=1.9;
+        for(let i=0;i<12;i++){
+          x.save();x.translate(w/2,h/2);x.rotate(i*PI/6);x.beginPath();
+          x.ellipse(19,0,23,7,0,0,2*PI);x.stroke();x.restore();
+        }
+      });
+      g.add(vsheet(1.36,.39,panel,-1.1,top+.969,-.571));
       // 드럼
       add(g, Y(0.28, 0.28, 0.36, 0xd8cfb8, 0.5, top + 0.3, -0.6, { rx: HP, seg: 20 }), Y(0.18, 0.18, 0.14, C.silver, 0.95, top + 0.55, -0.45, { seg: 16 }), rod([0.95, top, -0.45], [0.95, top + 0.48, -0.45], 0.01, C.nickel));
       add(g, rod([0.15, top, -0.75], [0.15, top + 0.95, -0.75], 0.01, C.nickel), Y(0.2, 0.2, 0.006, C.gold, 0.15, top + 0.96, -0.75, { seg: 18 }));

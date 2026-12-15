@@ -118,19 +118,34 @@ G.Store = (() => {
 
   // ── 인앱 결제 ──────────────────────────────────────────
   // 스토어 상품 id. App Store Connect·Play Console 에 이 이름 그대로 만든다(마침표·밑줄만, 하이픈 불가).
-  //   theme_<테마>, theme_all          비소모성(한 번 사면 영구, 구매 복원 대상)
+  //   theme_<테마> / pack3_01_02_03       비소모성. 선택한 세 권은 정렬한 번호로 영수증에 남긴다.
+  //   theme_all 은 기존 광고 면제도 보존하는 복원 전용 상품이다.
+  //   theme_all_19 는 전권만, adfree 는 광고 제거만, master 는 둘 다.
   //   record_<테마>                    비소모성(탐정의 기록)
-  //   answer, hint                     소모성(살 때마다 그 방의 sku 를 저장에 남긴다)
-  //   pack:5·pack:10 은 아직 스토어 상품이 없다(고른 테마를 스토어가 기억하지 못한다. 상점 화면을 만들 때 정한다).
+  //   hint 소모성. 예전 answer 소모성은 이 기기에 저장된 열람 내역만 보존한다.
   const PREFIX = 'com.detectivestudy.app.';
   const safe = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  const CONSUMABLE = new Set(['answer', 'hint']);
+  const CONSUMABLE = new Set(['hint']);
+  const permanent = new Map([['all','theme_all'], ['all19','theme_all_19'], ['master','master'], ['adfree','adfree']]);
+  const books = () => (G.CATALOG || []).filter(t => !t.tutorial);
+  function packSku(ids) {
+    if (!Array.isArray(ids) || ids.length !== 3 || new Set(ids).size !== 3) return null;
+    const numbers = ids.map(id => books().find(t => t.id === id)?.id.slice(0,2));
+    if (numbers.some(n => !/^(0[1-9]|1\d)$/.test(n)) || new Set(numbers).size !== 3) return null;
+    return 'pack:3:' + numbers.sort().join('_');
+  }
+  function packBooks(sku) {
+    const m = /^pack:3:(\d\d_\d\d_\d\d)$/.exec(sku);
+    if (!m) return [];
+    const ids = m[1].split('_').map(n => books().find(t => t.id.startsWith(n + '-'))?.id);
+    return packSku(ids) === sku ? ids : [];
+  }
   function pidOf(sku) {
+    if (permanent.has(sku)) return PREFIX + permanent.get(sku);
+    if (packBooks(sku).length) return PREFIX + 'pack3_' + sku.slice(7);
     const [k, a] = String(sku).split(':');
     if (/^outfit:[1-5]$/.test(sku)) return PREFIX+'outfit_'+a;
-    if (k === 'theme' && a) return PREFIX + 'theme_' + safe(a);
-    if (k === 'all') return PREFIX + 'theme_all';
-    if (k === 'record' && a) return PREFIX + 'record_' + safe(a);
+    if ((k === 'theme' || k === 'record') && sku === k + ':' + a && books().some(t=>t.id === a)) return PREFIX + k + '_' + safe(a);
     if (CONSUMABLE.has(k)) return PREFIX + k;
     return null;
   }
@@ -140,20 +155,25 @@ G.Store = (() => {
     if (!id.startsWith(PREFIX)) return null;
     const rest = id.slice(PREFIX.length);
     if (/^outfit_[1-5]$/.test(rest)) return 'outfit:'+rest.slice(-1);
-    if (rest === 'theme_all') return 'all';
+    for (const [sku, key] of permanent) if (rest === key) return sku;
+    if (rest.startsWith('pack3_')) {
+      const sku = 'pack:3:' + rest.slice(6);
+      return packBooks(sku).length ? sku : null;
+    }
     const m = /^(theme|record)_(.+)$/.exec(rest);
     if (!m) return null;
-    const t = (G.CATALOG || []).find((c) => safe(c.id) === m[2]);
+    const t = books().find((c) => safe(c.id) === m[2]);
     return t ? `${m[1]}:${t.id}` : null;
   }
   function allPids() {
-    const ids = [PREFIX + 'answer', PREFIX + 'hint', PREFIX + 'theme_all'];
+    const ids = [PREFIX + 'hint'];
+    if (books().length === 19) ids.push(...['all19','adfree','master',...(G.KR19?.packs || [])].map(pidOf).filter(Boolean));
     for(let i=1;i<=5;i++)ids.push(pidOf('outfit:'+i));
     (G.CATALOG || []).filter((t) => !t.tutorial).forEach((t) => ids.push(pidOf('theme:' + t.id), pidOf('record:' + t.id)));
     return ids;
   }
 
-  const products = {};   // 스토어 상품 id → RevenueCat 상품(가격 글자 priceString 포함)
+  const products = Object.create(null);
   let iapInit = null;
   let onOwned = null;    // shop.js 가 정한다: 스토어가 알려 준 비소모성 sku 목록을 저장에 되살린다
 
@@ -164,22 +184,29 @@ G.Store = (() => {
       try {
         await Purchases.configure({ apiKey: rcKey });
       } catch (e) { iapInit = null; return false; }
-      fetchProducts(allPids()).catch(() => {});
       // 앱을 다시 깔았거나 다른 기기에서 산 것: 조용히 되살린다(비소모성만)
-      Purchases.getCustomerInfo().then((r) => owned(r && r.customerInfo), () => {});
+      try { const r = await Purchases.getCustomerInfo(); owned(r && r.customerInfo); } catch (e) { /* 오프라인 저장을 보존한다 */ }
       return true;
     })();
     return iapInit;
   }
   async function fetchProducts(ids) {
     const r = await Purchases.getProducts({ productIdentifiers: ids, type: 'NON_SUBSCRIPTION' });
-    ((r && r.products) || []).forEach((p) => { products[p.identifier] = p; });
+    ids.forEach(id => { delete products[id]; });
+    ((r && r.products) || []).forEach((p) => { if (ids.includes(p.identifier) && p.priceString) products[p.identifier] = p; });
   }
-  function owned(info) {
+  async function refresh(sku) {
+    if (!(await initIap())) return false;
+    const ids = sku ? [pidOf(sku)].filter(Boolean) : allPids();
+    if (!ids.length) return false;
+    try { await fetchProducts(ids); return ids.some(id => !!products[id]); }
+    catch (e) { return false; }
+  }
+  function owned(info, notify = true) {
     if (!info) return [];
     const pids = new Set([...(info.allPurchasedProductIdentifiers || []), ...(info.nonSubscriptionTransactions || []).map((t) => t.productIdentifier)]);
     const skus = [...pids].map(skuOf).filter(Boolean);
-    if (onOwned && skus.length) onOwned(skus);
+    if (notify && onOwned && skus.length) onOwned(skus);
     return skus;
   }
   const cancelled = (e) => !!(e && (e.userCancelled || (e.data && e.data.userCancelled) || String(e.code) === '1'));
@@ -187,13 +214,16 @@ G.Store = (() => {
   // 사기. 결과 { ok, tx } | { cancelled } | { error: 'off'|'noproduct'|글자 }
   async function purchase(sku) {
     const pid = pidOf(sku);
-    if (!pid) return { error: 'noproduct' };
+    if (!pid || sku === 'all' || (books().length !== 19 && (permanent.has(sku) || packBooks(sku).length))) return { error: 'noproduct' };
     if (!(await initIap())) return { error: 'off' };
     if (!products[pid]) { try { await fetchProducts([pid]); } catch (e) { /* 아래에서 처리 */ } }
     const p = products[pid];
     if (!p) return { error: 'noproduct' };
+    if (G.Shop && !G.Shop.canBuy(sku)) return { cancelled: true };
     try {
       const r = await Purchases.purchaseStoreProduct({ product: p });
+      const purchased = r?.productIdentifier || r?.transaction?.productIdentifier;
+      if (!r || (purchased && purchased !== pid) || (!purchased && !owned(r.customerInfo, false).includes(sku))) return { error: 'unconfirmed' };
       return { ok: true, tx: (r && r.transaction && r.transaction.transactionIdentifier) || '' };
     } catch (e) {
       if (cancelled(e)) return { cancelled: true };
@@ -207,19 +237,22 @@ G.Store = (() => {
     if (!(await initIap())) return null;
     try {
       const r = await Purchases.restorePurchases();
-      return owned(r && r.customerInfo);
+      return r?.customerInfo ? owned(r.customerInfo, false) : null;
     } catch (e) { return null; }
   }
   const priceText = (sku) => { const p = products[pidOf(sku)]; return (p && p.priceString) || ''; };
+  const sameKRW = sku => {
+    const p = products[pidOf(sku)];
+    return p?.currencyCode === 'KRW' && Number(p.price) === G.Shop.price(sku);
+  };
 
   // 앱을 켜고 조금 뒤에 준비(첫 화면을 그리는 데 방해되지 않게).
-  // 모든 테마를 산 사람에게는 광고가 없으니 광고 SDK·추적 질문도 건너뛴다.
+  // 복원이 끝난 뒤 광고 제거 권한을 확인한다. 전체 소장만 산 경우 광고가 유지된다.
   function start() {
     if (!native) return;
-    setTimeout(() => {
-      initIap();
-      const all = G.Save && G.Save.bought && G.Save.bought('all');
-      if (!all && G.Themes?.chosen().length>=3) initAds();
+    setTimeout(async () => {
+      if (await initIap()) refresh();
+      if (!G.Shop?.adFree() && G.Themes?.chosen().length>=3) initAds();
     }, 2500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
@@ -229,6 +262,6 @@ G.Store = (() => {
     get iap() { return !!(Purchases && rcKey); },
     get privacyRequired() { return privacyRequired; },
     set onOwned(fn) { onOwned = fn; },
-    platform, showAd, privacyForm, purchase, restore, priceText, pidOf, skuOf, allPids,
+    platform, showAd, privacyForm, purchase, restore, refresh, priceText, sameKRW, pidOf, skuOf, allPids, packSku, packBooks,
   };
 })();

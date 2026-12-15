@@ -1,15 +1,16 @@
-.kr-preview .kr-sheet{font-size:14px;line-height:1.5;color:#372518;word-break:keep-all}
-.kr-preview .kr-special{padding:14px 17px;background:linear-gradient(120deg,#102e2a,#1c453b);color:#fff4d5;border:4px double #c4a065;box-shadow:0 3px 6px #37221430}
+.kr-preview .modal-body{background-image:none}
+.kr-preview .kr-sheet{font-size:15px;line-height:1.6;color:#372518;word-break:keep-all}
+.kr-preview .kr-special{padding:10px 14px;background:linear-gradient(120deg,#102e2a,#1c453b);color:#fff4d5;border:4px double #c4a065;box-shadow:0 3px 6px #37221430}
 .kr-special .kr-cap{font-size:12px;letter-spacing:2px;color:#ebcb92}
-.kr-preview .kr-special strong{display:block;font-size:22px;margin:5px 0;color:#ffeac0}
-.kr-preview .kr-special b{color:#ffe3a8}
-.kr-total,.kr-offer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-.kr-total{margin:9px 0 6px;border-top:1px solid #efd19d60;padding-top:7px}
-.kr-total b{font-size:24px}
-.kr-total span{background:#f5d59c;color:#402818;font-weight:800;padding:2px 7px}
-.kr-offer{padding:9px 2px;border-bottom:1px solid #75492150}
-.kr-offer small{display:block;font-size:12px;color:#614a32}
-.kr-offer div:last-child{margin-left:auto;text-align:right}
-.kr-offer div:last-child small{color:#8a3523;font-weight:bold}
-.kr-note,.kr-foot{font-size:12px;padding-top:9px}
-.kr-foot{text-align:center;color:#674727;font-weight:700}
+.kr-preview .kr-special strong{display:block;font-size:18px;margin:4px 0 0;color:#ffeac0}
+.kr-preview .kr-foot,.kr-preview .kr-note{font-size:14px;padding-top:9px}
+.kr-preview .kr-foot{text-align:center;color:#674727;font-weight:700}
+.kr-preview button.kr-offer,.kr-preview .kr-choose{color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%;min-height:48px;padding:11px 2px;background:none;border:0;border-bottom:1px solid #75492150;word-break:keep-all}
+.kr-preview button.kr-offer{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px}
+.kr-preview button.kr-offer:active,.kr-preview .kr-choose:active{background:#94703c20}
+.kr-preview button.kr-offer b{margin-left:auto;color:#175140;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kr-preview button.kr-offer small{grid-column:1/-1;color:#614a32;font-size:14px}
+.kr-preview button.kr-offer strong,.kr-preview .kr-choose{font-size:16px}
+.kr-preview .kr-choose{display:flex;align-items:center;gap:10px}
+.kr-preview .kr-choose input{width:20px;height:20px;accent-color:#214b3c;flex:none}
+.kr-preview .kr-choose:has(input:disabled){opacity:.45}

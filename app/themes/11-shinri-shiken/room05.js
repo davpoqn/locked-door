@@ -26,7 +26,7 @@
       { at: [12.2, 4.4, 5.6], color: '#fff0c8', power: 1.0, range: 7, if: NIGHT },
       { at: [14.5, 2.4, 2.4], color: '#ffcf8a', power: 0.8, range: 5, if: NIGHT },
     ],
-    start: [10.0, 3.4],
+    start: [10.95, 3.55],
     startItems: ['memo5'],
     items: {
       memo5: {

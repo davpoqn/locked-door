@@ -6,7 +6,7 @@ for(const root of process.argv.length>2?process.argv.slice(2):['app']){
   const G={Save:{data:{},persist(){}}};
   class Audio{
     constructor(){elements.push(this);this.src='';this.currentTime=0;this.readyState=1;}
-    play(){if(fail&&this.src.includes('/01.')){fail=false;return Promise.reject(Error('blocked'))}this.paused=false;return Promise.resolve()}
+    play(){if(fail&&/\/01(?:-nocturne)?\./.test(this.src)){fail=false;return Promise.reject(Error('blocked'))}this.paused=false;return Promise.resolve()}
     pause(){this.paused=true}
     addEventListener(){}
   }
@@ -36,6 +36,22 @@ for(const root of process.argv.length>2?process.argv.slice(2):['app']){
   G.FX.tick();assert.equal(vibes,0);assert.equal(nodes[0].gain.value,0);
   env.hidden=false;send('visibilitychange');assert.equal(active().length,1);assert.equal(active()[0].currentTime,12);
   assert.equal(loops.size,1);
+  assert.match(G.Music.state.source,/01-nocturne\.m4a$/);
+  G.Music.useClassic(true);assert.match(G.Music.state.source,/01\.m4a$/);
+  assert(G.Save.data.classicMusic);G.Music.setMuted(true);
+  assert.equal(active().length,0);
+  G.Music.useClassic(false);assert.equal(active().length,0);
+  G.Music.setMuted(false);assert.equal(active().length,1);
+  for(let i=1;i<=19;i++){
+    const id=String(i).padStart(2,'0');
+    G.Music.scene(id+'-track');
+    const path='music/'+id+'-nocturne.m4a';
+    assert.equal(G.Music.state.source,path);
+    assert(fs.statSync(root+'/'+path).size>1e5);
+    G.Music.scene(id+'-same');assert.equal(G.Music.state.source,path);
+    assert(active().length<=3);
+  }
+  G.Music.scene('library');assert.equal(G.Music.state.source,'music/library.m4a');
   console.log('PASS',root,'audio retry, mute, background, single-track resume');
 }
 })().catch(e=>{console.error(e);process.exitCode=1})

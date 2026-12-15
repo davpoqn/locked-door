@@ -69,7 +69,10 @@ G.Post = (() => {
       actions:[{label:'닫기',primary:true}]});
   }
   function help(c){
-    G.UI.modal({title:'다음 한 걸음',html:'<p>'+guide(c)[1]+'</p>',actions:[{label:'계속 조사',primary:true}]});
+    const next=c.n===3?'주머니에서 챙긴 물건의 모양과 방 안에서 잠겨 있는 곳을 비교해 보세요.':
+      hasKey(c)?'이제 안에서 편지를 분류하는 곳으로 건너갈 길을 찾아보세요.':
+      '사람이 앉았다 간 자리에서 바람에 들리는 종이를 찾아보세요.';
+    G.UI.modal({title:'다음 한 걸음',html:'<p>'+next+'</p>',actions:[{label:'계속 조사',primary:true}]});
   }
   function exit(done){
     if(card)card.hidden=true;

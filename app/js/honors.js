@@ -26,7 +26,7 @@ G.Honors=(()=>{
     const s=summary(t),fixed=G.Save.theme(t.id).cleared[c.n];
     return '<div class="hon-hint">'+(fixed?'이미 해결한 공간입니다. 기록은 유지됩니다.':
       '이 책에서 연 힌트 '+s.hints+'개 · 현재 '+s.score+'점'+
-      (c.st.hints<(c.stage.hints||[]).length?' → 다음 힌트 사용 시 '+points(s.hints+1)+'점':''))+
+      (c.st.hints<(G.Guidance?.forRoom(c) || c.stage.hints || []).length?' → 다음 힌트 사용 시 '+points(s.hints+1)+'점':''))+
       '<small>같은 힌트를 다시 읽거나 틀려도 감점되지 않아요.</small></div>';
   }
   function record(t){

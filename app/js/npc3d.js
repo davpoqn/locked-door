@@ -146,7 +146,12 @@
     const key = (skin ? 1 : 0) + (morph ? 2 : 0);
     if (!glowCache[key]) {
       const m = new THREE.MeshBasicMaterial({ color: 0xf2b544, side: THREE.BackSide, skinning: skin, morphTargets: morph });
-      m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normal * 0.012;'); };
+      // 가까이 다가갔을 때 얼굴보다 굵어지는 금선을 억제한다. 먼 조감에서는 기존 두께가 상한.
+      m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `
+        float outlineSpan = abs(modelViewMatrix[3].z) / max(.1, projectionMatrix[1][1]);
+        float outlineWidth = clamp(.0032 * outlineSpan, .0017, .012);
+        vec3 transformed = vec3(position) + normal * outlineWidth;
+      `); };
       glowCache[key] = m;
     }
     return glowCache[key];
@@ -162,6 +167,7 @@
 
   function dress(holder, s) {
     const B0 = base[s.k]; if (!B0) return false;
+    const preview = !!holder.userData.npcPreview;
     const meta = B0.meta;
     const model = cloneSkinned(B0.vrm.scene);
     model.rotation.y = Math.PI;   // VRM 0.x 는 -z 를 본다 → 방 소품의 앞(+z)으로
@@ -188,9 +194,12 @@
       const swap = (mt) => {
         if (ghostMat) { const g = mt.name && mt.name.includes('(Outline)') ? hullOff : ghostMat; if (morph && g === ghostMat) { const gm = g.clone(); gm.morphTargets = true; return gm; } return g; }
         const nm = (mt.name || '').replace(/ \(Outline\)$/, '');
-        if (!/^npc_/.test(nm) || !colors[nm]) return mt;
+        const custom = /^npc_/.test(nm) && colors[nm];
+        // 들여다보기에는 별도의 렌더러와 손전등이 있다. 눈·입처럼 색을 바꾸지 않는
+        // MToon 재질도 분리해야 두 장면의 그림자 uniform 배열이 섞이지 않는다.
+        if (!custom && !preview) return mt;
         if (!matCache.has(mt)) {
-          const c = mt.clone(); if (!mt.name.includes('(Outline)')) tint(c, colors[nm]);
+          const c = mt.clone(); if (custom && !mt.name.includes('(Outline)')) tint(c, colors[nm]);
           // 재질 복제(cloneUniforms)는 그림(texture)까지 복제해 사람마다 같은 그림이 GPU 에 따로 올라갔다(방을 떠나도 남음, 12-14). 원래 그림을 같이 쓴다
           if (mt.uniforms && c.uniforms) for (const k in c.uniforms) { const o = mt.uniforms[k]; if (o && o.value && o.value.isTexture) c.uniforms[k].value = o.value; }
           matCache.set(mt, c);
@@ -198,7 +207,10 @@
         return matCache.get(mt);
       };
       m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material);
-      if (m.isSkinnedMesh && !ghostMat) hulls.push(m);
+      // 겹겹이 놓인 눈·입·수염까지 외곽선을 만들면 인물을 조준할 때 안경 안과 입술에 금색 줄이 생긴다.
+      const detail = /^(Beard|Lines)_/.test(part || '') ||
+        (/^Face/i.test(m.name) && ![].concat(m.material).some(mt => mt.name === 'npc_skin'));
+      if (m.isSkinnedMesh && !ghostMat && !detail && !preview) hulls.push(m);
       // 모프: 얼굴·몸 모양 + 눈 감기(깜빡임)
       if (morph && m.morphTargetDictionary) {
         Object.entries(m.morphTargetDictionary).forEach(([key, i]) => {
@@ -236,7 +248,15 @@
     const k = s.height / (meta.height || 1.7);
     model.scale.setScalar(k);
     holder.add(model);
-    holder.userData.npc = { model, B, s, ph: hash(JSON.stringify(s.morph)) * 10, look: 0, lookY: 0, lookX: 0, blinkT: 1 + Math.random() * 3, blink: 0, rest: {} };
+    const seed = hash(JSON.stringify(s.morph));
+    const wide = s.k === 'f' || /kimono|happi|coat|hanbok/.test(s.top) || s.morph.npc_heavy > .3;
+    const idle = {
+      side: seed < .5 ? 1 : -1, pace: 1.27 + seed * .44,
+      drop: wide ? 1.26 : 1.33,
+      bend: s.top === 'police' ? .215 : .26 + seed * .095,
+      fold: s.top === 'police' ? .34 : .265 + .08 * seed,
+    };
+    holder.userData.npc = { model, B, s, idle, ph: seed * 10, look: 0, lookY: 0, lookX: preview ? .24 : 0, blinkT: 1 + Math.random() * 3, blink: 0, rest: {} };
     if (B.lH) holder.userData.npc.rest.lH = B.lH.quaternion.clone();
     if (B.rH) holder.userData.npc.rest.rH = B.rH.quaternion.clone();
     pose(holder.userData.npc, 0, 0, null);
@@ -245,6 +265,7 @@
 
   function make(o = {}, who = null) {
     const holder = new THREE.Group();
+    if (o._npcPreview) holder.userData.npcPreview = true;
     const s0 = { h: o.height || (o.bottom === 'skirt' ? 1.58 : 1.72) };
     // 자리 상자(안 보임): 방이 크기를 재고 부딪힘을 잡는 데 쓴다(팔 벌린 T자 모양으로 재지 않게)
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, s0.h, 0.32), hullOff);
@@ -252,30 +273,67 @@
     const kind = (who && G.NpcLooks && G.NpcLooks[who.theme] && ((G.NpcLooks[who.theme][who.id] || G.NpcLooks[who.theme][who.name] || {}).sex)) || o.sex || (o.bottom === 'skirt' ? 'f' : 'm');
     const go = () => { const s = resolve(o, who, kind); if (s && dress(holder, s)) { live.add(holder); return true; } return false; };
     if (base[kind]) go();
-    else load(kind).then((b) => { if (!(b && go()) && G.Npc3D.fallback) holder.add(G.Npc3D.fallback(o)); });
+    else load(kind).then((b) => {
+      if (holder.userData.previewClosed) return;
+      if (!(b && go()) && G.Npc3D.fallback) holder.add(G.Npc3D.fallback(o));
+    });
     return holder;
+  }
+
+  // 확대창이 떼어 낸 포장 그룹에 인물의 부모가 남아 있어 tick의 parent 검사만으로는
+  // 해제되지 않는다. 빌린 메시와 텍스처는 남겨 두고 이 창의 뼈와 복제 재질만 반환한다.
+  function releasePreview(root) {
+    root?.traverse(h => {
+      if (!h.userData.npcPreview || h.userData.previewClosed) return;
+      h.userData.previewClosed = true;
+      live.delete(h);
+      const mats = new Set(), bones = new Set();
+      h.userData.npc?.model.traverse(m => {
+        if (m.skeleton) bones.add(m.skeleton);
+        if (m.isMesh && m.visible) for (const mt of [].concat(m.material)) {
+          if (mt && mt !== hullOff) mats.add(mt);
+        }
+      });
+      for (const mt of mats) mt.dispose();
+      for (const sk of bones) sk.dispose();
+    });
   }
 
   // ---------- 매 프레임: 팔 내리고 서서 숨쉬고, 눈을 깜빡이고, 가까이 오면 고개를 돌려 본다 ----------
   const _hw = new V(), _d = new V(), _q = new THREE.Quaternion();
-  function pose(n, dt, time, eye, holder) {
-    const B = n.B, t = time + n.ph, br = Math.sin(t * 1.6);
-    if (B.lUA) B.lUA.rotation.set(0.06, 0, 1.28 + 0.01 * br);
-    if (B.rUA) B.rUA.rotation.set(0.06, 0, -1.28 - 0.01 * br);
-    if (B.lLA) B.lLA.rotation.set(0, -0.12, 0);
-    if (B.rLA) B.rLA.rotation.set(0, 0.12, 0);
-    if (B.lH && n.rest.lH) B.lH.quaternion.copy(n.rest.lH);
-    if (B.rH && n.rest.rH) B.rH.quaternion.copy(n.rest.rH);
-    // 손가락: 힘을 뺀 손(검지가 가장 덜, 새끼가 가장 많이 굽는다). 엄지는 살짝 안으로
-    for (const [b, sg, f, j] of B.fing) {
-      if (f === 'Thumb') b.rotation.set(0, -sg * [0.25, 0.2, 0.1][j], 0);
-      else b.rotation.set(0, 0, sg * [1.35, 1.6, 1.05][j] * 0.3 * ({ Index: 0.8, Middle: 1, Ring: 1.12, Little: 1.25 })[f]);
+  const flex = [1.12, 1.42, .86], fingerWeight = { Index: .82, Middle: 1, Ring: 1.13, Little: 1.22 };
+  const thumbTurn = [.39, .16, .12], thumbFold = [.16, .18, .105], thumbRoll = [-.32, -.045, 0];
+  function arm(upper, lower, wrist, rest, sg, idle, breath, shift, settle) {
+    // 팔꿈치가 몸통보다 약간 뒤에 있고 손은 그보다 앞으로 온다. 긴 소매는 옆선에서 띄운다.
+    const lead = sg === idle.side;
+    const lift = lead ? .12 * settle : 0;
+    if (upper) upper.rotation.set(-.055 + .012 * breath + (lead ? .036 : -.018) + lift * .23,
+      0, sg * (idle.drop + .009 * breath + .009 * shift - lift * .14));
+    if (lower) lower.rotation.set(0, -sg * (idle.bend + (lead ? .068 : -.025) + lift + .014 * breath), sg * .034);
+    if (wrist && rest) {
+      wrist.quaternion.copy(rest);
+      wrist.rotateX(sg * (.085 + lift * .34));
+      wrist.rotateY(sg * (.035 - lift * .22));
     }
-    if (B.chest) B.chest.rotation.set(-br * 0.014, 0, 0);
-    if (B.spine) B.spine.rotation.set(0.01 * br, Math.sin(t * 0.21) * 0.025, 0);
-    if (B.hips) B.hips.rotation.set(0, 0, Math.sin(t * 0.17) * 0.012);
+  }
+  function pose(n, dt, time, eye, holder) {
+    const B = n.B, idle = n.idle, t = time + n.ph, br = Math.sin(t * idle.pace);
+    const shift = Math.sin(t * .42), settle = Math.pow(.5 + .5 * Math.sin(t * .67 + n.ph), 8);
+    arm(B.lUA, B.lLA, B.lH, n.rest.lH, 1, idle, br, shift, settle);
+    arm(B.rUA, B.rLA, B.rH, n.rest.rH, -1, idle, br, -shift, settle);
+    // 엄지의 기본 축은 검지와 달리 이미 손바닥 바깥을 향한다. 엄지 밑동을 안으로 모으고 끝은 편다.
+    for (const [b, sg, f, j] of B.fing) {
+      const ease = sg === idle.side ? settle : 0;
+      if (f === 'Thumb') b.rotation.set(thumbRoll[j], sg * (thumbTurn[j] + .024 * ease), sg * thumbFold[j]);
+      else b.rotation.set(0, 0, sg * flex[j] * fingerWeight[f] * (idle.fold - .048 * ease + .008 * br));
+    }
+    // 무게 이동은 발이 밀리지 않도록 골반 위에서만 표현한다.
+    if (B.chest) B.chest.rotation.set(-br * .014, .022 * idle.side * settle, -.009 * shift);
+    if (B.spine) B.spine.rotation.set(.01 * br, Math.sin(t * .21) * .025, .014 * idle.side + .017 * shift);
     // 고개: 3.5 m 안에 들어오면 그쪽을 본다(좌우 ±0.8, 위아래 ±0.3), 아니면 천천히 둘러본다
     let wantY = Math.sin(t * 0.23) * 0.22, wantX = Math.sin(t * 0.31) * 0.04;
+    // 확대창의 위쪽 카메라를 향해 시선을 조금 들어 모자챙에 눈이 가리지 않게 한다.
+    if (holder?.userData.npcPreview) wantX += .24;
     if (eye && holder && B.head) {
       B.head.getWorldPosition(_hw);
       _d.copy(eye).sub(_hw);
@@ -297,12 +355,12 @@
       if (!h.parent) { if ((h.userData.gone = (h.userData.gone || 0) + dt) > 3) live.delete(h); continue; }
       h.userData.gone = 0;
       const n = h.userData.npc; if (!n) continue;
-      pose(n, dt, t, eye, h);
+      pose(n, dt, t, h.userData.npcPreview ? null : eye, h);
       n.blinkT -= dt; if (n.blinkT < 0) { n.blink = 0.16; n.blinkT = 2.4 + Math.random() * 3.5; }
       let bv = 0; if (n.blink > 0) { n.blink -= dt; bv = Math.sin(Math.max(0, n.blink) / 0.16 * Math.PI); }
       (h.userData.blink || []).forEach(([m, i]) => { m.morphTargetInfluences[i] = bv; });
     }
   }
 
-  G.Npc3D = { preload, usable, make, tick, resolve, fallback: null, all: () => [...live] };
+  G.Npc3D = { preload, usable, make, tick, resolve, releasePreview, fallback: null, all: () => [...live] };
 })();

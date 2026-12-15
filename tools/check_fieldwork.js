@@ -18,7 +18,23 @@ let mode=G.Fieldwork.modeOf({themeId:l.t,n:l.n},l);if(!mode)continue;
 const s={},ans=Array.from(l.answer),o=i=>l.slotOptions?.[i]||l.options;
 const $=q=>box.querySelector(q), all=q=>[...box.querySelectorAll(q)];
 const click=(q,i=0)=>{let b=all(q)[i];if(!b)throw Error('missing '+q+i);b.click()};
-const choose=(q,x)=>{const b=all(q).find(t=>t.textContent.trim()===x);if(!b)throw Error('missing '+x);b.click()};
+const shown=b=>!!b?.getClientRects().length;
+const label=b=>[...b.childNodes].filter(t=>t.nodeType===3).map(t=>t.textContent).join('').trim()||b.textContent.trim();
+const choose=(q,x,read=label)=>{
+  const b=all(q).find(t=>shown(t)&&read(t)===x);
+  if(!b||b.disabled)throw Error('missing visible '+q+' '+x);
+  b.click()
+};
+// Read the physical gate after each tap. Neither a saved source index nor the
+// first position of a shuffled strip identifies a candidate.
+const seek=(q,read,x,n)=>{
+  for(let j=0;j<n;j++){
+    if(read()===x)return;
+    const next=$(q);if(!shown(next))throw Error('missing transport '+q);
+    next.click()
+  }
+  throw Error('unreachable value '+x)
+};
 let desk;
 try{
 desk=G.Fieldwork.bind(box,l,s,mode);
@@ -26,18 +42,31 @@ if(desk.read())throw Error('initial');
 for(let i=0;i<ans.length;i++){
 const x=ans[i],idx=o(i)?.indexOf(x)
 switch(mode){
-case 'thread': click('[data-slot]',i);click('[data-tie]',idx);break;
-case 'press': click('[data-slot]',i);click('[data-seal]',idx);break;
-case 'splice': {click('[data-slot]',i);const el=$('.wb-shuttle');el.value=idx;el.oninput();click('[data-splice]');break}
-case 'faceprint':case 'cloth':case 'weekday':case 'doors':case 'wheel':click('[data-slot]',i);click('[data-pick]',idx);break;
-case 'tracks':click('[data-road="'+i+'"]',idx);break;
-case 'switches':click('[data-bar="'+i+'"]',idx);break;
-case 'strike':click('[data-slot]',i);for(let j=0;j<o(i).length;j++)if(j!==idx)click('[data-eliminate]',j);break;
+case 'thread': click('[data-slot]',i);choose('[data-tie]',x);break;
+case 'press': click('[data-slot]',i);choose('[data-seal]',x);break;
+case 'splice':click('[data-slot]',i);seek('[data-next]',()=>label($('.wb-film output')),x,o(i).length);click('[data-splice]');break;
+case 'faceprint':case 'cloth':case 'weekday':case 'doors':click('[data-slot]',i);choose('[data-pick]',x);break;
+case 'wheel':click('[data-slot]',i);choose('[data-pick]',x,b=>label(b).replace(/^\d+\s+/,''));break;
+case 'tracks':choose('[data-road="'+i+'"]',x);break;
+case 'switches':
+  if($('[data-station]'))click('[data-station="'+i+'"]');
+  choose('[data-bar="'+i+'"]',x);break;
+case 'strike':click('[data-slot]',i);for(const y of o(i))if(y!==x)choose('[data-eliminate]',y);break;
 case 'eclipse':{const [a,b]=all('.st-beam ~ label input');a.value=+ans.slice(0,2).join('');a.oninput();b.value=ans[2];b.oninput();click('[data-plot]');i=99;break}
-case 'route':click('[data-node]',idx);break;
-case 'cipher':case 'trail': click('[data-node="'+i+'"]',idx);break;
+case 'route':choose('[data-node]',x,b=>b.dataset.node);break;
+case 'cipher':case 'trail': {
+  const drum='[data-drum="'+i+'"]';
+  if($(drum)){
+    // The letter sheet is closed initially. Use the neighbouring wheel face
+    // when possible, otherwise open the sheet before touching its letters.
+    const neighbours=drum+' [data-step]:not([data-step="0"])';
+    if(all(neighbours).some(b=>label(b)===x)){choose(neighbours,x);break}
+    click(drum+' [data-step="0"]')
+  }
+  choose('[data-node="'+i+'"]',x);break;
+}
 case 'file':click('[data-slot]',i);choose('[data-token]',x);break;
-case 'shutter':{click('[data-slot]',i);let el=$('input');el.value=idx;el.oninput();click('[data-set]');break}
+case 'shutter':click('[data-slot]',i);seek('.fw-port .fw-roller button:last-child',()=>label($('.fw-port strong')),x,o(i).length);click('[data-set]');break;
 case 'stamp':click('[data-token]',idx);click('[data-slot]',i);break;
 case 'link':case 'place':click('[data-slot="'+i+'"]');click('[data-token]',idx);break;
 case 'timeline':choose('[data-token]',x);break;
