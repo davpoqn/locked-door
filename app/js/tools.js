@@ -24,7 +24,7 @@ G.Bag = (() => {
       title: combineFrom ? '조합하기' : '가방',
       cls: 'bag',
       html: head + grid + (cards&&G.Cards.list(cur.themeId).length?'<details><summary>모은 단서</summary>'+cards+'</details>':''),
-      actions: combineFrom ? [{ label: '취소', onClick: () => open() }] : [],
+      actions: combineFrom ? [{ label: '취소', onClick: () => open() }] : [G.Hands?.returnAction?.(cur)].filter(Boolean),
       after: (body) => {
         body.querySelectorAll('[data-item]').forEach((b) => {
           b.onclick = () => {

@@ -1,0 +1,148 @@
+/* Keep the experiment and the notes on the same piece of paper. */
+#modal.lockbox.observe{padding-inline:max(8px,env(safe-area-inset-left),env(safe-area-inset-right))}
+#modal.lockbox .modal-head{padding:3px 5px 3px 11px;gap:3px;flex-wrap:nowrap}
+#modal.lockbox #modal-title{min-width:0;font:700 16px/1.36 "Gowun Batang",Batang,serif;word-break:keep-all;overflow-wrap:normal;white-space:normal}
+#modal.lockbox #modal-title::before{content:none}
+#modal.lockbox .modal-head>span{display:flex;gap:0;align-items:center;flex-shrink:0}
+#modal.lockbox .modal-head :is(.hand-open,.lesson-open,.x){
+  min-height:44px;min-width:44px;margin:0;padding:0 7px;border:0;background:none;
+  border-left:1px solid #eed3a13d;box-shadow:none;color:#ffdfac;white-space:nowrap;
+  font:700 15px/1.4 "Gowun Batang",Batang,serif;touch-action:manipulation}
+#modal.lockbox .modal-head .x{font-size:18px}
+#modal.lockbox .lesson-open:hover,#modal.lockbox .lesson-open:focus-visible{background:#56442f;color:white}
+#modal .lesson-covered{visibility:hidden;pointer-events:none}
+#modal .lesson-sheet:not([open]){display:none}
+#modal .lesson-sheet[open]{
+  display:flex;flex-direction:column;position:fixed;inset:0;z-index:130;margin:auto;
+  width:min(94vw,480px);height:fit-content;max-width:calc(100vw - 18px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-height:calc(100vh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding:0;overflow:hidden;box-sizing:border-box;border:1px solid #ad8b57;border-radius:9px;
+  background:#f3e9d4;color:#32271b;box-shadow:0 12px 42px #000a;
+  font:400 16px/1.55 "Gowun Batang",Batang,serif;word-break:keep-all;overflow-wrap:normal}
+#modal .lesson-sheet::backdrop{background:#0b070584}
+#modal .lesson-sheet header{flex:none;font-weight:700;padding:11px 14px;color:#fff2d3;background:#34271d;border-bottom:2px solid #b18c58}
+#modal .lesson-paper{padding:12px 14px 8px;overflow-y:auto;min-height:0;overscroll-behavior:contain}
+#modal .lesson-paper svg{box-sizing:border-box;border-radius:4px}
+#modal .lesson-steps p{margin:8px 0}
+#modal .lesson-steps b{color:#22605a}
+#modal .lesson-steps summary{padding:9px 0;min-height:40px;color:#594126;font-size:15px}
+#modal .lesson-sheet footer{display:flex;flex:none;justify-content:flex-end;gap:7px;padding:8px;border-top:1px dashed #a99472}
+#modal .lesson-sheet button{min-height:44px;padding:6px 11px;border:1px solid #a99472;border-radius:5px;background:#efe3c9;color:#32271b;font:700 15px/1.4 "Gowun Batang",Batang,serif}
+#modal .lesson-sheet .lesson-back{color:#fff8e8;background:#1f4f49;border-color:#143933}
+#modal .lesson-sheet :focus-visible,#modal.lockbox .modal-head button:focus-visible{outline:3px solid #c76022;outline-offset:-3px}
+#modal.lockbox .modal-body :is(.wb-open,.dial-paper,.dial-entry){margin-top:0!important}
+#modal.lockbox .dial-paper,#modal.lockbox .dial-entry{min-width:0}
+#modal .dial-paper>p{margin:0 0 6px;word-break:keep-all}
+#modal .dial-entry :is(.lock-msg,.lock-tries,.sb-list):empty{display:none}
+#modal.lockbox .dial-lab{font-size:13px;line-height:1.35;word-break:keep-all;overflow-wrap:normal}
+#modal .wb-open .wb-tray .fw-top{letter-spacing:0;line-height:1.34}
+#modal .wb-open .fw-top small{flex:none;letter-spacing:0}
+#modal .wb-open.paired-desk .fw-top{padding:0 0 0 8px;gap:7px}
+#modal .wb-open.paired-desk .fw-top b{flex:1}
+#modal .wb-open .desk-switch{min-height:42px;padding:4px 8px;font:700 14px/1.4 "Gowun Batang",Batang,serif;white-space:nowrap;flex:none;color:#ffdaa1;background:#18302d;border:0;border-left:1px solid #b6a078;box-shadow:none;border-radius:0}
+#modal .wb-open .desk-switch:focus-visible{outline:2px solid #e4ba83}
+#modal .wb-open.paired-desk:not(.manual-input) :is(.fw-field,[data-classic]),
+#modal .wb-open.paired-desk:not(.manual-input):not(.fw-win) .fw-tip:not(.wb-miss),
+#modal .wb-open.paired-desk.manual-input .i186{display:none}
+#modal .wb-open .fw-tip:has(.wb-trial){display:block}
+#modal .wb-open .fw-foot button{min-height:40px;font-size:13px;padding-inline:4px}
+#modal .wb-open :is(.fw-tabs,.fw-bank,.fw-pieces,.fw-stop>div){grid-template-columns:repeat(auto-fit,minmax(min(102px,100%),1fr));gap:4px}
+#modal .wb-open .fw-field button{word-break:keep-all;overflow-wrap:normal}
+#modal .wb-open :is(.fw-tabs,.fw-rack,.fw-bank,.fw-pieces) small{font-family:"Gowun Batang",Batang,serif;font-size:13px}
+#modal .wb-open :is(.fw-faceprint,.fw-cloth,.fw-splice,.fw-wheel,.fw-strike,.fw-clock,.fw-shutter) :is(.fw-tabs,.fw-bank,.fw-pieces,button){touch-action:pan-y}
+#modal .wb-open .st-branch:has(button:disabled){display:none}
+#modal .wb-open .st-branch{padding:4px;margin:3px 0}
+#modal .wb-open .st-branch>div{grid-template-columns:repeat(auto-fit,minmax(min(108px,100%),1fr))}
+#modal .wb-open .st-branch button:last-child:nth-child(odd){grid-column:auto}
+#modal .wb-open .fw-stop>div{grid-template-columns:repeat(auto-fit,minmax(min(78px,100%),1fr))}
+#modal .wb-open .fw-stop button{min-width:min-content}
+#modal .wb-open .wb-board .fw-tabs{display:flex}
+#modal .wb-open .fw-field .fw-tabs{margin:4px 0}
+#modal .wb-open .fw-field .fw-tabs button{min-height:40px;padding:3px}
+#modal .wb-open .wb-file .wb-fold{font-size:14px;line-height:1.4;text-wrap:pretty}
+#modal .wb-open .wb-file .wb-summary{display:block;flex:1;min-width:0;font-weight:400;text-align:left}
+#modal .wb-open .wb-file .wb-fold::after{color:#73481e;font-size:17px}
+#modal .wb-open .wb-fold:focus-visible{outline:2px solid #866136}
+@media(orientation:portrait){
+ #modal.observe.lockbox .modal-box{max-height:calc(100vh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #modal.lockbox .modal-body{padding:9px 9px 8px 13px;overscroll-behavior:contain}
+ #modal .wb-open.wb-comparison{display:flex;flex-direction:column}
+ #modal .wb-open.wb-comparison .wb-file{display:contents}
+ #modal .wb-open.wb-comparison .wb-content{padding:7px 9px;background:#faf2df}
+ #modal .wb-open.wb-comparison .i186{order:2;width:calc(100% - 8px);box-sizing:border-box}
+ #modal .wb-open.wb-tower .wb-file{max-height:none}
+ #modal .wb-open .fw-wheel .st-wheel{max-width:155px}
+ #modal .wb-open:has(.f-lab) .wb-file .wb-fold{display:flex;text-decoration:none;color:#392916;justify-content:space-between;align-items:center}
+ #modal .wb-open:has(.f-lab) .wb-file:not(.open) .wb-content{display:none}
+}
+@media(orientation:portrait) and (max-height:660px){
+ #modal.lockbox #modal-title{font-size:15px}
+ #modal.lockbox .modal-head{padding-block:1px}
+ #modal.lockbox .modal-head :is(button,.x){padding-inline:4px}
+ #modal.lockbox .modal-body{padding:5px 6px 5px 11px;line-height:1.45;font-size:15px}
+ #modal.lockbox .modal-actions{padding:5px 9px}
+ #modal.lockbox .dial-paper{max-height:32vh;overflow:auto}
+ #modal.lockbox .dial-paper>p{font-size:15px}
+ #modal .wb-open .wb-file:not(.open) .wb-content{display:none}
+ #modal .wb-open .wb-file.brief-question:has([data-desk-pins]:empty) .wb-fold{display:none}
+ #modal .wb-open .wb-file.brief-question:has([data-desk-pins]:empty) .wb-content{display:block}
+ #modal .wb-open .wb-file.brief-question:has([data-desk-pins]:empty) .wb-content>p:first-child{display:block;-webkit-line-clamp:unset;overflow:visible;margin:4px 0;font-size:14px}
+ #modal .wb-open .wb-file .wb-fold{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:44px;padding:6px 2px;text-decoration:none;text-align:left}
+ #modal .wb-open.wb-comparison .wb-fold{padding-inline:8px}
+ #modal .wb-open .wb-file.open .wb-fold{font-weight:bold}
+ #modal .wb-open .fw-tip,#modal .wb-open[data-tool=switches] .fw-tip{font-size:13px;margin:4px 6px}
+ #modal .wb-open .fw-foot{padding:2px 5px}
+ #modal .wb-open .fw-field .fw-tabs{gap:3px}
+ #modal .wb-open :is(.fw-faceprint,.fw-splice,.fw-cloth,.fw-wheel,.fw-clock,.fw-shutter,.fw-file) .fw-tabs{grid-template-columns:repeat(auto-fit,minmax(min(82px,100%),1fr))}
+ #modal .wb-open .fw-faceprint .fw-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal .wb-open .fw-faceprint .st-plate svg{width:100%;object-fit:contain}
+ #modal .wb-open .fw-splice .wb-question{margin:4px 0}
+ #modal .wb-open .fw-splice .wb-film output{min-height:52px;font-size:15px}
+ #modal .wb-open .fw-splice .wb-film{padding-block:10px}
+ #modal .wb-open .fw-splice .wb-shuttle{margin:0;min-height:38px}
+ #modal .wb-open .fw-splice .fw-set{margin-top:0}
+}
+@media(orientation:landscape) and (min-width:510px){
+ #modal .lesson-sheet[open]{width:min(94vw,720px)}
+ #modal .lesson-paper{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:16px}
+ #modal .lesson-paper svg{max-height:50vh!important}
+ #modal .lesson-steps p:first-child{margin-top:0}
+ #modal.observe.lockbox:not(.fw-modal) .modal-box{width:min(96vw,960px);max-height:calc(98vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(98dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #modal.lockbox:not(.fw-modal) .modal-body{display:grid;grid-template-columns:minmax(0,36fr) minmax(0,64fr);min-height:0;overflow:hidden;background:#efe7d5;padding:5px 8px 6px 13px;line-height:1.5}
+ #modal.lockbox:not(.fw-modal) .modal-body>div{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 9px}
+ #modal.lockbox .dial-paper{font-size:15px;background:#fff6e4;border-right:1px solid #cbb591}
+ #modal.lockbox .dial-entry .lock-row{margin:0}
+ #modal.lockbox .modal-actions{padding:5px 12px}
+ #modal .wb-open .wb-tray .fw-top{padding:3px 7px}
+ #modal .wb-open.paired-desk .wb-tray .fw-top{padding:0 0 0 7px}
+ #modal .wb-open .fw-field:is(.fw-wheel,.fw-clock,.fw-compass){
+   display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:4px;align-items:center}
+ #modal .wb-open .fw-field:is(.fw-wheel,.fw-clock,.fw-compass) .fw-tabs{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(91px,100%),1fr))}
+ #modal .wb-open .fw-field:is(.fw-wheel,.fw-clock,.fw-compass) :is(.fw-face,.st-wheel){grid-column:1;grid-row:2/5;width:min(100%,154px);margin:auto;max-width:154px}
+ #modal .wb-open .fw-field:is(.fw-wheel,.fw-clock,.fw-compass)>:is(.st-spin,.st-pool,.fw-roller,button){grid-column:2;margin:0}
+ #modal .wb-open .fw-field.fw-wheel>.st-pool button{flex:1 0 42%;min-height:41px}
+ #modal .wb-open .wb-file .f-lab{width:100%;margin:4px 0}
+ #modal .wb-open.wb-tower{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #modal .wb-open.wb-tower .wb-file{padding:3px 7px}
+ #modal .wb-open.wb-tower .wb-content>p{margin:0}
+ #modal .wb-open.wb-tower .f-lab{margin:1px auto}
+ #modal .wb-open .fw-eclipse{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+ #modal .wb-open .fw-eclipse .st-beam{grid-column:1/-1;margin:0}
+ #modal .wb-open .fw-eclipse .st-beam svg{max-height:94px}
+ #modal .wb-open .fw-eclipse label{margin:0}
+ #modal .wb-open .fw-eclipse button{grid-column:1/-1;margin:0}
+ #modal .wb-open .fw-shutter .fw-port{padding:2px}
+ #modal .wb-open .fw-shutter .fw-roller{padding:3px 7px}
+ #modal .wb-open .fw-shutter .fw-tabs{grid-template-columns:repeat(auto-fit,minmax(min(93px,100%),1fr))}
+ #modal .wb-open .fw-wheel .st-spin{margin-bottom:4px}
+ #modal .wb-open .fw-field{margin:4px}
+ #modal .wb-open .fw-splice .wb-film output{min-height:53px;font-size:15px}
+ #modal .wb-open .fw-splice .wb-film{padding-block:10px}
+ #modal .wb-open .fw-splice .wb-question{margin:3px 0}
+ #modal .wb-open .fw-splice .wb-shuttle{margin:0;min-height:38px}
+ #modal .wb-open .fw-splice .fw-set{margin:0}
+ #modal .wb-open .i186 svg{max-height:35vh}
+ #modal .wb-open .i186-help,#modal .wb-open .i186-note{padding-block:2px}
+ #modal .wb-open .wb-file .i186{margin:8px auto 3px}
+}

@@ -13,13 +13,13 @@ G.Music = (() => {
   // 소리 크기는 파일을 만들 때 맞춰 두었다(make_music.mjs).
   const TRACKS = {
     library: { f: 7 }, '01': { f: 7 }, '02': { f: 6 }, '03': { f: 9 }, '04': { f: 7 }, '05': { f: 3 },
-    '06': { f: 6 }, '07': { f: 7 }, '08': { f: 6 }, '09': { f: 6 }, '10': { f: 8 }, '11': { f: 8 },
+    '06': { f: 6 }, '07': { f: 7 }, '08': { f: 6 }, '09': { f: 6 }, '10': { f: 4 }, '11': { f: 8 },
     '12': { f: 4 }, '13': { f: 5 }, '14': { f: 4 }, '15': { f: 6 }, '16': { f: 2 }, '17': { f: 1.5 },
     '18': { f: 7 }, '19': { f: 8 },
   };
   // 크기: 0~100. 70 이 예전 '켜짐'(0.42)이고, 제곱 곡선이라 작은 쪽을 잘게 고른다(100 이면 약 0.86).
   const BASE = 0.42, DEF = 70;
-  const SWITCH_IN = 2.6, SWITCH_OUT = 2.0, RESUME_IN = 1.6, MAX_VOICES = 3;
+  const SWITCH = 2.45, RESUME_IN = 1.6, MAX_VOICES = 3;
   const alternate = k => k && k !== "library" && !prefs().classicMusic;
   const url = (k) => `music/${k}${alternate(k) ? "-nocturne" : ""}.${G.MUSIC_EXT || 'm4a'}`;   // 웹 시험판(아티팩트)은 .mp4 로 싣는다(같은 MPEG-4 파일, build_web.mjs)
   const keyOf = (scene) => {
@@ -27,8 +27,21 @@ G.Music = (() => {
     return m && TRACKS[m[1]] ? m[1] : 'library';   // 서재·첫 화면·조작 연습(00-…)은 서재 곡
   };
 
-  let bed = null, ctx = null, bus = null, lead = null, want = null, timer = null, unlocked = false, paused = null;
+  let bed = null, ctx = null, bus = null, lead = null, want = null, timer = null, unlocked = false;
   const voices = [];
+  // Page-local bookmarks, keyed by the actual recording. A visit to the
+  // shelf must not restart the opening bars of the book, or vice versa.
+  const positions = new Map();
+  const overlap = v => v.path.includes('-nocturne.') ? 8 : TRACKS[v.key].f;
+  function remember(v) {
+    if(!v?.busy||!v.path)return;
+    const pos=v.pendingSeek ?? v.el.currentTime;
+    if(!Number.isFinite(pos))return;
+    positions.set(v.path,v.el.duration-pos<=overlap(v)+.3?0:pos);
+  }
+  // The shelf and archival recordings measure close to -20 LUFS except two
+  // louder transfers. Match their perceived level to the -21 LUFS score.
+  const trim = key => alternate(key)?1:key==='14'?.63:key==='19'?.65:.89;
   // 예전 저장(music: 'on'·'low'·'off')은 처음 읽을 때 크기·음소거로 옮긴다('작게' 0.18 → 45)
   function prefs() {
     const d = (G.Save && G.Save.data) || {};
@@ -106,7 +119,8 @@ G.Music = (() => {
     v.busy = true; v.key = key; v.handed = false; v.stopAt = 0;
     if (!v.el.src.endsWith(url(key))) v.el.src = url(key);
     const token=v.playToken={};
-    const seek = () => { if(v.playToken!==token)return;try { v.el.currentTime = at || 0; } catch (e) { /* 무시 */ } };
+    v.pendingSeek=at||0;
+    const seek = () => { if(v.playToken!==token)return;try { v.el.currentTime = at || 0; } catch (e) { /* 무시 */ } v.pendingSeek=null; };
     v.path=url(key);
     if (at && v.el.readyState < 1) v.el.addEventListener('loadedmetadata', seek, { once: true }); else seek();
     if (v.g && ctx) { try { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; } catch (e) { /* 무시 */ } }
@@ -114,12 +128,12 @@ G.Music = (() => {
     // 자동 재생이 거부되면 다음 사용자 입력 때 해당 곡만 다시 시작한다.
     const failed=()=>{
       if(v.playToken!==token)return;
-      if(lead===v&&v.key===want)paused={key:v.key,at:v.el.currentTime||at||0};
+      if(lead===v&&v.key===want)remember(v);
       release(v);
     };
     try{v.el.play()?.catch(failed)}catch{Promise.resolve().then(failed)}
     // Match the two markedly hotter archival transfers to the rest of the library.
-    ramp(v, !alternate(key) && (key==='14'||key==='19') ? .71 : 1, fadeIn);
+    ramp(v, trim(key), fadeIn);
     return v;
   }
   function fadeAway(v, d) {
@@ -134,11 +148,12 @@ G.Music = (() => {
     voices.forEach((v) => { if (v.busy && v.stopAt && now >= v.stopAt) release(v); });
     const v = lead;
     if (!v || !v.busy || v.handed || v.el.paused) return;
-    const dur = v.el.duration, left = dur - v.el.currentTime, f = alternate(v.key) ? 9.2 : (TRACKS[v.key] || {}).f || 6;
-    if (!isFinite(dur) || dur < f * 3 || left > f + 0.25) return;
+    const dur = v.el.duration, left = dur - v.el.currentTime, f = overlap(v);
+    if (!isFinite(dur) || dur < f * 3 || left > f + 0.1) return;
     v.handed = true;
-    lead = start(v.key, Math.max(0.3, left - 0.05));
-    fadeAway(v, Math.max(0.3, left - 0.1));
+    const seconds=Math.max(.3,left-.06);
+    lead = start(v.key, seconds);
+    fadeAway(v, seconds);
   }
   function ended(v) {   // 겹쳐 넘기기를 놓쳤을 때(잠깐 멈췄다 돌아옴 등): 곧바로 처음부터
     if (v === lead && v.busy && !v.handed) { v.handed = true; lead = start(v.key, 0.4); }
@@ -151,7 +166,7 @@ G.Music = (() => {
     const on = !isMuted() && want && !document.hidden;
     if(isMuted()){
       G.Direction?.quiet?.();
-      if(lead?.busy)paused={key:lead.key,at:lead.el.currentTime||0};
+      remember(lead);
       voices.forEach(v=>{if(v.busy)release(v)});
       bus.gain.cancelScheduledValues(ctx.currentTime);
       bus.gain.setValueAtTime(0,ctx.currentTime);
@@ -159,20 +174,24 @@ G.Music = (() => {
     }
     bus.gain.setTargetAtTime(gainNow(), ctx.currentTime, 0.08);
     if (!on) {
+      remember(lead);
       voices.forEach((v) => { if (v.busy && !v.stopAt) fadeAway(v, 0.8); });
       lead = null;
     } else if (!lead || lead.key !== want || lead.path!==url(want)) {
-      const old = lead;
-      const at = paused && paused.key === want ? paused.at : 0; paused = null;
-      lead = start(want, old ? SWITCH_IN : RESUME_IN, at);
-      voices.forEach((v) => { if (v !== lead && v.busy && !v.stopAt) fadeAway(v, SWITCH_OUT); });
+      remember(lead);
+      const path=url(want);
+      const resume=voices.find(v=>v.busy&&v.path===path&&!v.handed&&!v.el.paused);
+      if(resume){
+        lead=resume;resume.stopAt=0;ramp(lead,trim(want),SWITCH);
+      }else lead = start(want, lead ? SWITCH : RESUME_IN, positions.get(path));
+      voices.forEach((v) => { if (v !== lead && v.busy && !v.stopAt) fadeAway(v, SWITCH); });
     }
     if (!timer) timer = setInterval(tick, 200);
   }
   // 다른 앱·탭에 다녀오면 그 곡을 멈춘 곳부터(장면이 바뀌었으면 처음부터)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      if (lead && lead.busy) paused = { key: lead.key, at: lead.el.currentTime || 0 };
+      remember(lead);
       voices.forEach((v) => { if (v.busy) release(v); });
       lead = null;clearInterval(timer);timer=null;
       return;
@@ -207,7 +226,6 @@ G.Music = (() => {
     G.Save?.persist?.();
     // Both versions of a case share the same book ID, but have different timelines.
     if (!want || want==='library') return;
-    paused=null;
     G.Direction?.quiet?.();
     apply();
   }

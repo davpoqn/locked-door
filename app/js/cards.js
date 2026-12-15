@@ -215,6 +215,7 @@ G.Cards = (() => {
 
   // Photograph the active scene once. The replay has no meshes, physics or save state.
   function reconstruct(c,L,done){
+    if(G.Resonance?.presented(c,L))return done();
     const d=G.Space?.debug;
     if(!d?.roomG||!d.scene||!d.renderer||!c.metric||!G.Breakthrough?.valid(c)||
       d.room!==c.stage||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return done();

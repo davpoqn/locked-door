@@ -15,7 +15,7 @@ G.Shop = (() => {
   //   theme:<테마>                 테마 1개 소장 3,300원
   // 한국 19편판은 pricing-kr.js 기준. 출시판의 실제 표시는 스토어의 현지 가격.
   //   hint:<테마>:<방>:<번호>       힌트 2 이상 낱개(가격 미정. 보상형 광고로도 연다)
-  //   answer:<테마>:<방>:<자물쇠>   정답 보기 2,200원(보지 말라는 억지력 가격)
+  //   answer:<테마>:<방>:<자물쇠>   과거 결제 기록만 유지한다.
   //   record:<테마>                 탐정의 기록 1,100원(한 번 사면 그 테마 내내)
   const PRICE = { outfit: 1100, theme: 3300, hint: 1100, answer: 2200, record: 1100 };
   const kindOf = (sku) => (PRICE[sku] !== undefined ? sku : String(sku).split(':')[0]);
@@ -42,7 +42,8 @@ G.Shop = (() => {
     } catch (e) { return false; }
   })();
 
-  const has = sku => G.Save.bought(sku) && !(G.RELEASE && G.Save.data?.purchases?.[sku]?.dev);
+  const has = sku => G.Save.bought(sku) && !G.Save.data?.purchases?.[sku]?.inactive &&
+    !(G.RELEASE && G.Save.data?.purchases?.[sku]?.dev);
   const individual = id => !!id && (has('theme:' + id) || Object.keys(G.Save.data?.purchases || {})
     .some(s => s.startsWith('pack:3:') && has(s) && G.Store?.packBooks?.(s).includes(id)));
   const allBooks = () => has('all') || has('all19') || has('master');
@@ -50,15 +51,17 @@ G.Shop = (() => {
   const adFree = id => has('adfree') || has('master') || has('all') || individual(id);
   function canBuy(sku) {
     if (has(sku) || sku === 'all' || sku === 'pack:3' || kindOf(sku) === 'answer') return false;
+    if ((sku==='master'||sku==='all19'||sku==='adfree'||sku.startsWith('pack:')) &&
+        G.CATALOG?.filter(t=>!t.tutorial).length!==19) return false;
     if (sku === 'adfree') return !adFree();
     if (sku === 'master' || sku === 'all19') {
       return !allBooks() && !(sku === 'master' && adFree()) && G.CATALOG.some(t => !t.tutorial && !owns(t.id));
     }
     const eligible = id => !owns(id) && !G.Themes?.chosen?.().includes(id);
-    if (sku.startsWith('theme:')) return eligible(sku.slice(6));
+    if (sku.startsWith('theme:')) return G.CATALOG.some(t=>!t.tutorial && t.id===sku.slice(6)) && eligible(sku.slice(6));
     if (sku.startsWith('pack:')) {
       const ids = G.Store?.packBooks?.(sku);
-      return ids?.length === 3 && ids.every(eligible);
+      return G.KR19?.packs?.includes(sku) && ids?.length === 3 && ids.every(eligible);
     }
     return true;
   }
@@ -106,7 +109,8 @@ G.Shop = (() => {
   //   'hint'  → 보상형 광고. 보상을 받았을 때만 done(true), 중간에 닫거나 못 불러오면 안내 뒤 done(false).
   function showAd(kind, done) {
     done = done || (() => {});
-    const reward = {outfit:'선택한 탐정 의상 6시간 체험', hint:'힌트', trial:'이 책의 1장', demo:'조작 시범',interpretation:'탐정의 해석'}[kind];
+    if(kind==='demo')return done(true); // Older callers may still request a practice plate.
+    const reward = {outfit:'선택한 탐정 의상 6시간 체험', hint:'힌트', trial:'이 책의 1장',interpretation:'탐정의 해석'}[kind];
     if(kind!=='stage' && !reward)return done(false);
     if (adFree()) return done(true);
     if (G.Store && G.Store.ads) {
@@ -132,17 +136,16 @@ G.Shop = (() => {
     done = done || (() => {});
     if (has(sku)) return done(true);
     if (busy || !canBuy(sku)) return done(false);
-    // 앱: 스토어 결제(store.js). 스토어 상품 id 는 G.Store.pidOf(sku). answer·hint 처럼 방마다 다른 것은 소모성 상품 하나를 사고 이 sku 를 기록한다.
+    // 동일한 힌트 거래를 두 방에 지급하지 않도록 자물쇠별 구매와 거래 번호를 함께 기록한다.
     if (G.Store && G.Store.iap) {
       busy = true;
       return G.Store.purchase(sku).catch(() => ({ error:'off' })).then((r) => {
         busy = false;
-        if (r.ok) { G.Save.addPurchase(sku, { tx: r.tx, store: G.Store.platform }); return done(true); }
+        if (r.ok) { G.Save.addPurchase(sku, { tx: r.tx, store: G.Store.platform, checkedAt:r.checkedAt }); return done(true); }
         if (r.cancelled) return done(false);
-        // 시험판(G.WEBTEST): 스토어에 아직 상품이 없으면(유료 앱 계약·상품 등록 전) 예전 흉내 창으로 연다
-        if (dev && r.error === 'noproduct') return mock(sku, done);
         const why = r.error === 'noproduct' ? '이 상품을 스토어에서 찾지 못했습니다. 잠시 뒤 다시 해 보세요.'
           : r.error === 'off' ? '스토어에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.'
+          : r.error === 'unconfirmed' ? '결제 결과를 확인하지 못했습니다. 다시 결제하기 전에 스토어의 구매 내역을 확인해 주세요.'
           // 그 밖의 오류는 한국어로 짧게. 시험판에서만 원인 글을 작게 덧붙인다(출시판 이용자에게 영어 오류 문장을 보이지 않게)
           : '결제를 진행하지 못했습니다. 잠시 뒤 다시 해 보세요.' + (dev ? `<br><small class="shop-note">${G.UI.esc(r.error)}</small>` : '');
         note('결제하지 못했습니다', why, () => done(false));
@@ -169,23 +172,49 @@ G.Shop = (() => {
   const priceText = (sku) => G.Store?.priceText?.(sku) || (G.RELEASE ? '가격 확인 중' : won(price(sku)));
 
   // 스토어가 "이 사람이 산 것"이라고 알려 준 비소모성(theme·all·record)을 저장에 되살린다. 새로 되살린 개수를 돌려준다.
+  const observed = new Map();
   function revive(skus) {
     let n = 0;
-    skus.forEach((s) => { if (!has(s)) { G.Save.addPurchase(s, { restored: true }); n++; } });
+    const purchases=G.Save.data.purchases ||= {};
+    for(const s of skus){
+      if(has(s)||purchases[s]?.inactive)continue;
+      purchases[s]={at:Date.now(),restored:true,checkedAt:observed.get(s)};
+      n++;
+    }
+    if(n)G.Save.persist();
     return n;
   }
-  if (G.Store) G.Store.onOwned = revive;
+  // An explicit inactive receipt overrides historical product IDs, even on a later restore.
+  // Keep the transaction in the device copy so progress resets cannot revive a refunded item.
+  function access(statuses) {
+    if(!G.Save.data)return;
+    const purchases=G.Save.data.purchases ||= {};
+    let changed=false;
+    for(const [sku,{active,at}] of statuses) {
+      const item=purchases[sku];
+      if(item?.checkedAt>=at || observed.get(sku)>=at || item?.dev)continue;
+      observed.set(sku,at);
+      if(!item && active)continue;
+      purchases[sku]={...item,checkedAt:at,inactive:!active};
+      changed=true;
+    }
+    if(changed){G.Save.persist();G.Atelier?.syncDress?.();}
+  }
+  if (G.Store) { G.Store.onOwned = revive; G.Store.onAccess = access; }
 
   // 설정 → 구매 복원. 앱을 다시 깔았거나 기기를 바꿨을 때 산 테마·탐정의 기록을 되살린다.
   function restore(done) {
     done = done || (() => {});
     if (!(G.Store && G.Store.iap)) return note('구매 복원', dev ? '개발 모드라 스토어가 없습니다.' : '앱에서만 할 수 있습니다.', done);
+    if(busy)return;
+    busy=true;
     const close = wait('스토어에서 구매 내역을 확인하는 중입니다.');
-    G.Store.restore().then((skus) => {
+    return G.Store.restore().catch(()=>null).then((skus) => {
+      busy=false;
       close();
       if (skus === null) return note('구매 복원', '스토어에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 보세요.', done);
       const n = revive(skus);
-      note('구매 복원', n ? `구매 ${n}건을 되살렸습니다.` : (skus.length ? '산 것은 이미 모두 되살아 있습니다.' : '되살릴 구매가 없습니다.'), done);
+      note('구매 복원', n ? `구매 ${n}건을 되살렸습니다.` : (skus.some(has) ? '이용 가능한 구매가 이미 반영되어 있습니다.' : '되살릴 구매가 없습니다.'), done);
     });
   }
 

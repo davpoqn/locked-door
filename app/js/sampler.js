@@ -46,14 +46,8 @@ G.Sampler = (() => {
     G.UI.modal({title:'1장 체험 완료',html:'<p>지금까지의 단서를 수첩에 남겼어요. 이 책을 정식으로 고르면 2장부터 이어집니다.</p>',actions:[{label:'서재로',primary:true}],close:leave});
   }
   function demo(c,gate,back){
-    const id=gate.lock.id, learned=!!c.st.demos?.[id], free=learned||G.Shop.adFree(c.themeId);
-    return {label:free?'조작 시범':'광고 보고 조작 시범',quiet:true,onClick:()=>{
-      const show=ok=>{
-        if(G.Play.cur!==c)return;
-        if(!ok)return back();
-        (c.st.demos ||= {})[id]=true;G.Save.persist();G.Lesson(c,gate,back);
-      };
-      if(free)show(true);else G.Shop.showAd('demo',show);
+    return {label:'조작 시범',quiet:true,onClick:()=>{
+      if(G.Play.cur===c)G.Lesson(c,gate,back);
     }};
   }
   return {pass,inside,canEnter,lockedBook,art,end,demo};

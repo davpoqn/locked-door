@@ -11,7 +11,7 @@ for(const {id:t} of G.CATALOG.filter(t=>!t.tutorial)){
   }
 }
 const fail=[];let count=0;
-const persist=G.Save.persist;G.Save.persist=()=>{};
+const persist=G.Save.persist,prior=G.Play.cur;G.Save.persist=()=>{};
 try {
 for(const l of list){
 let mode=G.Fieldwork.modeOf({themeId:l.t,n:l.n},l);if(!mode)continue;
@@ -37,11 +37,20 @@ const seek=(q,read,x,n)=>{
 };
 let desk;
 try{
+G.Play.cur={themeId:l.t,n:+l.n,stage:G.ROOMS[l.t][l.n],st:{seen:{diagram:true},flags:{},inv:[]}};
 desk=G.Fieldwork.bind(box,l,s,mode);
 if(desk.read())throw Error('initial');
 for(let i=0;i<ans.length;i++){
 const x=ans[i],idx=o(i)?.indexOf(x)
 switch(mode){
+case 'study':{
+ const selectors=all('.i186-controls button:not(.i186-stamp)').slice(-ans.length);
+ for(let j=0;j<o(i).length&&!selectors[i].textContent.endsWith(' · '+G.Studies186.label(G.Instruments186.key(G.Play.cur,l),G.Play.cur.st.inv,x));j++)selectors[i].click();
+ if(i===ans.length-1)click('.i186-stamp');
+ break;
+}
+case 'shadow':for(let n=0;n<5;n++)click('.i186-controls button',2);click('.i186-stamp');break;
+case 'rail':for(let n=0;n<24;n++)click('.i186-controls button',1);click('.i186-stamp');break;
 case 'thread': click('[data-slot]',i);choose('[data-tie]',x);break;
 case 'press': click('[data-slot]',i);choose('[data-seal]',x);break;
 case 'splice':click('[data-slot]',i);seek('[data-next]',()=>label($('.wb-film output')),x,o(i).length);click('[data-splice]');break;
@@ -92,8 +101,8 @@ desk.dispose();desk=G.Fieldwork.bind(box,l,s,mode);
 if(JSON.stringify(ans)!==JSON.stringify(desk.read()))throw Error('undo lost on reopen');
 count++;
 }catch(e){fail.push([l.key,mode,e.message])}finally{desk?.dispose()}}
-} finally {G.Save.persist=persist;box.remove()}
-const expected=G.CATALOG.filter(t=>!t.tutorial).length===11?107:201;
+} finally {G.Play.cur=prior;G.Save.persist=persist;box.remove()}
+const expected=G.CATALOG.filter(t=>!t.tutorial).length===11?(G.Studies186?111:107):G.Studies186?214:G.Instruments186?203:201;
 if(count!==expected || fail.length) throw Error(JSON.stringify({count,expected,fail}));
 console.log("Fieldwork passed",count);return [count,fail]
 })()

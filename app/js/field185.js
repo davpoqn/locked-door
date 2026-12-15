@@ -284,16 +284,31 @@ G.Field185=(()=>{
       '<path class="f-impact" d="M85 114L79 108M82 119H71M116 114L122 108M117 119H129" stroke="#ecbc7e" stroke-width="2"/>'+
       '<path d="M12 130H148M142 8h7v7M8 8H2v7" fill="none" stroke="#b59869"/></svg>'+
       '<div class="f-readout"><b></b><span></span><span></span><span></span></div></div>'+
-      '<div class="f-motor">'+button('data-play','재생')+'<input type="range" min="0" max="1000" step="5" value="0" aria-label="모형 실험 시간"></div>';
+      '<div class="f-motor">'+button('data-play','재생')+'<input type="range" min="0" max="1000" step="5" value="0" aria-label="모형 실험 시간"></div>'+
+      '<div class="f-steps">'+button('data-prior','앞 순간')+'<svg viewBox="0 0 140 35" role="img" aria-label="빛과 진동 기록"><g/></svg>'+button('data-next','뒤 순간')+'</div>';
   }
   // A reversible model of the player's proposal, not an answer replay.
   // Only the geometry (26 m rope / 30 m shaft) comes from the physical model.
-  function tower(root){
+  function tower(root,state={}){
     const lab=root.querySelector('.f-lab'),q=s=>lab.querySelector(s);
     const range=q('input'),play=q('[data-play]'),out=[...lab.querySelectorAll('.f-readout>*')];
     const part={};
     for(const id of ['weight','rock','hemp','win-line','winch','impact','lens','flare','person'])part[id]=q('.f-'+id);
     let v=[],frame=null;
+    const trace=q('.f-steps g');
+    if(Number.isFinite(state.tower186))range.value=clamp(state.tower186,0,1000);
+    let points=[],traceKey='';
+    const keep=()=>{state.tower186=+range.value;G.Save.persist()};
+    function jump(direction){
+      stop();
+      const times=direction===1?points:points.slice().reverse();
+      const t=times.find(x=>direction*(x-Number(range.value))>0);
+      range.value=t??(direction===1?1000:0);
+      model();keep();tick();
+    }
+    q('[data-prior]').onclick=()=>jump(-1);
+    q('[data-next]').onclick=()=>jump(1);
+    range.onchange=keep;
     const stop=()=>{
       if(frame!==null)cancelAnimationFrame(frame);
       frame=null;play.textContent='재생';
@@ -312,6 +327,17 @@ G.Field185=(()=>{
       const event={'로프를 끊은 때':160,'바위가 부순 때':strike,'추가 바닥에 닿음':bottom,'끈을 당긴 때':715};
       const shock={'로프 끊은 직후':170,'끈을 당긴 뒤':900,'바위가 떨어질 때':raised?550:160,'추가 저절로 닿음':bottom}[v[3]];
       const dark=t>=event[v[2]],fixed=t>=event[v[1]],rumble=t>=shock;
+      // Project the user's event times only. No marker for an unchosen event.
+      const signals=[event[v[1]],event[v[2]],shock];
+      points=[...new Set([0,160,strike,drop,bottom,715,...signals,1000].filter(Number.isFinite))].sort((a,b)=>a-b);
+      const key=signals.join('/');
+      if(traceKey!==key){
+        traceKey=key;
+        trace.innerHTML='<path stroke="#749486" d="M5 9H135M5 25H135"/>'+
+          signals.map((at,i)=>Number.isFinite(at)?'<circle cx="'+(5+at*.13)+'" cy="'+(i===2?25:9)+'" r="4" fill="'+(['#f7cd72','#263331','#80ccb3'][i])+'" stroke="#efd6ac"/>':'').join('')+
+          '<path stroke="#fff6e4" stroke-width="2"/>';
+      }
+      trace.lastElementChild.setAttribute('d','M'+(5+t*.13)+' 2v31');
       const height=112-63*travel;
       move('rock',32+12*travel,height);
       move('weight',100,y);
@@ -332,21 +358,21 @@ G.Field185=(()=>{
     }
     range.oninput=()=>{stop();model()};
     play.onclick=()=>{
-      if(frame!==null){stop();return}
+      if(frame!==null){stop();keep();return}
       if(+range.value>=1000)range.value=0;
       if(still()){
-        range.value=[160,470,715,900,1000].find(t=>t>+range.value);model();return;
+        jump(1);return;
       }
       const at=performance.now(),start=+range.value;
       const run=now=>{
         if(!lab.isConnected||document.hidden){stop();return}
         range.value=Math.min(1000,start+Math.max(0,now-at)/5);
         model();
-        if(+range.value<1000)frame=requestAnimationFrame(run);else stop();
+        if(+range.value<1000)frame=requestAnimationFrame(run);else {stop();keep()}
       };
       play.textContent='멈춤';frame=requestAnimationFrame(run);
     };
-    return {show(next){v=next.slice();model()},stop};
+    return {show(next){v=next.slice();model()},stop(){if(frame!==null)keep();stop()}};
   }
   return {notes,prepare,dials,garden,levers,tower};
 })();

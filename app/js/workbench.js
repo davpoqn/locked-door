@@ -61,6 +61,48 @@ G.Workbench=(()=>{
   const key=(c,l)=>c?.themeId?.slice(0,2)+'.'+c?.n+'.'+l.id;
   const title=(c,l)=>titles[key(c,l)];
 
+  function splitDials(body){
+    if(!body?.ownerDocument||!body.querySelector('.lock-row'))return;
+    const paper=document.createElement('div'),entry=document.createElement('div');
+    paper.className='dial-paper';entry.className='dial-entry';
+    const first=body.firstElementChild;
+    for(const child of Array.from(body.children)){
+      if(child===first||child.matches('[data-desk-pins]'))paper.append(child);
+      else entry.append(child);
+    }
+    body.append(paper,entry);body.scrollTop=0;
+  }
+  function pairModel(work,mode,c,L,extras){
+    const lab=work.querySelector('.i186');
+    if(!lab||['study','rail','shadow'].includes(mode))return;
+    const k=G.Instruments186.key(c,L);
+    // These are tools for checking marks already made in the main field.
+    // Keep them in the evidence column instead of creating another grid row
+    // on top of the garden map and its counter.
+    if(['01.1.route','11.4.drawer','09.0.plan','19.5.genko'].includes(k)){
+      extras.parentElement.append(lab);
+      work.classList.add('wb-comparison');
+      return;
+    }
+    const top=work.querySelector('.fw-top'),field=work.querySelector('.fw-field');
+    const btn=document.createElement('button');
+    btn.type='button';btn.className='desk-switch';
+    top.append(btn);
+    work.classList.add('paired-desk');
+    function show(manual,focus){
+      work.classList.toggle('manual-input',manual);
+      lab.hidden=manual;field.hidden=!manual;
+      btn.textContent=manual?'장치 보기':'직접 기록';
+      btn.setAttribute('aria-label',manual?'장치 보기':'직접 기록 · 같은 기록을 입력표에서 수정하기');
+      if(!focus)return;
+      btn.focus({preventScroll:true});
+      top.closest('.wb-tray').scrollTop=0;
+      top.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+    btn.onclick=()=>show(!lab.hidden,true);
+    work.showRecord=()=>show(true,true);
+    show(false,false);
+  }
   function mount(body,c,L,mode){
     const work=body.querySelector('.fw-work');
     if(!work?.ownerDocument||!work.querySelector('.fw-field'))return;
@@ -73,7 +115,7 @@ G.Workbench=(()=>{
       leaf.append(child);
     }
     for(const child of Array.from(work.children)){
-      if(child===top||child.matches('.fw-field,.fw-foot,.fw-tip'))tray.append(child);
+      if(child===top||child.matches('.fw-field,.fw-foot,.fw-tip,.i186,.f-lab'))tray.append(child);
       else leaf.append(child);
     }
     const extras=document.createElement('div');extras.className='wb-content';
@@ -81,14 +123,38 @@ G.Workbench=(()=>{
     const fold=document.createElement('button');
     fold.type='button';fold.className='wb-fold';fold.textContent='조사 기록 펼치기';
     fold.setAttribute('aria-expanded','false');
+    const heading=document.createElement('span');
+    heading.className='wb-summary';heading.textContent='조사 기록 펼치기';
     fold.onclick=()=>{
       const on=leaf.classList.toggle('open');
-      fold.setAttribute('aria-expanded',String(on));fold.textContent=on?'기록 접기':'조사 기록 펼치기';
+      fold.setAttribute('aria-expanded',String(on));
+      fold.replaceChildren(on?'기록 접기':heading);
+      fold.setAttribute('aria-label',on?'기록 접기':'조사 기록 펼치기 · '+heading.textContent);
     };
     leaf.append(fold,extras);
     if(extras.querySelector('svg,.ve-reference,.ve-print,img,table'))leaf.classList.add('has-art');
     if(leaf.classList.contains('has-art'))work.classList.add('wb-illustrated');
     tray.append(msg);work.append(leaf,tray);work.classList.add('wb-open');
+    pairModel(work,mode,c,L,extras);
+    const tower=tray.querySelector('.f-lab');
+    if(tower){leaf.append(tower);work.classList.add('wb-tower')}
+    const prompt=extras.querySelector('p');
+    if(prompt){
+      const copy=prompt.cloneNode(true);
+      copy.querySelectorAll('br').forEach(br=>br.replaceWith('\n'));
+      const source=copy.textContent.replace(/([.?!。]["”’]?)(?=[가-힣])/g,'$1 ').trim();
+      if(source.length<=59&&extras.children.length===2&&extras.lastElementChild.matches('[data-desk-pins]'))leaf.classList.add('brief-question');
+      // Only whole sentences are used for the folded heading. The original
+      // markup, diagrams and pinned notes stay in the expandable record.
+      const sentences=source.replace(/([.?!。])\s+/g,'$1\n').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+      const candidates=sentences.filter(s=>s.length>=9&&s.length<=63);
+      const compact=source.length<=59?source:
+        candidates.find(s=>s.endsWith('?'))||candidates.find(s=>/보자|적는다|놓는다|놓자|맞춘다|고르자|짚는다|잇는다/.test(s))||
+        candidates.find(s=>s.includes(prompt.querySelector('b,strong')?.textContent||'\n'))||candidates[0]||source;
+      heading.textContent=compact;
+      fold.replaceChildren(heading);
+      fold.setAttribute('aria-label','조사 기록 펼치기 · '+compact);
+    }
     if(title(c,L))top.querySelector('b').textContent=title(c,L);
     body.scrollTop=0;
     // The outer scroll and both independent panes must all reset on re-open.
@@ -198,6 +264,7 @@ G.Workbench=(()=>{
       toggle.setAttribute('aria-expanded',String(!list.hidden));
     };
     note.append(toggle,list);
+    if(changes.length<=2&&G.Experience?.level(G.Play?.cur)===1)toggle.click();
   }
   function retry(body,tip,times,mode,hand,opt,before,labels){
     tip.classList.add('wb-miss');
@@ -294,5 +361,5 @@ G.Workbench=(()=>{
     pin.onpointerup=e=>{if(drag?.id===e.pointerId){const node=hit(e);clean();if(node&&field.contains(node))commit(+node.dataset.tie)}};
     pin.onpointercancel=pin.onlostpointercapture=clean;
   }
-  return {title,mount,retry,render,echo};
+  return {title,mount,retry,render,echo,splitDials};
 })();

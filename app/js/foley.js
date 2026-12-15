@@ -49,10 +49,27 @@ G.Foley=(()=>{
       ring(t+.004,204,.017,.064*l);ring(t+.012,386,.021,.03*l);
       rasp(t+.023,.11,80,1630,.101*l,.18);
     }
+    // Friction excites two broad resonances in the slider. Pressure and speed
+    // change through the stroke instead of a uniform burst of high noise.
+    function slide(t,duration,pitch,level){
+      const n=Math.floor(rate*duration),a=Math.floor(t*rate);
+      let u=0,v=0,y=0,z=0,force=0;
+      for(let i=0;i<n;i++){
+        const x=i/n,arc=4*x*(1-x);
+        const d=.999*force+.001*(r()*2-1);
+        force=d;
+        const vel=pitch*(.77+arc*.28+force*2.8);
+        const push=(r()-.5)*(.3+arc*.7)*Math.min(1,x*20,(1-x)*17);
+        const b=.978*u*2*Math.cos(TAU*vel/rate)-.978**2*v+push*.019;
+        const c=.958*y*2*Math.cos(TAU*vel*2.86/rate)-.958**2*z+push*.031;
+        data[a+i]+=level*(b*.86+c*.71);
+        v=u;u=b;z=y;y=c;
+      }
+    }
     function metal(t,l){
-      rasp(t,.036,900,6800,.32*l);
+      rasp(t,.042,825,5140,.25*l);
       ring(t,740,.014,.089*l);ring(t,1367,.024,.061*l);ring(t,3088,.019,.039*l);
-      ring(t+.005,447,.033,.052*l);ring(t+.006,2113,.012,.047*l);
+      ring(t+.005,447,.042,.059*l);ring(t+.006,2113,.012,.033*l);
     }
     // Grains do not start together: pressure travels through fibres as a
     // shoe rolls, and through loose material as it slips out from under it.
@@ -74,7 +91,8 @@ G.Foley=(()=>{
       ring(0,soft?83:119,.021,buffers.step?.092:.154,.38);
       rasp(.004,.092,45,soft?436:1700,buffers.step?.113:.23);
       ring(toe,135,.016,.046,.24);
-      sample('step',0,steps[variant%steps.length]-.025,.324,soft?.102:.247,.94+bend*.039);
+      const fibre=floor==='carpet'||floor==='tatami';
+      sample('step',0,steps[variant%steps.length]-.025,.324,fibre?.052:soft?.097:.214,.923+bend*.045);
       if(floor==='tatami'){
         // Dry rush mat over a resilient wood frame. The straw hisses at
         // toe-off but there is none of the sharp heel click of bare boards.
@@ -119,7 +137,11 @@ G.Foley=(()=>{
         rasp(.04,.17,210,840,.261,.26);
         for(let j=0;j<8;j++)ring(.03+r()*.117,172+r()*247,.008,.023,.67);
       }else if(floor==='carpet'||floor==='grass'){
-        rasp(.024,.168,480,2300,.15,.36);
+        if(floor==='carpet'){
+          rasp(.009,.174,106,988,.185,.24);
+          scatter(toe,.138,15,500,2230,.062,.067);
+          rasp(toe+.042,.157,383,1730,.106,.38);
+        }else rasp(.024,.168,480,2300,.15,.36);
         if(floor==='grass')for(let j=0;j<11;j++)rasp(r()*.16,.07,1800,5400,.041,.16);
       }else if(floor==='boards'){
         wood(.01,.49);wood(toe,.21);
@@ -206,17 +228,33 @@ G.Foley=(()=>{
         for(const [hz,tau,w] of [[295,.29,.04],[566,.305,.069],[569,.234,.029],[677,.154,.022],[1120,.18,.055],[1740,.112,.029],[2892,.076,.016]])ring(t,hz,tau,l*w);
       }
     }else if(kind==='screen'){
-      wood(.094,.36);
-      for(let j=0;j<5;j++)rasp(.118+j*.043,.146,260,1340,.22,.45);
-      wood(.355,.74);wood(.424,.24);
+      // The rail takes the weight before the paper bows.
+      wood(.036,.24);
+      slide(.046,.394,277,.048);
+      sample('page',.061,5.889,.32,.064,.774);
+      for(let j=0;j<7;j++){
+        const t=.064+j*.046;
+        rasp(t,.145,197,1480,.081,.42);
+        ring(t+.019,174+j*9,.029,.023,-.05);
+      }
+      scatter(.093,.347,26,800,3230,.041,.057);
+      wood(.439,.58);wood(.486,.17);
     }else if(kind==='bolt'||kind==='wheel'){
       if(kind==='bolt')for(let j=0;j<4;j++)metal(.05+.08*j,.19+j*.046);
       else for(let j=0;j<7;j++)metal(.018+.0038*j*j+.022*j,.204);
       sample('key_turn',.034,.049,.51,kind==='bolt'?.21:.105,1.019);
       rasp(.314,.196,290,1800,.24,.33);metal(.515,.89);wood(.522,.68);
     }else if(kind==='watch'||kind==='compass'){
-      for(let j=0;j<5;j++)metal(.021+j*.041+j*j*.002,.21);
-      wood(.251,.4);metal(.272,.52);
+      if(kind==='watch'){
+        for(let j=0;j<5;j++)metal(.021+j*.041+j*j*.002,.18);
+        wood(.251,.29);metal(.272,.43);
+      }else{
+        // A needle swings past the stop twice, then comes to rest.
+        ring(.021,480,.074,.046,.19);rasp(.024,.172,290,2140,.174,.27);
+        for(const [t,g] of [[.142,.36],[.306,.23],[.412,.14]]){
+          ring(t,1268,.043,.124*g);metal(t+.005,g);
+        }
+      }
     }else if(kind==='trace'||kind==='strips'){
       const path=kind==='trace';
       for(let i=0;i<(path?7:4);i++)rasp(.052*i,.112,path?860:410,path?3650:2700,.20,.19);
@@ -227,48 +265,85 @@ G.Foley=(()=>{
         rasp(t,.106,380,1750,g,.23);rasp(t+.035,.078,2000,5600,.56*g,.3);
       }
     }else if(kind==='drawer'||kind==='door'){
-      metal(0,.48);wood(.035,.57);
-      if(kind==='door')sample('door_open',.062,2.7,.86,.17,.96);
-      else{
-        sample('door_open',.035,2.61,.296,.146,.81);
-        for(let j=0;j<4;j++)rasp(.042+.064*j,.19,190,1300,.17,.26);
+      if(kind==='door'){
+        metal(0,.4);wood(.043,.42);
+        sample('door_open',.062,2.7,.86,.154,.96);
+        ring(.095,252,.124,.035,.29);
+        ring(.271,126,.139,.066,.12);wood(.71,.68);
+      }else{
+        // Sliding wooden runners have a short initial resistance, a continuous
+        // rub and a stop. No door hinge on a drawer.
+        wood(.009,.46);metal(.024,.25);
+        const len=.39+r()*.073;
+        slide(.043,len,187,.054);
+        for(let i=0;i<15;i++){
+          const x=i/15,t=.048+len*x,load=.27+.71*Math.sin(Math.PI*x);
+          ring(t,129+23*load,.034,.055*load,.088);
+          rasp(t,.123,106,937,.094*load,.31);
+          rasp(t,.059,760,3260,.029*load,.19);
+        }
+        wood(.055+len,.72);wood(.094+len,.22);
       }
-      ring(.095,kind==='door'?252:170,.072,.033,.29);
-      wood(kind==='door'?.71:.37,.83);
     }else if(kind==='paper'||kind==='cloth'){
       const paper=kind==='paper';
-      sample('page',0,[1.25,5.85,10.05][variant%3],paper?.68:.28,paper?.227:.084,paper?1.04:.67);
-      for(let i=0;i<6;i++)rasp(.034*i,.12,640,paper?5250:2360,.073,.32);
-      if(paper)rasp(.222,.054,240,3800,.189);
+      if(paper){
+        sample('page',0,[1.25,5.85,10.05][variant%3],.68,.204,1.04);
+        for(let i=0;i<6;i++)rasp(.034*i,.12,640,4930,.073,.32);
+        rasp(.222,.054,240,3800,.149);
+      }else{
+        // Fold, then brush in the opposite direction, with no paper crack.
+        for(const t of [.006,.193]){
+          rasp(t,.293,90,872,.264,.31);
+          scatter(t+.013,.158,24,430,2420,.058,.053);
+        }
+      }
     }else if(kind==='glass'){
       rasp(0,.04,950,6300,.23);
       ring(.002,1120,.089,.08);ring(.002,2018,.073,.059);ring(.002,3226,.043,.045);
       ring(.004,1125,.046,.028);ring(.009,433,.025,.038);
       ring(.076,289,.022,.079);
-    }else if(kind==='metal'){metal(0,.92);metal(.072,.46)}
+    }else if(kind==='metal'){metal(0,.79);ring(.012,313,.098,.039);metal(.084,.28)}
     else if(kind==='unlock'||kind==='verdict'){
       const lock=kind==='unlock';
       if(lock){
-        metal(.001,.82);sample('key_turn',.204,.004,.68,.26,.995);
-        metal(.319,.81);rasp(.368,.174,347,2800,.247,.25);
-        metal(.548,1.21);wood(.56,1.06);metal(.613,.44);
+        metal(.001,.56);sample('key_turn',.154,.004,.68,.207,.965);
+        ring(.179,217,.041,.053,-.12);
+        rasp(.324,.208,271,1890,.27,.25);metal(.368,.38);
+        metal(.531,.87);wood(.547,.88);ring(.554,119,.076,.094,.18);
+        metal(.612,.28);
       }else{
         rasp(.001,.11,850,4600,.166);rasp(.086,.14,700,3900,.183);
         wood(.362,1.15);rasp(.369,.112,360,2360,.29);wood(.43,.28);
         sample('page',.492,1.31,.46,.112,1.1);
       }
     }else wood(.001,.76);
-    // Three early reflections plus an irregular diffuse tail. Outdoor cues stay dry.
-    const space={outdoor:[.034,.058],mine:[.079,.287],hall:[.043,.225],room:[.016,.132],
-      nook:[.009,.086],corridor:[.026,.189],studio:[.012,.094],vault:[.054,.268]}[acoustics]||[.016,.132];
-    for(const [delay,reflection] of [[1,1],[1.58,.68],[2.73,.42]]){
-      const shift=Math.round(rate*delay*space[0]);
-      let lp=0;
-      for(let i=shift;i<data.length;i++){
-        lp+=.33*(data[i-shift]-lp);data[i]+=lp*reflection*space[1];
+    // Independent returns share the dry input. Feeding the compounded signal
+    // into the next delay had turned hard hits in a vault into audible repeats.
+    const [size,wet,decay,air]={
+      outdoor:[.034,.034,.061,.34],mine:[.064,.173,.611,.39],
+      hall:[.042,.153,.53,.43],room:[.019,.109,.34,.38],
+      nook:[.011,.058,.219,.28],corridor:[.026,.129,.477,.48],
+      studio:[.014,.071,.231,.277],vault:[.052,.169,.599,.367]
+    }[acoustics]||[.019,.109,.34,.38];
+    const echo=new Float32Array(data.length);
+    for(const [ratio,level] of [[1,1],[1.393,-.81],[1.927,.71],[2.19,.56]]){
+      const delay=Math.round(rate*size*ratio)|1;
+      const line=new Float32Array(delay);
+      let lp=0,pos=0;
+      for(let i=0;i<data.length;i++){
+        lp+=air*(line[pos]-lp);
+        line[pos]=data[i]+decay*lp;
+        if(++pos===delay)pos=0;
+        echo[i]+=lp*level;
       }
     }
-    for(let i=0;i<data.length;i++)data[i]=Math.tanh(data[i])*Math.min(1,(data.length-i)/340);
+    const felt=step&&floor==='carpet';
+    const trim=kind==='glass'||kind==='china'?.84:kind==='metal'||kind==='bell'?.92:1;
+    let last=0;
+    for(let i=0;i<data.length;i++){
+      last+=(felt?.246:1)*(data[i]+wet*echo[i]-last);
+      data[i]=.61*Math.tanh(last*trim/.61)*Math.min(1,(data.length-i)/420);
+    }
     return data;
   }
   let owner,scene,space,lastX,lastZ,phase=0,sequence=0,lastMode,lastStep=-1;
@@ -310,7 +385,9 @@ G.Foley=(()=>{
     source.buffer=buf;source.playbackRate.value=.966+Math.random()*.07;
     gainNode.gain.value=gain;
     source.connect(gainNode);
-    const stereo=pan&&ctx.createStereoPanner?ctx.createStereoPanner():null;
+    // A centred sound goes through the identical equal-power path. Skipping
+    // the panner at exactly zero used to make that single point 3 dB louder.
+    const stereo=ctx.createStereoPanner?ctx.createStereoPanner():null;
     if(stereo){stereo.pan.value=pan;gainNode.connect(stereo);stereo.connect(out)}
     else gainNode.connect(out);
     reflections(ctx,out);
@@ -556,8 +633,15 @@ G.Foley=(()=>{
     }
     return play(kind,name==='tap'?.41:.62);
   }
-  function solve(c,p,phys){
+  function solve(c,p,phys,impact){
     if(owner!==c)return;
+    // The response replaces the stock stamp. Use the actual source position
+    // and room return, and let stop() cancel any scheduled sounds on exit.
+    if(impact?.sound){
+      quietUntil=performance.now()+730;
+      contact(impact.source,impact.sound,impact.level,impact.delay);
+      return;
+    }
     const type=p?.lock&&G.Mechanism?.type?.(c,p,G.Fieldwork?.modeOf?.(c,p.lock));
     const kind=['bell','screen','bolt','drawer','wheel','watch','compass','trace','strips'].includes(type)
       ?type:phys||material(p)==='door'?'unlock':'verdict';

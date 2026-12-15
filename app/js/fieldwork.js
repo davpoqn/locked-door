@@ -204,7 +204,7 @@ G.Fieldwork = (() => {
   "19.9.date": "splice",
   "19.10.loop": "thread"
 };
-  const modeOf=(c,l)=>c && plan[c.themeId.slice(0,2)+'.'+c.n+'.'+l.id];
+  const modeOf=(c,l)=>c && (G.Studies186?.modeOf(c,l) || plan[c.themeId.slice(0,2)+'.'+c.n+'.'+l.id] || G.Instruments186?.modeOf(c,l));
   const esc=x=>G.UI.esc(String(x??''));
   const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
   const btn=(label,data='',cls='')=>'<button type="button" '+data+' class="'+cls+'">'+label+'</button>';
@@ -267,6 +267,7 @@ G.Fieldwork = (() => {
     let ready=false, revision=0;
     const tools=G.Field185;
     const c=G.Play?.cur,key=(L.t||c?.themeId||'').slice(0,2)+'.'+(L.n??c?.n)+'.'+L.id;
+    const coaching=G.Experience?.guide(c,L,mode);
     tools?.prepare(L,key,mode,state);
     const drawer=tools&&key==='11.4.drawer', tower=tools&&key==='10.6.tsurube';
     const N=L.labels.length, opt=i=>L.slotOptions?.[i]||L.options||[], labels=L.labels;
@@ -280,10 +281,12 @@ G.Fieldwork = (() => {
     const redo=()=>{const j=v.indexOf(null);active=j<0?0:j};
     redo();
     const reference=L.reference?.(G.Play?.cur);
-    const visual=reference?'<div class="ve-reference">'+reference+'</div>':G.VisualEvidence?.desk(G.Play?.cur,L.id)||'';
-    const instrumentName=drawer?'글자 맞춤 자물쇠':tower?'두레박 실험':title;
+    const table=key==='13.9.holbein'&&G.Instruments186;
+    const visual=table&&reference?'<details class="f-notes i186-table"><summary>여백의 치환표 펼치기</summary>'+reference+'</details>':
+      reference?'<div class="ve-reference">'+reference+'</div>':G.VisualEvidence?.desk(G.Play?.cur,L.id)||'';
+    const instrumentName=G.Studies186?.info(key)?.[0]||G.Instruments186?.info(key)?.[0]||(drawer?'글자 맞춤 자물쇠':tower?'두레박 실험':title);
     root.innerHTML='<div class="fw-top"><b>'+esc(instrumentName)+'</b><small></small></div>'+visual+(tools?.notes(c,key)||'')+'<p class="fw-tip" role="status"></p><div class="fw-field"></div><div class="fw-foot"></div>';
-    const apparatus=tower?tools.tower(root):null;
+    const apparatus=tower?tools.tower(root,state):null;
     const field=root.querySelector('.fw-field'), foot=root.querySelector('.fw-foot');
     const tip=t=>root.querySelector('.fw-tip').textContent=t;
     const progress=()=>{root.querySelector('.fw-top small').textContent=v.filter(x=>x!==null).length+' / '+N};
@@ -683,14 +686,40 @@ G.Fieldwork = (() => {
       bindSlots();field.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{set(active,b.dataset.char);draw()});
     }
     const modes={route,timeline,stamp:board,link:board,place:board,cipher:trace,trail:trace,file:dossier,shutter:dossier,panel,clock:instrument,compass:instrument,calendar,scale,signal,ledger:keys,code:keys};
+    // A model has no access to the answer. Only an explicit transcription
+    // becomes a move; several values stamped together undo in one step.
+    const experiment=G.Instruments186?.mount(root,key,c,state,opt,entries=>{
+      if(!ready||!root.isConnected||!entries.length)return;
+      if(entries.some(([i,w])=>!Number.isInteger(i)||i<0||i>=N||
+        !(fixed?opt(i).includes(w):L.type==='digits'?/^\d$/.test(w):/^[A-Z]$/.test(w))))return;
+      for(const [i,w] of entries){
+        if(L.distinct){
+          const j=v.indexOf(w);
+          if(j>=0&&i!==j)v[j]=opt(j).includes(v[i])?v[i]:null;
+        }
+        v[i]=w;
+      }
+      pendingSlot=pendingToken=null;
+      redo();tick();draw();
+      // The record and model share v. Reveal the remaining work only after a
+      // deliberate transcription, never when looking around or on restored data.
+      if(!['02.4.glue','13.9.holbein'].includes(key)&&v.includes(null))root.showRecord?.();
+    });
     const draw=()=>{
-      if(drawer)tools.dials({layout,field,opt,v,labels,set,draw,tip});
+      if(mode==='study'){
+        layout('');tip(v.some(Boolean)?'기록한 가설 · '+v.map(w=>G.Studies186.label(key,c.st.inv,w)||'—').join(' / '):'대조한 뒤 가설을 기록하세요.');
+      }
+      else if(mode==='shadow'||mode==='rail'){
+        layout('');tip(v[0]?'기록한 가설 · '+v[0]:'조사한 내용을 모형에서 시험한 뒤 기록하세요.');
+      }
+      else if(drawer)tools.dials({layout,field,opt,v,labels,set,draw,tip});
       else if(tools&&mode==='switches')tools.levers({layout,field,opt,v,labels,set,draw,tip,active,apparatus,select:i=>{active=i;draw()}});
       else if(modes[mode])modes[mode]();
       else if(['thread','splice','press'].includes(mode))G.Workbench.render({mode,field,opt,v,active,labels,btn,esc,draw,set,layout,tip,bindSlots,tabs});
       else G.Studio.render({mode,v,opt,labels,active,set,draw,tip,field,layout,tabs,bindSlots,btn,esc,seq,wire,state,save,id:L.id});
-      G.VisualEvidence?.decorate(field,G.Play?.cur,L.id,v,active);
-      progress();lines()
+      if(key!=='19.5.genko'||c?.st?.seen?.genko)G.VisualEvidence?.decorate(field,G.Play?.cur,L.id,v,active);
+      G.Experience?.field(root,coaching,mode);
+      experiment?.sync(v.slice(),active);progress();lines()
     };
     const obs=new ResizeObserver(()=>lines());obs.observe(field);
     foot.innerHTML=btn('되돌리기','data-undo')+btn('비우기','data-clear')+btn('기존 입력으로','data-classic');
@@ -709,9 +738,9 @@ G.Fieldwork = (() => {
     };
     foot.querySelector('[data-clear]').onclick=()=>{v.fill(null);delete state.cross;active=pressed=0;pendingSlot=pendingToken=null;tick();draw()};
     draw();previous=snapshot();ready=true;
-    const dispose=()=>{ready=false;obs.disconnect();apparatus?.stop()};
+    const dispose=()=>{ready=false;obs.disconnect();apparatus?.stop();experiment?.dispose()};
     return {read:()=>v.includes(null)?null:v.slice(),dispose,win:()=>{
-      dispose();root.classList.add('fw-win');root.inert=true;delete state.cross;tip(drawer?'세 글자가 한 줄에 맞았다. 고리가 풀렸다.':tower?'빛과 소리가 그날 밤의 기록과 맞아떨어졌다.':({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
+      dispose();root.classList.add('fw-win');root.inert=true;delete state.cross;delete state.model186;delete state.tower186;tip(drawer?'세 글자가 한 줄에 맞았다. 고리가 풀렸다.':tower?'빛과 소리가 그날 밤의 기록과 맞아떨어졌다.':({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
     }};
   }
 
@@ -738,9 +767,13 @@ G.Fieldwork = (() => {
       (p.id==='pout'?dots(245,66,3.7,'#6e2116')+dots(249,72,1.6,'#691710')+dots(240,61,1.4,'#841b0f'):'')+
       '<path d="M153 184h114v9H153Z" fill="#ead4a1"/>'+seq(28,i=>'<path d="M'+(154+i*4)+' 184v'+(i%5===0?7:3)+'" stroke="#412b19"/>');
   }
-  function comparePrint(p,done,onMatch){
+  const printDrafts=new WeakMap();
+  function comparePrint(p,done,onMatch,back){
+    const owner=G.Play.cur,source=owner.st.flags.bootSource;
+    if(!printDrafts.has(owner))printDrafts.set(owner,new Map());
+    const drafts=printDrafts.get(owner),key=JSON.stringify([source,p.id]);
     const same=p.id!=='pmess',dest={x:201,y:98,a:({pin:12,pout:-18,hedge:42,bush:-48,pmess:12})[p.id]??12};
-    const pos={x:59,y:96,a:dest.a+(p.id==='bush'?60:-30)};
+    const pos=drafts.get(key)||{x:59,y:96,a:dest.a+(p.id==='bush'?60:-30)};
     const print=(x,y,a,s)=>'<g transform="translate('+x+' '+y+') rotate('+a+')">'+s+'</g>';
     const ground=print(dest.x,dest.y,dest.a,sole('#755c42','#36271e',same))+
       (same?'':'<g opacity=".58">'+print(215,99,-28,sole('#937959','#423326',false))+'</g>');
@@ -750,8 +783,13 @@ G.Fieldwork = (() => {
       dots(42,84,6,'#141512')+dots(88,84,6,'#141512')+dots(42,112,6,'#141512')+'<circle cx="88" cy="112" r="10" fill="none" stroke="#ffe58b" stroke-width="2.5" stroke-dasharray="4 2"/></g>';
     const view=svg(290,202,printBed(p)+ground+'<g class="fw-sole">'+sole('#fffbd688','#144441',true,true)+'</g>'+lens);
     let turn,ended=false;
-    const owner=G.Play.cur;
     G.UI.modal({title:p.name,cls:'print-lab',html:'<p>장화 자국과 본을 포개 보자.</p><div class="fw-print">'+view+'</div><p class="fw-verdict" role="status"></p>',
+      back:()=>{
+        if(owner!==G.Play.cur)return;
+        if(ended)return done();
+        drafts.set(key,{...pos});
+        back?.();
+      },
       actions:[{label:'↶ 왼쪽으로',keep:true,onClick:()=>turn(-30)},{label:'오른쪽으로 ↷',keep:true,onClick:()=>turn(30)}],
       after:body=>{
         const art=body.querySelector('.fw-print svg'),layer=art.querySelector('.fw-sole'),status=body.querySelector('.fw-verdict');
@@ -765,7 +803,7 @@ G.Fieldwork = (() => {
           if(near&&aligned){
             status.textContent=release?(same?'뒤꿈치의 빈 징 자리가 포개진다.':'겹친 자국이 너무 많다.'):'이대로 손을 떼어 보세요.';
             if(release&&!ended){
-              ended=true;cue();
+              ended=true;drafts.delete(key);cue();
               if(same){art.querySelector('.heel-zoom').setAttribute('visibility','visible');onMatch?.();}
               setTimeout(()=>{if(owner===G.Play.cur&&art.isConnected&&G.UI.isOpen()){G.UI.hide();done()}},same?1240:740);
             }

@@ -102,7 +102,15 @@ G.Studio=(()=>{
       tip('출발점부터 각 갈림길에서 한 곳씩 택하세요. 이전 갈림길을 다시 누르면 그 뒤의 경로만 지워집니다.');
       let last=v.indexOf(null);if(last<0)last=v.length-1;
       show(seq(v.length,i=>'<div class="st-branch"><small>'+esc(labels[i])+'</small><div>'+opt(i).map((x,j)=>btn(esc(x),'data-road="'+i+'" data-ix="'+j+'" '+(i>last?'disabled':''),v[i]===x?'ink':'')).join('')+'</div></div>'));
-      field.querySelectorAll('[data-road]').forEach(b=>b.onclick=()=>{const i=+b.dataset.road;v.fill(null,i);set(i,opt(i)[b.dataset.ix]);draw()});return;
+      field.querySelectorAll('[data-road]').forEach(b=>b.onclick=()=>{
+        const keyboard=b.matches(':focus-visible'),i=+b.dataset.road;
+        v.fill(null,i);set(i,opt(i)[b.dataset.ix]);draw();
+        const next=field.querySelector('[data-road="'+(i+1)+'"]');
+        if(next&&field.isConnected){
+          next.closest('.st-branch').scrollIntoView({block:'nearest',inline:'nearest'});
+          if(keyboard)next.focus({preventScroll:true});
+        }
+      });return;
     }
     tip('각 레버를 원하는 홈까지 밀어 맞추세요. 홈을 직접 눌러도 됩니다.');
     show(seq(v.length,i=>'<div class="st-lever"><small>'+esc(labels[i])+'</small><div>'+opt(i).map((x,j)=>btn(esc(x),'data-bar="'+i+'" data-at="'+j+'"',v[i]===x?'ink':'')).join('')+'</div></div>'));

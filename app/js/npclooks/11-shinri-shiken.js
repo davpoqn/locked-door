@@ -3,7 +3,7 @@
   const POLICE = {
     sex: 'm', old: 0.35,
     top: ['police'], bottom: 'trousers', shoes: 'boots', hair: ['crop', 'short'], beard: 'moustache', hat: ['police'], glasses: false,
-    colors: { npc_top: '#1f2430', npc_top2: '#2a3040', npc_bottom: '#1f2430', npc_white: '#e8e4da', npc_trim: '#b89a4a', npc_hair: '#1a1816', npc_skin: '#e8c8a8', npc_hat: '#1f2430' },
+    colors: { npc_top: '#293347', npc_top2: '#364156', npc_bottom: '#242c40', npc_white: '#e8e4da', npc_trim: '#b89a4a', npc_hair: '#1a1816', npc_skin: '#e3bea0', npc_hat: '#232d40' },
     morph: { npc_square: 0.4 },
     height: 1.68, want: 'police',
     note: '다이쇼 말 순사: 감청 제복에 제모, 칼깃(원작 순사 묘사)',

@@ -191,10 +191,18 @@ G.Inquiry = (() => {
   }
   function entries(c) {
     const byId = new Map();
-    for (const e of G.Save.theme(c.themeId).journal || []) {
+    const save=G.Save.theme(c.themeId);
+    for (const e of save.journal || []) {
       if (!e.k) continue;
       if (e.n !== c.n && !(G.Post?.isCase(c) && c.n === 3 && e.k === '2:slip:')) continue;
-      const id = e.k.split(':')[1];
+      // Generated IDs may contain a theme prefix. Only the last part is
+      // the phase, while field notes use the shorter room:id format.
+      const parts=e.k.split(':');
+      const id=parts.length>2?parts.slice(1,-1).join(':'):parts[1];
+      // Keep legacy journal-only saves. A replay with its own seen set
+      // must not inherit cards or pinned text from a previous playthrough.
+      const state=save.states?.[e.n];
+      if(state?.seen&&!state.seen[id]&&!state.astra?.[id]?.seen)continue;
       if (id) byId.set(id, e);
     }
     return [...byId];
@@ -227,7 +235,7 @@ G.Inquiry = (() => {
   }
   // The album is a view of the player's journal, never of the room's answer list.
   const boardPositions=new WeakMap();
-  function board(body,rows,selected,target,esc){
+  function board(body,rows,selected,target,esc,savePins){
     const state=G.Play.cur.st;
     const sheet=body.querySelector('[data-sheet=notes]');
     const records=new Map(rows),order=[...records.keys()].reverse();
@@ -240,7 +248,7 @@ G.Inquiry = (() => {
     sheet.classList.add('ev-board');
     album.hidden=true;
     const tray=document.createElement('div');tray.className='ev-tray';
-    heading.insertBefore(tray,heading.querySelector('.inq-count'));
+    if(!savePins)heading.insertBefore(tray,heading.querySelector('.inq-count'));
     const gallery=document.createElement('div');gallery.className='ev-gallery';
     sheet.insertBefore(gallery,album);
     const frame=sheet.querySelector('.inq-pages');
@@ -261,13 +269,19 @@ G.Inquiry = (() => {
       boardPositions.set(state,{first:order[0],page});
       const picked=[...selected].filter(k=>records.has(k));
       tray.dataset.slots=Math.max(size,picked.length);
-      tray.innerHTML=Array.from({length:+tray.dataset.slots},(_,i)=>picked[i]?card(picked[i]):'<div class="ev-blank">'+['Ⅰ','Ⅱ','Ⅲ'][i]+'</div>').join('');
+      if(!savePins)tray.innerHTML=Array.from({length:+tray.dataset.slots},(_,i)=>picked[i]?card(picked[i]):'<div class="ev-blank">'+['Ⅰ','Ⅱ','Ⅲ'][i]+'</div>').join('');
       gallery.innerHTML=order.slice(page*6,page*6+6).map(card).join('');
       frame.querySelector('output').textContent=(page+1)+' / '+pages;
       prev.disabled=page===0;next.disabled=page===pages-1;
       for(const el of sheet.querySelectorAll('[data-print]'))el.onclick=()=>detail(el.dataset.print);
     }
     function check(id){
+      if(savePins){
+        if(selected.has(id))selected.delete(id);
+        else if(selected.size<3)selected.add(id);
+        savePins([...selected]);
+        return;
+      }
       const input=inputs.get(id);
       if(input){input.checked=!input.checked;input.onchange();}
     }
@@ -276,7 +290,7 @@ G.Inquiry = (() => {
       dlg.innerHTML='<div class="ev-paper"><button type="button" class="ev-x" aria-label="닫기">×</button><small>현장 사진　'+String(order.indexOf(id)+1).padStart(2,'0')+'</small><h3>'+esc(item.name)+'</h3>'+photo(id)+'<p>'+esc(item.text)+'</p><div class="ev-actions"></div></div>';
       const action=(label,fn)=>{
         const b=document.createElement('button');b.type='button';b.textContent=label;
-        b.onclick=()=>{dlg.close();fn();render();G.FX?.tick?.()};
+        b.onclick=()=>{closePhoto();fn();render();G.FX?.tick?.()};
         dlg.querySelector('.ev-actions').append(b);
       };
       if(chosen)action('고정 해제',()=>check(id));
@@ -284,10 +298,15 @@ G.Inquiry = (() => {
       if(!chosen&&selected.size>=size)for(const key of selected){
         if(records.has(key))action(records.get(key).name+' 교체',()=>{check(key);check(id);});
       }
-      dlg.querySelector('.ev-x').onclick=()=>dlg.close();
-      dlg.onclick=e=>{if(e.target===dlg)dlg.close();};
-      dlg.showModal();dlg.scrollTop=0;
+      G.UI.glue?.(dlg);
+      dlg.querySelector('.ev-x').onclick=closePhoto;
+      dlg.onclick=e=>{if(e.target===dlg)closePhoto();};
+      dlg.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();closePhoto()}};
+      if(dlg.showModal)dlg.showModal();
+      else dlg.setAttribute('open','');
+      dlg.scrollTop=0;
     }
+    function closePhoto(){if(dlg.close)dlg.close();else dlg.removeAttribute('open')}
     prev.onclick=()=>{if(page>0){page--;render();}};
     next.onclick=()=>{if(page+1<pages){page++;render();}};
     let origin;
@@ -336,7 +355,8 @@ G.Inquiry = (() => {
       return '<button type="button" class="inq-reward" aria-label="광고를 끝까지 보고 탐정의 해석 열기" data-reading="'+esc(id)+'"><svg aria-hidden="true" width="32" height="20" viewBox="0 0 32 20"><rect x="1" y="1" width="30" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" d="M5 5.5v9l6-4.5z"/><text x="12" y="14" font-family="Arial,sans-serif" font-size="11" font-weight="bold" fill="currentColor">AD</text></svg>탐정의 해석</button>';
     };
     const latest=discovery||(target&&facts[target.ids]?target.ids:null)||Object.keys(facts).reverse().find(id=>facts[id]&&list.some(([key])=>key===id));
-    const goals = list.filter(([id])=>id!==latest)
+    const recorded=ids=>ids.split(' ').every(id=>present.has(id));
+    const goals = list.filter(([id])=>id!==latest&&(facts[id]||recorded(id)))
       .map(
         ([ids, q, fact]) =>
           '<div>' + (facts[ids] ? '<b>✓ '+esc(q)+'</b>'+insight(ids) : '◇ ' + esc(q)) + '</div>',
@@ -345,7 +365,7 @@ G.Inquiry = (() => {
     const traces = Object.values(st.astra || {});
     const pending = list.filter(([id]) => !facts[id]);
     const enough=!target||rows.length>=target.ids.split(' ').length;
-    const question = enough?pending[0]?.[1]:null;
+    const question = pending.length&&recorded(pending[0][0])?pending[0][1]:null;
     const notes = rows.slice().reverse()
       .sort(([a],[b]) => Number(selected.has(b)) - Number(selected.has(a)))
       .map(([id,e]) =>
@@ -390,7 +410,7 @@ G.Inquiry = (() => {
         ...((practice||pending.length) && enough && rows.length
           ? [{ label: '근거 연결', primary: true, keep: true, onClick: connect }]
           : []),
-        { label: '계속 조사' },
+        G.Hands?.returnAction?.(c)||{ label: '계속 조사' },
       ],
       after(body) {
         for(const btn of body.querySelectorAll('[data-reading]'))btn.onclick=()=>requestReading(c,btn.dataset.reading);
@@ -445,6 +465,7 @@ G.Inquiry = (() => {
       if(!target)return commit();
       const size=target.ids.split(' ').length;
       if(selected.size!==size)return tell('이 의문에는 기록 '+size+'개가 필요해요.');
+      if(!recorded(target.ids))return open(c,null,false,'이 기록만으로는 결론을 내리기 어려워요. 현장을 더 살펴보세요.');
       const options=[target.yes,target.no];
       if(Math.random()<0.5)options.reverse();
       const evidence=rows.filter(([id])=>selected.has(id)).map(([id,r])=>'<details><summary>'+(G.Space.evidencePhoto?.(id)?'<img class="verdict-photo" alt="" src="'+G.Space.evidencePhoto(id)+'">':'')+esc(r.name)+'</summary><p>'+esc(r.text)+'</p></details>').join('');
@@ -490,5 +511,5 @@ G.Inquiry = (() => {
       '</details>'
     );
   }
-  return { canRead, open, compare, pinned, entries, rules, match, available };
+  return { canRead, open, compare, pinned, entries, rules, match, available, board };
 })();

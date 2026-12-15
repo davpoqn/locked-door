@@ -106,6 +106,7 @@ G.Mechanism=(()=>{
     const kind=type(c,p,G.Fieldwork?.modeOf?.(c,p.lock));
     const cut=!!devices[p.model]&&body.clientHeight>=90;
     const duration=cut?850:phys?750:550;
+    if(G.Resonance?.show(body,c,p,duration))return duration;
     const target=cut?body:bar.querySelector('.bt-notches');
     if(!target)return 0;
     const frame=document.createElement('span');

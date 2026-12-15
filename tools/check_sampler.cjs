@@ -134,9 +134,14 @@ async function check(root,subset) {
   const c={themeId:books[0].id,st:{hints:1}}, gate={lock:{id:'example',type:'choice'}};
   G.Play.cur=c;ads=[];G.Save.reset();
   const demo=()=>G.Sampler.demo(c,gate,()=>{}).onClick();
-  outcome=false;demo();await settle();hide();assert(!c.st.demos);
-  outcome=true;demo();await settle();assert(c.st.demos.example);hide();
-  demo();await settle();hide();assert.equal(ads.length,2);assert.equal(c.st.hints,1);
+  for(outcome of [false,true,'fail']){
+    const snapshot=JSON.stringify(c.st);
+    assert.equal(G.Sampler.demo(c,gate,()=>{}).label,'조작 시범');
+    demo();await settle();assert.match(modal.title,/조작 시범/);hide();
+    assert.equal(JSON.stringify(c.st),snapshot);
+    await G.Shop.showAd('demo',ok=>assert(ok));
+  }
+  assert.equal(ads.length,0);assert.equal(c.st.hints,1);
   for(outcome of [true,false]){
     reward=null;
     await G.Shop.showAd('hint',ok=>{reward=ok});hide();

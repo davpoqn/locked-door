@@ -412,6 +412,67 @@ function archivalFloor(x,rm,style,r){
       }
     }
   }
+  if(book===9&&rm.title==='돌 발코니'){
+    // A settled frost. Only the separate snow-walk prop carries footprints.
+    box(0,0,w,h,'#9da9bba1');
+    for(let i=0;i<160;i++){
+      const a=r()*w,b=r()*h;
+      moss(a,b,.2+r()*.87,.18+r()*.36,i%4?'#c5d1dd49':'#45516931');
+    }
+    for(let i=0;i<900;i++){
+      const a=r()*w,b=r()*h;
+      box(a,b,.013+r()*.035,.012,i%4?'#e0e9f58f':'#49596752');
+    }
+  }
+  if(book===13&&rm.title==='고대 시계실'){
+    // Dark basalt expansion strips on the vestibule side of the iron wall.
+    // Cool honed marble, with seams aligned to the existing 90 cm tile.
+    // No symbols, numerals or traces inside the sealed part of the vault.
+    for(let j=2;j*.9<h;j++)for(let i=0;i*.9<w;i++){
+      const a=i*.9,b=j*.9;
+      box(a+.015,b+.015,.87,.87,(i+j)%2?'#3437436b':'#ede5d332');
+      for(let k=0;k<12;k++){
+        moss(a+r()*.9,b+r()*.9,.08+r()*.29,.04+r()*.16,k%2?'#211f2a27':'#fff3d71c');
+      }
+      stroke(a+.028,b+.035,a+.865,b+.035,'#fffbde45',.009);
+      stroke(a+.035,b+.028,a+.035,b+.86,'#fffbde35',.009);
+      for(const side of [-1,1]){
+        const u=a+.45+.43*side;
+        stroke(u,b+.02,u-.13*side,b+.14,'#85755d80',.012);
+        stroke(u,b+.88,u-.13*side,b+.76,'#85755d80',.012);
+      }
+    }
+    for(const y of [.17,1.38,1.72]){
+      box(0,y,w,.078,'#343542cf');
+      box(0,y+.009,w,.014,'#b599717d');
+      box(0,y+.06,w,.009,'#efd4aa89');
+    }
+    for(let j=0;j<130;j++)moss(r()*w,1.57+(r()-.5)*.23,.12+r()*.28,.04+r()*.17,'#17141834');
+    for(const a of [.31,w-.48]){
+      box(a,1.8,.17,h-2,'#403b3795');
+      box(a+.012,1.8,.018,h-2,'#ae91706e');
+    }
+  }
+  if(book===14&&rm.title==='부민관 강당'){
+    // Terrazzo aisle inlaid between the fixed seat rows. No new prop,
+    // line of travel or carpet sound surface is created.
+    const c=w/2;
+    box(c-1.35,2.7,2.7,h-3.2,'#612d2846');
+    for(const sign of [-1,1]){
+      const u=c+sign*1.44;
+      box(u-.095,2.7,.19,h-3.2,'#4e3232b8');
+      for(const dx of [-.084,-.046,.046,.084])box(u+dx,2.7,.017,h-3.2,'#dbb57aab');
+      for(let j=2.78;j<h-.6;j+=.23){
+        stroke(u-.039,j,u+.039,j+.064,'#d2b781ba',.016);
+        stroke(u+.039,j+.064,u-.039,j+.127,'#d2b781ba',.016);
+      }
+      for(const v of [5,6.4,7.8,9.2])moss(c+sign*4.2,v,1.99,.57,'#30232177');
+    }
+    for(let j=0;j<3000;j++){
+      const a=c+(r()-.5)*5.1,b=2.7+r()*(h-3.2);
+      box(a,b,.01+r()*.041,.01+r()*.019,j%3?'#c8ad8a54':'#25171359');
+    }
+  }
   if(book===13&&rm.title==='앞뜰과 분수'){
     // Rainwater drains on the east side of the chapel, interrupted pavers
     // follow the elevation of the rose window and ring the existing fountain.

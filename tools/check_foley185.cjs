@@ -100,7 +100,20 @@ for(const root of process.argv.length>2?process.argv.slice(2):['app']){
   assert.equal(f.material({model:'vestibule-window'}, {label:'덧문 틈으로 들여다본다'}),'');
   assert.equal(f.material({model:'vestibule-window'}, {label:'창문을 연다'}),'hinge');
   assert.equal(f.material({model:'cuckoo-clock'}, {label:'바늘을 돌린다'}),'clockwork');
-  for(const k of ['tatami','boards','gravel','carpet','stone','mud','rail','snow','pine'])assert(surfaces.has(k),k);
+  // Compare against the packaged catalogue. A full build with missing room
+  // files must still fail, even if exactly eleven directories are present.
+  const catalog={G:{}};
+  catalog.window=catalog;
+  vm.runInNewContext(fs.readFileSync(root+'/themes/catalog.js','utf8'),catalog);
+  const books=Array.from(catalog.G.CATALOG,t=>t.id).filter(id=>/^\d\d-/.test(id)&&!id.startsWith('00-')).sort();
+  const small=books.length===11;
+  const ids=small?[...require('./edition.mjs').first11].sort():Array.from({length:19},(_,i)=>String(i+1).padStart(2,'0'));
+  assert.deepEqual(books.map(id=>id.slice(0,2)),ids,root+' catalogue');
+  assert.deepEqual([...new Set(rooms.map(r=>r.theme))].sort(),books,root+' room sets');
+  const expected=['tatami','boards','gravel','carpet','stone','mud','snow','earth','tile','sand','grass'];
+  // Train rails and pine needles occur only in stories outside first11.
+  if(!small)expected.push('rail','pine');
+  for(const k of expected)assert(surfaces.has(k),k);
   const cues=[...materials,...Array.from(surfaces,s=>'step:'+s)];
   for(const k of cues){
     const data=f.render(k,1,'room'),variant=f.render(k,2,'hall');
@@ -108,8 +121,7 @@ for(const root of process.argv.length>2?process.argv.slice(2):['app']){
     assert(data.some((v,i)=>Math.abs(v)>.02&&v!==variant[i]),k);
     assert(Math.abs(data.at(-1))<.001,k);
   }
-  assert.equal(new Set(rooms.map(r=>r.theme)).size,19);
-  assert.equal(rooms.length,219);
+  assert.equal(rooms.length,small?118:219);
   console.log('PASS',root,{rooms:rooms.length,props,actions,silent,walkable,checks,admissions,
     surfaces:[...surfaces],spaces:[...spaces],materials:[...materials]});
 }

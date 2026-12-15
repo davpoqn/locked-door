@@ -686,6 +686,19 @@ G.Library3D = (() => {
   let firstTour=false,moveTimer=0,pendingDoor=null;
   function enterStudy(walk=false,fromShelf=false){
     phase='study';resetWorld();setStudy(true);studyLayout();
+    if(!fromShelf){
+      const visit=run;
+      if(G.Experience?.ask(()=>{
+        if(alive(visit)&&phase==='study')beginVisit(walk,false);
+      })){
+        pendingDoor=null;clearTimeout(moveTimer);
+        $('study-guide').hidden=$('study-move').hidden=true;
+        return;
+      }
+    }
+    beginVisit(walk,fromShelf);
+  }
+  function beginVisit(walk,fromShelf){
     const data=G.Save.data;
     // Only returning from the shelf continues the first visit.
     if(!fromShelf){
@@ -940,6 +953,7 @@ G.Library3D = (() => {
     try { $('lib-bm-note').focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
   }
   function hideSheets() {
+    G.FrontRow?.close();
     ['lib-bm', 'lib-note', 'lib-pages', 'lib-last', 'lib-rec', 'lib-bubble', 'lib-badge', 'lib-fly'].forEach((k) => { const el = $(k); if (el) el.hidden = true; });
     const rv = $('lib-reveal'); if (rv) rv.classList.add('off');
   }
@@ -1000,6 +1014,7 @@ G.Library3D = (() => {
   }
   // 사건 기록 카드. drop: 도장이 위에서 쾅 찍힌다
   function fillRecord(t, info, drop) {
+    G.FrontRow?.attach($('lib-rec-btns'), t, drop);
     const st = G.Themes.stages(t.id), d = new Date(info.at), who = info.by || playerName();
     $('lib-rec-dl').innerHTML = `<dt>사건</dt><dd>${esc(t.title)} · ${st ? `총 ${st.length}장, ` : ''}공간 ${t.rooms.length}곳</dd>
       ${t.legacy ? '' : `<dt>원작</dt><dd lang="und">${esc(t.original)}</dd><dt>작가</dt><dd>${esc(t.authorKo)} (${esc(t.author)}), ${t.year}</dd>`}
@@ -1019,6 +1034,7 @@ G.Library3D = (() => {
   }
   // 위쪽 "도장 n / 19"
   function updateCount(pop) {
+    G.FrontRow?.collect();
     const el = $('lib-count'); if (!el) return;
     const m = medal();
     if (!m.total) { el.hidden = true; return; }
@@ -1660,7 +1676,7 @@ G.Library3D = (() => {
     }
     frame();
   }
-  function stop() { firstTour=false;clearTimeout(moveTimer);setStudy(false);cv.style.opacity='';running = false; cancelAnimationFrame(raf); ++run; tweens = []; walking = false; hideSheets(); }
+  function stop() { G.Experience?.detach();firstTour=false;clearTimeout(moveTimer);setStudy(false);cv.style.opacity='';running = false; cancelAnimationFrame(raf); ++run; tweens = []; walking = false; hideSheets(); }
   function screen(name) {
     if (name === 'library') return;
     if (running) stop();

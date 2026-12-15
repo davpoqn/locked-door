@@ -9,6 +9,9 @@ G.KR19 = (() => {
   });
   const packs = Object.freeze(Object.keys(sets).map(code => 'pack:3:' + code));
   const available = () => G.Themes.all().length === 19 && (!!G.Store?.iap || (!!G.WEBTEST && !G.RELEASE));
+  // The smaller catalogue only exposes its own single-book offers.
+  const canBrowse = () => available() || (G.Themes.all().length===11 &&
+    (!!G.Store?.iap || (!!G.WEBTEST && !G.RELEASE)));
   function quote(sku) {
     if (!Object.prototype.hasOwnProperty.call(prices, sku)) throw new Error('Unknown KR19 SKU');
     const amount = prices[sku];
@@ -49,7 +52,7 @@ G.KR19 = (() => {
     });
   }
   function preview() {
-    if (!available()) return;
+    if (!canBrowse()) return;
     if (simulated()) return sheet();
     // 로딩 도중 닫았거나 다른 창으로 이동한 경우에는 끼어들지 않는다.
     let active = true;
@@ -63,28 +66,35 @@ G.KR19 = (() => {
     });
   }
   function sheet() {
-    if (!available()) return;
+    if (!canBrowse()) return;
+    const full=available();
     const one = G.Themes.all().map(t=>'theme:'+t.id).filter(s=>G.Shop.canBuy(s) && price(s));
     const more = G.Themes.all().filter(t=>G.Shop.canBuy('theme:'+t.id));
-    const registered = packs.filter(s=>G.Shop.canBuy(s) && price(s));
+    const registered = full ? packs.filter(s=>G.Shop.canBuy(s) && price(s)) : [];
     const action = (key,text,detail,amount='') =>
       '<button type="button" class="kr-offer" data-offer="'+esc(key)+'"><strong>'+esc(text)+'</strong>'+
       '<b>'+esc(amount)+' ›</b><small>'+esc(detail)+'</small></button>';
-    const row = sku => G.Shop.canBuy(sku) && price(sku) ? action(sku,title(sku),desc(sku),price(sku)) : '';
-    const all = ['master','all19','adfree'].map(row).join('');
+    const row = sku => {
+      if(!G.Shop.canBuy(sku) || !price(sku))return '';
+      if(sku.startsWith('theme:'))return action(sku,'〈'+name(sku.slice(6))+'〉','',price(sku));
+      return action(sku,title(sku),desc(sku),price(sku));
+    };
+    const all = full ? ['master','all19','adfree'].map(row).join('') : '';
     const commonPrice = skus => skus.length && skus.every(s=>price(s)===price(skus[0])) ? price(skus[0]) : '';
-    const cards = all + (one.length ? action('single','한 편 소장','한 편 영구 소장과 해당 사건 광고 제거',commonPrice(one)) : '') +
-      (more.length>=3 && (simulated() || registered.length) ? action('bundle','세 편 소장','세 편 영구 소장과 해당 사건 광고 제거',commonPrice(registered)) : '');
+    const cards = full ? all + (one.length ? action('single','한 편 소장','한 편 영구 소장과 해당 사건 광고 제거',commonPrice(one)) : '') +
+      (registered.length ? action('bundle','세 편 소장','세 편 영구 소장과 해당 사건 광고 제거',commonPrice(registered)) : '') : one.map(row).join('');
     const p = quote('master');
-    const comparable = simulated() || ['master','adfree',...G.Themes.all().map(t=>'theme:'+t.id)].every(s=>G.Store.sameKRW(s));
-    const discount = comparable && G.Shop.canBuy('master') ? '<div class="kr-note">마스터는 한 편씩 19편과 광고 제거를 따로 산 합계 ' +
-      G.Shop.won(p.base) + '보다 ' + p.percent + '% 저렴합니다.</div>' : '';
-    const status = ['소장 ' + G.Themes.all().filter(t=>G.Shop.owns(t.id)).length + ' / 19권', G.Shop.adFree()?'광고 제거 적용 중':''].filter(Boolean).join(' · ');
+    const comparable = full && (simulated() || ['master','adfree',...G.Themes.all().map(t=>'theme:'+t.id)].every(s=>G.Store.sameKRW(s)));
+    const discount = comparable && G.Shop.canBuy('master') && price('master') ? '<div class="kr-note">마스터는 단편 19권과 광고 제거를 따로 산 합계 ' +
+      G.Shop.won(p.base) + '보다 ' + p.percent + '% 저렴해요.</div>' : '';
+    const note = full ? '사건을 하나 풀면 다음 책을 고를 수 있어요. 소장해도 선택권은 그대로예요.' :
+      '소장한 책에서는 광고가 사라져요. 무료 선택권은 그대로예요.';
+    const status = ['소장 ' + G.Themes.all().filter(t=>G.Shop.owns(t.id)).length + ' / '+G.Themes.all().length+'권', G.Shop.adFree()?'광고 제거 적용 중':''].filter(Boolean).join(' · ');
     G.UI.modal({title:'서재 소장 안내',cls:'kr-preview',html:
-      '<div class="kr-sheet"><div class="kr-special"><div class="kr-cap">탐정의 서재</div>'+
+      '<div class="kr-sheet kr-overview"><div class="kr-special"><div class="kr-cap">탐정의 서재</div>'+
       '<strong>'+esc(status)+'</strong></div>'+
-      (cards || '<p>더 구매할 수 있는 상품이 없습니다.</p>') +
-      '<div class="kr-note">한 편을 해결할 때마다 다음 책이 열려요. 구매해도 무료 선택권은 그대로 남아요.</div>'+discount+
+      (cards || (more.length ? '<p>지금은 책 가격을 확인할 수 없어요. 잠시 후 다시 확인해 주세요.</p>' : '<p>더 구매할 수 있는 상품이 없습니다.</p>')) +
+      (more.length ? '<div class="kr-note">'+note+'</div>' : '')+discount+
       (simulated()?'<div class="kr-foot">시험용 가격표 · 실제 결제 없음</div>':'')+'</div>',
       actions:[{label:'설정으로',onClick:()=>G.Screens.settings()}],
       after:body=>body.querySelectorAll('[data-offer]').forEach(b=>b.onclick=()=>{
@@ -92,7 +102,7 @@ G.KR19 = (() => {
         if (sku === 'single' || sku === 'bundle') {
           const multi=sku==='bundle';
           const rows = (multi?registered:one).map(row).join('');
-          const info = multi?'<p>아래 조합 중에서 고르세요. 직접 고르면 함께 구매할 수 있는 책이 표시됩니다.</p>':'';
+          const info = multi?'<p>아래 조합 중에서 고르세요. 직접 고르면 함께 구매할 수 있는 책이 표시됩니다.</p>':'<p>소장한 책에서는 광고가 사라져요.</p>';
           const actions = [{label:'목록으로',onClick:sheet}];
           if (multi) actions.push({label:'직접 고르기',primary:true,onClick:()=>choose(more,registered)});
           return G.UI.modal({title:multi?'세 편 소장':'한 편 소장',cls:'kr-preview',back:sheet,actions,
@@ -104,7 +114,7 @@ G.KR19 = (() => {
   }
   function choose(themes,registered) {
     const sets = registered.map(G.Store.packBooks);
-    const possible = id => simulated() || sets.some(ids=>ids.includes(id) && [...selected].every(s=>ids.includes(s)));
+    const possible = id => sets.some(ids=>ids.includes(id) && [...selected].every(s=>ids.includes(s)));
     const selected = new Set();
     let active=true;
     G.UI.modal({title:'세 편 고르기',cls:'kr-preview',close:()=>{active=false;},back:sheet,
@@ -113,7 +123,7 @@ G.KR19 = (() => {
       actions:[{label:'목록으로',onClick:sheet},{label:'0 / 3',keep:true,primary:true,onClick:()=>{
         if (selected.size !== 3) return;
         const sku=G.Store.packSku([...selected]);
-        const ok=sku && (simulated() || registered.includes(sku));
+        const ok=sku && registered.includes(sku);
         if (!active) return;
         if (ok && price(sku)) return confirm(sku,sheet);
         G.UI.toast('이 조합은 현재 스토어에서 구매할 수 없어요.',3500);
@@ -128,5 +138,5 @@ G.KR19 = (() => {
         });
       }});
   }
-  return { prices, quote, packs, sets, preview, available };
+  return { prices, quote, packs, sets, preview, available, canBrowse };
 })();

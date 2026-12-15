@@ -7,7 +7,8 @@ const root = process.argv[2] || 'app';
 const read = file => fs.readFileSync(path.join(root,file),'utf8');
 const G = { Space: { debug: { entries: [] } } };   // 3D 화면 없이 돌린다(breakthrough.js 가 보이는 물건을 G.Space.debug 에서 찾는다)
 let modal, storage = {}, earned = 0, traces = 0, rooms = 0, locks = 0;
-const paint = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }) }, { get: (obj,key) => obj[key] || (()=>{}) });
+const gradient = () => ({ addColorStop() {} });
+const paint = new Proxy({ createRadialGradient: gradient, createLinearGradient: gradient }, { get: (obj,key) => obj[key] || (()=>{}) });
 const ctx = {G, document:{createElement:()=>({getContext:()=>paint})}, matchMedia:()=>({matches:true}), requestAnimationFrame(){}, setTimeout(){}, clearTimeout(){}};
 ctx.window = ctx; ctx.self = ctx;
 function run(file) { vm.runInNewContext(read(file),ctx,{filename:file}); }
@@ -78,6 +79,11 @@ for (const t of G.CATALOG) {
       if(distractor){
         c.st.pinned=[...vals.slice(1),distractor.id];
         storage.journal=c.st.pinned.map(id=>({n,name:id,k:n+':'+id+':',text:'관찰'}));
+        G.Inquiry.open();assert(!modal.html.includes(d.focus.q));
+        modal.actions[0].onClick();
+        assert.equal(modal.title,'추리 수첩','missing observation leaked a verdict');
+        assert(!modal.actions.some(b=>b.label===d.focus.yes||b.label===d.focus.no));
+        storage.journal.push({n,name:vals[0],k:n+':'+vals[0]+':',text:'관찰'});
         G.Inquiry.open();modal.actions[0].onClick();
         modal.actions.find(b=>b.label===d.focus.yes).onClick();
         assert(!c.st.deductions[link[0]],'wrong evidence received credit');

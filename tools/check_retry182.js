@@ -44,8 +44,10 @@ for(const {id:t} of G.CATALOG.filter(t=>!t.tutorial)){
       for(let i=0;i<reels.length;i++){
        const dial=reels[i]
        let k=opts(i).length+2
-       while(k-->0&&dial.getAttribute('aria-valuetext')!==wrong[i])turn(dial)
+       const shown=G.Studies186?.label(key,c.st.inv,wrong[i])??wrong[i];
+       while(k-->0&&dial.getAttribute('aria-valuetext')!==shown)turn(dial)
        must(k>=0,'wrong selection unavailable '+i)
+       if(shown!==wrong[i])must(state.draft[i]===wrong[i],'display name changed the saved value')
       }
     }else for(let i=0;i<inputs.length;i++)inputs[i].value=wrong[i]
     submit()

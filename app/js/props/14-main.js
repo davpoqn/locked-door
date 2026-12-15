@@ -398,10 +398,40 @@
     desc: '둥근 팔걸이와 단추 누빔 등받이의 3인용 소파, 마호가니 둥근 발. 13장 「암록색 소파」(유불란 서재, 기본색), 1장 「종려수·파초 그늘 아래 소파」, 9장 아뜨리에 소파. 고증 추정(모양). 상태: o.color 천 색(기본 암록 0x2f4a3a), o.w 폭.',
     build: (o = {}) => sofa(o.w || 1.9, o.color || C.amnok, o),
   });
+  // The described powder transfer belongs to one velvet armrest. Paint
+  // it on the cylinder's own UVs, so no hovering plane or extra hit area.
+  function powderTransfer() {
+    return TX('armrest-powder',384,512,(x,w,h)=>{
+      const r=rng(17);
+      x.fillStyle='#5d392a';x.fillRect(0,0,w,h);
+      for(let i=0;i<5900;i++){
+        x.fillStyle=r()>.5?'#24141736':'#a5795942';
+        x.fillRect(r()*w,r()*h,1,1+r()*4);
+      }
+      x.save();x.translate(w*.5,h*.36);x.rotate(-.28);
+      const press=(u,v,a,b,t)=>{
+        x.save();x.translate(u,v);x.rotate(t);
+        for(let i=0;i<a*b*3;i++){
+          const dx=r()*2-1,dy=r()*2-1;
+          if(dx*dx+dy*dy>1||r()<.2)continue;
+          x.fillStyle=i%4?'#ead7b489':'#fff8e7a3';
+          x.fillRect(dx*a,dy*b,1.7,1+r()*2);
+        }
+        x.restore();
+      };
+      press(1,7,24,22,0);press(3,25,18,9,.15);
+      for(let j=0;j<4;j++)press(19-12*j,-24-(j===1?8:j===3?-6:3),4.9,j===3?13:19,.07*(2-j));
+      press(-23,-3,6,14,-.51);x.restore();
+    });
+  }
   function armchair(c, o = {}) {
     const g = new THREE.Group(), W = 0.78, D = 0.8;
     add(g, B(W - 0.04, 0.2, D - 0.04, c, 0, 0.2, 0, { t: 0.007 }), B(W - 0.36, 0.13, D - 0.24, c, 0, 0.365, 0.06, { t: 0.006 }), B(W - 0.1, 0.5, 0.18, c, 0, 0.6, -D / 2 + 0.11, { t: 0.007 }));
     [-1, 1].forEach((s) => add(g, B(0.16, 0.34, D - 0.06, c, s * (W / 2 - 0.09), 0.42, 0, { t: 0.007 }), Y(0.09, 0.09, D - 0.06, c, s * (W / 2 - 0.09), 0.6, 0, { rx: HP, seg: 14 })));
+    if(o.powder){
+      const arm=g.children.find(m=>m.geometry?.parameters?.radiusTop===.09 && m.position.x<0);
+      if(arm)arm.material=new THREE.MeshPhongMaterial({map:powderTransfer(),specular:0x16110e,shininess:11,userData:{fieldwork:true}});
+    }
     [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => g.add(Y(0.03, 0.025, 0.1, C.mahogD, sx * (W / 2 - 0.07), 0.05, sz * (D / 2 - 0.07), { seg: 10 }))));
     return g;
   }

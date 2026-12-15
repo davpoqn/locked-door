@@ -7,7 +7,12 @@ G.Save = (() => {
   let data = null;
 
   function load() {
-    try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { data = {}; }
+    try {
+      const raw=localStorage.getItem(KEY);
+      // Decide before introSeen, defaults, or an empty shelf are written.
+      // Existing profiles (even very old ones) never get a new onboarding step.
+      data = raw===null ? {experience186:{pending:true}} : JSON.parse(raw)||{};
+    } catch (e) { data = {}; }
     data.themes = data.themes || {};
     return data;
   }
@@ -92,6 +97,7 @@ G.Save = (() => {
 
   // 테마 하나를 처음부터(그 테마의 공간·가방·수첩·그림을 지운다). 마지막 위치가 이 테마면 그것도 지운다.
   function resetTheme(themeId) {
+    G.Experience?.complete?.(themeId);
     delete data.themes[themeId];
     if (data.last && data.last.theme === themeId) delete data.last;
     try { Object.keys(localStorage).filter((k) => k.startsWith(`${DRAW}${themeId}.`)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* 저장소 막힘 */ }

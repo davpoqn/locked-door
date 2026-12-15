@@ -188,7 +188,6 @@
             },
           });
       }
-      if (o.done) acts.push({ label: '추리 수첩', onClick: () => G.Inquiry.open(c) });
       acts.push({
         label: '돌려 보기',
         quiet: true,

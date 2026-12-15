@@ -57,34 +57,40 @@ G.dress = function (group, rm, W, D, H, fp) {
     made.push(map, m);
     return m;
   }
+  // A quiet woven runner. Keep the carpet, its shape and its foley surface
+  // but replace the oversized central glyph with repeatable loom motifs.
+  function brocade(c) {
+    const theatre=k===14 && n===1;
+    c.save();
+    c.fillStyle=theatre?'#4f2731':accent;c.fillRect(0,0,512,512);
+    const wash=c.createLinearGradient(0,0,512,0);
+    for(const [t,col] of [[0,'#150e178e'],[.28,'#b9957836'],[.47,'#1d111a14'],[.65,'#bd9b7430'],[1,'#120e1a89']])wash.addColorStop(t,col);
+    c.fillStyle=wash;c.fillRect(0,0,512,512);
+    for(let y=0;y<=512;y+=18)for(let x=0;x<=512;x+=29){
+      const u=x+(y%36?14.5:0);
+      c.fillStyle=theatre?'#d6b48438':'#dfba8925';
+      c.beginPath();c.moveTo(u,y-6);c.quadraticCurveTo(u+7,y+1,u,y+5);
+      c.quadraticCurveTo(u-7,y+1,u,y-6);c.fill();
+    }
+    for(const [i,col,b] of [[4,'#ae8954',2],[9,'#18121b',5],[24,'#ac8250',1],[29,'#d2a670',1],[36,'#281621',5],[41,'#e3b3728c',1]]){
+      c.strokeStyle=col;c.lineWidth=b;c.strokeRect(i,i,512-i*2,512-i*2);
+    }
+    c.lineWidth=1.4;c.strokeStyle='#d0a872b6';
+    for(let i=0;i<4;i++){
+      for(let j=0;j<22;j++){
+        const q=24+j*22;
+        c.beginPath();c.moveTo(q,17);c.bezierCurveTo(q+5,8,q+16,25,q+22,17);c.stroke();
+      }
+      c.translate(512,0);c.rotate(Math.PI/2);
+    }
+    for(let i=0;i<512;i++){
+      c.fillStyle=i%2?'#d9a57d0e':'#120c1415';c.fillRect(0,i,512,1);
+    }
+    c.restore();
+  }
   let pat = matArt((c) => {
     if (!outside) {
-      c.fillStyle = accent;
-      c.fillRect(0, 0, 512, 512);
-      c.strokeStyle = '#d3af75';
-      for (let i of [5, 12, 27, 38, 46]) c.strokeRect(i, i, 512 - i * 2, 512 - i * 2);
-      for (let i = 0; i < 4; i++) {
-        for (let j = 0; j < 18; j++) {
-          c.beginPath();
-          c.moveTo(42 + j * 24, 25);
-          c.lineTo(54 + j * 24, 15);
-          c.lineTo(66 + j * 24, 25);
-          c.lineTo(54 + j * 24, 35);
-          c.closePath();
-          c.stroke();
-        }
-        c.translate(512, 0);
-        c.rotate(Math.PI / 2);
-      }
-      c.save();
-      c.translate(256, 256);
-      for (let i = 0; i < 16; i++) {
-        c.rotate(Math.PI / 8);
-        c.beginPath();
-        c.ellipse(0, 73, 18, 83, 0, 0, Math.PI * 2);
-        c.stroke();
-      }
-      c.restore();
+      brocade(c);
       for (let i = 0; i < 7000; i++) {
         c.fillStyle = rand() > 0.5 ? '#0002' : '#fff1';
         c.fillRect(rand() * 512, rand() * 512, rand() * 8, 1);
@@ -109,7 +115,7 @@ G.dress = function (group, rm, W, D, H, fp) {
     let rug = mesh(new T.PlaneGeometry(W * broad, D * (outside ? 1 : 0.47)), pat, W * 0.5, 0.006, D * 0.53);
     rug.rotation.x = -Math.PI / 2;
     if(!outside)rug.userData.foley='carpet';
-    pat.opacity = outside ? 0.95 : 0.74;
+    pat.opacity = outside ? 0.95 : k===14&&n===1 ? .91 : .78;
   }
   const free = (x, z) =>
     !(rm.props || []).some((p) => p.at && Math.hypot(p.at[0] - x, p.at[1] - z) < 1.36) &&

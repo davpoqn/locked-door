@@ -1,0 +1,54 @@
+/* A small brass-edged insert. The entire rectangle of each label is a target. */
+#experience186:not([open]){display:none}
+#experience186[open]{
+  position:fixed;inset:0;z-index:2200;margin:auto;box-sizing:border-box;
+  width:100%;height:100%;max-width:none;max-height:none;overflow:auto;
+  display:grid;place-items:center;border:0;background:#100b062e;
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  overscroll-behavior:contain}
+#experience186::backdrop{background:transparent}
+#experience186 section{
+  --brass:#cba66e;
+  /* The detective stands on the centre line. Keep the lower edge of
+     the plate just above the hat, including after an orientation change. */
+  transform:translateY(max(calc(-50% - 3vh),calc(-50vh + 50% + 12px + max(env(safe-area-inset-top),env(safe-area-inset-bottom)))));
+  position:relative;text-align:center;word-break:keep-all;overflow-wrap:normal;
+  width:min(100%,clamp(284px,74vw,302px));box-sizing:border-box;outline:0;
+  border:1px solid var(--brass);border-radius:6px;padding:10px;
+  color:#fff0cf;background:linear-gradient(132deg,#254842,#173731 53%,#132d29);
+  box-shadow:0 10px 30px #120b06ad,0 0 0 2px #211a10d9,inset 0 0 14px #060a09aa}
+#xp186-title,#xp186-notice{
+  color:inherit;font:700 19px/1.25 "Gowun Batang",Batang,serif;margin:4px 0 2px;
+  letter-spacing:normal;word-break:keep-all;overflow-wrap:normal}
+#xp186-notice{font-size:15px;font-weight:400;line-height:1.4;color:#efdbb6;margin:0 0 9px}
+#experience186 .xp-options{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;
+  border-top:1px solid #cba66e88;background:
+    linear-gradient(90deg,transparent,#bd9a627a 25% 75%,transparent) center / calc(100% - 20px) 1px no-repeat,
+    linear-gradient(transparent,#bd9a627a 25% 75%,transparent) center / 1px calc(100% - 20px) no-repeat}
+#experience186 section::before,#experience186 .xp-options::after{content:"";position:absolute;pointer-events:none}
+#experience186 section::before{inset:5px;border:1px solid #cba66e88;border-radius:2px}
+#experience186 .xp-options::after{
+  width:6px;height:6px;top:50%;left:50%;transform:translate(-50%,-50%) rotate(45deg);
+  background:var(--brass);box-shadow:0 0 0 3px #193932}
+#experience186 button{
+  display:grid;place-items:center;width:100%;min-height:61px;box-sizing:border-box;
+  border:0;box-shadow:none;border-radius:2px;padding:0 0 0 .08em;margin:0;
+  color:inherit;background:transparent;font:700 19px/1.4 "Gowun Batang",Batang,serif;
+  letter-spacing:.08em;white-space:nowrap;word-break:keep-all;text-shadow:0 1px 2px #0008;
+  touch-action:manipulation;cursor:pointer}
+#experience186 button:focus-visible{outline:2px solid #ffd694;outline-offset:-4px}
+@media(hover:hover){#experience186 button:hover{background:#f8d99812}}
+#experience186 button:active{background:#f8d99826}
+@media(orientation:landscape) and (min-width:510px){
+  #experience186 section{width:min(100%,438px)}
+  #xp186-title{margin-top:2px}
+  #xp186-notice{margin-bottom:6px}
+  #experience186 .xp-options{grid-template-columns:repeat(4,minmax(0,1fr));background:none}
+  #experience186 button+button{
+    background-image:linear-gradient(transparent,#bd9a627a 25% 75%,transparent);
+    background-position:left center;background-size:1px 100%;background-repeat:no-repeat}
+}
+@media(max-height:350px){#experience186 button{min-height:53px}}
+#modal .wb-open .fw-tip:empty,#modal .wb-open .i186-help:empty{display:none}
+#modal .dial-paper .xp-dial{font:700 14px/1.5 "Gowun Batang",Batang,serif;color:#254f45;word-break:keep-all;margin:6px 0 0}

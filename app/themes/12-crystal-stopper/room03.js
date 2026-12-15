@@ -56,9 +56,9 @@ G.registerRoom('12-crystal-stopper', 3, {
 (네 손 닿는 곳에 있다, 프라스빌. 너는 그걸 만졌다!)
 — Daubrecq</div>` },
     { id: 'receipts', model: 'loot-list-113', at: [3.9, 2.55], y: 0.79, rot: -15, if: 'drawer', name: '루슬로 자매의 연금 영수증',
-      look: '도브레크가 사촌 루슬로 자매에게 매달 주는 연금 영수증 묶음. 두 자매가 저마다 제 이름으로 서명했다. 외프라지(Euphrasie)는 곧게 내리긋는 t, 아델라이드(Adélaïde)는 고리 진 대문자 A와 끝을 말아 올린 e.',
-      looks: [{ if: '$hand', text: '루슬로 편지의 « Euphrasie » 서명은 이 영수증의 아델라이드 필체다.' }],
-      use: { rousselot: { set: '$hand', say: '편지를 영수증 옆에 나란히 놓았다. 서명은 « Euphrasie Rousselot »인데, 고리 진 A와 말아 올린 e는 아델라이드의 손이다. 언니가 동생 이름으로 서명했다. 실수가 아니라면, 신호다.' } } },
+      look: '도브레크가 사촌 루슬로 자매에게 매달 주는 연금 영수증 묶음. 두 자매가 저마다 제 이름으로 서명했다. 외프라지(Euphrasie)는 성의 끝 글자 t를 곧게 내리긋는다. 아델라이드(Adélaïde)는 e의 끝을 말아 올리고 t의 밑을 오른쪽으로 굽힌다.',
+      looks: [{ if: '$hand', text: '편지와 영수증에서 같은 소문자 둘을 얇은 종이에 본떴다.' }],
+      use: { rousselot: { set: '$hand', say: '편지를 영수증 옆에 나란히 놓았다. « Euphrasie Rousselot ». 편지 끝의 e와 t를 영수증의 같은 글자 위에 포개 본다. 이름과 손버릇이 엇갈렸다면, 이 편지는 무엇을 뜻할까?' } } },
     { id: 'cave', model: 'cave-a-liqueur', at: [5.3, 1.1], y: 0.75, rot: -30, state: { unstoppered: 'cave.open' }, name: '오래된 술병 세트',
       look: '흑단 칠에 놋쇠 상감, 크리스털 병 넷과 마개 넷. 프라스빌이 마개를 하나씩 뽑아 보았다. 모두 통짜 크리스털이다.',
       looks: [{ if: '$twisted', text: '마개 넷과 책상 끝 금빛 머리 마개는 돌려도 돌아가지 않는다. 이 방에 마개 모양으로 숨긴 것은 없다.' }],

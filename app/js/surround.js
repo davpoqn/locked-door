@@ -23,17 +23,18 @@ G.surround = function (group, room, w, d) {
     }
   }
   // Each strip faces away from the playing field, including the two side strips.
-  const pad=13;
+  // Extend just the apron, keeping rocks and paths near the playable edge.
+  const pad=out ? Math.max(16,Math.max(w,d)*2.5) : 13;
   for(let side=0;side<4;side++){
     const horizontal=side<2, length=horizontal?w:d;
-    const start=horizontal?-pad:0, end=horizontal?length+pad:length;
+    const start=horizontal?-13:0, end=horizontal?length+13:length;
     const at=(x,z,y,a,c,b,color,angle=0,light=1,geo=block)=>{
       const across=side===0?-z:side===1?d+z:side===2?-z:w+z;
       place(geo,horizontal?x:across,y,horizontal?across:x,horizontal?a:c,b,horizontal?c:a,color,angle,light);
     };
     const strip=(z,a,h,color)=>at(length/2,z,h/2-.019,end-start,a,h,color);
     const lip=wood?0x32241d:mine?0x403830:coast?0x424943:0x74654e;
-    strip(pad/2,pad,.006,wood?0x171519:mine?0x191716:coast?0x223b40:0x29291f);
+    at(length/2,pad/2,-.016,length+(horizontal?pad*2:0),pad,.006,wood?0x171519:mine?0x191716:coast?0x223b40:0x29291f);
     if(wood){
       // Shadowed adjoining floor, brass inlaid runner and threshold boards.
       for(let i=0;i<29;i++){

@@ -368,7 +368,7 @@ G.Sound = (() => {
   // 계속 나는 소리(비·바람·쉿)는 고리 버퍼, 띄엄띄엄 나는 소리(째깍·탁탁·물방울·종)는 0.2초마다 0.6초 앞까지 예약한다.
   // 방 데이터 ambience 와 검사 도구(tools/verify_rooms.mjs)가 이 목록을 읽는다.
   const AMB_KINDS = ['rain', 'wind', 'sea', 'fire', 'gaslamp', 'clock', 'insects', 'crowd', 'train', 'drip', 'bell', 'hum', 'foghorn', 'tram', 'steam', 'shakuhachi'];
-  const AMB_GAIN = 0.5, AMB_MAX = 3, FADE_IN = 2.5, FADE_OUT = 1.6, AHEAD = 0.6;
+  const AMB_GAIN = 0.5, AMB_MAX = 3, FADE_IN = 2.1, FADE_OUT = 2.1, AHEAD = 0.6;
   let ambOut = null, wanted = [], loops = {}, ambTimer = null, bufs = {};
 
   function longBuf(kind) {   // 4초짜리 흰·갈색 노이즈(1초짜리는 되풀이가 들린다). 갈색은 끝과 처음을 맞춰 이음매 딸깍을 없앤다.
@@ -624,13 +624,24 @@ G.Sound = (() => {
       if(first)param.setValueAtTime(value,t);
       else if(Math.abs(param.value-value)>eps)param.setTargetAtTime(value,t,.21);
     };
-    smooth(L.level.gain,a.level,.007);
+    // Leave space for a close action under several simultaneous ambience beds.
+    const count=first?wanted.length:Object.keys(loops).length;
+    smooth(L.level.gain,a.level/Math.sqrt(1+Math.max(0,count-1)*.34),.007);
     smooth(L.pan?.pan,a.pan,.012);
     smooth(L.air?.frequency,Math.min(a.cut,ctx.sampleRate*.44),45);
   }
+  function swell(param,at,seconds,up){
+    const from=up?0:Math.max(.0001,param.value);
+    param.cancelScheduledValues(at);
+    param.setValueAtTime(from,at);
+    for(let i=1;i<=12;i++){
+      const x=i*Math.PI/24;
+      param.linearRampToValueAtTime(up?Math.sin(x):from*Math.cos(x),at+seconds*i/12);
+    }
+  }
   function startLoop(name) {
     const L = { name, nodes: [], g: ctx.createGain() }, t = ctx.currentTime;
-    L.g.gain.setValueAtTime(0.0001, t); L.g.gain.linearRampToValueAtTime(1, t + FADE_IN);
+    swell(L.g.gain,t,FADE_IN,true);
     L.level=gain(L,1);
     L.air=filt(L,'lowpass',10000,-3);
     L.pan=ctx.createStereoPanner?keep(L,ctx.createStereoPanner()):null;
@@ -642,7 +653,7 @@ G.Sound = (() => {
   function endLoop(L) {
     const t = ctx.currentTime, g = L.g.gain;
     L.tick = null;
-    g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(0.0001, t + FADE_OUT);
+    swell(g,t,FADE_OUT,false);
     setTimeout(() => {
       L.nodes.forEach((n) => { try { if (n.stop) n.stop(); } catch (e) { /* 이미 멈춤 */ } try { n.disconnect(); } catch (e) { /* 이미 뗌 */ } });
       try { L.g.disconnect(); } catch (e) { /* 이미 뗌 */ }

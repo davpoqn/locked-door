@@ -4,6 +4,323 @@ window.G = window.G || {};
 G.Artisan = (() => {
   const T=THREE, V=T.Vector3, PI=Math.PI, TAU=2*PI;
   const garden=rm=>rm.theme==='01-yellow-room' && rm.title==='정원과 떡갈나무 숲';
+  // Each shot starts at the authored position. Columns are bounce palette,
+  // practical exposure (%), vertical angle and pan. First-person pan is in
+  // degrees to the right, overview pan / depth in % of the follow half-span.
+  // The optional final field replaces only the initial overview zoom.
+  const shots={
+    '1.1': ['leaf',97,32,1,-6], // 정원·창틀의 금빛 유지
+    '1.2': ['enamel',88,-15,-5], // 계단과 현관의 높이
+    '1.3': ['linen',76,-14,-9], // 실험대 모서리·타일 반사
+    '1.4': ['lamp',77,-17,7], // 방문과 바닥 흔적 보존
+    '1.5': ['oak',91,41,8,-18], // 서까래 아래 빈 마루
+    '1.6': ['mist',100,39,5,-17], // 연못 가장자리와 수목
+    '1.7': ['oak',89,-12,23], // 카운터와 벽걸이
+    '1.8': ['leaf',94,36,-16,-13], // 오두막·골목의 높이
+    '1.9': ['linen',92,42,15,-17], // 갤러리의 문과 계단
+    '1.10': ['blue',103,37,-9,-16], // 석벽과 석등
+    '2.1': ['oak',98,39,15,-15], // 서재 문턱과 안쪽 방
+    '2.2': ['linen',78,-13,4], // 샹들리에와 객실 원근
+    '2.3': ['mist',98,43,10,-13], // 창문·복도 경계
+    '2.4': ['enamel',81,-17,7], // 난로와 창가 가구
+    '2.5': ['blue',106,41,-16,-14], // 창과 헛간 경계
+    '2.6': ['linen',93,-16,-8], // 남자와 빈 방
+    '2.7': ['oak',93,-15,5], // 다락 천장과 사람
+    '3.1': ['iron',92,-14,0], // 감시소·궤도 수렴점
+    '3.2': ['coal',101,44,-13,-18], // 막장 분기
+    '3.3': ['coal',94,41,8,-10], // 방화문·탄차 궤도
+    '3.4': ['iron',92,47,12,-15], // 사무소와 갱도
+    '3.5': ['coal',98,-20,-17], // 항아리와 판벽
+    '3.6': ['coal',88,43,-10,-10], // 봉쇄벽과 인부
+    '3.7': ['iron',87,44,11,-13], // 벽석과 불탄 갱목
+    '3.8': ['iron',103,-11,6], // 덤프장 먼 벽
+    '3.9': ['iron',95,-10,0], // 승강기 상단
+    '4.0': ['lamp',85,-13,0], // 불상 전시대
+    '4.1': ['paper',55,-20,-5], // 하숙방 창과 다다미
+    '4.2': ['linen',95,-16,-25], // 테이블과 방문객
+    '4.3': ['paper',79,-20,7], // 미닫이와 방석
+    '4.4': ['paper',78,-23,10], // 침실 서안
+    '4.5': ['blue',98,47,-12,-7], // 좁은 대들보
+    '4.6': ['iron',102,44,-9,-6], // 헛간 가장자리
+    '4.7': ['mist',94,39,14,-8], // 지붕과 부두
+    '4.8': ['blue',78,-22,9], // 운전석과 등받이
+    '4.9': ['oak',92,-15,8], // 서재의 손님
+    '4.10': ['lamp',84,-16,-7], // 침대와 등잔
+    '4.11': ['paper',89,47,-15,-12], // 칸막이와 인물
+    '4.12': ['iron',106,-18,16], // 창고의 들보
+    '4.13': ['paper',49,-20,-10], // 첫 하숙방보다 잦아든 등빛
+    '5.0': ['oak',91,-15,12], // 사주와 책상
+    '5.1': ['leaf',84,39,6,-13], // 베란다 차양
+    '5.2': ['enamel',72,-16,18], // 진료대와 창가
+    '5.3': ['leaf',94,38,13,-12], // 헛간 지붕과 정원
+    '5.4': ['oak',91,-14,12], // 책상 너머 문틀
+    '5.5': ['linen',88,41,12,-14], // 타일과 커튼
+    '5.6': ['linen',88,-14,-6], // 창과 방문객
+    '5.7': ['paper',75,-16,-10], // 침대와 하인
+    '5.8': ['linen',85,43,8,-11], // 창가와 회랑
+    '5.9': ['oak',85,-15,-8], // 비서와 문
+    '5.10': ['iron',90,-13,13], // 차체 결
+    '5.11': ['lamp',87,42,-9,-9], // 양쪽 객실 경계
+    '5.12': ['oak',93,-13,20], // 피아노와 방문객
+    '5.13': ['lamp',77,-20,-12], // 서랍과 아파트
+    '5.14': ['blue',91,38,12,-19], // 울타리와 잔디
+    '5.15': ['linen',86,-17,9], // 창가와 웨이터
+    '5.16': ['lamp',66,-13,-4], // 홀 원근과 종업원
+    '6.1': ['blue',74,-18,-3], // 접시 선반과 개수대
+    '6.2': ['blue',95,41,-18,-9], // 계단과 좁은 복도
+    '6.3': ['lamp',98,48,-10,-8], // 층계의 인물 겹침
+    '6.4': ['iron',106,37,-8,-15], // 건물 입면
+    '6.5': ['linen',76,-18,8], // 침실 벽지와 사람
+    '6.6': ['linen',84,-13,13], // 증인과 심리장
+    '6.7': ['lamp',58,-18,12], // 탁상과 벽 수건
+    '6.8': ['oak',89,-18,-13], // 장인 옆 작업대
+    '6.9': ['blue',78,-14,-14], // 방문과 방주인
+    '6.10': ['lamp',83,41,0,-18], // 중앙 통로와 무대
+    '6.11': ['oak',84,-12,23], // 법정과 책상
+    '6.12': ['lamp',69,-13,9], // 장관과 벽난로
+    '7.0': ['iron',96,-14,8], // 유리창과 사무원
+    '7.1': ['blue',98,-14,-27], // 창과 테이블
+    '7.2': ['paper',83,47,7,-16], // 입구와 다다미
+    '7.3': ['paper',93,48,-10,-15], // 층계와 마루
+    '7.4': ['linen',84,-14,12], // 간이침대와 창
+    '7.5': ['mist',84,45,5,-14,0.41], // 해안 망대와 사람
+    '7.6': ['blue',84,-14,11], // 소파와 방문객
+    '7.7': ['paper',88,-24,-10], // 벽과 밥상
+    '7.8': ['lamp',95,39,8,-14], // 마당과 저택
+    '7.9': ['iron',96,41,-18,12], // 창고 옆 골목
+    '7.10': ['mist',103,47,-9,-17,0.47], // 바위와 해안 경계
+    '7.11': ['leaf',99,43,14,-8], // 우물길과 담
+    '7.12': ['coal',76,42,15,9], // 암벽 밝기
+    '8.0': ['blue',107,41,13,-13,0.26], // 벽과 벤치가 있는 골목
+    '8.1': ['paper',88,-22,-4], // 다락방 문틀
+    '8.2': ['lamp',90,53,11,-9,0.06], // 겹치는 들보 방향
+    '8.3': ['blue',102,51,-9,-10], // 천장과 앉은 자리
+    '8.4': ['paper',55,-21,-10], // 낮은 찻상과 사람
+    '8.5': ['paper',51,-20,13], // 사부로 방의 등잔
+    '8.6': ['blue',96,48,-10,-15], // 희미한 불빛의 바닥
+    '8.7': ['mist',92,53,-8,-19], // 복도를 가리는 높은 벽
+    '8.8': ['paper',52,-20,-12], // 현장 검증과 목격자
+    '8.9': ['paper',62,-23,-6], // 마지막 창살
+    '9.0': ['oak',97,43,7,-16], // 복도 깊이
+    '9.1': ['lamp',78,-12,-14], // 침실과 안락의자
+    '9.2': ['mist',79,-14,-7], // 침대·사람 명도차
+    '9.3': ['mist',94,37,-18,-12,0.34], // 바깥 돌난간
+    '9.4': ['lamp',86,-14,-7], // 책상과 샹들리에
+    '9.5': ['linen',92,47,14,-18,0.18], // 난간·계단
+    '9.6': ['oak',86,-13,-11], // 책장과 방문
+    '9.7': ['blue',104,-12,3], // 잠긴 서재 중앙
+    '9.8': ['lamp',75,-12,32], // 벽을 피해 인물 방향
+    '9.9': ['oak',79,-12,-7], // 침대와 뒷문
+    '10.0': ['lamp',80,-19,-4], // 실험대 표면
+    '10.1': ['blue',104,39,15,-9,0.16], // 등대 가는 길
+    '10.2': ['lamp',91,51,-6,-12], // 계단의 회전축
+    '10.3': ['blue',87,-14,9], // 등실 렌즈와 근무자
+    '10.4': ['mist',102,41,-17,9], // 젖은 암반
+    '10.5': ['lamp',79,-20,5], // 창고의 벽과 가까운 바닥
+    '10.6': ['lamp',72,-16,-22], // 무전 장비와 방문객
+    '10.7': ['blue',101,43,-12,-10], // 회랑 안쪽
+    '10.8': ['lamp',67,46,8,-9], // 관사 복도
+    '11.1': ['police',83,35,-12,-17], // 대문과 순사 옆얼굴
+    '11.2': ['paper',80,49,6,-9], // 다실의 창호
+    '11.3': ['leaf',90,41,-7,-12], // 정원과 대청
+    '11.4': ['paper',75,-22,-15], // 창과 서안
+    '11.5': ['police',93,33,-11,4,0.065], // 돌담과 순사
+    '11.6': ['police',80,-15,-2], // 경찰서 창구와 얼굴
+    '11.7': ['paper',78,-23,14], // 화로와 미닫이
+    '11.8': ['linen',85,-16,11], // 의자와 시험관
+    '11.9': ['oak',81,49,-8,-8], // 책상과 인물 사이
+    '12.0': ['blue',99,46,11,-9], // 빌라 칸막이
+    '12.1': ['linen',95,-15,12], // 문 옆 침대
+    '12.2': ['blue',82,43,8,-8], // 계단과 석재 반사
+    '12.3': ['lamp',78,-17,12], // 서재의 책상
+    '12.4': ['blue',65,-15,-28], // 하인 방 창문과 침대
+    '12.5': ['blue',95,-16,17], // 침대 옆 가구
+    '12.6': ['oak',84,49,15,-13], // 벽장 너머 서재
+    '12.7': ['mist',104,38,-13,7], // 성채의 문과 우물
+    '12.8': ['blue',99,42,15,-12], // 절벽 가장자리
+    '12.9': ['lamp',81,-20,0], // 지하 테이블과 등
+    '12.10': ['lamp',64,-17,20], // 호텔 창가와 벽면
+    '12.11': ['linen',83,44,7,-8], // 복도 원근
+    '12.12': ['oak',95,-16,16], // 경찰청 책상
+    '13.1': ['iron',104,39,-15,-12], // 돌계단과 분수
+    '13.2': ['gala',79,38,22,-18,0.19], // 홀 대계단과 벽난로
+    '13.3': ['lamp',72,-13,-33], // 장막과 진열장 사이
+    '13.4': ['lamp',85,49,-18,-10], // 대계단 뒤 문
+    '13.5': ['lamp',91,41,0,-15], // 축을 맞춘 아치
+    '13.6': ['iron',94,-18,5], // 종루 그림자
+    '13.7': ['blue',102,49,16,-20,0.2], // 강철문과 높은 칸막이
+    '13.8': ['enamel',85,-14,-22], // 창가의 탁자
+    '13.9': ['oak',93,45,-15,-13], // 서가의 그늘
+    '13.10': ['lamp',90,40,-16,-13], // 예배당 좌석과 단상
+    '13.11': ['blue',88,39,8,-14], // 묘소의 백석
+    '14.1': ['gala',97,-11,0], // 악단 뒤 무대막·금장·모직
+    '14.2': ['blue',79,47,17,-9], // 화장대와 옷장 경계
+    '14.3': ['blue',105,43,12,-13,0.26], // 골목 담장과 밤의 원근
+    '14.4': ['oak',93,-18,9], // 의자와 문틀
+    '14.5': ['linen',91,40,-13,-15], // 강당 단상과 좌우 객석
+    '14.6': ['enamel',53,-13,0], // 석고 표면과 조각대
+    '14.7': ['lamp',85,-14,10], // 침실 문·머리맡
+    '14.8': ['oak',82,-20,13], // 수집실의 바닥 질감
+    '14.9': ['leaf',92,40,13,-10], // 정원 나무와 창
+    '14.10': ['oak',101,-15,-7], // 응접실 창과 의자
+    '14.11': ['enamel',85,-19,-1], // 교장실의 낮은 탁자
+    '14.12': ['blue',102,-16,18], // 서재 벽과 탁상
+    '14.13': ['lamp',78,-22,-14], // 술집 상과 등잔
+    '14.14': ['blue',108,39,9,9,0.27], // 해안의 암석과 인물
+    '14.15': ['iron',89,42,15,-15], // 네거리 차량
+    '14.16': ['linen',78,-20,-8], // 창가의 원탁
+    '14.17': ['paper',90,47,13,-9], // 좁은 객차의 등받이
+    '14.18': ['mist',95,40,15,-14], // 옥상의 난간과 기둥
+    '14.19': ['lamp',95,42,-11,-16], // 초가와 마당
+    '15.0': ['oak',88,-13,0], // 객차 통로와 얼굴
+    '15.1': ['rail',100,37,-21,-15,0.191], // 기관차 운전실과 승무원
+    '15.2': ['rail',101,-9,13], // 기관고 차체와 하늘
+    '15.3': ['iron',95,42,13,-16], // 선로와 지면 경계
+    '15.4': ['police',88,-13,-5], // 파출소 조명
+    '15.5': ['iron',108,37,9,-16], // 축사 처마
+    '15.6': ['blue',112,37,-17,-13], // 나무 아래 인물
+    '15.7': ['iron',93,-14,19], // 기관고 서류와 책상
+    '15.8': ['paper',90,-19,-13], // 낮은 상과 장의사
+    '15.9': ['mist',92,-18,14], // 온실 유리와 인물
+    '15.10': ['paper',61,-18,10], // 안방의 다다미와 사람
+    '15.11': ['lamp',88,-13,13], // 대합실 벤치
+    '15.12': ['rail',96,53,-21,10,0.38], // 역 선로와 승강장
+    '16.1': ['lamp',64,-14,-3], // 찻집 창가 밝기
+    '16.2': ['blue',108,38,13,-9,0.19], // 큰길 맞은편 상점
+    '16.3': ['lamp',65,-17,8], // 서가·책등·고서
+    '16.4': ['paper',53,-21,11], // 안방의 짚결
+    '16.5': ['blue',94,-18,-10], // 개수대와 뒷문
+    '16.6': ['blue',93,34,8,-11], // 좁은 마당의 처마
+    '16.7': ['blue',76,-17,11], // 창살과 다다미
+    '16.8': ['blue',108,-13,9], // 골목의 인물과 등불
+    '16.9': ['paper',70,-15,3], // 하숙방과 책더미
+    '16.10': ['iron',96,43,-10,-13], // 가게 통로 그늘
+    '17.0': ['oak',94,-16,12], // 공장 지배인
+    '17.1': ['enamel',71,-21,-6], // 계산실 지폐와 작업대
+    '17.2': ['lamp',95,37,-8,-9], // 여관 문과 인물
+    '17.3': ['oak',88,-17,9], // 사다리와 가게
+    '17.4': ['paper',78,-21,-11], // 오후 창가와 서안
+    '17.5': ['lamp',83,-23,-14], // 창구와 바닥
+    '17.6': ['paper',57,-19,10], // 저녁의 등빛
+    '17.7': ['blue',109,36,19,-16], // 길가의 인물과 가판대
+    '17.8': ['iron',80,-13,-7], // 인쇄대의 종이
+    '17.9': ['paper',82,-21,-8], // 아침의 창과 방석
+    '18.0': ['leaf',96,40,-13,-15], // 대합 벤치와 버스 정류장
+    '18.1': ['blue',96,-17,15], // 침대와 동행
+    '18.2': ['linen',86,-13,-18], // 기둥과 출입문
+    '18.3': ['linen',91,49,-11,-17], // 복도와 시민
+    '18.4': ['oak',82,-18,6], // 주방의 창빛
+    '18.5': ['paper',89,-17,-17], // 침실 미닫이
+    '18.6': ['lamp',80,-20,-18], // 서재의 방문객
+    '18.7': ['mist',94,41,-9,-16], // 길·수레
+    '18.8': ['linen',93,49,10,-16], // 내부 복도와 난간
+    '18.9': ['blue',106,37,8,-13], // 정원 석등과 벤치
+    '18.10': ['blue',78,-13,-6], // 식탁보 반사
+    '18.11': ['paper',80,47,9,-10], // 여관 복도와 창호
+    '18.12': ['linen',83,-17,11], // 침실의 창
+    '19.1': ['enamel',87,-16,-7], // 병실 벽과 침대
+    '19.2': ['enamel',84,45,10,-11], // 복도의 소실점
+    '19.3': ['mist',82,-20,7], // 욕실 타일
+    '19.4': ['blue',87,-14,-14], // 가림막과 벽 음영
+    '19.5': ['linen',80,-12,0], // 교수실 아침의 원근
+    '19.6': ['leaf',95,39,11,-14], // 야외의 나뭇잎
+    '19.7': ['blue',100,45,-10,-12], // 창고와 절의 경계
+    '19.8': ['enamel',91,47,6,-13], // 해부실 벽과 작업대
+    '19.9': ['lamp',73,-12,0], // 교수실 밤의 원근
+    '19.10': ['blue',101,-16,-7], // 처음과 같은 병실 축
+  };
+  // Sky bounce, light reflected off the ground, warm key, and relative strengths.
+  const swatches={
+    leaf:  [0xb9d0df,0x564b39,0xffdda5,1.04,.98],
+    mist:  [0xb5c9d3,0x404143,0xeee4d0,1.11,.92],
+    linen: [0xb6cad5,0x594c43,0xfbe7cb,1.05,.92],
+    enamel:[0xacbfcf,0x4c4f4b,0xf7e6d5,1.02,.87],
+    iron:  [0xaec1d0,0x393239,0xf4d29f,1.11,.97],
+    blue:  [0x91abce,0x343142,0xf2cf9d,1.16,.96],
+    coal:  [0x849cb5,0x423024,0xffbd76,1.12,.91],
+    paper: [0xacc1cf,0x554438,0xf5dfc4,.96,.83],
+    oak:   [0xc0cbd6,0x523b31,0xffd6a0,1.03,.96],
+    lamp:  [0x939fb7,0x4a3024,0xffc689,1.06,.92],
+    gala:  [0x9e9ab9,0x582b2a,0xffda9d,1.16,1.12],
+    rail:  [0xacc5d3,0x464048,0xffddac,1.23,1.03],
+    police:[0xb6ccde,0x634a3c,0xf8dfc2,1.13,.86]
+  };
+  // In landscape the canopy, carriage and figures would exceed the
+  // short side of the viewport. Widen only the default near framing.
+  const wideClose={'5.1':1.34,'15.1':1.90};
+  function shot(rm,n){
+    if(!rm || !rm.theme || !/^\d\d-/.test(rm.theme))return null;
+    const key=parseInt(rm.theme,10)+'.'+n,raw=shots[key];
+    if(!raw)return null;
+    const [tone,power,angle,pan,depth=0,zoom]=raw;
+    return {tone,power:power/100,angle,pan,depth,zoom,wide:wideClose[key]||1,wideAngle:key==='15.1'?26:angle};
+  }
+  // Always start with the phase's original light values. Never change the
+  // on/off state or bake a temporary source (e.g. a torch) into a surface.
+  function illuminate(take,sky,ambient,sun,hand){
+    if(!take)return;
+    const [a,b,c,s,k]=swatches[take.tone],t=new T.Color();
+    sky.color.lerp(t.setHex(a),.43);sky.groundColor.lerp(t.setHex(b),.41);
+    sun.color.lerp(t.setHex(c),.33);
+    sky.intensity*=s;sun.intensity*=k;
+    ambient.intensity*=1+(s-1)*.55;
+    if(hand)hand.intensity*=take.power;
+  }
+
+  // Velvet drops and gilt passementerie painted in wall space behind the
+  // orchestra. The bandshell meets the stage but does not extend into the hall.
+  function bandshell(x,w,h,H) {
+    x.save();x.translate(w*.5,h);x.scale(w/9,-h/H);
+    const r=seed(1938);
+    const rect=(a,b,c,d,col)=>{x.fillStyle=col;x.fillRect(a,b,c,d)};
+    rect(-2.65,.26,5.3,3.43,'#221318b8');
+    const cloth=x.createLinearGradient(0,.34,0,3.6);
+    for(const [at,col] of [[0,'#240f19'],[.41,'#66232d'],[.75,'#802639'],[1,'#3c1821']])cloth.addColorStop(at,col);
+    rect(-2.43,.35,4.86,3.21,cloth);
+    for(let i=0;i<29;i++){
+      const a=-2.43+i*4.86/29,d=4.86/29;
+      const g=x.createLinearGradient(a,0,a+d,0);
+      for(const [t,c] of [[0,'#190c18c0'],[.4,'#b9574545'],[.6,'#ef8f6421'],[1,'#130d1aab']])g.addColorStop(t,c);
+      rect(a,.35,d+.003,3.2,g);
+    }
+    for(let j=0;j<1000;j++)rect(4.82*(r()-.5),.4+r()*3.06,.003,.014+r()*.08,r()>.5?'#f8cfb01d':'#1108182d');
+    for(let i=0;i<3;i++){
+      const a=-2.43+1.62*i;
+      for(let k=0;k<7;k++){
+        x.beginPath();x.moveTo(a,3.56);x.quadraticCurveTo(a+.81,1.94+.156*k,a+1.62,3.56);
+        x.lineTo(a,3.56);x.closePath();x.fillStyle=k%2?'#732334':'#501928';x.fill();
+        x.strokeStyle=k===0?'#e0b267':k===1?'#bc7848':'#ba535564';x.lineWidth=k===0?.028:.012;x.stroke();
+      }
+      for(let j=1;j<30;j++){
+        const t=j/30;rect(a+1.62*t,3.535-3.24*t*(1-t),.017,-.067-r()*.025,'#d09c54');
+      }
+    }
+    for(const side of [-1,1]){
+      x.save();x.scale(side,1);
+      rect(2.41,.22,.20,3.39,'#352026');
+      for(const u of [2.435,2.48,2.517,2.57]){
+        rect(u,.25,.017,3.29,'#bf8645');rect(u+.012,.25,.006,3.29,'#f6d996');
+      }
+      for(const v of [.22,.31,3.27,3.42])rect(2.38,v,.26,.05,'#ad7843');
+      x.restore();
+    }
+    for(const [v,d,c] of [[3.48,.17,'#392026'],[3.51,.025,'#d5965a'],[3.6,.05,'#b48b58'],[3.65,.019,'#f5d38a']])rect(-2.69,v,5.38,d,c);
+    for(let i=-19;i<=19;i++)rect(i*.131,3.55,.052,.042,'#edba75');
+    x.restore();
+  }
+  function stageLights(group){
+    // Static footlights sit on the existing fascia, clear of the right steps.
+    const band=relief(group,'Orchestra footlights');
+    for(let i=0;i<10;i++){
+      const u=3.36+i*.326;
+      band.box(u,.389,10.735,.144,.065,.046,0x37242a);
+      band.box(u,.424,10.729,.158,.011,.068,0xb18048);
+      band.box(u,.384,10.706,.116,.037,.016,0xffd9a0);
+      for(const s of [-1,1])band.box(u+s*.048,.384,10.695,.006,.039,.013,0x7a4e2a);
+    }
+    band.finish();
+  }
+
   function seed(n) {
     return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296);
   }
@@ -97,16 +414,16 @@ G.Artisan = (() => {
       }
       idx.push(n,n+1,n+2,n,n+2,n+3);
     }
-    function finish() {
-      if(!pos.length)return;
-      const g=new T.BufferGeometry();
+      function finish(atlas) {
+        if(!pos.length)return;
+        const g=new T.BufferGeometry();
       for(const [key,src] of [['position',pos],['uv',uv],['color',color],['normal',normal]])
         g.setAttribute(key,new T.Float32BufferAttribute(src,key==='uv'?2:3));
       g.setIndex(idx);
-      const mat=new T.MeshLambertMaterial({map:sprigs(),alphaTest:.44,side:T.DoubleSide,vertexColors:true,userData:{fieldwork:true,sprigs:true}});
+        const mat=new T.MeshLambertMaterial({map:atlas||sprigs(),alphaTest:.44,side:T.DoubleSide,vertexColors:true,userData:{fieldwork:true,sprigs:true,studio:!!atlas}});
       const m=new T.Mesh(g,mat);
       m.name=name;m.userData.noPick=true;m.userData.canopy=canopy;
-      m.castShadow=shade;m.receiveShadow=true;parent.add(m);
+        m.castShadow=shade;m.receiveShadow=true;parent.add(m);return m;
     }
     return {leaf,finish};
   }
@@ -614,6 +931,7 @@ G.Artisan = (() => {
       if(silk||H>2.48)frieze(x,w,h*.067,17,bay(.27),color+'ab',silk?gold:'#e0c39e7f',false);
       band(cap-.015,.014,'#1f100c8d');band(cap-.009,.004,'#dfb57699');
     }
+    if(side==='s' && k===14 && rm.title==='명수대 무도회 홀')bandshell(x,w,h,H);
     // Raking illumination and corner shadows vary with the existing practicals.
     const [W,D]=rm.size;
     for(const l of rm.lights||[]){
@@ -867,15 +1185,222 @@ G.Artisan = (() => {
     }
     // Width and height select the grain direction in the model's local frame.
     const size=new V();
+    // Real clipped hedges have an uneven shell of smaller leaves. Keep
+    // the original volume for touch, collision, flowers and sight lines.
+    // One atlas per active room and one draw call per planted strip.
+    function hedgeSurface(root,p,road){
+      const gate=p.model==='small-white-gate',n=gate?2:road?4:1.82;
+      const r=seed(identity+Math.round(100*p.at[0]+913*p.at[1]));
+      if(!sheets.has('evergreen'))sheets.set('evergreen',sprigs());
+      const out=leaves(root,r,'Clipped evergreen',false);
+      const tint=road?[0x566835,0x364427,0x4b6536,0x748143]:[0x405d39,0x344d39,0x66703d,0x3c5b45];
+      // Give gaps between the outer sprays a dark, dappled understorey.
+      // A single tile also covers the hedge core in side/close views.
+      if(!stock.has('privet')){
+        const x=paint(512,192),pr=seed(915);
+        x.fillStyle=road?'#23311e':'#142b20';x.fillRect(0,0,512,192);
+        for(let j=0;j<170;j++){
+          const u=pr()*512,v=pr()*192;
+          pool(x,u,v,27,23,pr()>.53?'#81825297':'#09170fc6');
+          for(let k=0;k<41;k++){
+            const b=pr()*TAU,d=pr()*24;
+            x.fillStyle=pr()>.47?'#7684515b':'#101a1185';
+            x.beginPath();x.ellipse(u+Math.cos(b)*d,v+Math.sin(b)*d,2+pr()*3,1+pr(),b,0,TAU);x.fill();
+          }
+        }
+        const tx=map(x);
+        sheets.set('privet',tx);
+        stock.set('privet',new T.MeshLambertMaterial({map:tx, userData:{studio:true}}));
+      }
+      const bank=p.model==='rhododendron-bank';
+      if(bank){
+        // Follow each existing lobe. In the open state no lobes (or new
+        // leaves) are generated across the missing section of the hedge.
+        for(const m of root.children){
+          const rad=m.geometry?.parameters?.radius;
+          if(!m.isMesh || m.userData.hull || !(rad>=.49 && rad<.81))continue;
+          m.material=stock.get('privet');
+          for(const edge of m.children)if(edge.userData.hull)edge.visible=false;
+          const count=Math.ceil(rad*rad*390),start=r()*TAU;
+          for(let j=0;j<count;j++){
+            const b=j*2.39996+start,y=(j+.5)*2/count-1,d=Math.sqrt(1-y*y);
+            const x=d*Math.sin(b),z=d*Math.cos(b),k=rad+.02+r()*.034,w=.29+r()*.17;
+            const v=m.position,s=m.scale;
+            out.leaf(v.x+x*k*s.x,v.y+y*k*s.y,v.z+z*k*s.z,w,w*.87,tint[j%4],
+              .79+r()*.42+y*.15,b,Math.asin(y),x,y,z);
+          }
+        }
+      }else for(let j=0;j<Math.round(n*184);j++){
+        const u=gate?(j%4<2?-1:1)*(.697+r()*.808):(r()-.5)*(n-.075);
+        const cap=j%3===0,sign=j%2?1:-1;
+        const y=(cap?1.534+r()*.068:(road?.10:.41)+r()*(road?1.421:1.11))-(gate?.05:0);
+        const z=cap?(r()-.5)*(road?.75:.46):sign*((road?.389:.248)+.048*r());
+        const d=.236+r()*.173;
+        out.leaf(u,y,z,d,d*.91,tint[j%4],(.68+y*.25)*(.77+r()*.47),
+          cap?r()*TAU:r()*.61-.31,cap?.96+r()*.61:.03+r()*.23,0,cap?1:.54,cap?0:sign*.84);
+      }
+      const coat=out.finish(sheets.get('evergreen'));
+      stock.set(coat.uuid,coat.material);
+      coat.userData.noMeasure=true;
+      coat.userData.imprint=true;
+      if(bank)return;
+      root.traverse(m=>{
+        if(!m.isMesh||m.userData.hull||m===coat)return;
+        if(road&&m.position.y===(gate?1.45:1.5))m.visible=false;
+        // Strip ink only on the core. Leave flowers and canes untouched.
+        if(m.position.y===(gate?.725:road?.75:1.52)){
+          m.material=stock.get('privet');
+          for(const edge of m.children)if(edge.userData.hull)edge.visible=false;
+        }
+      });
+    }
+    function reversePanels(m){
+      if(!stock.has('corridor')){
+        const x=paint(384,640),r=seed(913);
+        x.fillStyle='#68442e';x.fillRect(0,0,384,640);
+        for(let i=0;i<2;i++)for(const [a,b] of [[36,302],[359,233]]){
+          const u=i*192+22;
+          x.fillStyle='#563527';x.fillRect(u,a,148,b);
+          for(const [gap,c] of [[0,'#301d1a'],[4,'#966442'],[9,'#4a2f23'],[14,'#795238']]){
+            x.strokeStyle=c;x.lineWidth=4;x.strokeRect(u+gap,a+gap,148-gap*2,b-gap*2);
+          }
+        }
+        for(let j=0;j<3000;j++){
+          x.fillStyle=j%3?'#1b100c24':'#edbc8429';x.fillRect(r()*384,r()*640,1,r()*109);
+        }
+        x.fillStyle='#170c09';x.fillRect(190,0,5,640);
+        x.fillStyle='#a8794b';x.fillRect(195,0,2,640);
+        const tx=map(x);
+        sheets.set('corridor',tx);
+        stock.set('corridor',new T.MeshPhongMaterial({map:tx,specular:0x231911,shininess:18,userData:{studio:true}}));
+      }
+      m.material=stock.get('corridor');
+    }
+    function greenSurface(root){
+      // The putting green is moonlit turf. The flag and cup are separate
+      // meshes with authored states and are intentionally left alone.
+      const turf=root.children.find(m=>m.geometry?.type==='CircleGeometry' && m.geometry.parameters?.radius===7);
+      if(!turf)return;
+      if(!stock.has('green')){
+        const x=paint(512,512),r=seed(514);
+        for(let j=0;j<16;j++){
+          x.fillStyle=j%2?'#526340':'#5b7046';x.fillRect(0,j*32,512,32);
+        }
+        for(let i=0;i<44;i++)pool(x,512*r(),512*r(),24+r()*82,16+r()*57,i%3?'#23372756':'#d6d08229');
+        for(let j=0;j<18000;j++){
+          x.fillStyle=j%4?'#22361c45':'#bcca9368';x.fillRect(r()*512,r()*512,1+r()*2,1);
+        }
+        const tx=map(x);
+        sheets.set('green',tx);
+        stock.set('green',new T.MeshLambertMaterial({map:tx,userData:{studio:true}}));
+      }
+      turf.material=stock.get('green');
+    }
+    // The veranda floor sits 12 cm above the terrain, so ground contact
+    // shadows cannot reach it. Bake shade onto the receiving boards instead.
+    function veranda(root,p){
+      const table=(rm.props||[]).find(q=>q.model==='veranda-breakfast-set');
+      const breakfast=p.model==='veranda-breakfast-set';
+      const middle=!!table&&Math.abs(table.at[0]-p.at[0])<1.3;
+      function surface(name,w,h,draw){
+        if(stock.has(name))return stock.get(name);
+        const x=paint(w,h);
+        draw(x,w,h,seed(identity+name.length));
+        const tx=map(x);
+        sheets.set(name,tx);
+        const m=new T.MeshPhongMaterial({map:tx,specular:name==='zinc'?0x1b211d:0x090604,
+          shininess:13,userData:{studio:true}});
+        stock.set(name,m);return m;
+      }
+      function roof(x,w,h,r){
+        // Standing-seam zinc. The folds run down the roof's slope.
+        x.fillStyle='#6d817e';x.fillRect(0,0,w,h);
+        for(let i=0;i<43;i++)pool(x,r()*w,r()*h,26+r()*90,23+r()*128,i%2?'#20333253':'#bcbb9e56');
+        for(let j=0;j<750;j++){
+          x.fillStyle=j%4?'#1026221c':'#d2c6ab2d';
+          x.fillRect(w*r(),h*r(),.36+r()*1.13,14+r()*100);
+        }
+        for(let j=0;j<=6;j++){
+          const u=6+j*(w-12)/6;
+          for(const [a,b,c] of [[-4,8,'#2d4144'],[-3,2,'#cad2bb'],[0,3,'#789188'],[4,4,'#14252b59']]){
+            x.fillStyle=c;x.fillRect(u+a,0,b,h);
+          }
+          for(let y=12;y<h;y+=37){
+            x.fillStyle='#d9dbbf';x.fillRect(u-1,y,1,2);
+            x.fillStyle='#333c39';x.fillRect(u,y+1,1,2);
+          }
+        }
+        for(const y of [0,h*.55,h-9]){
+          x.fillStyle='#2433358f';x.fillRect(0,y,w,5);
+          x.fillStyle='#c3d0b8b5';x.fillRect(0,y+4,w,1);
+        }
+      }
+      function deck(x,w,h,r){
+        x.save();x.scale(w/3.6,h/3);x.translate(1.8,1.5);
+        for(let i=0;i<12;i++){
+          const y=-1.5+i*.25;
+          x.fillStyle=['#b4a894','#aca492','#b6aa94','#b2a592'][i%4];
+          x.fillRect(-1.8,y,3.6,.26);
+          for(let j=0;j<55;j++){
+            x.fillStyle=j%4?'#413e3420':'#efead437';
+            x.fillRect(-1.8+r()*3.6,y+r()*.246,.14+r()*.87,.004);
+          }
+          x.fillStyle='#6159489f';x.fillRect(-1.8,y+.11,3.6,.014);
+          x.fillStyle='#ffefd291';x.fillRect(-1.8,y+.124,3.6,.007);
+        }
+        const shade=x.createLinearGradient(0,-1.5,0,1.5);
+        shade.addColorStop(0,'#19172097');shade.addColorStop(.64,'#24222b44');shade.addColorStop(1,'#35201500');
+        x.fillStyle=shade;x.fillRect(-1.8,-1.5,3.6,3);
+        if(middle){
+          x.translate(table.at[0]-p.at[0],table.at[1]-p.at[1]);
+          pool(x,.06,-.035,1.37,.66,'#20170ee0');
+          pool(x,.18,-.14,.8,.63,'#180f09b6');
+          for(const s of [-1,1]){
+            pool(x,s*.72,0,.43,.44,'#231a14e0');
+            for(const z of [-1,1]){
+              pool(x,s*.388,z*.388,.103,.085,'#1e140aff');
+              for(const d of [-1,1])pool(x,s*.72+d*.18,z*.195,.082,.06,'#1e140af2');
+            }
+          }
+        }
+        x.restore();
+      }
+      function hem(x,w,h,r){
+        x.fillStyle='#e4dac4';x.fillRect(0,0,w,h);
+        for(let j=0;j<380;j++){
+          x.fillStyle=j%3?'#69594421':'#f8f4dc6e';
+          x.fillRect(w*r(),0,.8,h);
+        }
+        for(const a of [4,8,w-5,w-9]){
+          x.fillStyle='#71634fa9';x.fillRect(a,0,1,h);
+        }
+      }
+      for(const m of root.children){
+        const c=m.material?.color?.getHex();
+        if(!m.isMesh||m.userData.hull)continue;
+        if(breakfast){
+          if(c===0xeee8da)m.material=surface('linen',256,256,hem);
+        }else if(c===0x7a8a8a)m.material=surface('zinc',512,384,roof);
+        else if(c===0xcfc8b6&&Math.abs(m.position.y-.06)<.001)m.material=surface(middle?'deck-seated':'deck',512,384,deck);
+      }
+    }
     function apply(root,p){
       const id=p.model.split(':').pop();
+      if(theme===5&&(id==='hotel-veranda-bay'||id==='veranda-breakfast-set')){
+        veranda(root,p);return;
+      }
+      if(theme===5&&['road-hedge','small-white-gate','rhododendron-bank'].includes(id)||theme===11&&id==='ikegaki'){
+        hedgeSurface(root,p,id==='road-hedge'||id==='small-white-gate');return;
+      }
+      if(theme===5&&id==='eighth-green'){greenSurface(root);return}
       const joinery=/(desk|draw|bench|chair|table|door|shelf|case|cabinet|chest|cupboard|wardrobe|frame|stair|window|crate|rail|clock|fence|trunk|gate|stove|sofa|piano|organ|stand|pillar|post|altar|curtain|counter|ladder|dresser|ward|lattice|plank|platform|book|screen|shutter|tansu|lounge|radio-set|band-dan|pipe|column|cart|beam|bed|rack|hatch|mantel|stool|mirror|bunk|locker|boat|panel|sconce|machine|pump|fountain|stone|statue|timber|brick|balcony|bamboo|shrine|fireplace)/.test(id);
       const fittings=/(oshii?re|zabuton|futon|buton|shoji|fusuma|tokonoma|hibachi|fuzukue|tsukue|zakue|chabudai|honbako|hondana|hashira|engawa|mado|iriguchi|saobuchi|dokei|shinkabe|denchu|dansu|byobu|dana|tana|koushido|yotaku|butsudan|tokowaki|genkan|kaidan|yaneura|ishigaki|ishidoro|yatai|omote|kinko|(-|^)isu|(-|^)doa|(-|^)dai)/.test(id);
       const joseon=/(teibeul|chaeksang|uija|jang$|jang-|ot-jang|deulchang|panmun|chimdae|meorimat-tak|jwasang|bulsang|seokgo-sang|golmok-dam|ondol-bang|cheungcheungdae|sulsang|yang-gwan|anbang|choga|ssarimun|namdaemun|jeoncha|nanggan|sigye|gwedo)/.test(id);
       const structures=/(tenjo-ura|koya-bari|tsurigi-ne|terrace-front|pavement|street-lamp|diving-tower|cream-stall|onigawara|dobei-wall|well-grove|old-well|gallery-deck|lantern-room|lucarne-tunnel|coach-bay|box-seat|pigsty|pig-trough|hon-dote|hon-yama)/.test(id);
       const machine=/rail|radio|stove|pump|machine|sconce|clock|iron|pipe|gate|beam|locker|hatch|winch|lamp-apparatus|elevator-soe|jeondeung|deungjan|street-lamp|tamjodeung|gwedo|nanggan|kinko/.test(id);
       const stone=/stone|plinth|fountain|statue|pillar|column|brick|ishigaki|ishidoro|rock|boulder|well-bottom|old-well|lighthouse-tower|bubuam|bawi|byeorang|cave-|pavement|seokgo-sang|golmok-dam/.test(id);
-      if(p.finish||!(joinery||fittings||joseon||structures||machine||stone))return;
+      const engine=theme===15&&/^d50-(loco|tender|backhead)$/.test(id);
+      if(p.finish||!(engine||joinery||fittings||joseon||structures||machine||stone))return;
       const soft=/chair|sofa|bed|curtain|lounge|band-dan|zabuton|buton|futon|(-|^)isu|uija|chimdae/.test(id);
       root.traverse(m=>{
         const src=m.material,g=m.geometry;
@@ -883,6 +1408,9 @@ G.Artisan = (() => {
         if(!g.boundingBox)g.computeBoundingBox();
         g.boundingBox.getSize(size);
         const long=Math.max(size.x,size.y,size.z);
+        if(id==='library-door' && theme===2 && src.color.getHex()===0x17130f && size.z<.005){
+          reversePanels(m);return;
+        }
         if(long<.12||Math.min(size.x,size.y,size.z)<.009)return;
         const {r,g:green,b}=src.color,hi=Math.max(r,green,b),lo=Math.min(r,green,b);
         const wood=r>green*1.1&&green>b*1.06,painted=green>r&&green>b;
@@ -891,7 +1419,7 @@ G.Artisan = (() => {
         if(soft&&(blanket||(r>green*1.65&&b>green*.67)||green>r*1.28||b>r*1.24||lo>.62||/buton|futon/.test(id)))kind='cloth';
         else if(wood&&r>.52&&green>.27&&r<green*1.39&&green>b*1.56&&long<.45)kind='brass';
         else if(stone&&hi-lo<.24)kind='stone';
-        else if(machine&&hi-lo<.095&&hi<.56)kind='iron';
+        else if((machine||engine)&&hi-lo<.095&&hi<.56)kind='iron';
         else if((wood||painted)&&lo>.038&&hi<.86)kind=size.y>size.x*1.28?'upright':'oak';
         else return;
         const key=kind+'-'+src.color.getHex();
@@ -903,8 +1431,12 @@ G.Artisan = (() => {
           const grey=new T.Color(neutral,neutral,neutral);
           color.lerp(grey,metal?.05:painted?.085:cool?.19:.13);
           color.lerp(dye,.047);
-          const mtl=new T.MeshPhongMaterial({color,map:tex,specular:metal?0x605442:matte?0x060605:0x20170f,
-            shininess:metal?54:matte?8:32,userData:{studio:true,surface:kind}});
+          // Cold, oil-burnished plate. Lift only near-black locomotive
+          // sheetwork. Leave labels, decals, glass and brass untouched.
+          if(engine && kind==='iron' && hi<.20)color.lerp(new T.Color(0x565f6c),.41);
+          const plate=engine&&kind==='iron';
+          const mtl=new T.MeshPhongMaterial({color,map:tex,specular:plate?0x17191e:metal?0x605442:matte?0x060605:0x20170f,
+            shininess:plate?19:metal?54:matte?8:32,userData:{studio:true,surface:kind}});
           stock.set(key,mtl);
         }
         m.material=stock.get(key);
@@ -919,6 +1451,7 @@ G.Artisan = (() => {
   }
 
   function dress(rm,group,floor,scene,H,fp){
+    if(rm.theme==='14-main' && rm.title==='명수대 무도회 홀')stageLights(group);
     if(rm.theme==='13-kokushikan'&&rm.title==='앞뜰과 분수'){
       const stone=relief(group,'Carved dripstones and rain chains');
       const {box,line}=stone;
@@ -965,5 +1498,5 @@ G.Artisan = (() => {
       mat.bumpScale=rm.floorStyle==='boards'?.014:rm.floorStyle==='tile'?.009:.023;
     }
   }
-  return {garden,pavilion,foliage,dress,wall,partition,verge,finishes};
+  return {garden,pavilion,foliage,dress,wall,partition,verge,finishes,shot,illuminate};
 })();

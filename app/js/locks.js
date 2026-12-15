@@ -74,6 +74,10 @@ G.Locks = (() => {
     if(!classic)G.Direction?.cue(G.Play.cur,'puzzle');
     const mode = !classic && G.Fieldwork?.modeOf(G.Play.cur, L);
     const ownerAtOpen=G.Play.cur;
+    const coaching=G.Experience?.guide(ownerAtOpen,L,mode||L.type);
+    const studyKey=G.Studies186&&ownerAtOpen?.themeId&&G.Instruments186?.key(ownerAtOpen,L);
+    const display=value=>studyKey?G.Studies186.label(studyKey,ownerAtOpen.st?.inv,value):value;
+    const visibleOpts=i=>optsOf(i).map(display);
     let desk=null, closed=false, settle=0, confirm;
     const current=()=>!closed && ownerAtOpen===G.Play.cur;
     s.until = 0; s.heats = 0;
@@ -99,33 +103,35 @@ G.Locks = (() => {
       if (!dial) return `<label class="lock-slot"><span>${lab}</span><input data-i="${i}" maxlength="1" inputmode="text" autocomplete="off"></label>`;
       const section=L.sections?.find(row=>row.at===i);
       const heading=section?'<strong class="lock-divider">'+esc(section.title)+'</strong>':'';
-      const o = optsOf(i);
+      const o = visibleOpts(i);
       const first=seam(i), before=o[(first+o.length-1)%o.length];
       const neutral='<div class="dial-neutral" aria-hidden="true"><b>'+esc(before)+'</b><b>선택</b><b>'+esc(o[first])+'</b></div>';
       const reel = [...o, ...o, ...o].map((x) => `<b>${esc(x)}</b>`).join('');
-      return heading+`<div class="dial${choice ? '' : ' num'}" data-i="${i}" tabindex="0" role="spinbutton" aria-label="${esc(lab)}"><span class="dial-lab">${lab}</span>
+      return heading+`<div class="dial${choice ? '' : ' num'}" data-i="${i}" tabindex="0" role="spinbutton" aria-valuemin="0" aria-valuemax="${o.length}" aria-label="${esc(lab)}"><span class="dial-lab">${lab}</span>
         <div class="dial-win"><div class="dial-reel">${reel}</div>${neutral}</div></div>`;
     }).join('');
 
-    const prompt = mode ? L.prompt.replace(/칸을 누르면 (?:보기|시각|글자|그림 조각|이름)[이가] 바뀐다\.?\s*/g,'').replace(/<br\s*\/?>\s*<small>\s*<\/small>/g,'') : L.prompt;
+    const prompt = (mode||coaching) ? L.prompt.replace(/칸을 누르면 (?:보기|시각|글자|그림 조각|이름)[이가] 바뀐다\.?\s*/g,'').replace(/<br\s*\/?>\s*<small>\s*<\/small>/g,'') : L.prompt;
     G.UI.modal({
       title: obj.name,
-      html: `<p>${prompt}</p>${G.Inquiry.pinned(G.Play.cur)}<div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
+      html: `<p>${prompt}</p><div data-desk-pins>${G.Inquiry.pinned(G.Play.cur)}</div><div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
+      desk: { classic },
       actions: [{ label: mode ? '추리 확인' : phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => confirm?.() }],
       close: () => { closed=true; clearTimeout(settle); desk?.dispose(); G.Save.persist(); },
       focus: obj, cls: mode ? 'lockbox fw-modal'+(mode==='route'?' route-desk':'') : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
       after: (body) => {
         const lockEl = body.querySelector('.padlock'), slotsEl = body.querySelector('.lock-slots');
 
-        // 칸(다이얼)이 글 칸 아래로 잘리면 칸 줄이 다 보이게 내려 둔다. 다이얼 위에서는 끌어도 글이 안 굴러가서(다이얼이 돈다),
-        // 2026-12-10 시험에서 4·5번째 칸의 아래 보기가 '입력' 막대에 가려 누를 수 없었다
-        requestAnimationFrame(() => {
-          if(mode||L.sections)return; // 묶음의 첫 질문과 조작법부터 읽을 수 있게 한다.
-          const row = body.querySelector('.lock-row');
-          if (!row) return;
-          const br = body.getBoundingClientRect(), rr = row.getBoundingClientRect();
-          if (rr.bottom > br.bottom) body.scrollTop += Math.min(rr.bottom - br.bottom + 10, rr.top - br.top);
-        });
+        // Let the clue and the answer scroll independently in landscape. Never
+        // scroll the first question out of view when opening a tall group.
+        if(!mode){
+          G.Workbench?.splitDials?.(body);
+          G.Experience?.dial(body,coaching);
+        }
+        function objection(described){
+          const normal=contradiction(ownerAtOpen,L,described,mode,phys);
+          return G.Experience?.retry(coaching,normal)??normal;
+        }
         const inputs = [...body.querySelectorAll(dial ? '.dial' : 'input')];
         let solved = false;
         const dismissMiss=()=>{
@@ -145,10 +151,11 @@ G.Locks = (() => {
         const showAt = (i, v) => {   // v: 실수(굴리는 중), 가운데 칸이 v 번째 보기
           const el=inputs[i],empty=v===null;
           el.classList.toggle?.('dial-empty',empty);
-          if(empty){el.setAttribute('aria-valuetext','선택 전');return}
+          if(empty){el.setAttribute('aria-valuenow','0');el.setAttribute('aria-valuetext','선택 전');return}
           const n = optsOf(i).length, m = ((v % n) + n) % n;
+          el.setAttribute('aria-valuenow',String(1+Math.round(m)%n));
           inputs[i].querySelector('.dial-reel').style.transform = `translateY(${-(n + m - 1) * ROW}px)`;
-          inputs[i].setAttribute('aria-valuetext', optsOf(i)[Math.round(m) % n]);
+          inputs[i].setAttribute('aria-valuetext', display(optsOf(i)[Math.round(m) % n]));
         };
         const setVal = (i, v, snap) => {
           if(solved)return;
@@ -274,7 +281,14 @@ G.Locks = (() => {
           };
         }
         if(mode)G.Workbench?.mount(body,ownerAtOpen,L,mode);
-        if (!mode && inputs[0] && !window.matchMedia('(pointer: coarse)').matches) setTimeout(() => inputs[0].focus({ preventScroll: true }), 50);
+        G.Lesson?.attach?.(body,ownerAtOpen,obj,classic,()=>{
+          if(!current()||solved)return false;
+          clearTimeout(settle);
+          return true;
+        });
+        if (!mode && inputs[0] && !window.matchMedia('(pointer: coarse)').matches) setTimeout(() => {
+          if(current()&&!G.Lesson?.isOpen?.())inputs[0].focus({ preventScroll: true });
+        }, 50);
 
         function submit(automatic=false) {
           if (solved||!current()) return;
@@ -297,12 +311,12 @@ G.Locks = (() => {
           const val = placed ? placed.join(choice ? '·' : '') : choice ? picked.join('·') : dial ? picked.join('') : inputs.map((x) => x.value.trim()).join('');
           // Verdict only. Feedback receives the draft, never the answer,
           // correct-slot indices, a distance score or a hidden clue.
-          const attempt=picked||[...val];
+          const attempt=picked||[...val],described=attempt.map(display);
           if(automatic){
             const exact=choice?JSON.stringify(picked)===JSON.stringify(L.answer):val.toUpperCase()===String(L.answer).toUpperCase();
             if(!exact){
               if(actions)actions.hidden=true;
-              msg.className='lock-msg';msg.textContent=contradiction(G.Play.cur,L,attempt,mode,phys);
+              msg.className='lock-msg';msg.textContent=objection(described);
               const tip=body.querySelector('.fw-tip');
               if(tip){
                 tip.textContent=msg.textContent;msg.textContent='';
@@ -315,7 +329,7 @@ G.Locks = (() => {
                     if(s.rechecks===1)G.Direction?.cue(G.Play.cur,'doubt');
                     G.Save.persist();
                   }
-                  G.Workbench?.retry(body,tip,s.rechecks,mode,attempt,optsOf,logTrial(attempt),L.labels);
+                  G.Workbench?.retry(body,tip,s.rechecks,mode,described,visibleOpts,logTrial(described),L.labels);
                 }
               }
               return;
@@ -357,8 +371,8 @@ G.Locks = (() => {
           const stuck = s.total >= 3;
           const sign=JSON.stringify(attempt),repeat=s.retryLast===sign;
           s.retryLast=sign;
-          let note = contradiction(G.Play.cur,L,attempt,mode,phys);
-          if(repeat&&stuck)note+=' 같은 시도를 반복해도 새로 얻을 단서는 거의 없어요.';
+          let note = objection(described);
+          if(repeat&&stuck&&(!coaching||coaching.tier<3))note+=' 같은 시도를 반복해도 새로 얻을 단서는 거의 없어요.';
           if (L.feedback === 'sb' && !G.Breakthrough?.valid?.(G.Play.cur)) {
             // 숫자야구식: S는 숫자와 자리가 모두 맞음, B는 숫자만 맞음
             const ans = String(L.answer);
@@ -369,7 +383,7 @@ G.Locks = (() => {
           }
           if (G.Post?.isCase(G.Play.cur)) note = '시계에 적은 시각에서 준비 시간을 더하면 출발 시각이 될까요?';
           msg.className = 'lock-msg bad'; msg.textContent = note;
-          G.Workbench?.echo?.(msg,mode||G.Fieldwork?.modeOf?.(ownerAtOpen,L),attempt,optsOf,logTrial(attempt),L.labels);
+          G.Workbench?.echo?.(msg,mode||G.Fieldwork?.modeOf?.(ownerAtOpen,L),described,visibleOpts,logTrial(described),L.labels);
           if (stuck && G.Play.hint) {
             const hb = document.createElement('button');
             hb.type = 'button'; hb.className = 'lock-hintbtn'; hb.textContent = '힌트 보기';

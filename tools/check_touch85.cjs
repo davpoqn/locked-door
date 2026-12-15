@@ -16,14 +16,15 @@ for(const root of process.argv.length>2?process.argv.slice(2):['app']){
    pickTap:(x,y,c)=>c,canReach:()=>false,findPath:()=>route?[]:null,walkTo:()=>log.push('move'),
    showMark:()=>log.push('move'),onExamine(p){assert.equal(p,target.p);blocked=true;log.push('inspect')}};
   vm.runInNewContext(cut('function bindPointer()', 'function stopApproach()').split('\n  }\n')[0]+'\n  }\n'+
-     cut('function inspectHere(', 'const _gp =')+';bindPointer()',env);
+     cut('function mayInspect(', 'const _gp =')+';bindPointer()',env);
   const point={button:0,pointerType:'touch',pointerId:1,clientX:50,clientY:60};
   const tap=(dx=0)=>{listeners.pointerdown(point);listeners.pointerup({...point,clientX:50+dx})};
   tap(10);assert.deepEqual(log,['inspect']);tap();assert.equal(log.length,1);
   doc.click({...point,detail:1,target:{},preventDefault(){log.push('protected')},stopImmediatePropagation(){}});
   assert.equal(log.pop(),'protected');
   blocked=false;route=false;tap();assert.equal(log.pop(),'blocked');
-  route=true;target.visible=false;tap();target.visible=true;
+  route=true;target.behindDoor=true;tap();assert.equal(log.pop(),'blocked');target.behindDoor=false;
+  target.visible=false;tap();target.visible=true;
   listeners.pointerdown(point);listeners.pointercancel(point);listeners.pointerup(point);
   listeners.pointerdown(point);listeners.pointerdown({...point,pointerId:2});
   listeners.pointerup(point);listeners.pointerup({...point,pointerId:2});

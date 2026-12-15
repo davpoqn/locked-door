@@ -101,7 +101,10 @@ G.UI = (() => {
     if (G.Sound) G.Sound.play('page');
   }
 
-  function modal({ title, html, say, actions = [], after, close, back, focus, cls }) {
+  function modal({ title, html, say, actions = [], after, close, back, focus, cls, desk }) {
+    if(G.Experience?.asking())return;
+    G.Lesson?.detach?.();
+    G.Hands?.detach?.();
     liftVeil();
     if (focus || cls === 'print-lab' || html?.includes?.('hon-result') || html?.includes?.('fw-work')) { clearTimeout(toastTimer); $('toast').hidden=true; }
     if (onClose) { const f = onClose; onClose = null; f(); }
@@ -151,6 +154,7 @@ G.UI = (() => {
     });
     onClose = close || null;
     onBack = back || null;
+    if(focus)G.Hands?.attach?.(focus,desk);
     $('modal').hidden = false;
     // 조사 기록 창에 버튼이 많아 다 안 들어가면(버튼 줄이 넘치거나 창이 넘침) body.obs-tall:
     // 버튼 줄 높이 제한을 풀고 창을 키운다(세로 화면은 위쪽 돋보기 원을 접는다). style.css 참고
@@ -162,8 +166,10 @@ G.UI = (() => {
     if (after) after($('modal-body'));
   }
 
-  function dismiss(){const back=onBack; hide(); if(back)back()}
+  function dismiss(){if(G.Experience?.asking()||G.Lesson?.fold?.()||G.Hands?.fold?.())return; const back=onBack; hide(); if(back)back()}
   function hide() {
+    G.Lesson?.detach?.();
+    G.Hands?.detach?.();
     onBack=null;
     $('modal').hidden = true;
     $('modal').className = 'modal';
@@ -174,7 +180,7 @@ G.UI = (() => {
     if (onClose) { const f = onClose; onClose = null; f(); }
   }
 
-  const isOpen = () => !$('modal').hidden;
+  const isOpen = () => !!G.Experience?.asking() || !$('modal').hidden;
   const blocking = () => isOpen() || !$('memo').hidden || !$('pad').hidden || (G.Inspect && G.Inspect.open) || ($('chapter-card') && !$('chapter-card').hidden);
 
   let toastTimer = null, toastAt = 0;
@@ -310,11 +316,13 @@ G.Themes = (() => {
   };
   const choose = ids => {
     const c = chosen(), valid = order();
+    if(G.Experience?.asking())return false;
     if (!Array.isArray(ids) || !ids.length || (c.length ? ids.length > picksLeft() : ids.length !== picksLeft()) ||
         new Set(ids).size !== ids.length || ids.some(id => !valid.includes(id) || c.includes(id) || owned(id))) return false;
     const d = G.Save.data;
     d.shelvesV2 = d.shelvesV2 || {};
     d.shelvesV2[shelfKey()] = c.concat(ids);
+    if(!c.length)G.Experience?.seal?.(shelfKey(),ids);
     G.Save.persist();
     return true;
   };
@@ -685,6 +693,7 @@ G.Screens = (() => {
   // 첫 선택은 세 권을 모두 고른다. 이후에는 남은 선택권 중 일부만 써도 된다.
   // 확정하기 전에는 저장 파일을 바꾸지 않는다.
   function pickBooks(pre) {
+    if(G.Experience?.asking())return;
     const limit=G.Themes.picksLeft();
     if(!limit || G.Tutorial?.offer())return;
     const initial=!G.Themes.chosen().length;
@@ -821,7 +830,7 @@ G.Screens = (() => {
           <p class="set-note">사건을 해결하면 도장에 찍힙니다. 이미 찍힌 도장은 그대로입니다.</p>
         </div></div></section>
         <section class="set-sec" data-tab="save"><h4>진행</h4><div class="set-card">
-          ${picked && G.KR19?.available() ? link('kr19', '서재 소장 안내', '사건 소장과 광고 제거') : ''}
+          ${picked && G.KR19?.canBrowse() ? link('kr19', '서재 소장 안내', G.KR19.available() ? '사건 소장과 광고 제거' : '한 편씩 소장하기') : ''}
           ${link('transfer', '다른 기기로 옮기기', '저장 코드를 복사하거나 붙여 넣습니다.')}
           ${G.Shop?.restore ? link('restore', picked ? '구매 복원' : '이전 기기 이용 내역 복원', '앱을 다시 설치하거나 기기를 바꿨을 때 이용 내역을 확인합니다.') : ''}
           ${link('reset', '모든 진행 지우기', '', 'danger')}
@@ -1273,19 +1282,19 @@ G.Play = (() => {
   }
 
   // say: 행동의 결과 글(있으면 조사 기록의 새 장으로), label: 그 행동 이름(새 장 맨 위에 적는다)
-  function examine(o, say, label, extra) {
+  function examine(o, say, label, extra, returning=false) {
     if (!cur.metric) return examineLegacy(o);
     if (!cur.beganSearch) {
       cur.beganSearch=true;
       const hints=G.Save.data.how2;
       if (hints && cur.themeId!==G.Tutorial.id) hints[G.Space.mode==='fp'?'fp':'top2']=true;
     }
-    if (!say&&!cur.st.held) G.Direction?.inspect(cur,o);
+    if (!returning&&!say&&!cur.st.held) G.Direction?.inspect(cur,o);
     if (o.trace) return G.traceExamine(cur, o, refresh);
     const p = o, { st } = cur;
     const sketch = () => G.VisualEvidence?.clue(cur,p) || '';
     const sayPage = (got) => (say ? `${label ? `<h4 class="page-act">${G.UI.esc(plain(label))}</h4>` : ''}<div class="say">${asHtml(say)}</div>${sketch()}${extra || ''}${got}` : null);
-    if (st.held && !say && st.inv.includes(st.held) && useItem(p)) return;   // 맞지 않으면 든 채로 보통 조사
+    if (!returning && st.held && !say && st.inv.includes(st.held) && useItem(p)) return;   // 맞지 않으면 든 채로 보통 조사
     if (p._clue === false && !say) return poke(p);   // 조사 문구가 없는 장식 소품: 들여다보기 + 반응 멘트
     const found = () => {};   // 처음 본 것만으로는 쿵이 없다(단서인지 알려 주지 않는다). 쿵은 행동으로 무엇을 해냈을 때(act·useItem)
     const waiting = lockOn(p) && !st.flags[`${p.lock.id}_open`] && !needMet(p);   // 문제가 아직 뜨지 않는다(단서를 더 보고 와야)
@@ -1297,8 +1306,17 @@ G.Play = (() => {
       const look = lookOf(p, true);
       if (G.Cards) G.Cards.seen(cur, p, cond);
       const got = G.Cards ? G.Cards.takeHtml() : '';
-      const acts = [{ label: p.lock.button || '자물쇠 풀기', primary: true, onClick: openLock }];
-      (p.actions || []).filter((a) => (!a.if || cond(a.if)) && (a.revisit==null || canRevisit(a.revisit))).forEach((a) => acts.push({ label: a.label, onClick: () => act(p, a) }));
+      const study=G.Studies186?.info(G.Instruments186.key(cur,p.lock));
+      const acts = [{ label: study?'관찰 대조하기':p.lock.button || '자물쇠 풀기', primary: true, onClick: openLock }];
+      const available=(p.actions || []).filter((a) => (!a.if || cond(a.if)) && (a.revisit==null || canRevisit(a.revisit)));
+      available.forEach((a) => acts.push({ label: a.label, onClick: () => act(p, a) }));
+      // Show a fresh observation first without gating the desk.
+      const next=study?available.findIndex(a=>a.set&&!st.flags[a.set]):-1;
+      if(next>=0){
+        acts[0].primary=false;
+        acts[next+1].primary=true;
+        acts.unshift(...acts.splice(next+1,1));
+      }
       if (isDoor(p)) acts.push({ label: DOOR_LABEL, onClick: () => openDoor(p) });
       G.Casebook?.actions(cur,p,acts);
       acts.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
@@ -1324,10 +1342,6 @@ G.Play = (() => {
       const cards=G.Cards.list(cur.themeId).filter(x=>p.lock.cards.includes(x.id));
       const progress = '<p class="trace-count">확인한 흔적　<b>'+cards.length+' / '+p.lock.cards.length+'</b>'+(cards.length===p.lock.cards.length && !st.flags.bootPair?'　·　장화 대조 필요':'')+'</p>';
       let line=p.lock.need.say;
-      if(p.lock.need.lastTrace && cards.length===p.lock.cards.length-1){
-        const missing=p.lock.cards.find(id=>!cards.some(card=>card.id===id));
-        line=p.lock.need.lastTrace[missing] || line;
-      }
       if(p.lock.need.proof && !st.flags[p.lock.need.proof] && cards.length===p.lock.cards.length){
         line=st.flags.bootSource ? '“본을 뜬 곳 말고 다른 자리에서도 같은 장화의 흔적이 보입니까?”' : '“발자국이 여럿이군요. 같은 장화가 남긴 자국이라는 증거가 있습니까?”';
       }
@@ -1603,6 +1617,16 @@ G.Play = (() => {
   // → 다 써 없어지는(consume) 것이 아니면 계속 손에 든다. 맞지 않는 곳에서는 알림만 띄우고 보통 조사로 이어간다(든 채로 다른 것도 살핀다).
   // 쓴 결과로 새 물건 하나가 생겼고 그것이 이 공간 어딘가에 대 보는 물건이면(종이 → 발자국 본) 새 물건을 손에 쥐여 준다.
   const usableHere = (id) => (cur.stage.props || []).some((q) => q.use && q.use[id]);
+  // Do not select a tool for the player. An unsuccessful trial leaves the
+  // original hand, page, and inventory untouched.
+  function tryItem(p,id) {
+    if(!cur?.metric||!cur.stage.props.includes(p)||!cur.st.inv.includes(id))return false;
+    const old=cur.st.held;
+    cur.st.held=id;
+    if(useItem(p))return true;
+    cur.st.held=old;
+    return false;
+  }
   function useItem(p, compared = false) {
     const { st } = cur;
     const id = st.held, u = p.use && p.use[id];
@@ -1624,7 +1648,7 @@ G.Play = (() => {
         st.flags.bootPair=st.flags.bootSource+'-'+here;
         G.Save.persist(); refresh();
         G.FX?.found?.();
-      });
+      },()=>{if(owner===cur)examine(p,null,null,null,true)});
       return true;
     }
     if(garden && id==='paper' && u.give==='tpl_boot'){
@@ -1642,7 +1666,7 @@ G.Play = (() => {
     const extra = st.held && st.held !== id ? `<p class="held-note">✋ <b>${item(st.held).name}</b>${josa(item(st.held).name)} 손에 들었다. 쓸 곳을 누르면 대 본다.</p>` : '';
     const report = match && !st.flags.bootSource ? '어디서 뜬 본인지 기록이 없다. 종이와 가위로 새 본을 뜨자.' :
       match ? '오른쪽 뒤꿈치에 징 하나가 비었다. 두 곳 모두 같은 장화가 남긴 자국이다.' : u.say;
-    examine(p, report, `${item(id).name}${josa(item(id).name)} 썼다`, extra);
+    examine(p, report||'물건을 대 보았다.', `${item(id).name}${josa(item(id).name)} 썼다`, extra);
     if (achieved(u) && !u.give && G.FX) G.FX.found();
     return true;
   }
@@ -1666,7 +1690,10 @@ G.Play = (() => {
   function inspectProp(p) {
     const id = p.model.includes(':') ? p.model : `${cur.themeId}:${p.model}`;
     const def = G.PropLib.get(id);
-    G.Inspect.show({ model: id, kind: def && def.kind, opts: inspectOptions(p,id), title: G.Space.nameOf(p), html: lookOf(p), onClose: () => examine(p) });
+    const owner=cur;
+    G.Inspect.show({ model: id, kind: def && def.kind, opts: inspectOptions(p,id), title: G.Space.nameOf(p), html: lookOf(p), onClose: () => {
+      if(owner===cur)examine(p,null,null,null,true);
+    } });
   }
   function inspectItem(id) {
     const it = item(id);
@@ -1738,6 +1765,7 @@ G.Play = (() => {
     const prev = save.cleared[n];
     if(prev && typeof prev==='object' && Number.isFinite(prev.hints))prev.stars=G.Honors.points(prev.hints);
     if (!prev || result.stars > prev.stars || (result.stars === prev.stars && result.time < prev.time)) save.cleared[n] = result;
+    G.Experience?.complete?.(themeId);
     if(cur.metric)G.Atelier?.chapterDone?.();
     if (obj && obj.lock) st.flags[`${obj.lock.id}_open`] = true;   // 다시 와도 풀린 채로
     if(obj?.lock)G.Breakthrough.record(cur,obj.lock);
@@ -1907,9 +1935,9 @@ G.Play = (() => {
         });
       });
     }
-    if (shut.length && st.hints>=1 && !stage.demo && themeId!==G.Tutorial.id) {
+    if (shut.length && (st.hints>=1 || st.locks?.[target]) && !stage.demo && themeId!==G.Tutorial.id) {
       const gate=shut[0];
-      html+='<p class="shop-note">'+G.UI.esc(place)+' · 조작 시범은 연습용 예시입니다. 한 번 열면 다시 볼 수 있습니다.</p>';
+      html+='<p class="shop-note">장치 조작은 무료로 연습할 수 있어요. 힌트 횟수와 평점은 그대로예요.</p>';
       actions.push(G.Sampler.demo(cur,gate,hint));
     }
     G.UI.modal({ title: '힌트', html, actions });
@@ -1996,7 +2024,7 @@ G.Play = (() => {
   if (G.Input) G.Input.on('view', () => { if ($('screen-play').classList.contains('active')) switchView(); });
 
   return {
-    start, examine, solve, leave, hint, tick, refresh, unlocked, cyclePhase, setPhase, cond, inspectItem, thumbHtml, itemModel, itemAct, item, combos, lockReady, switchView,
+    start, examine, tryItem, solve, leave, hint, tick, refresh, unlocked, cyclePhase, setPhase, cond, inspectItem, thumbHtml, itemModel, itemAct, item, combos, lockReady, switchView,
     get cur() { return cur; }, get engine() { return engine; }, get move() { return moveEngine(); },
   };
 })();

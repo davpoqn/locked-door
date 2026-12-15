@@ -1,7 +1,8 @@
 // Independent practice plates. Never read the lock answer or touch the player's draft.
 window.G = window.G || {};
-G.Lesson = (c, gate, back) => {
-  const L = gate.lock, field = G.Fieldwork?.modeOf(c, L), mode = field || L.type;
+G.Lesson = (()=>{
+function plateFor(c,gate,classic=false,manual=false){
+  const L = gate.lock, field = !classic&&G.Fieldwork?.modeOf(c, L), mode = field || L.type;
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const brass = '#edc17c', ivory = '#ffefc9', copper = '#fa9665', teal = '#234842';
   const seq = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
@@ -20,7 +21,24 @@ G.Lesson = (c, gate, back) => {
   const row = (y,words,w=78) => words.map((s,i)=>box(64+i*86,y,s,w)).join('');
   let name,one,two,art;
   const plate = (title,a,b,s) => {name=title;one=a;two=b;art=s};
-  switch(mode){
+  const key=field&&c?.themeId&&G.Instruments186?.key(c,L);
+  const instrument=!manual&&key&&(G.Studies186?.info(key)||G.Instruments186.info(key));
+  const exclusive=mode==='shadow'||mode==='rail'||mode==='study';
+  if(instrument&&exclusive){
+    // A blank practice device uses neither the player's draft nor the evidence.
+    const [title,a,b]=instrument;
+    let scene;
+    if(mode==='study'){
+      scene=row(47,['가','나','다'])+move(dot(64,69,7,brass),86,0,.35)+
+        row(99,['갑','을','병'])+tap(148,100,2,1.4)+box(150,145,'가설 기록',132,30);
+    }else if(mode==='shadow'){
+      scene=box(150,79,'',264,131)+dot(150,35,12,brass)+line('M64 137H236',teal,5)+
+        move(dot(196,71,9,copper)+line('M196 80v22',copper,8),-99,9,.35)+show(line('M150 35L97 80L25 125',ivory),1.3);
+    }else{
+      scene=line('M18 45H282M18 66H282M150 20V91',brass,2)+move(box(45,55,'가',51,26),105,0,.3)+slider(130,89,.3);
+    }
+    plate(title,a,b,scene);
+  }else switch(mode){
     case 'route':
     case 'trail':
     case 'cipher':
@@ -146,8 +164,106 @@ G.Lesson = (c, gate, back) => {
       plate(title,a,b,box(150,42,slot,110,37,true)+row(119,opts)+tap(202,25)+tap(184,102,2,1.22)+show(line('M124 144h52',copper,3),1.46));
     }
   }
+  // Demonstrate only gestures, using blank practice parts. A supplementary
+  // experiment (footprints, rubbing or playback) still needs its primary tool.
+  const id=key&&key.slice(0,2);
+  if(instrument&&!exclusive&&!['01','09','10','11','19'].includes(id)){
+    const dial=(x,hand)=>dot(x,61,35)+line('M'+x+' 36v25l'+hand+' 10',ivory,3)+dot(x,61,3,brass);
+    const press=(label)=>box(220,139,label,122,34,true)+tap(274,122,2,1.52);
+    const guide=()=>line('M30 56H270','#748b7d',6)+seq(5,i=>dot(30+i*60,56,6,brass))+move(dot(30,56,11,copper),120,0);
+    const pieces=(labels)=>row(54,labels)+tap(180,38)+show(line('M121 76h58',copper,3),.9);
+    switch(id){
+      case '02':
+        art=seq(8,i=>box(48+i%4*68,33+Math.floor(i/4)*46,'',63,40))+
+          move(box(48,33,'띠',60,35,true)+line('M76 17l-4 7 4 7 -4 7 4 7','#614424',2),136,46)+
+          tap(208,58)+box(70,139,'다음 띠',100)+press('한 띠 붙이기');break;
+      case '05':
+        art=dial(52,-15)+dial(248,14)+line('M98 61H201l-7 -5m7 5l-7 5')+
+          label(52,13,'출발')+label(248,13,'도착')+slider(108,107,.3)+tap(63,108)+press('시각 찍기');break;
+      case '03':art=move(box(88,85,'등',52,88),27,0,.3,true)+box(210,61,'명부',104,70)+tap(251,64)+press('주인 기록');break;
+      case '04':case '08':case '16':
+        art=seq(4,i=>box(54+i*64,49,'',60,65))+move(line('M47 12V90',copper,4),130,0)+slider(105,130,.3)+
+          press(({'04':'경로 기록','08':'간격 기록','16':'통과 기록'})[id]);break;
+      case '06':art=guide()+row(98,['걸쇠','판자','열쇠'])+tap(178,84)+press('두 칸 기록');break;
+      case '07':art=dot(88,85,63)+move(line('M88 85V28',copper,3)+dot(88,28,6,brass),74,0,.3,true)+box(220,42,'각도')+box(220,87,'거리')+press('축도 기록');break;
+      case '12':art=pieces(['◇','△','○'])+box(74,139,'옆빛')+press('판자 누르기');break;
+      case '13':art=pieces(['X','Y','Z'])+slider(99,90,.4)+press('활자 찍기');break;
+      case '17':art=dot(189,57,44)+move(dot(57,57,21,brass)+label(57,57,'전',15,teal),132,0)+tap(77,36)+press('동전 기록');break;
+      case '18':art=dot(88,85,48)+move(line('M88 53V38',copper,5),134,0,.3,true)+dot(218,60,39)+tap(92,32)+press('두 칸 기록');break;
+    }
+    [name,one,two]=instrument;
+  }
+  if(instrument)name=instrument[0];
+  const base=instrument&&!exclusive?'<details><summary>'+(['01','10','11','09','19'].includes(id)?'추가 실험':'입력표로 수정하기')+'</summary><p>'+
+    (['01','10','11','09','19'].includes(id)?instrument.slice(1,3).join(' '):'입력표에서 직접 바꾸려면 ‘직접 기록’을 누르세요. 두 방식은 같은 기록을 사용해요.')+'</p></details>':'';
   const drawing=`<svg viewBox="0 0 300 170" style="width:100%;display:block;max-height:32vh;background:#142f2e;border:4px double #a37b46" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" role="img" aria-label="${name} 연습 예시">${art}</svg>`;
+  const html=drawing+'<div class="lesson-steps"><p><b>①</b> '+one+'</p><p><b>②</b> '+two+'</p>'+base+'</div>';
+  return {name,html,still};
+}
+
+function lesson(c,gate,back){
+  const {name,html,still}=plateFor(c,gate);
   G.UI.modal({title:'조작 시범 · '+name,
-    html:drawing+'<p><b>①</b> '+one+'</p><p><b>②</b> '+two+'</p><p class="shop-note">연습용 예시입니다. 입력한 답과 평점은 그대로예요.</p>',
+    html:html+'<p class="shop-note">연습용 예시입니다. 입력한 답과 평점은 그대로예요.</p>',
     actions:[...(still?[]:[{label:'다시 보기',quiet:true,keep:true,onClick:()=>document.querySelector('#modal-body svg')?.setCurrentTime?.(0)}]),{label:'힌트로',primary:true,onClick:back}]});
-};
+}
+
+// Keep the live puzzle mounted. This preserves unsaved film positions, a
+// partially assembled letter, undo, and nested scroll positions without a save.
+let launcher=null,sheet=null;
+function fold(resume=true){
+  if(!sheet)return false;
+  const {root,box,scrolls}=sheet;
+  sheet=null;
+  root.close?.();root.remove();
+  box.classList.remove('lesson-covered');
+  if(resume&&launcher?.isConnected){
+    launcher.focus({preventScroll:true});
+    for(const [el,x,y] of scrolls)if(el.isConnected){el.scrollLeft=x;el.scrollTop=y}
+  }
+  return true;
+}
+function detach(){
+  fold(false);
+  launcher?.remove();launcher=null;
+}
+function attach(body,c,gate,classic,canOpen){
+  const modal=body.closest?.('#modal'),pen=modal?.querySelector?.('#modal-pen');
+  if(!pen||!body.ownerDocument)return;
+  detach();
+  const btn=launcher=document.createElement('button');
+  btn.type='button';btn.className='lesson-open';btn.textContent='시범';
+  btn.setAttribute('aria-label','조작 시범 보기');btn.setAttribute('aria-haspopup','dialog');
+  (modal.querySelector('.hand-open')||pen).before(btn);
+  btn.onclick=()=>{
+    if(sheet||!canOpen())return;
+    const box=modal.querySelector('.modal-box');
+    const {name,html,still}=plateFor(c,gate,classic,!!body.querySelector('.wb-open.manual-input'));
+    const scrolls=Array.from(box.querySelectorAll('.modal-body,.wb-tray,.wb-file,.fw-field,.modal-actions,.wb-content')).map(el=>[el,el.scrollLeft,el.scrollTop]);
+    const root=document.createElement('dialog');
+    root.className='lesson-sheet';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');
+    root.setAttribute('aria-labelledby','lesson-caption');
+    root.innerHTML='<header id="lesson-caption">조작 시범 · '+name+'</header><div class="lesson-paper" tabindex="0" role="region" aria-label="연습 예시">'+html+
+      '</div><footer>'+(still?'':'<button type="button" class="lesson-again">다시 보기</button>')+
+      '<button type="button" class="lesson-back" autofocus>문제로 돌아가기</button></footer>';
+    sheet={root,box,scrolls};modal.append(root);
+    if(!still)root.querySelector('.lesson-again').onclick=()=>root.querySelector('svg').setCurrentTime?.(0);
+    const back=root.querySelector('.lesson-back');
+    back.onclick=()=>fold();
+    root.oncancel=e=>{e.preventDefault();fold()};
+    root.onkeydown=e=>{
+      e.stopPropagation();
+      if(e.key==='Escape'){e.preventDefault();fold()}
+      if(e.key==='Tab'){
+        const first=root.querySelector('.lesson-paper');
+        if(e.target===back&&!e.shiftKey){e.preventDefault();first.focus()}
+        else if(e.target===first&&e.shiftKey){e.preventDefault();back.focus()}
+      }
+    };
+    if(root.showModal)root.showModal();else root.setAttribute('open','');
+    box.classList.add('lesson-covered');
+    back.focus({preventScroll:true});
+  };
+}
+return Object.assign(lesson,{attach,fold,detach,isOpen:()=>!!sheet});
+})();

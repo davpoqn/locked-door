@@ -71,6 +71,7 @@ G.Honors=(()=>{
           '<small>'+(won?(!s.hints?'무힌트 완주':'힌트 '+s.hints+'개'):'미획득')+'</small></span></'+tag+'>';
       }).join('');
     document.body.appendChild(dlg);
+    G.FrontRow?.attach(dlg);
     dlg.querySelector('header button').onclick=()=>dlg.close();
     const stage=dlg.querySelector('.pin-stage');
     function exhibit(t){

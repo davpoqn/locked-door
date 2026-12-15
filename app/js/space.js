@@ -34,7 +34,7 @@ G.Space = (() => {
   };
 
   let renderer, scene, camera, canvas, pivot, roomG, token, keyLight, hemi, amb, heroLight;
-  let lensRenderer = null, lensCam, focusE = null, finishes = null;
+  let lensRenderer = null, lensCam, focusE = null, finishes = null, shot = null;
   let room = null, st = null, onExamine = null, cond = () => false;
   let entries = [], solids = [], lightObjs = [], wallBoxes = [], voidBoxes = [], bldgs = [], pickList = [];
   let near = null, target = null, stuck = 0, aimE = null;   // aimE: 방금 누른 물건(가까이 있으면 이름표가 이것을 가리킨다)
@@ -313,6 +313,7 @@ G.Space = (() => {
     room = rm; st = state; onExamine = examineCb; cond = condFn || (() => false);
     // 이 공간의 환경음은 소품을 다 만든 뒤 refresh → syncFires 에서 켠다(타는 불이 있으면 장작 소리를 얹는다). 앞 공간과 겹치는 소리는 끊기지 않고 이어진다
     [W, D] = rm.size;
+    shot = G.Artisan?.shot?.(rm,G.Play?.cur?.n);
     const H = rm.height || 2.8;
     // 시점 서명: 방 데이터의 view·stand·face·eye·size 등이 바뀌었으면 저장된 시선(yaw)·말 자리를 버리고 방 데이터로 시작한다(다른 상태는 그대로).
     // 서명이 없는 옛 저장도 한 번은 다른 것으로 본다.
@@ -338,7 +339,7 @@ G.Space = (() => {
     roomG.position.set(-W / 2, 0, -D / 2);
     pivot.updateMatrixWorld(true);   // 소품의 월드 상자(가림 판정)를 이 방의 회전으로 잰다(앞 방 회전이 남아 있으면 가림이 엉뚱한 곳에서 일어난다)
     first = true; lastT = 0;
-    zoom = rm.zoom !== undefined ? rm.zoom : (Math.max(W, D) > 8 ? 0.12 : 0.29);
+    zoom = shot?.zoom ?? rm.zoom ?? (Math.max(W, D) > 8 ? 0.12 : 0.29);
     // 처음 화면이 3D 탐정을 빌려 갔으면(G.Intro3D) 말에 도로 붙인다
     if (token.userData.key !== tokenKey() || (token.userData.vrm && G.Hero3D.owner() !== token.userData.body)) refreshPlayer();
     token.visible = !fp;
@@ -405,7 +406,12 @@ G.Space = (() => {
       // 조감 기본 방은 1인칭 눈높이를 따로 정하지 않았다: 천장이 낮은 다락·천장 위(1.6~1.9 m)는 몸을 숙인 눈높이로
       FP.stand.set(sp[0], rm.eye || (sw ? Math.min(1.6, H * 0.65) : 1.6), sp[1]);
       FP.yaw = FP.yawT = typeof st.yaw === 'number' ? st.yaw : rm.face && FACE[rm.face] !== undefined ? FACE[rm.face] : -(CUT_ANG[rm.cut || 's'] || 0);
-      FP.pitch = FP.pitchT = PITCH0; FP.blend = 0; FP.ap = null; FP.reachT = 1; FP.target = null; FP.walkAmp = 0;
+      // An authored view is an opening direction only. A saved yaw or a
+      // player's switch from overview has priority over the initial pan.
+      const opening = shot && shot.angle<0 && typeof st.yaw !== 'number';
+      if(opening) FP.yaw = FP.yawT = FP.yaw - shot.pan*Math.PI/180;
+      FP.pitch = FP.pitchT = opening ? shot.angle*Math.PI/180 : PITCH0;
+      FP.blend = 0; FP.ap = null; FP.reachT = 1; FP.target = null; FP.walkAmp = 0;
       try { look = G.Avatar ? G.Avatar.load() : null; } catch (e) { look = null; }
     } else if (blocked(st.px, st.py)) {
       const q = freeNear(st.px, st.py); if (q) { st.px = q[0]; st.py = q[1]; }   // 1인칭에서 돌아온 자리가 가구에 걸리면 비켜 선다
@@ -705,8 +711,17 @@ G.Space = (() => {
         if(!detail){m.needsUpdate=true;m.repeat.set(L / 1.2, h / 1.2)}
         const mat=detail?new THREE.MeshPhongMaterial({map:m,bumpMap:m,bumpScale:.016,specular:0x171510,shininess:22,userData:{fieldwork:true}}):T.mat(0xffffff,{map:m});
         const box = T.box(sx, h, sz, 0, cx, h / 2, cz, {mat});
-        box.userData.wall = true; roomG.add(box);
-        roomG.add(T.box(sx + 0.01, 0.03, sz + 0.01, 0x15171d, cx, h + 0.015, cz, { edges: false }));
+        box.userData.wall = true;
+        const cap=T.box(sx + 0.01, 0.03, sz + 0.01, 0x15171d, cx, h + 0.015, cz, { edges: false });
+        if(!fpMode() && shot && h>1.5){
+          // A tall partition in front of the detective can obscure their
+          // whole body. Fade just that segment, keeping its picking mesh and
+          // physical blocking box (including the doorway gaps) unchanged.
+          const panel=new THREE.Group();
+          panel.add(box,cap);roomG.add(panel);
+          const wb=new THREE.Box3(new V(cx-sx/2,0,cz-sz/2),new V(cx+sx/2,h+.03,cz+sz/2)).applyMatrix4(roomG.matrixWorld);
+          bldgs.push({group:panel,wbox:wb,top:h,faded:false,fade:1,visible:true,p:{}});
+        }else roomG.add(box,cap);
         wallBoxes.push(new THREE.Box3(new V(cx - sx / 2, 0, cz - sz / 2), new V(cx + sx / 2, h, cz + sz / 2)));
       });
     });
@@ -796,7 +811,7 @@ G.Space = (() => {
 
   function buildLights(rm) {
     (rm.lights || []).forEach((L) => {
-      const l = new THREE.PointLight(new THREE.Color(L.color || '#ffcf8a'), (L.power || 1) * .82, L.range || 6, 2);
+      const l = new THREE.PointLight(new THREE.Color(L.color || '#ffcf8a'), (L.power || 1) * .82 * (L.if ? 1 : shot?.power ?? 1), L.range || 6, 2);
       l.position.set(L.at[0] - W / 2, L.at[1], L.at[2] - D / 2);
       l.userData.def = L;
       pivot.add(l); lightObjs.push(l);
@@ -807,6 +822,7 @@ G.Space = (() => {
   function optsFor(e) {
     const p = e.p;
     const o = Object.assign({}, p.opts || {});
+    if(room.theme==='14-main' && room.title==='명수대 무도회 홀' && p.id==='chair' && p.model==='palgeori-uija')o.powder=true;
     if (p.state) Object.entries(p.state).forEach(([k, expr]) => { o[k] = typeof expr === 'function' ? expr(st) : cond(expr); });
     if (!e.interactive && st && st.deco && st.deco[e.id]) Object.assign(o, st.deco[e.id]);
     return o;
@@ -910,6 +926,7 @@ G.Space = (() => {
       }
     }
     if (heroLight) heroLight.intensity = m.hero || 0;
+    G.Artisan?.illuminate?.(shot,hemi,amb,keyLight,heroLight);
     if (sky && sky.visible) {   // 하늘과 방 밖 땅을 시각에 맞춘다
       const k = MOOD[name] ? name : 'night';
       sky.material.map = skyTex(k); sky.material.needsUpdate = true; scene.background.set(SKY[k][0]);
@@ -1601,15 +1618,20 @@ G.Space = (() => {
   }
   // A tap uses the same accessible space as walking, without moving the camera,
   // queuing a second interaction or teleporting through a wall.
+  // Returning to a desk must pass the same check as tapping it in the room.
+  function mayInspect(e){
+    if(!e?.interactive || !e.visible || e.behindDoor)return false;
+    const fp=fpMode(), x=fp?FP.stand.x:st.px,z=fp?FP.stand.z:st.py;
+    return canReach(e,x,z,fp?FP_REACH:REACH) || !!findPath({e,x:e.center.x,z:e.center.z},x,z);
+  }
   function inspectHere(e){
     if(e.behindDoor)return G.UI.toast('문이 잠겨 있어 안쪽은 살펴볼 수 없어요.',1600);
-    const fp=fpMode(), x=fp?FP.stand.x:st.px,z=fp?FP.stand.z:st.py;
-    if(!canReach(e,x,z,fp?FP_REACH:REACH) && !findPath({e,x:e.center.x,z:e.center.z},x,z)){
+    if(!mayInspect(e)){
       G.UI.toast('여기서는 닿지 않아요. 다른 쪽을 살펴보세요.',1600);
       return;
     }
     stopApproach();aimE=e;
-    if(fp)FP.reachT=0;
+    if(fpMode())FP.reachT=0;
     onExamine(e.p);
   }
   function onTapAt(x, y, first) {
@@ -1964,12 +1986,17 @@ G.Space = (() => {
     lastX = st.px; lastZ = st.py;
 
     const garden = G.Artisan?.garden(room);
-    ELEV = ((garden ? 32 : room.buildings?.length && camera.aspect < 1 ? 34 : TOP.elev) * Math.PI) / 180;
+    const frame = shot?.angle > 0 ? shot : null;
+    // Keep the driver below the lintel when a shallow viewport sees
+    // the train from further back. Ease into the wider lens on tablets.
+    const blend = clamp((camera.aspect-1)*1.8,0,1);
+    ELEV = ((frame ? lerp(frame.angle,frame.wideAngle ?? frame.angle,blend) : garden ? 32 : room.buildings?.length && camera.aspect < 1 ? 34 : TOP.elev) * Math.PI) / 180;
     const tanV = Math.tan((camera.fov * Math.PI) / 360), asp = camera.aspect, se = Math.sin(ELEV), ce = Math.cos(ELEV);
     const c = Math.abs(Math.cos(viewAng)), s = Math.abs(Math.sin(viewAng));
     const ew = c * W + s * D, ed = s * W + c * D;
     // 가까이 볼 때의 거리: 짧은 변이 약 (half×2) m. 세로로 좁은 화면은 너비를 다 맞추면 너무 멀어져 탐정이 콩알만 해지므로 너비는 0.75 비율까지만 맞춘다
-    const close = (asp < 1 ? TOP.halfPortrait : TOP.half) / Math.min(tanV * Math.max(asp, 0.75), tanV / se);
+    const wide = lerp(1,frame?.wide ?? 1,blend);
+    const close = (asp < 1 ? TOP.halfPortrait : TOP.half*wide) / Math.min(tanV * Math.max(asp, 0.75), tanV / se);
     const fit = Math.max((ew / 2 + 0.8) / (tanV * asp), ((ed / 2 + 0.8) * se) / tanV);    // 방 전체가 보이는 거리
     const framing=garden&&asp<1 ? zoom*(.52+.48*zoom) : room.buildings?.length&&asp<1 ? zoom+.045*(1-zoom) : zoom;
     const want = lerp(close, Math.max(close, fit), framing);
@@ -1981,6 +2008,7 @@ G.Space = (() => {
     const hw = camD * tanV * asp, hd = (camD * tanV) / se;
     const pw = roomG.localToWorld(new V(st.px, 0, st.py));
     let gx = first ? pw.x : camT.x, gz = first ? pw.z : camT.z;
+    if(first && frame){gx+=hw*frame.pan*.01;gz+=hd*frame.depth*.01}
     if (PAN.on && !first) {
       // 손으로 옮겨 둔 지도: 그 자리에 머문다. 걷는 탐정이 화면 가장자리에 닿아 바깥쪽으로 가면 그만큼만 밀어 준다
       // (화면 밖에 있던 탐정은 들어올 때까지 기다린다. 아래쪽은 원근으로 땅이 덜 보이고 조사 단추가 있어 더 일찍 민다).
@@ -2001,6 +2029,12 @@ G.Space = (() => {
     // 방 밖을 너무 많이 비추지 않게 붙잡되, 화면 아래쪽(+z)은 조작 버튼에 말이 가리지 않게 조금 더 내려 준다
     const fitc = (v, half, size, more = 0) => { const lo = -size / 2 + half - 1, hi = size / 2 - half + 1 + more; return lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi); };
     gx = fitc(gx, hw, ew); gz = fitc(gz, hd, ed, hd * (garden&&asp<1 ? .17 : .35));
+    // In shallow rooms a strict floor fit puts the character behind the
+    // upper HUD. Avoid that first-view trap without overriding manual pans.
+    if(frame && !PAN.on){
+      gx=clamp(gx,pw.x-.58*hw,pw.x+.58*hw);
+      gz=clamp(gz,pw.z-.42*hd,pw.z+.40*hd);
+    }
     if (PAN.on) { PAN.x = gx; PAN.z = gz; }   // 방 끝 너머로 끈 만큼은 쌓이지 않게
     if (first || PAN.drag) camT.set(gx, TOP.lookY, gz);   // 끄는 동안은 손가락에 바로 붙는다
     else { const k = 1 - Math.exp(-dt * 6); camT.x += (gx - camT.x) * k; camT.z += (gz - camT.z) * k; }
@@ -2206,6 +2240,9 @@ G.Space = (() => {
     const hitP = new V(), aim = new V();
     const close = entries.filter((t) => t.visible && t.interactive && !t.p.finish && (t === focusE || t===target?.e || dist(t) < REACH * 2));
     const under = (e) => {
+      // A roof bay can cross the character's shoulders while the centre
+      // ray falls in the narrow seam between two adjacent rafters.
+      if(e.p.model==='yaneura-bay' && e.box && hitsRect(st.px,st.py,.30,e.box))return true;
       if (!e.box || e.top < OVER_TOP) return false;
       if (insideXZ(e.box, st.px, st.py)) return true;
       for (const t of close) {
@@ -2588,6 +2625,7 @@ G.Space = (() => {
     act, back, reach, toggles, setLocal, pick: pickAt, pickTap, nudge, under: lookUnder, shake, fx, jolt, paintHand,
     goTo: (p) => goToEntity(entryOfProp(p)),   // "지금 할 일" 줄을 누르면 그 물건으로
     canMove: (p) => canMove(entryOfProp(p)),
+    canInspect: (p) => mayInspect(entryOfProp(p)),
     get near() { return near ? near.p : null; }, get zoom() { return zoom; }, get canvas() { return canvas; },
     get mode() { return mode; }, get outdoor() { return !!(room && room.outdoor); },
     get approached() { return !!FP.ap; }, get stand() { return [FP.stand.x, FP.stand.z, FP.yaw]; },
@@ -2596,6 +2634,6 @@ G.Space = (() => {
     mag: magSet, get magOn() { return MAG.on; },   // 자유 탐색(시험)의 돋보기 모드
     // 점검용(콘솔·자동 검사): 장면, 카메라, 그리는 곳, 소품 목록
     top: TOP,   // 조감 카메라 값(점검용)
-    get debug() { return { scene, camera, renderer, roomG, entries, room, W, D }; },
+    get debug() { return { scene, camera, renderer, lensRenderer, roomG, entries, room, W, D }; },
   };
 })();

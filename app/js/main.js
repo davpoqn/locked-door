@@ -49,9 +49,9 @@
   // 도구 버튼
   const tools = {
     inquiry: () => G.Hands.notes(),
-    bag: () => (G.UI.isOpen() ? G.UI.hide() : G.Bag.open()),
+    bag: () => (G.UI.isOpen() ? G.Hands.toggleBag() || G.UI.dismiss() : G.Bag.open()),
     memo: () => G.Memo.toggle(),
-    map: () => (G.UI.isOpen() ? G.UI.hide() : G.Screens.mapModal()),
+    map: () => (G.UI.isOpen() ? !G.Hands.attached && G.UI.dismiss() : G.Screens.mapModal()),
     pen: () => G.Pen.toggle(),
     hint: () => G.Play.hint(),
     people: () => (G.UI.isOpen() ? G.UI.hide() : G.People.open()),

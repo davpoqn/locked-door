@@ -28,7 +28,7 @@ G.Store = (() => {
   const unit = (kind) => (G.RELEASE && realUnit(kind)) || (TEST[platform] || {})[kind];
   const loaded = { stage: false, hint: false };
   const loading = { stage: null, hint: null };
-  let adInit = null, canAds = true, privacyRequired = false, showing = false;
+  let adInit = null, canAds = false, privacyRequired = false, showing = false;
 
   // 시작: 광고 SDK 를 켜고, 유럽 등 동의가 필요한 곳이면 구글 동의 창(UMP), 아이폰이면 추적 허용 질문(ATT).
   // 추적을 거절해도 광고는 나온다(맞춤 광고가 아닐 뿐). 한 번만 돈다.
@@ -43,9 +43,9 @@ G.Store = (() => {
         let info = await AdMob.requestConsentInfo();
         if (info.status === 'REQUIRED' && info.isConsentFormAvailable) info = await AdMob.showConsentForm();
         privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
-        if (info.canRequestAds === false) canAds = false;
-      } catch (e) { /* 동의 정보를 못 받으면(오프라인 등) 광고 요청은 SDK 판단에 맡긴다 */ }
-      if (platform === 'ios') {
+        canAds = info.canRequestAds === true;
+      } catch (e) { return false; }
+      if (canAds && platform === 'ios') {
         try {
           const s = await AdMob.trackingAuthorizationStatus();
           if (s.status === 'notDetermined') await AdMob.requestTrackingAuthorization();
@@ -53,7 +53,7 @@ G.Store = (() => {
       }
       if (canAds) { prepare('stage'); prepare('hint'); }
       return canAds;
-    })();
+    })().then(ok => { if (!ok) adInit = null; return ok; });
     return adInit;
   }
 
@@ -61,12 +61,15 @@ G.Store = (() => {
   function prepare(kind) {
     if (loaded[kind]) return Promise.resolve(true);
     if (loading[kind]) return loading[kind];
-    const opts = { adId: unit(kind), isTesting: !realUnit(kind) };
-    const call = kind === 'stage' ? AdMob.prepareInterstitial(opts) : AdMob.prepareRewardVideoAd(opts);
-    loading[kind] = call.then(() => (loaded[kind] = true), () => false).finally(() => { loading[kind] = null; });
+    const opts = { adId: unit(kind), isTesting: !G.RELEASE || !realUnit(kind) };
+    loading[kind] = Promise.resolve().then(()=>kind === 'stage' ? AdMob.prepareInterstitial(opts) : AdMob.prepareRewardVideoAd(opts))
+      .then(() => (loaded[kind] = true), () => false).finally(() => { loading[kind] = null; });
     return loading[kind];
   }
-  const within = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(false), ms))]);
+  const within = (p, ms) => {
+    let timer;
+    return Promise.race([p, new Promise(r=>{timer=setTimeout(()=>r(false),ms);})]).finally(()=>clearTimeout(timer));
+  };
 
   // 광고가 떠 있는 동안 게임 소리(배경음악·효과음이 같은 소리 장치)를 멈춘다
   function hold(on) {
@@ -78,35 +81,50 @@ G.Store = (() => {
   // 보여 주기. kind 'stage'(전면) | 'hint'(보상형). wait: 아직 안 불러왔으면 기다릴 최대 시간(ms).
   // 결과: true(전면은 닫힘, 보상형은 보상 받음) · false(보상형을 끝까지 안 봄) · null(광고를 못 띄움)
   async function showAd(kind, wait) {
+    if (kind === 'demo') return true;
+    if (!['stage','hint'].includes(kind)) return null;
+    if (G.Shop?.adFree()) return true;
     if (!AdMob || showing) return null;
-    if (!(await initAds()) || !canAds) return null;
-    if (!loaded[kind] && !(await within(prepare(kind), wait || 0))) return null;
-    loaded[kind] = false;
+    // Reserve before the first await. Two fast taps must never share a reward.
     showing = true;
-    hold(true);
+    try {
+      if (!(await initAds()) || !canAds) return null;
+      if (!loaded[kind] && !(await within(prepare(kind), wait || 0))) return null;
+      if (G.Shop?.adFree()) return true;
+      loaded[kind] = false;
+      hold(true);
+      return await present(kind);
+    } catch { return null; }
+    finally { showing=false; }
+  }
+  function present(kind) {
     return new Promise((resolve) => {
       let rewarded = false, over = false;
       const subs = [];
-      const on = (ev, fn) => subs.push(Promise.resolve(AdMob.addListener(ev, fn)));
+      const on = (ev, fn) => subs.push(Promise.resolve().then(()=>AdMob.addListener(ev,fn)));
+      const timeout = setTimeout(()=>fin(null),120000);
       const fin = (v) => {
         if (over) return;
         over = true;
-        subs.forEach((h) => h.then((x) => x && x.remove && x.remove(), () => {}));
-        showing = false;
+        clearTimeout(timeout);
+        subs.forEach(h=>h.then(x=>x?.remove?.()).catch(()=>{}));
         hold(false);
-        setTimeout(() => prepare(kind), 500);   // 다음 것을 미리
+        setTimeout(() => { if(!G.Shop?.adFree())prepare(kind); }, 500);
         resolve(v);
       };
       if (kind === 'stage') {
         on('interstitialAdDismissed', () => fin(true));
         on('interstitialAdFailedToShow', () => fin(null));
-        AdMob.showInterstitial().catch(() => fin(null));
+        Promise.all(subs).then(()=>!over && AdMob.showInterstitial()).catch(()=>fin(null));
       } else {
-        on('onRewardedVideoAdReward', () => { rewarded = true; });
+        const reward = item => {
+          if (!over && Number.isFinite(item?.amount) && item.amount > 0) rewarded = true;
+        };
+        on('onRewardedVideoAdReward',reward);
         // 닫힘 알림이 보상 알림보다 먼저 올 때가 있어 잠깐 기다렸다 정한다
         on('onRewardedVideoAdDismissed', () => setTimeout(() => fin(rewarded), 400));
         on('onRewardedVideoAdFailedToShow', () => fin(null));
-        AdMob.showRewardVideoAd().then((item) => { if (item) rewarded = true; }, () => fin(rewarded ? true : null));
+        Promise.all(subs).then(()=>!over && AdMob.showRewardVideoAd()).then(reward,()=>fin(rewarded ? true : null));
       }
     });
   }
@@ -137,12 +155,14 @@ G.Store = (() => {
   function packBooks(sku) {
     const m = /^pack:3:(\d\d_\d\d_\d\d)$/.exec(sku);
     if (!m) return [];
-    const ids = m[1].split('_').map(n => books().find(t => t.id.startsWith(n + '-'))?.id);
-    return packSku(ids) === sku ? ids : [];
+    const nums = m[1].split('_');
+    if (!nums.every((n,i)=> +n>=1 && +n<=19 && (!i || nums[i-1] < n))) return [];
+    // Keep the original receipt. A smaller edition still grants the books that it contains.
+    return nums.map(n=>books().find(t=>t.id.startsWith(n+'-'))?.id).filter(Boolean);
   }
   function pidOf(sku) {
     if (permanent.has(sku)) return PREFIX + permanent.get(sku);
-    if (packBooks(sku).length) return PREFIX + 'pack3_' + sku.slice(7);
+    if (packBooks(sku).length===3) return PREFIX + 'pack3_' + sku.slice(7);
     const [k, a] = String(sku).split(':');
     if (/^outfit:[1-5]$/.test(sku)) return PREFIX+'outfit_'+a;
     if ((k === 'theme' || k === 'record') && sku === k + ':' + a && books().some(t=>t.id === a)) return PREFIX + k + '_' + safe(a);
@@ -175,6 +195,7 @@ G.Store = (() => {
 
   const products = Object.create(null);
   let iapInit = null;
+  let onAccess = null;
   let onOwned = null;    // shop.js 가 정한다: 스토어가 알려 준 비소모성 sku 목록을 저장에 되살린다
 
   function initIap() {
@@ -185,15 +206,33 @@ G.Store = (() => {
         await Purchases.configure({ apiKey: rcKey });
       } catch (e) { iapInit = null; return false; }
       // 앱을 다시 깔았거나 다른 기기에서 산 것: 조용히 되살린다(비소모성만)
-      try { const r = await Purchases.getCustomerInfo(); owned(r && r.customerInfo); } catch (e) { /* 오프라인 저장을 보존한다 */ }
+      await loadOwned();
       return true;
     })();
     return iapInit;
   }
+  async function loadOwned() {
+    try { owned((await Purchases.getCustomerInfo())?.customerInfo); } catch { /* preserve the offline copy */ }
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden && iapInit)iapInit.then(ok=>ok && loadOwned());
+  });
+  let generation = 0;
+  const latest = new Map();
   async function fetchProducts(ids) {
-    const r = await Purchases.getProducts({ productIdentifiers: ids, type: 'NON_SUBSCRIPTION' });
-    ids.forEach(id => { delete products[id]; });
-    ((r && r.products) || []).forEach((p) => { if (ids.includes(p.identifier) && p.priceString) products[p.identifier] = p; });
+    const seq=++generation;
+    ids.forEach(id=>latest.set(id,seq));
+    let rows=[];
+    try {
+      const r = await Purchases.getProducts({ productIdentifiers: ids, type: 'NON_SUBSCRIPTION' });
+      if (Array.isArray(r?.products)) rows=r.products;
+    } finally {
+      for(const id of ids)if(latest.get(id)===seq) {
+        delete products[id];
+        const matches=rows.filter(p=>p?.identifier===id && typeof p.priceString==='string' && p.priceString.trim());
+        if(matches.length===1)products[id]=matches[0];
+      }
+    }
   }
   async function refresh(sku) {
     if (!(await initIap())) return false;
@@ -202,10 +241,32 @@ G.Store = (() => {
     try { await fetchProducts(ids); return ids.some(id => !!products[id]); }
     catch (e) { return false; }
   }
+  const failed = info => info?.entitlements?.verification === 'FAILED' ||
+    [info?.entitlements?.all,info?.entitlements?.active].some(rows=>Object.values(rows||{}).some(e=>e?.verification==='FAILED'));
+  function accessOf(info) {
+    // Purchase history is not an active-access list. Only act on an explicit, dated
+    // response for this exact product. Missing, offline or unverifiable rows never revoke.
+    const at=Date.parse(info?.requestDate);
+    const statuses = new Map();
+    if (Number.isFinite(at)) {
+      const ent=info.entitlements;
+      for(const e of [...Object.values(ent?.all||{}), ...Object.values(ent?.active||{})]){
+        const sku=skuOf(e?.productIdentifier);
+        if(!sku || typeof e.isActive!=='boolean' || e.verification==='FAILED')continue;
+        const old=statuses.get(sku);
+        if(!old || e.isActive)statuses.set(sku,{active:e.isActive, at});
+      }
+    }
+    return statuses;
+  }
   function owned(info, notify = true) {
-    if (!info) return [];
-    const pids = new Set([...(info.allPurchasedProductIdentifiers || []), ...(info.nonSubscriptionTransactions || []).map((t) => t.productIdentifier)]);
-    const skus = [...pids].map(skuOf).filter(Boolean);
+    if (!info || failed(info)) return [];
+    const pids = new Set([...(info.allPurchasedProductIdentifiers || []), ...(info.nonSubscriptionTransactions || []).map(t=>t?.productIdentifier)]);
+    const statuses=accessOf(info);
+    const eligible = new Set([...pids].map(skuOf).filter(sku=>sku && statuses.get(sku)?.active!==false));
+    for (const [sku,status] of statuses) if (status.active) eligible.add(sku);
+    const skus = [...eligible];
+    if(onAccess && statuses.size)onAccess(statuses);
     if (notify && onOwned && skus.length) onOwned(skus);
     return skus;
   }
@@ -214,7 +275,7 @@ G.Store = (() => {
   // 사기. 결과 { ok, tx } | { cancelled } | { error: 'off'|'noproduct'|글자 }
   async function purchase(sku) {
     const pid = pidOf(sku);
-    if (!pid || sku === 'all' || (books().length !== 19 && (permanent.has(sku) || packBooks(sku).length))) return { error: 'noproduct' };
+    if (!pid || !allPids().includes(pid)) return { error: 'noproduct' };
     if (!(await initIap())) return { error: 'off' };
     if (!products[pid]) { try { await fetchProducts([pid]); } catch (e) { /* 아래에서 처리 */ } }
     const p = products[pid];
@@ -222,14 +283,15 @@ G.Store = (() => {
     if (G.Shop && !G.Shop.canBuy(sku)) return { cancelled: true };
     try {
       const r = await Purchases.purchaseStoreProduct({ product: p });
-      const purchased = r?.productIdentifier || r?.transaction?.productIdentifier;
-      if (!r || (purchased && purchased !== pid) || (!purchased && !owned(r.customerInfo, false).includes(sku))) return { error: 'unconfirmed' };
-      return { ok: true, tx: (r && r.transaction && r.transaction.transactionIdentifier) || '' };
+      const ids = [r?.productIdentifier,r?.transaction?.productIdentifier].filter(Boolean);
+      const tx = r?.transaction?.transactionIdentifier || '';
+      if (!r || failed(r.customerInfo) || ids.some(id=>id!==pid) || accessOf(r.customerInfo).get(sku)?.active===false ||
+        (!ids.length && !owned(r.customerInfo,false).includes(sku))) return {error:'unconfirmed'};
+      if (pid===PREFIX+'hint' && (!tx || Object.values(G.Save?.data?.purchases||{}).some(row=>row?.tx===tx))) return {error:'unconfirmed'};
+      return { ok:true, tx, checkedAt:Date.parse(r.customerInfo?.requestDate)||Date.now() };
     } catch (e) {
       if (cancelled(e)) return { cancelled: true };
-      // 원인 찾기용 덧붙임(시험판 결제 창에만 보인다, shop.js): 오류 번호·속 원인, 쓰고 있는 공개 키의 앞부분과 길이(appl_ 로 시작해야 한다)
-      const why = [e && e.code, e && (e.underlyingErrorMessage || (e.data && e.data.underlyingErrorMessage))].filter(Boolean).join(' · ');
-      return { error: ((e && e.message) || '결제를 마치지 못했습니다.') + (why ? ` [${why}]` : '') + ` [키 ${rcKey.slice(0, 5)}… ${rcKey.length}자]` };
+      return { error:'purchase' };
     }
   }
   // 구매 복원: 되살린 비소모성 sku 목록, 실패하면 null
@@ -237,7 +299,7 @@ G.Store = (() => {
     if (!(await initIap())) return null;
     try {
       const r = await Purchases.restorePurchases();
-      return r?.customerInfo ? owned(r.customerInfo, false) : null;
+      return r?.customerInfo && !failed(r.customerInfo) ? owned(r.customerInfo, false) : null;
     } catch (e) { return null; }
   }
   const priceText = (sku) => { const p = products[pidOf(sku)]; return (p && p.priceString) || ''; };
@@ -262,6 +324,7 @@ G.Store = (() => {
     get iap() { return !!(Purchases && rcKey); },
     get privacyRequired() { return privacyRequired; },
     set onOwned(fn) { onOwned = fn; },
+    set onAccess(fn) { onAccess = fn; },
     platform, showAd, privacyForm, purchase, restore, refresh, priceText, sameKRW, pidOf, skuOf, allPids, packSku, packBooks,
   };
 })();

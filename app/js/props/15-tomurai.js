@@ -1120,6 +1120,40 @@
     const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(15,14,12,.55)'); gr.addColorStop(1, 'rgba(15,14,12,.1)'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
     x.strokeStyle = 'rgba(0,0,0,.2)'; x.lineWidth = 2; for (let i = 1; i < 5; i++) { x.beginPath(); x.moveTo(0, i * h / 5); x.lineTo(w, i * h / 5); x.stroke(); }
   }), 1, 1) }));
+  // Fixed concrete pit, separate from the revolving bridge and its marks.
+  // Cylinder cap UVs cover 20.6 m. The shared 256 px wall grain would
+  // otherwise read as metre-wide grey squares below the train.
+  const pitFloor=()=>MC.pitFloor||(MC.pitFloor=T.mat(0xffffff,{map:tex('turntable-bed',1024,1024,(x,w,h)=>{
+    const r=rng(444),tau=2*Math.PI;
+    x.fillStyle='#696960';x.fillRect(0,0,w,h);
+    const grade=x.createRadialGradient(512,512,48,512,512,512);
+    for(const [s,c] of [[0,'#17131198'],[.26,'#443b2d29'],[.8,'#cfc1a31e'],[.92,'#342b28a9'],[1,'#100f0ed3']])grade.addColorStop(s,c);
+    x.fillStyle=grade;x.fillRect(0,0,w,h);
+    for(let j=0;j<115;j++){
+      const u=w*r(),v=h*r(),d=8+r()*69,g=x.createRadialGradient(u,v,0,u,v,d);
+      g.addColorStop(0,j%4?'#2925214f':'#cec4ae48');g.addColorStop(1,'#463f3700');
+      x.fillStyle=g;x.fillRect(u-d,v-d,2*d,2*d);
+    }
+    x.save();x.translate(512,512);
+    for(let i=0;i<24;i++){
+      x.rotate(tau/24);
+      for(const [dy,c] of [[0,'#2b292694'],[1.6,'#d2c7af65']]){
+        x.fillStyle=c;x.fillRect(66,dy,451,1.45);
+      }
+    }
+    for(const radius of [269,271,465,482,488,496]){
+      x.strokeStyle=radius%2?'#1e1b17a3':'#b8aa8a85';x.lineWidth=radius===482?4:1.6;
+      x.beginPath();x.arc(0,0,radius,0,tau);x.stroke();
+    }
+    for(let j=0;j<240;j++){
+      const t=r()*tau;x.lineWidth=r()*1.5+.5;
+      x.strokeStyle=j%6?'#221c1858':'#c8b58b55';x.beginPath();
+      x.arc(0,0,450+48*r(),t,t+r()*.26);x.stroke();
+    }
+    x.restore();
+    speck(x,w,h,8600,'#211e1a',1.7,22);
+    speck(x,w,h,4600,'#d1c8ad',1.4,72);
+  })}));
   function slabWithHole(W, D, H, holeFn) {
     const sh = new THREE.Shape(); sh.moveTo(-W / 2, -D / 2); sh.lineTo(W / 2, -D / 2); sh.lineTo(W / 2, D / 2); sh.lineTo(-W / 2, D / 2); sh.lineTo(-W / 2, -D / 2);
     if (holeFn) sh.holes.push(holeFn());
@@ -1134,7 +1168,7 @@
       const g = grp(), Rp = 10.3;
       const slab = new THREE.Mesh(slabWithHole(25, 25, GL, () => { const p = new THREE.Path(); p.absarc(0, 0, Rp, 0, PI * 2, true); return p; }), cinderMat());
       slab.receiveShadow = true; const se = new THREE.LineSegments(new THREE.EdgesGeometry(slab.geometry, 30), inkLine); se.userData.ink = true; slab.add(se); g.add(slab);
-      g.add(M(new THREE.CylinderGeometry(Rp, Rp, 0.02, 64), 0, 0, 0.01, 0, { mat: sootConc(), ink: false }));
+      g.add(M(new THREE.CylinderGeometry(Rp, Rp, 0.02, 64), 0, 0, 0.01, 0, { mat: pitFloor(), ink: false }));
       g.add(M(new THREE.TorusGeometry(9.9, 0.05, 6, 96).rotateX(PI / 2), K.rail, 0, 0.07, 0, { ink: false }));
       g.add(C(0.9, 1.1, 0.2, K.concD, 0, 0.1, 0, { seg: 20 }));
       g.add(C(0.35, 0.4, 0.15, K.iron, 0, 0.27, 0, { seg: 16 }));
