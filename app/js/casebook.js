@@ -30,30 +30,27 @@ G.Casebook = (() => {
     if (!active(c)) return;
     const v=data(c)?.voice;
     if (v && v[0] === p.id) arr.push({label:c.st.interview?'진술 다시 듣기':'증거 제시', onClick:()=>interview(c)});
-    // Offer the same action on every journalled object; button presence must not identify the correct pair.
-    const rows=G.Inquiry.entries(c);
-    if(rows.length>=2&&rows.some(([id])=>id===p.id)&&G.Inquiry.rules(c).length)
-      arr.push({label:'추리 수첩', onClick:()=>G.Inquiry.open(c)});
   }
   function interview(c) {
     const v=data(c)?.voice;
     if (!v || !known(c,v[0])) return;
     const [who,proof,name,ask,reply,fact]=v;
-    const rows=G.Inquiry.entries(c).filter(([id])=>id!==who);
+    const rows=G.Inquiry.entries(c).filter(([id])=>id!==who&&known(c,id));
     const back={label:'추리 수첩',onClick:()=>G.Inquiry.open(c)};
     if (c.st.interview) return G.UI.modal({title:name+' · 추가 진술',
       html:'<div class="cb-dialog"><small>제시한 증거 · '+esc(caption(c,proof))+'</small><p>'+esc(ask)+'</p><blockquote>“'+esc(reply)+'”</blockquote><p class="cb-seal">✓ '+esc(fact)+'</p></div>',
       actions:[back,{label:'계속 조사',primary:true}]});
-    G.UI.modal({title:name+' · 증거 제시',html:'<p>'+esc(ask)+'</p><p>이 질문과 관련된 현장 기록을 한 장 보여 주세요.</p>'+
-      '<div class="cb-proof">'+rows.map(([,r],i)=>'<button type="button" data-proof="'+i+'">'+esc(r.name)+'</button>').join('')+'</div>'+
-      '<p role="status" class="cb-reply">'+(known(c,proof)?'':'아직 현장에서 확인하지 못한 근거가 있어요.')+'</p>',
-      actions:[back,{label:'현장으로'}],after:body=>{
+    let release;
+    G.UI.modal({title:name+' · 증거 제시',
+      html:G.Presentation?.sheet(name,ask,rows) || '<p>'+esc(ask)+'</p><div class="cb-proof">'+rows.map(([,r],i)=>'<button type="button" data-proof="'+i+'">'+esc(r.name)+'</button>').join('')+'</div><p role="status" class="cb-reply"></p>',
+      actions:[{label:'현장으로'}],close:()=>release?.(),after:body=>{
+        release=G.Presentation?.attach(body,who,rows,c);
         body.querySelectorAll('[data-proof]').forEach((b,i)=>b.onclick=()=>{
-          if(c!==G.Play.cur) return;
+          if(c!==G.Play.cur||c.st.interview||!known(c,rows[i][0]))return;
           if(rows[i][0]!==proof){
             b.disabled=true;
             const msg=body.querySelector('.cb-reply');
-            msg.textContent='이 기록으로는 질문의 핵심을 확인하기 어렵다. '+(known(c,proof)?'다른 기록을 제시해 보자.':'현장을 더 조사하자.');
+            msg.textContent='「'+rows[i][1].name+'」만으로는 설명되지 않는다. 다른 근거를 찾아보자.';
             msg.scrollIntoView({block:'nearest'}); G.FX.tick();return;
           }
           if(item(c,who)?.model==='common:person')react(item(c,who));

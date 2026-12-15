@@ -20,6 +20,8 @@
 <link rel="stylesheet" href="css/honors.css?v=3">
 <link rel="stylesheet" href="css/breakthrough.css?v=5">
 <link rel="stylesheet" href="css/typeset.css?v=1">
+<link rel="stylesheet" href="css/presentation.css?v=1">
+<link rel="stylesheet" href="css/hands.css?v=1">
 </head>
 <body>
 
@@ -168,7 +170,7 @@
     <button class="menu-row" data-tool="map" title="공간 지도 (J)"><svg viewBox="0 0 24 24"><path d="M3.5 6.5l5-2 7 2.5 5-2v13l-5 2-7-2.5-5 2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8.5 4.5v13M15.5 7v13" stroke="currentColor" stroke-width="2"/></svg><span>공간 지도</span></button>
     <button class="menu-row" data-tool="people" title="인물 수첩"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 6h5M16 10h5M17 14h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>인물 수첩</span><em id="people-new" hidden>새로</em></button>
     <button class="menu-row" data-tool="inquiry" title="추리 수첩"><svg viewBox="0 0 24 24"><path d="M6 5l12 7-12 7M6 5v14" stroke="currentColor" stroke-width="1.6" fill="none"/><g fill="currentColor"><circle cx="6" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="12" r="3"/></g></svg><span>추리 수첩</span></button>
-    <button class="menu-row" data-tool="memo" title="추리 노트 (M)"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>추리 노트</span></button>
+    <button class="menu-row" data-tool="memo" title="추리 노트 (M)"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>내 메모</span></button>
     <button class="menu-row" data-tool="hint" title="힌트"><svg viewBox="0 0 24 24"><path d="M9 17.5h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>힌트 보기</span><small>1·2 무료</small></button>
     <button class="menu-row" id="btn-mag" title="돋보기 (Esc로 끄기)" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.2" fill="rgba(255,217,138,.28)" stroke="currentColor" stroke-width="2.4"/><path d="M7.2 8.2a3.4 3.4 0 0 1 2.6-1.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M14.6 14.6l5.6 5.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg><span>돋보기</span></button>
     <button class="menu-row" data-tool="zoom" title="확대/전체 보기"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>전체 보기</span></button>
@@ -287,19 +289,21 @@
 <script src="js/foley.js?v=2"></script>
 <script src="js/roomtone.js?v=2"></script>
 <script src="js/direction.js?v=2"></script>
-<script src="js/space.js?v=64"></script>
+<script src="js/space.js?v=65"></script>
 <script src="js/macro.js?v=1"></script>
 <script src="js/inspect.js?v=15"></script>
 <script src="js/reactions.js?v=3"></script>
 <script src="js/intro3d.js?v=33"></script>
 <script src="js/room.js?v=7"></script>
-<script src="js/tools.js?v=15"></script>
-<script src="js/cards.js?v=8"></script>
+<script src="js/hands.js?v=1"></script>
+<script src="js/tools.js?v=16"></script>
+<script src="js/cards.js?v=9"></script>
 <script src="js/fx.js?v=5"></script>
 <script src="js/case-data.js?v=1"></script>
-<script src="js/casebook.js?v=6"></script>
+<script src="js/presentation.js?v=1"></script>
+<script src="js/casebook.js?v=7"></script>
 <script src="js/rebuild.js?v=4"></script>
-<script src="js/inquiry.js?v=11"></script>
+<script src="js/inquiry.js?v=12"></script>
 <script src="js/field-notes.js?v=3"></script>
 <script src="js/field-props.js?v=2"></script>
 <script src="js/field-set.js?v=4"></script>
@@ -307,8 +311,8 @@
 <script src="js/studio.js?v=1"></script>
 <script src="js/mechanism.js?v=1"></script>
 <script src="js/breakthrough.js?v=7"></script>
-<script src="js/fieldwork.js?v=4"></script>
-<script src="js/locks.js?v=25"></script>
+<script src="js/fieldwork.js?v=5"></script>
+<script src="js/locks.js?v=26"></script>
 <script src="js/store.js?v=5"></script>
 <script src="js/pricing-kr.js?v=1"></script>
 <script src="js/shop.js?v=15"></script>
@@ -316,20 +320,20 @@
 <script src="js/lesson.js?v=2"></script>
 <script src="js/sampler.js?v=4"></script>
 <script src="js/typeset.js?v=1"></script>
-<script src="js/screens.js?v=97"></script>
-<script src="js/post.js?v=7"></script>
-<script src="js/tutorial.js?v=12"></script>
+<script src="js/screens.js?v=98"></script>
+<script src="js/post.js?v=8"></script>
+<script src="js/tutorial.js?v=13"></script>
 <script src="js/orient.js?v=1"></script>
 <script src="js/afterword.js?v=1"></script>
 <script src="js/library3d.js?v=31"></script>
 <script src="js/storybook.js?v=15"></script>
 <script src="themes/index.js?v=7"></script>
-<script src="themes/catalog.js?v=29"></script>
+<script src="themes/catalog.js?v=30"></script>
 <script src="themes/apartment13/stage01.js?v=7"></script>
 <script src="themes/apartment13/stage02.js?v=7"></script>
 <script src="themes/apartment13/stage03.js?v=7"></script>
 <script src="themes/apartment13/stage04.js?v=7"></script>
 <script src="js/people.js?v=2"></script>
-<script src="js/main.js?v=29"></script>
+<script src="js/main.js?v=30"></script>
 </body>
 </html>

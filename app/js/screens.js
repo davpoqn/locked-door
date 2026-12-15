@@ -962,7 +962,6 @@ G.Play = (() => {
   // 그 전에는 물건을 보통처럼 살펴보고 say 를 덧붙인다(〈노란 방〉 방 1 현관문: 밖의 자국부터 보고 오라는 다르작, 2026-12-08 사용자 요청).
   // 이미 푼 자물쇠, 한 번이라도 문제를 열어 본 자물쇠(st.locks 기록)는 막지 않는다. 정답 보기(conclusionLocks)는 need 와 상관없다.
   function needMet(p) {
-    if (G.Post.isCase(cur) && p.lock.id === 'score') return G.Post.linked(cur);
     const nd = p.lock && p.lock.need;
     if (!nd) return true;
     if(nd.requireCards){
@@ -1054,6 +1053,7 @@ G.Play = (() => {
       else chapterCard(themeId, k, () => { if (cur && cur.st === st) begin(); });
     } else begin();
     function begin(chapter) {
+    if (G.Post.isCase(cur) && n===3) st.introShown=true;
     if (!st.introShown) {
       st.introShown = true; G.Save.persist();
       const coarse = window.matchMedia('(pointer: coarse)').matches;
@@ -1262,7 +1262,7 @@ G.Play = (() => {
     const found = () => {};   // 처음 본 것만으로는 쿵이 없다(단서인지 알려 주지 않는다). 쿵은 행동으로 무엇을 해냈을 때(act·useItem)
     const waiting = lockOn(p) && !st.flags[`${p.lock.id}_open`] && !needMet(p);   // 문제가 아직 뜨지 않는다(단서를 더 보고 와야)
     if (lockOn(p) && !st.flags[`${p.lock.id}_open`] && !waiting) {
-      const openLock = () => G.Locks.open({ id: p._id, _id: p._id, name: G.Space.nameOf(p), lock: p.lock });
+      const openLock = () => G.Locks.open({ id: p._id, _id: p._id, model:p.model, name: G.Space.nameOf(p), lock: p.lock });
       // 묘사가 있는 자물쇠 물건은 먼저 살펴보고, 버튼으로 자물쇠를 연다
       if (!p.look && !p.looks) return openLock();
       st.seen[p._id] = true;
@@ -1285,10 +1285,7 @@ G.Play = (() => {
     if (G.Cards) G.Cards.seen(cur, p, cond);
     const got = G.Cards ? G.Cards.takeHtml() : '';
     const actions = [];
-    if (G.Post.isCase(cur) && cur.n === 2 && p.id === 'entry') {
-      if (st.seen.slip) actions.push({ label: '분류실로 들어간다', primary: true, onClick: () => start(cur.themeId, 3) });
-      else actions.push({ label: '먼저 초록 벤치 조사하기', primary: true });
-    }
+    if (G.Post.isCase(cur) && G.Post.interact(cur,p,solve)) return;
     if (p.take && !st.flags['got_' + p.take]) actions.push({ label: '가져가기', primary: true, onClick: () => take(p) });
     (p.actions || []).filter((a) => !a.if || cond(a.if)).forEach((a) => actions.push({ label: a.label, primary: !!a.primary, onClick: () => act(p, a) }));
     // 자유 탐색(시험)은 모든 문이 열려 있다. 다만 단서를 더 보고 오라는 문 앞에서는 앞세우지 않는다
@@ -1565,7 +1562,8 @@ G.Play = (() => {
   function useItem(p, compared = false) {
     const { st } = cur;
     const id = st.held, u = p.use && p.use[id];
-    if (!u) { const nm = item(id).name; G.UI.toast(`${nm}${josa(nm, '은', '는')} 여기에 쓸 데가 없는 것 같다.`); return false; }
+    if (!u) return false;
+    if(id==='tpl_boot' && p.id==='bush' && !st.flags['bush.open']) return false;
     if (!compared && id === 'tpl_boot' && cur.themeId === '01-yellow-room' && cur.n === 1 && G.Fieldwork) {
       const owner = cur;
       G.Fieldwork.comparePrint(p, () => { if (owner === cur && st.held === id) useItem(p, true); });
@@ -1805,8 +1803,8 @@ G.Play = (() => {
     st.hints = Math.min(st.hints || 0, hs.length);
     const shut = gates.filter((p) => !st.flags[`${p.lock.id}_open`] && (!p.if || cond(p.if)));
     const names = shut.map((p) => `<b>${G.UI.esc(G.Space.nameOf(p))}</b>`).join(', ');
-    const where = shut.length ? `<p class="hint-where">🔒 답을 넣는 곳: ${names}. 화면의 🔒 이름표를 누르면 그리로 걸어갑니다.</p>` : '';
-    let html = hs.slice(0, st.hints).map((h, i) => `<div class="fragment"><h4>힌트 ${i + 1} · ${HINT_KIND[i] || '거의 답'}</h4><p>${h}</p>${i === 0 ? where : ''}</div>`).join('')
+    const where = shut.length && st.hints>=2 ? `<p class="hint-where">🔒 답을 넣는 곳: ${names}. 화면의 🔒 이름표를 누르면 그리로 걸어갑니다.</p>` : '';
+    let html = hs.slice(0, st.hints).map((h, i) => `<div class="fragment"><h4>힌트 ${i + 1} · ${HINT_KIND[i] || '거의 답'}</h4><p>${h}</p>${i === 1 ? where : ''}</div>`).join('')
       || `<p>아직 본 힌트가 없습니다.</p><p class="shop-note">힌트 1은 어디로 가서 무엇을 볼지, 2는 단서를 어떻게 엮을지, 3은 거의 답입니다.</p>`;
     const actions = [];
     if (st.hints >= 1 && shut.length === 1) { const nm = G.Space.nameOf(shut[0]); actions.push({ label: `🔒 ${G.UI.esc(nm)}${josa(nm, '으로', '로')} 가기`, quiet: true, onClick: () => G.Space.goTo(shut[0]) }); }
@@ -1873,13 +1871,12 @@ G.Play = (() => {
   function drawTodo() {
     const book=document.querySelector('[data-tool="inquiry"] span');
     if(book){
-      const p=G.Casebook?.active(cur) ? G.Casebook.progress(cur) : null;
-      const label=p ? '추리 수첩 · '+p.done+'/'+p.total+'곳' : '추리 수첩';
+      const label='추리 수첩';
       if(book.textContent!==label) book.textContent=label;
     }
     const el = $('todo');
     if (!el) return;
-    const t = todoOf();
+    const t = cur?.st?.hints>0 ? todoOf() : null;
     if (!t) { el.hidden = true; el.dataset.k = ''; return; }
     const k = `${cur.themeId}:${cur.n}:${t.p._id}:${t.text}`;
     if (el.dataset.k !== k) {

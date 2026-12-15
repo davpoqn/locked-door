@@ -218,14 +218,8 @@ storage={states:{},cleared:{},journal:['entry','slip','clock','ledger'].map((id,
   const n=i<2?2:3, p=roomsPost[n].props.find(p=>p.id===id);
   return {k:n+':'+id+':',n,name:p.name,text:p.look};
 })};
-const checks=['slip','clock','ledger'].map(value=>({value,checked:true}));
 G.Inquiry.open();
-assert(!modal.html.includes('value="entry"') && modal.html.includes('초록 벤치'));
-modal.after({querySelector:s=>s==='.inq-msg'?msg:null,querySelectorAll:()=>checks});
-checks[0].onchange();checks[1].onchange();modal.actions[0].onClick();
-assert(!G.Post.linked(post));
-checks[1].checked=false;checks[1].onchange();checks[2].onchange();modal.actions[0].onClick();
-assert(G.Post.linked(post));
-assert(G.Inquiry.pinned(post).includes('7시 20분') && G.Inquiry.pinned(post).includes('10분 전'));
-assert.equal(roomsPost[3].props.find(p=>p.lock).lock.answer,'710');
-console.log('우편마차 연습 · 실외 기록 이동, 오인, 연결, 고정 확인');
+assert(modal.html.includes('초록 벤치') && modal.html.includes('책상 서랍'));
+assert(!modal.html.includes('근거 연결') && !modal.html.includes('번호'));
+assert(!roomsPost[3].props.some(p=>p.lock));
+console.log('우편마차 연습 · 수첩은 선택, 직접 사용으로 서랍 열기');

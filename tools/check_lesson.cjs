@@ -14,11 +14,12 @@ for(const root of process.argv.slice(2)){
   };
   const ctx={G,window:{G}};
   for(const f of ['post','tutorial'])vm.runInNewContext(fs.readFileSync(root+'/js/'+f+'.js','utf8'),ctx);
-  assert(G.Tutorial.offer()); assert.match(modal.title,/튜토리얼/);
-  const first = modal.title;
-  data.mailStep=1;
-  assert(G.Tutorial.offer());assert.notEqual(first,modal.title);
-  data.mailStep=2;
+  for(const step of [undefined,0,1,2]){
+    data.mailStep=step;
+    assert(G.Tutorial.offer());assert.equal(room,2);
+    assert.equal(data.postLesson,'started');assert.equal(data.mailStep,undefined);
+  }
+
   assert(G.Tutorial.offer());assert.equal(room,2);
   const rooms=G.Save.theme('00-tutorial').states;
   rooms[2]={seen:{slip:true}};

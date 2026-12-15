@@ -1783,7 +1783,7 @@ G.Space = (() => {
     for (const e of entries) {
       if (!e.sparkle) continue;
       const lk = lockLive(e);   // 안 푼 자물쇠는 한 번 보았어도 풀 때까지 더 크게 반짝인다
-      e.sparkle.visible = !G.FREE && e.visible && (G.Post?.isCase(G.Play.cur)||G.Play.cur?.themeId==='00-tutorial'||journey?.e===e||st.hints>0) && (!st.seen[e.id] || lk) && !(fp && FP.ap && FP.ap.e === e);
+      e.sparkle.visible = !G.FREE && e.visible && (G.Post?.isCase(G.Play.cur)||G.Play.cur?.themeId==='00-tutorial'||journey?.e===e||st.hints>=2) && (!st.seen[e.id] || lk) && !(fp && FP.ap && FP.ap.e === e);
       e.sparkle.position.set(e.center.x, e.top + (fp ? 0.1 : 0.22) + Math.sin(time / 300 + e.center.x) * 0.03, e.center.z);
       const sz = ((fp ? 0.075 : 0.15) + Math.sin(time / 180 + e.center.z) * (fp ? 0.02 : 0.035)) * (lk ? 1.6 : 1); e.sparkle.scale.set(sz, sz, 1);
     }
@@ -1845,7 +1845,7 @@ G.Space = (() => {
     entries.forEach((e) => {
       if (!e.p.lock) return;
       let el = lockTags.get(e);
-      const live = show && (G.Play.cur?.themeId === '00-tutorial' || st.seen[e.id]) && lockLive(e) && (!e.p.lock.need?.requireCards||G.Play.lockReady(e.p)) && e !== near && e !== (fp?FP.target:target)?.e;
+      const live = show && (G.Play.cur?.themeId === '00-tutorial' || (st.hints>=2 && st.seen[e.id])) && lockLive(e) && (!e.p.lock.need?.requireCards||G.Play.lockReady(e.p)) && e !== near && e !== (fp?FP.target:target)?.e;
       if (!live) { if (el) el.hidden = true; return; }
       if (fp && Math.hypot(e.center.x - FP.stand.x, e.center.z - FP.stand.z) > 8) { if (el) el.hidden = true; return; }
       const sp = project(roomG.localToWorld(new V(e.center.x, e.top + (fp ? 0.08 : 0.5), e.center.z)));

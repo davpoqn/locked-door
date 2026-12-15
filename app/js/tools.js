@@ -8,29 +8,35 @@ G.Bag = (() => {
   // 3D 소품이 있는 물건은 썸네일로, 없는 물건(연습 사건)은 그림 문자로 보여 준다
   const icon = (it) => (it.model ? `<img src="${G.Thumb.url(G.Play.itemModel(it))}" alt="">` : `<span class="em">${it.icon || '📦'}</span>`);
 
-  const NOTE_ICON = '<svg viewBox="0 0 48 48" width="60" height="60" fill="none" stroke="#8a2c24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="7" width="25" height="34" rx="2" fill="#f6eedb"/><path d="M12 7h25v7H12z" fill="#b8202e" stroke="#8a2c24"/><path d="M17 20h15M17 26h15M17 32h10" stroke="#22303f" stroke-opacity=".7"/><path d="M12 12h-3M12 20h-3M12 28h-3M12 36h-3" stroke="#5a3a12"/></svg>';
   function open(combineFrom) {
     const { st } = G.Play.cur;
     const items = st.inv.map((id) => G.Play.item(id));
-    const note = combineFrom ? '' : `<button class="bag-item note" data-note="1"><div class="ic">${NOTE_ICON}</div><div class="nm">추리 노트</div><em>책갈피의 그 노트</em></button>`;
-    const grid = `<div class="bag-grid">${note}${st.inv.map((id, i) => `<button class="bag-item${id === combineFrom ? ' on' : ''}${id === st.held ? ' held' : ''}" data-item="${id}">
-          <div class="ic">${icon(items[i])}</div><div class="nm">${items[i].name}</div></button>`).join('')}</div>`
-      + (st.inv.length ? '' : '<div class="bag-empty">추리 노트 말고는 아직 아무것도 없다.</div>');
-    const head = combineFrom ? `<p><b>${G.Play.item(combineFrom).name}</b>${G.UI.josa(G.Play.item(combineFrom).name, '과', '와')} 합칠 물건을 고르세요.</p>` : '';
+    const grid='<div class="bag-grid">'+st.inv.map((id,i)=>{
+      const it=items[i],key=G.UI.esc(id),title=G.UI.esc(it.name);
+      const contents='<div class="ic">'+icon(it)+'</div><div class="nm">'+title+'</div>';
+      const tile='<button type="button" class="bag-item'+(id===combineFrom?' on':'')+(id===st.held?' held':'')+'" data-item="'+key+'" aria-label="'+title+(combineFrom?' 선택':id===st.held?' 내려놓기':' 들기')+'">'+contents+'</button>';
+      return combineFrom?tile:'<div class="bag-cell">'+tile+'<button type="button" class="bag-inspect" data-examine="'+key+'" aria-label="'+title+' 살펴보기">살펴보기</button></div>';
+    }).join('')+'</div>'+(st.inv.length?'':'<div class="bag-empty">가방이 비어 있다.</div>');
+    const head = combineFrom ? `<p><b>${G.Play.item(combineFrom).name}</b>${G.UI.josa(G.Play.item(combineFrom).name, '과', '와')} 합칠 물건을 고르세요.</p>` : st.inv.length ? '<p>물건을 누르면 손에 듭니다.</p>' : '';
     const cur = G.Play.cur;
     const cards = !combineFrom && G.Cards && cur.metric && hasCards(cur.themeId) ? G.Cards.bagHtml(cur.themeId, cur.n) : '';
     G.UI.modal({
       title: combineFrom ? '조합하기' : '가방',
       cls: 'bag',
-      html: head + cards + grid,
+      html: head + grid + (cards&&G.Cards.list(cur.themeId).length?'<details><summary>모은 단서</summary>'+cards+'</details>':''),
       actions: combineFrom ? [{ label: '취소', onClick: () => open() }] : [],
       after: (body) => {
         body.querySelectorAll('[data-item]').forEach((b) => {
-          b.onclick = () => (combineFrom ? combine(combineFrom, b.dataset.item) : detail(b.dataset.item));
+          b.onclick = () => {
+            const id=b.dataset.item;
+            if(combineFrom)return combine(combineFrom,id);
+            if(cur!==G.Play.cur||!st.inv.includes(id))return;
+            st.held=st.held===id?null:id;
+            G.UI.hide();G.Save.persist();G.Play.refresh();
+          };
         });
         body.querySelectorAll('.card-mini[data-card]').forEach((b) => { b.onclick = () => G.Cards.detail(G.Play.cur.themeId, b.dataset.card, () => open()); });
-        const nb = body.querySelector('[data-note]');
-        if (nb) nb.onclick = () => { G.UI.hide(); G.Memo.show(); };
+        body.querySelectorAll('[data-examine]').forEach(b=>b.onclick=()=>detail(b.dataset.examine));
       },
     });
   }

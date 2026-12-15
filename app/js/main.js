@@ -48,7 +48,7 @@
 
   // 도구 버튼
   const tools = {
-    inquiry: () => G.Inquiry.open(),
+    inquiry: () => G.Hands.notes(),
     bag: () => (G.UI.isOpen() ? G.UI.hide() : G.Bag.open()),
     memo: () => G.Memo.toggle(),
     map: () => (G.UI.isOpen() ? G.UI.hide() : G.Screens.mapModal()),

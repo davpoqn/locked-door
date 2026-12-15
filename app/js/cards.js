@@ -13,7 +13,7 @@ G.Cards = (() => {
   // 태그는 떼고 줄바꿈은 살린다(시간표·명단 같은 표 모양 카드)
   const plain = (h) => String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/[ \t\f\v]+/g, ' ').replace(/ *\n */g, '\n').trim();
   const box = (themeId) => { const t = G.Save.theme(themeId); return (t.cards = t.cards || []); };
-  let pending = [], pendTimer = null;
+
 
   // Replayed rooms can still have old theme cards. Require evidence from this investigation.
   function collected(themeId) {
@@ -35,28 +35,10 @@ G.Cards = (() => {
     list.push(rec);
     G.Direction?.cue(cur,"clue");
     G.Save.persist();
-    pending.push(rec);
-    clearTimeout(pendTimer);
-    pendTimer = setTimeout(flushToast, 500);   // 조사 창이 받아 가지 않았으면(물건 얻기 등) 알림으로
-    const b = document.querySelector('[data-tool=bag]') || document.getElementById('btn-bag');
-    if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); setTimeout(() => b.classList.remove('blink'), 2600); }
     return true;
   }
-  function flushToast() {
-    if (!pending.length) return;
-    const t = pending.map((c) => `<b>${esc(c.title)}</b>`).join(', ');
-    pending = [];
-    if (G.UI && G.UI.toast) G.UI.toast(`단서 카드를 가방에 넣었다: ${t}`, 3200);
-  }
-  // 조사 창에 붙일 "카드를 넣었다" 줄(받아 가면 알림은 띄우지 않는다)
-  function takeHtml() {
-    if (!pending.length) return '';
-    clearTimeout(pendTimer);
-    const h = pending.map((c) => `<div class="card-got"><i></i><span>단서 카드</span><b>${esc(c.title)}</b></div>`).join('');
-    pending = [];
-    if (G.Sound) G.Sound.play('page');
-    return h;
-  }
+  // Records are saved silently. Existing callers use this hook to append markup.
+  function takeHtml(){return ''}
 
   const cardsHere = (cur) => (cur && cur.metric && cur.stage.cards) || [];
   // 소품을 조사했을 때

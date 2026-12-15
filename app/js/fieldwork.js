@@ -156,7 +156,7 @@ G.Fieldwork = (() => {
   const cue=()=>G.FX?.tick();
   const names={route:'현장 약도',timeline:'시간선',place:'배치도',stamp:'분류 도장',link:'증거 연결판',signal:'신호종',compass:'황동 나침반',clock:'회중시계',calendar:'달력',panel:'비밀 패널',scale:'눈금자',code:'활자 조판',ledger:'계산판',cipher:'암호 경로',trail:'추적선',file:'기록 복원',shutter:'관찰창'};
   // 한 지점에서 다른 지점으로 손가락을 잇는다. 짧은 탭과 키보드도 같은 경로를 쓴다.
-  function wire(root,hit,finish) {
+  function wire(root,hit,finish,cancel=finish) {
     let start=null, moved=false;
     root.onpointerdown=e=>{
       if(!e.isPrimary || e.button!==0 || e.target.closest('input,[data-free]'))return;
@@ -188,7 +188,10 @@ G.Fieldwork = (() => {
       else if(el&&root.contains(el))hit(el,'drop',start.el);
       start=null;finish();
     };
-    root.onpointercancel=()=>{start?.el.classList.remove('taking');start=null;finish()};
+    root.onpointercancel=root.onlostpointercapture=e=>{
+      if(!start||start.id!==e.pointerId)return;
+      start.el.classList.remove('taking');start=null;cancel();
+    };
     root.onclick=e=>{const b=e.target.closest('button');if(e.detail===0&&b){hit(b,'tap');finish()}};
   }
   const threads='<svg class="fw-threads"><g></g><line class="fw-rubber" visibility="hidden" x1="0" y1="0" x2="0" y2="0"/></svg>';
@@ -203,7 +206,8 @@ G.Fieldwork = (() => {
     }).join('');
   }
 
-  function bind(root,L,state,mode) {
+  function bind(root,L,state,mode,onComplete) {
+    let ready=false, revision=0;
     const N=L.labels.length, opt=i=>L.slotOptions?.[i]||L.options||[], labels=L.labels;
     const fixed=L.type==='choice';
     const title=N===2&&L.id==='height'?'채광창 높이':({road:'역에서 해안까지',pack:'옷 더미',row:'거리 배치',genko:'원고 다섯 권',draw:'풍경 재구성',order:'소리의 순서',height:'신장 추정',sort:'두 시각의 흔적'})[L.id]||names[mode]||G.Studio.names[mode];
@@ -224,6 +228,12 @@ G.Fieldwork = (() => {
     let previous=snapshot();
     const save=(restoring=false)=>{
       const current=snapshot();
+      const rev=++revision;
+      if(ready && onComplete && current!==previous && !v.includes(null)){
+        // Finish drawing the final frame before sealing the answer. Intermediate
+        // frames of multi-slot gestures, cancelled drags and old desks never submit.
+        queueMicrotask(()=>{if(ready&&rev===revision&&root.isConnected&&snapshot()===current)onComplete()});
+      }
       if(!restoring&&current!==previous){
         history.push(previous);
         if(history.length>40)history.shift();
@@ -244,7 +254,7 @@ G.Fieldwork = (() => {
       if(mode!=='eclipse'||i===N-1)tick();
     };
     let lines=()=>{};
-    const layout=(html)=>{field.innerHTML=html;field.className='fw-field fw-'+mode;field.onpointerdown=field.onpointermove=field.onpointerup=field.onpointercancel=field.onclick=null;lines=()=>{}};
+    const layout=(html)=>{field.innerHTML=html;field.className='fw-field fw-'+mode;field.onpointerdown=field.onpointermove=field.onpointerup=field.onpointercancel=field.onlostpointercapture=field.onclick=null;lines=()=>{}};
     const bindSlots=()=>field.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{active=+b.dataset.slot;draw()});
     function paintPath(){
       const list=[...field.querySelectorAll('[data-node]')];
@@ -266,7 +276,7 @@ G.Fieldwork = (() => {
         else if(v.includes(null))v[v.indexOf(null)]=val;
         else return;
         cue();paintPath();
-      },()=>{last='';save();draw()});
+      },()=>{last='';save();draw()},()=>{v=JSON.parse(previous)[0];draw()});
     }
     function timeline(){
       tip('아래 조각을 빈자리에 끌어 놓거나 순서대로 누르세요. 놓은 두 조각은 끌어 서로 바꿀 수 있어요.');
@@ -339,7 +349,7 @@ G.Fieldwork = (() => {
       wire(field,(b,action)=>{
         const i=+b.dataset.node;if(!Number.isInteger(i)||action==='drop'||(action==='drag'&&i===last))return;
         last=i;const val=opt(i)[b.dataset.j];v[i]=action==='tap'&&v[i]===val?null:val;cue();lines();
-      },()=>{last=-1;save();draw()});
+      },()=>{last=-1;save();draw()},()=>{v=JSON.parse(previous)[0];draw()});
     }
     function dossier(){
       const shutter=mode==='shutter',pool=opt(active);
@@ -490,9 +500,10 @@ G.Fieldwork = (() => {
       save(true);draw();previous=snapshot();cue();
     };
     foot.querySelector('[data-clear]').onclick=()=>{v.fill(null);delete state.cross;active=pressed=0;pendingSlot=pendingToken=null;tick();draw()};
-    draw();previous=snapshot();
-    return {read:()=>v.includes(null)?null:v.slice(),dispose:()=>obs.disconnect(),win:()=>{
-      obs.disconnect();root.classList.add('fw-win');root.inert=true;delete state.cross;tip(({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
+    draw();previous=snapshot();ready=true;
+    const dispose=()=>{ready=false;obs.disconnect()};
+    return {read:()=>v.includes(null)?null:v.slice(),dispose,win:()=>{
+      dispose();root.classList.add('fw-win');root.inert=true;delete state.cross;tip(({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
     }};
   }
 
@@ -503,45 +514,53 @@ G.Fieldwork = (() => {
       seq(4,i=>'<path d="M-10 '+(-36+i*10)+'l10 5 10 -5" stroke="'+outline+'" fill="none"/>');
   }
   function comparePrint(p,done){
-    const same=p.id!=='pmess',target={x:201,y:98},pos={x:61,y:102};
-    let move;const fit=()=>Math.hypot(pos.x-target.x,pos.y-target.y)<18;
-    const print=(x,y,angle,part)=>'<g transform="translate('+x+' '+y+') rotate('+angle+')">'+part+'</g>';
-    const ground=print(target.x,target.y,12,sole('#746041','#392b1c',same))+
-      (same?'':'<g opacity=".62">'+print(217,97,-30,sole('#937959','#423326',false))+'</g>');
-    const view=svg(290,202,'<defs><pattern id="sand" patternUnits="userSpaceOnUse" width="27" height="23">'+dots(4,6,1,'#947e57')+dots(21,16,1.3,'#d2bd94')+'</pattern></defs><path fill="#baa47c" d="M0 0H290V202H0Z"/><path fill="url(#sand)" d="M0 0H290V202H0Z"/>'+ground+'<g class="fw-sole">'+print(0,0,12,sole('#e5edde80','#134843',true))+'</g>');
-    G.UI.modal({title:'장화 본 대조',cls:'print-lab',html:'<p>'+esc(p.name)+' · 종이 본을 끌어 흙에 찍힌 자국 위에 겹치세요. 오른쪽 뒤꿈치의 징을 살펴보세요.</p><div class="fw-print">'+view+'</div><p class="fw-verdict" role="status">왼쪽 종이 본 · 오른쪽 현장 자국</p>',
-      actions:[{label:'본 맞추기',keep:true,onClick:()=>move(target.x,target.y)},{label:'대조 마치기',primary:true,keep:true,onClick:()=>{if(!fit())return;G.UI.hide();done()}}],
+    const same=p.id!=='pmess',dest={x:201,y:98,a:({pin:12,pout:-18,hedge:42,bush:-48,pmess:12})[p.id]??12};
+    const pos={x:59,y:96,a:dest.a+(p.id==='bush'?60:-30)};
+    const print=(x,y,a,s)=>'<g transform="translate('+x+' '+y+') rotate('+a+')">'+s+'</g>';
+    const ground=print(dest.x,dest.y,dest.a,sole('#755c42','#36271e',same))+
+      (same?'':'<g opacity=".58">'+print(215,99,-28,sole('#937959','#423326',false))+'</g>');
+    const view=svg(290,202,'<defs><pattern id="sand" patternUnits="userSpaceOnUse" width="27" height="23">'+dots(4,6,1,'#947e57')+dots(21,16,1.3,'#d2bd94')+'</pattern></defs><path fill="#baa47c" d="M0 0H290V202H0Z"/><path fill="url(#sand)" d="M0 0H290V202H0Z"/>'+ground+'<g class="fw-sole">'+sole('#e5edde80','#134843',true)+'</g>');
+    let turn,ended=false;
+    const owner=G.Play.cur;
+    G.UI.modal({title:p.name,cls:'print-lab',html:'<p>종이 본을 자국에 겹쳐 보자. 발끝은 어느 쪽일까?</p><div class="fw-print">'+view+'</div><p class="fw-verdict" role="status"></p>',
+      actions:[{label:'↶ 왼쪽으로',keep:true,onClick:()=>turn(-30)},{label:'오른쪽으로 ↷',keep:true,onClick:()=>turn(30)}],
       after:body=>{
-        const art=body.querySelector('.fw-print svg'),layer=art.querySelector('.fw-sole');
-        const action=document.querySelector('#modal-actions .primary');
-        move=(x,y)=>{
-          pos.x=Math.max(28,Math.min(262,x));pos.y=Math.max(64,Math.min(138,y));
-          layer.setAttribute('transform','translate('+pos.x+' '+pos.y+')');action.disabled=!fit();
-          body.querySelector('.fw-verdict').textContent=fit()?(same?'오른쪽 뒤꿈치 징이 비어 있다. 본과 같은 자리다.':'발길이 여러 겹이다. 같은 장화라고 단정할 수 없다.'):'윤곽이 어긋나 있다.';
-        };
+        const art=body.querySelector('.fw-print svg'),layer=art.querySelector('.fw-sole'),status=body.querySelector('.fw-verdict');
         let drag;
+        function draw(release){
+          const near=Math.hypot(pos.x-dest.x,pos.y-dest.y)<21;
+          const aligned=(pos.a-dest.a)%360===0;
+          if(release&&near){pos.x=dest.x;pos.y=dest.y}
+          layer.setAttribute('transform','translate('+pos.x+' '+pos.y+') rotate('+pos.a+')');
+          status.textContent=near?'발끝의 방향이 다르다.':'본을 끌거나 흙 위를 톡 누르세요.';
+          if(near&&aligned){
+            status.textContent=release?(same?'뒤꿈치의 빈 징 자리가 포개진다.':'겹친 자국이 너무 많다.'):'이대로 손을 떼어 보세요.';
+            if(release&&!ended){
+              ended=true;cue();
+              setTimeout(()=>{if(owner===G.Play.cur&&art.isConnected&&G.UI.isOpen()){G.UI.hide();done()}},630);
+            }
+          }
+        }
+        turn=delta=>{if(!ended&&!drag){pos.a+=delta;cue();draw(true)}};
         function point(e){
           const b=art.getBoundingClientRect();
           return [(e.clientX-b.left)*290/b.width,(e.clientY-b.top)*202/b.height];
         }
         function track(e){
           if(!drag||drag.id!==e.pointerId)return;
-          const [x,y]=point(e);move(x-drag.dx,y-drag.dy);
+          const [x,y]=point(e);
+          pos.x=Math.max(49,Math.min(241,x-drag.dx));pos.y=Math.max(60,Math.min(142,y-drag.dy));draw(false);
         }
         art.onpointerdown=e=>{
-          if(!e.isPrimary||e.button!==0)return;
-          const [x,y]=point(e),onTemplate=Math.abs(x-pos.x)<38&&Math.abs(y-pos.y)<67;
-          drag={id:e.pointerId,dx:onTemplate?x-pos.x:0,dy:onTemplate?y-pos.y:0};
+          if(!e.isPrimary||e.button!==0||ended)return;
+          const [x,y]=point(e),grab=e.target.closest('.fw-sole')||Math.hypot(x-pos.x,y-pos.y)<27;
+          drag={id:e.pointerId,dx:grab?x-pos.x:0,dy:grab?y-pos.y:0,saved:{...pos}};
           art.setPointerCapture(e.pointerId);track(e);
         };
         art.onpointermove=track;
-        art.onpointercancel=()=>{drag=null};
-        art.onpointerup=e=>{
-          if(drag?.id!==e.pointerId)return;
-          track(e);drag=null;
-          if(fit()){move(target.x,target.y);cue()}
-        };
-        move(pos.x,pos.y);
+        art.onpointercancel=()=>{if(drag){Object.assign(pos,drag.saved);drag=null;draw(false)}};
+        art.onpointerup=e=>{if(drag?.id!==e.pointerId)return;track(e);drag=null;draw(true)};
+        draw(false);
       }});
   }
   return {modeOf,bind,comparePrint};

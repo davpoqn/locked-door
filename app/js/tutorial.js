@@ -105,41 +105,9 @@ G.Tutorial = (() => {
     });
   }
   // 처음 서재에 들어왔을 때 한 번 권한다
-  // then: 건너뛰었을 때 이어서 할 일(책을 고른 뒤 권했으면 그 책으로 들어간다). 없으면 책 고르기
-function offer() {
-    const d=G.Save.data;
-    if (d.postLesson === 'done') return false;
-    // 두 연습 모두 실제로 맞혀야 다음 단계로 넘어간다.
-    const saveStep=n=>{d.mailStep=n;G.Save.persist()};
-    function puzzle(n) {
-      if(n===2){G.Post.start();return}
-      const order=n===1;
-      const items=order?['우체국','극장','광장']:['서쪽 · 6','동쪽 · 7','동쪽 · 6'];
-      const answer=order?[0,2,1]:[2];
-      const picked=[];
-      G.UI.modal({title:order?'튜토리얼 · 배달 경로':'튜토리얼 · 찢어진 소인',cls:'mail-case',
-        html:'<small>연습 '+(n+1)+'/9 · 마지막 우편마차</small><p>'+(order?'마차는 우체국에서 출발해 광장을 지나 극장 앞에 섰어요. 정차한 순서대로 눌러 보세요.':'첫 공연을 앞둔 소녀의 악보가 사라졌어요. 봉투에 남은 <b>동쪽</b>과 <b>6</b>이 모두 맞는 소인을 찾으세요.')+'</p>'+
-          '<div class="mail-marks">'+items.map((x,i)=>'<button type="button" data-mail="'+i+'"><b>'+x+'</b><small>'+(order?'정거장':'우편국')+'</small></button>').join('')+'</div>'+
-          '<p class="mail-note" role="status">'+(order?'첫 정거장은 어디였나요?':'세 소인 중 하나를 눌러 보세요.')+'</p>',
-        actions:[{label:'서재로'},{label:order?'마당 조사하기':'다음 단서',primary:true,onClick:()=>puzzle(n+1)}],
-        after:body=>{
-          const next=document.querySelector('#modal-actions .primary'), msg=body.querySelector('.mail-note');
-          next.disabled=true;
-          body.querySelectorAll('[data-mail]').forEach((b,i)=>b.onclick=()=>{
-            if(i!==answer[picked.length]){
-              msg.textContent=order?(picked.length?'지금까지 '+picked.map(k=>items[k]).join(' → ')+'. 다음에 들른 곳을 골라 보세요.':'마차가 출발한 곳부터 골라 보세요.'):i===0?'번호는 맞지만 방향이 달라요.':'방향은 맞지만 번호가 달라요.';
-              return;
-            }
-            picked.push(i);b.disabled=true;b.querySelector('small').textContent=order?picked.length+'번째':'일치';
-            G.FX?.tick();
-            if(picked.length!==answer.length){msg.textContent=picked.map(k=>items[k]).join(' → ')+' → ?';return}
-            body.querySelectorAll('[data-mail]').forEach(el=>el.onclick=null);
-            next.disabled=false;saveStep(n+1);
-            msg.textContent=order?'우체국 → 광장 → 극장. 이제 마당에서 운행표를 찾아보세요.':'동쪽 6번 우편국에서 보낸 악보예요. 마차의 경로를 따라가 볼까요?';
-          });
-        }});
-    }
-    puzzle(d.mailStep===2 || d.postLesson==='started' ? 2 : d.mailStep===1 ? 1 : 0);
+  function offer() {
+    if (G.Save.data.postLesson === 'done') return false;
+    G.Post.start();
     return true;
   }
 

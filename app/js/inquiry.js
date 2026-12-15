@@ -166,7 +166,6 @@ G.Inquiry = (() => {
     ],
   };
   function rules(c) {
-    if (G.Post?.isCase(c) && c.n === 3) return [['slip ledger', '악보를 서랍에 넣고 잠근 시각은?', '출발은 7시 20분. 장부에 적힌 10분 전으로 거슬러 가세요. 수첩을 닫고 책상을 다시 누르면 두 기록을 보며 번호를 맞출 수 있어요.']];
     const first = G.ROOM_INDEX[c.themeId]?.[0];
     const focus=G.Casebook?.data(c)?.focus;
     // Keep earlier discoveries readable without proposing unrelated combinations.
@@ -311,6 +310,7 @@ G.Inquiry = (() => {
 
   function open(c = G.Play.cur, discovery = null, expanded=false, feedback='') {
     if (!c || c !== G.Play.cur) return;
+    if (G.Post?.isCase(c)) return G.Post.notes(c);
     let message;
     const t = G.Themes.get(c.themeId),
       save = G.Save.theme(c.themeId),
@@ -372,7 +372,6 @@ G.Inquiry = (() => {
         '<div data-sheet="notes"><div class="inq-heading">'+
         (practice?'<h4>'+esc(c.stage.title)+'</h4>':'')+
         (practice&&discovery?'<div class="bt-discovery">근거 연결 성공'+insight(discovery,expanded)+'</div>':question?'<p class="inq-focus">'+esc(question)+(target?' <small>근거 '+target.ids.split(' ').length+'개</small>':'')+'</p>':'')+
-        (practice && c.n === 3 && !G.Post.linked(c) ? '<p>운행표와 보관 장부만 체크하고 <b>근거 연결</b>을 누르세요.</p>' : '')+
         (rows.length ? '<div class="inq-count"><b>기록 고정 <span data-count>'+selected.size+'</span>/3</b>'+
           '<button type="button" class="bt-clear" '+(selected.size?'':'hidden')+'>모두 풀기</button></div>'+
           (practice?'<small>제목을 눌러 읽고, 체크하면 답안에 남아요.</small>':'')
@@ -465,7 +464,6 @@ G.Inquiry = (() => {
     function commit() {
       if (selected.size < 2) return tell('어떤 두 기록을 함께 보면 좋을까?');
       const link = match(c, selected);
-      if (!link && G.Post?.isCase(c)) return tell(c.st.seen.ledger ? '벽시계는 지금 시각을 가리켜요. 운행표와 보관 장부 두 개만 체크해 보세요.' : '마차 출발 시각을 찾았다면 큰 책상을 조사해 보세요.');
       if (!link) return tell('이 조합만으로는 위 의문을 설명하기 어렵다. 관찰한 사실을 다시 대조해 보자.');
       const [ids, , fact, condition] = link;
       if (!available(st, condition))
