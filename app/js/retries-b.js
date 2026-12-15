@@ -6,7 +6,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   '07.0.books': G.RetryQuestion('#0으로 주판을 놓아 보자. 자리마다 올린 알과 내린 알을 구별했나?'),
   '07.1.draw': G.RetryQuestion('눈앞의 ‘#first’에서 멀리 ‘#last’까지. 담 너머와 담 앞이 섞이지 않았나?'),
   '07.2.entry': G.RetryQuestion('입구는 ‘#1’, 다음은 ‘#2’. 그 사이 벽을 뚫지 않고 지날 수 있을까?'),
-  '07.3.out': G.RetryQuestion('‘#2’ 안에 든다고 가정해 보자. 그 짐이 실제로 집을 떠난 때는 언제인가?'),
+  '07.3.out': G.RetryQuestion('‘#2’의 거래 날짜는 ‘#3’과 맞을까? 대금을 받은 때와 물건이 사라진 때를 나눠 보자.'),
   '07.4.item': G.RetryQuestion('찾는 물건은 ‘#1’. 밤마다 그 물건을 손에 쥔 사람이 누구였을까?'),
   '07.5.sand': G.RetryQuestion('‘#1’라는 설명대로라면 누가 설 자리가 얼마나 필요할까?'),
   '07.6.night': G.RetryQuestion('‘#1’에 숨었다가 ‘#4’ 쪽으로 간다면 중간에 어디로 올라서야 할까?'),

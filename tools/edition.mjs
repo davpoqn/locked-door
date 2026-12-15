@@ -90,8 +90,8 @@ export function trimEdition(dir) {
     return snippet;
   });
   if(Object.keys(retryContext.G.RetryLines).length!==152)throw Error('Incorrect first11 retry coverage');
-  edit('js/workbench.js',s=>s.replace(/const titles=(\{[\s\S]*?\});/,(_,literal)=>
-    'const titles='+JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(literal)).filter(([key])=>include(key))),null,2)+';'));
+  edit('js/workbench.js',s=>s.replace(/const (titles|foldQuestions)=(\{[\s\S]*?\});/g,(_,name,literal)=>
+    'const '+name+'='+JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(literal)).filter(([key])=>include(key))),null,2)+';'));
   edit('themes/catalog.js',s=>{
     const context={G:{}};context.window=context;
     vm.runInNewContext(s,context,{timeout:1500});

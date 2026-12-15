@@ -1,3 +1,8 @@
+/* The prompt is moved outside the diagram by Workbench.layout. */
+#modal .wb-open[data-tool="rebuild"] :is(.wb-file,.fw-tip,.fw-top,.lock-msg,.r187-observed,.r187) :is(.wb-summary,p,b,small,span,div),
+#modal .wb-open[data-tool="rebuild"] :is(.wb-file,.wb-fold,.fw-tip,.lock-msg,.r187-results,.r187-instruction){
+  word-break:keep-all;overflow-wrap:normal;hyphens:none;text-wrap:pretty
+}
 /* A single engraved working surface, with a stationary row of fine controls. */
 #modal .wb-open .fw-field.r187{
   display:block;min-width:0;max-width:470px;margin:5px auto;padding:5px;
@@ -61,5 +66,11 @@
   #modal .r188 :is(.r187-instruction,.r187-results){padding:1px 0;line-height:1.27}
   #modal .wb-open .r188 :is(.r187-axes,.r187-actions){grid-column:2;display:grid;grid-template-columns:1fr 1fr;margin:0;gap:3px;align-self:center}
   #modal .wb-open .r188 .r187-axes button{min-height:40px;font-size:13px}
-  #modal .wb-open .r188 .r187-actions button,#modal .wb-open .r188 .r187-axes button:nth-child(3):last-child{grid-column:1/-1}
+  #modal .wb-open .r188 .r187-actions button,#modal .wb-open .r188 .r187-axes button:nth-child(odd):last-child{grid-column:1/-1}
+}
+
+#modal .wb-open .r188 .r187-axes button{white-space:normal;line-height:1.15}
+/* Hide only the redundant default instruction. Actual recorded guesses stay. */
+@media (max-height:620px){
+  #modal .wb-open .fw-tip.r187-default{display:none}
 }

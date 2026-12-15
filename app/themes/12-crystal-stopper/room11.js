@@ -4,7 +4,7 @@
 G.registerRoom('12-crystal-stopper', 11, {
   title: '니스의 호텔',
   place: '니스 언덕 호텔 129·130호',
-  intro: '3월 10일 정오, 니스 언덕의 큰 호텔 129호. 클로로포름에 잠든 도브레크를 담요에 말아 두고, 클라리스가 뒤졌던 방을 처음부터 다시 뒤진다.',
+  intro: '3월 10일 정오, 니스 언덕의 큰 호텔 129호. 클라리스가 아침에 뒤진 방이다. 클로로포름에 잠든 도브레크를 담요에 말아 두고, 이번엔 내가 처음부터 다시 살핀다.',
   view: 'top',   // 129호와 130호, 이중문으로 이어진 두 방
   size: [10.0, 5.6], height: 3.5, cut: 's',
   floor: '#b07a6a', floorTile: 0.6, floorStyle: 'boards', wall: '#e8dcc0', skirting: 0xc9a44a,

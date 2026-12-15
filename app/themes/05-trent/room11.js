@@ -118,7 +118,7 @@ G.registerRoom('05-trent', 11, {
     { model: 'flat-fireplace', at: [3.8, 0], rot: 0, opts: { lit: false }, deco: true },
     { model: 'bedroom-door', at: [4.3, 4.2], rot: 180, deco: true },
     { id: 'cupples', model: 'common:person', at: [3.6, 3.15], rot: 200, opts: { top: 'coat', topColor: '#1c1c1e', bottomColor: '#1c1c1e', hairColor: '#9a968e', height: 1.68 }, name: '컵플스 씨',
-      look: '컵플스 씨가 약품 병의 냄새를 맡아 보며 학구적인 질문을 한다. 내가 부탁하자 그릇 위에 회색 가루를 조심스럽게 부어 주었다. "그럼 이건 남편 것이겠지." 나는 "Perhaps" 하고만 말했다. 이 이상은 말하지 않기로 했다. 누군가 다른 사람이 알게 되면 매우 고통스러운 결과가 될 사실이다.' },
+      look: '런던의 오랜 친구 컵플스 씨가 약품 냄새를 맡고 꼬치꼬치 묻는다. 내 부탁대로 그릇에 회색 가루를 조심스레 붓더니 말한다. <br>“그럼 이건 남편 것이겠지.” <br>“Perhaps.” 나는 더 말하지 않았다. 누군가에겐 몹시 고통스러운 일일 테니.' },
     // ── 아래층 암실(칸막이 동쪽) ──
     { id: 'sink', model: 'butler-pantry-sink', at: [6.2, 0.31], rot: 0, name: '납 댄 개수대(암실)',
       look: '검게 칠한 벽, 납을 댄 개수대. 루비색 안전등 아래에서만 건판을 꺼낸다.' },

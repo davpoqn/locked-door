@@ -5,7 +5,7 @@
 G.registerRoom('17-nisen-douka', 9, {
   title: '2층 셋방, 아침',
   place: '게다 가게 2층 방',
-  intro: '아침 볕이 이불 위로 쏟아진다. 점원 차림으로 머리맡에 앉은 내 옆에, 당초무늬 보자기가 놓여 있다.',
+  intro: '셋방에 아침 볕이 든다. 나는 점원 차림 그대로 친구의 머리맡에 앉았다. 곁에는 당초무늬 보자기.',
   view: 'fp', stand: [0.95, 3.0], face: 'e',
   size: [3.64, 3.64], height: 2.27, cut: 's',
   floor: '#b5a06a', floorStyle: 'tile', floorTile: 0.88, wall: '#b8a07a', skirting: 0x6e5238,
@@ -69,7 +69,7 @@ G.registerRoom('17-nisen-douka', 9, {
         { label: '찢어진 꾸러미에서 지폐를 꺼낸다', if: 'opened&!got_omocha', give: 'omocha', say: '한 장을 빼 아침 볕에 들어 본다.' },
       ] },
     { id: 'satsu', model: 'juuen-satsu', at: [2.65, 1.4], y: 0.05, rot: 0, opts: { one: true }, name: '베갯머리의 10엔 지폐',
-      look: '친구에게 남은 10엔 지폐 한 장. ‘10엔’ 글자가 또렷하다.',
+      look: '어젯밤 내게 한 장 주고 친구에게 남은 한 장. ‘10엔’이 또렷하다.',
       use: { omocha: { set: 'compared', say: '나란히 놓았다. 진짜는 ‘圓(엔)’ 자. 꾸러미 것은 같은 자리에 그와 꼭 닮은 ‘團(단)’ 자. 20엔, 10엔이 아니라 20단, 10단이었다.' } } },
     { id: 'yohaku', model: 'shinbun-yohaku', at: [1.05, 1.85], y: 0.05, rot: 90, if: 'laughed', name: '신문 여백',
       look: '어젯밤의 연필 자국. 해독 결과표를 옆에 놓고 다시 적어 본다.',

@@ -24,7 +24,7 @@ const status=vm.runInContext('(()=>{'+src.slice(src.indexOf('  function roomStat
 ctx.arrived=L=>{cleared=L?.id||'action'};
 vm.runInContext(src.slice(src.indexOf('G.Play = (() => {'))
 .replace('function moveOn(themeId, n, stage, first, finalLock) {','function moveOn(themeId, n, stage, first, finalLock) {G.Save.persist();arrived(finalLock);return;')
-.replace('get cur() { return cur; }','visit(c){cur=c;linkBag(c.themeId)}, get cur() { return cur; }')
+.replace('get cur() { return cur; }','visit(c){cur=c;linkBag(c.themeId)}, todoOf, get cur() { return cur; }')
 .replace('function refresh() {','function refresh() {return;')
 .replace('showPlace(phaseLabel(st.phase))','void 0')
 .replace("const wrap = $('stage-wrap'); wrap.classList.remove('phase-flash'); void wrap.offsetWidth; wrap.classList.add('phase-flash');","")
@@ -176,4 +176,8 @@ for(const strategy of ['thorough','reverse','rush']){
  assert.equal(audit.length,totals.length);
  if(strategy!=='rush')assert.equal(found.size,count);
 }
-if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(report,null,2));
+if(process.argv.includes('--evidence')){
+  require('./check_evidence189.cjs').audit({G,themes,store,enter,roundTrip,
+    readModal:()=>modal,opened:()=>opened,reset(){modal=opened=null}});
+}
+if(process.argv[3] && !process.argv[3].startsWith('--'))fs.writeFileSync(process.argv[3],JSON.stringify(report,null,2));

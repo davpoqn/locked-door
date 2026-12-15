@@ -114,7 +114,7 @@ async function audition(f,version,wantClip,maxVolume){
   const fx=G.Sound.foleyBus();
   for(const [name,s] of Object.entries(window.samples187))fx.buffers[name]=decode(s);
   tap(fx.out,3);
-  G.Music.scene(f.tid);G.Music.unlock();tap(G.Music.scoreBus().bus,2);
+  G.Music.scene(f.tid);G.Music.unlock();const score=G.Music.scoreBus();tap(score.master||score.bus,2);
   G.Direction.start(c,d);G.Direction.frame(.033,0);
   const beds=G.RoomTone.forRoom(f.stage);G.Sound.ambience(beds);
   const positions=[],recorded=[];

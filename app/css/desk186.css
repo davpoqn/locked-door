@@ -358,3 +358,68 @@
  #modal .wb-open .r187 .r187-instruction{padding-block:2px;line-height:1.32}
  #modal .wb-open .fw-shutter .fw-port{padding-block:1px;margin-block:2px}
 }
+/* Keep the full record under its own heading. Use the space for the active puzzle. */
+#modal.lockbox .lock-msg.ok.cb-seal{color:#174c3f;background:#fcf1da;border-color:#496354}
+#modal .wb-open .wb-stamps button{min-width:min-content;max-width:100%}
+@media(orientation:portrait) and (max-width:480px){
+ #modal .wb-open .wb-file.desk-brief:not(.open) .wb-content{display:none}
+ #modal .wb-open .wb-file.desk-brief .wb-fold{display:flex;width:100%;align-items:center;justify-content:space-between;gap:5px;padding:4px 2px;min-height:44px;border:none;box-shadow:none;background:transparent;color:#3a2a19;text-decoration:none}
+ #modal .wb-open .wb-file.desk-brief .wb-fold:after{content:'＋'}
+ #modal .wb-open .wb-file.desk-brief.open .wb-fold{background:#fcf2dc}
+ #modal .wb-open .wb-file.desk-brief.open .wb-fold:after{content:'−'}
+}
+@media(max-height:660px) and (orientation:portrait){
+ #modal .wb-open .fw-field .fw-tabs .wb-blank{display:block;height:0;line-height:0;color:transparent}
+ #modal .wb-open .fw-field .fw-tabs button:has(.wb-blank){border-bottom:2px dashed #927947;min-height:42px}
+ #modal .wb-open .fw-field .fw-tabs button.now:has(.wb-blank){border-bottom:2px solid #a04c27}
+ #modal .wb-open .fw-field .fw-tabs button small{line-height:1.22;opacity:1}
+ #modal .wb-open .fw-field.fw-wheel .st-spin button{min-height:42px;line-height:1.22;padding:3px}
+ #modal .wb-open .fw-field.fw-wheel .st-pool button{padding-inline:1px}
+ #modal .wb-open .fw-field.ve-pack .fw-rack.stack{margin-inline:0;gap:3px}
+ #modal .wb-open .fw-field.ve-pack .fw-rack.stack button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:41px;width:100%;padding:3px 7px}
+ #modal .wb-open .fw-field.ve-pack .fw-rack.stack small{margin-right:auto;flex:none}
+ #modal .wb-open .fw-field.ve-pack .fw-bank button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px}
+ #modal .wb-open .fw-field.ve-pack .fw-bank .ve-icon{width:min(100%,76px);margin:0}
+ #modal .wb-open .fw-file .fw-pieces{margin:2px 0;gap:3px}
+ #modal .wb-open .fw-file .fw-pieces button{min-height:36px;line-height:1.24;padding:3px 1px}
+ #modal .wb-open .fw-trail .fw-stop>div{display:flex;flex-wrap:wrap;gap:3px}
+ #modal .wb-open .fw-trail .fw-stop button{flex:1 1 70px;min-width:min-content}
+}
+@media(orientation:landscape) and (min-width:510px) and (max-height:450px){
+ #modal .wb-open .fw-field.fw-splice{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 7px}
+ #modal .wb-open .fw-field.fw-splice :is(.fw-tabs,.wb-question,.wb-film){grid-column:1/-1;margin-block:0}
+ #modal .wb-open .fw-field.fw-splice .wb-shuttle{margin:0;align-self:center;min-width:0}
+ #modal .wb-open .fw-field.fw-splice .fw-set{min-height:42px;margin:0;padding-block:3px}
+}
+@media(max-height:620px){
+ #modal.lockbox.fw-modal{padding-block:calc(4px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-bottom))}
+ #modal.lockbox.fw-modal .modal-box{max-height:calc(100vh - 8px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 8px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #modal.lockbox.fw-modal .modal-body:has(.wb-open){padding-block:2px}
+ #modal .wb-open .wb-file:not(.open) .wb-fold{padding-block:3px}
+ #modal .wb-open .wb-file:not(.open) .wb-summary{line-height:1.32}
+ #modal .wb-open .wb-instructions .fw-top{padding-block:3px}
+ #modal .wb-open .fw-field.fw-thread{margin-block:0}
+}
+@media(orientation:landscape) and (min-width:510px) and (max-height:450px){
+ #modal .wb-open .fw-field.fw-strike .fw-tabs button{padding-block:2px;line-height:1.23}
+ #modal .wb-open .fw-field.fw-strike .fw-tabs button small{line-height:1.22}
+ #modal .wb-open .fw-field .wb-blank{display:none}
+ #modal .wb-open .fw-field button:has(.wb-blank){border-bottom-style:dashed}
+}
+@media(orientation:portrait) and (max-height:620px){
+ #modal .wb-open .fw-field.ve-genko .ve-icon{width:min(100%,88px)}
+ #modal .wb-open:has(.ve-genko) .wb-instructions .fw-top{padding-block:0}
+}
+@media(orientation:landscape) and (min-width:650px) and (max-height:450px){
+ #modal.lockbox .indexed-row.long-reel .dial-index button.dial-blank{border-bottom-style:dashed}
+ #modal.lockbox .indexed-row.long-reel .dial-index button.dial-blank b{display:none}
+ #modal.lockbox .indexed-row.long-reel .dial-index button{padding-block:2px;line-height:1.24}
+ #modal .wb-open .fw-field.fw-trail .fw-stop{margin:0}
+ #modal .wb-open .fw-field.fw-trail .fw-stop>div{margin-block:1px}
+ #modal .wb-open .fw-field.r187:not(.r188) .r187-stage svg{max-height:26vh}
+ #modal .wb-open.wb-tower .wb-file{padding-block:0}
+ #modal .wb-open.wb-tower .wb-file p{margin-block:1px;line-height:1.34}
+ #modal .wb-open.wb-tower .wb-file .f-model svg{max-height:min(23vh,94px)}
+ #modal .wb-open.wb-tower .wb-file .f-readout{gap:1px}
+ #modal .wb-open.wb-tower .wb-file .f-notes{margin-block:1px}
+}

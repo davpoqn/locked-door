@@ -47,8 +47,8 @@ G.registerRoom('15-tomurai', 9, {
     { id: 'yoshioka', model: 'common:person', at: [6.4, 2.0], rot: 180, solid: false,
       opts: { top: 'coat', topColor: '#3a3530', bottom: 'pants', bottomColor: '#2e2b28', hat: 'cap', hatColor: '#2e2b28', height: 1.7 },
       name: '요시오카',
-      look: '요시오카가 B역에서 막 왔다. "이웃을 돌아본 것입니다."',
-      actions: [{ label: '탐문 메모를 받는다', if: '!got_tanmun', give: 'tanmun', say: '요시오카가 메모를 건넨다. "그 기관사가 오면 딸이 장지 틈에서 떨어지지 않았답니다. 오사센이 화환을 산 날이 언제였는지, 기관고 사무실 기록부를 다시 보셔야겠습니다."' }] },
+      look: '기관고 직원 요시오카가 B역에서 막 왔다. “이웃들한테 묻고 왔습니다.”',
+      actions: [{ label: '탐문 메모를 받는다', if: '!got_tanmun', give: 'tanmun', say: '요시오카가 메모를 건넨다. “14일과 15일에 짓포샤 이웃들한테 들었죠. 그 기관사가 오면 딸이 장지 틈을 안 떠났답니다. 화환 산 날은 기관고 사무실 기록부와 대조해 보세요.”' }] },
   ],
   solution: '2/11 첫 돼지 / 3/11 잠복 / 오사다. 영수증은 오사다가 꽂아 둔 것이다. 오사다는 돼지가 죽은 일요일(2/11·2/18·2/25·3/4)마다 짓포샤에 화환을 사러 왔고, 3/11엔 돼지가 살아서 오지 않았다. 3/15에서 한 달쯤 전은 2/11, 4~5일 전은 3/10~11이다.',
   hints: [

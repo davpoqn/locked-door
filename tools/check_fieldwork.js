@@ -42,7 +42,7 @@ if(mode==='rebuild'){
   // Fixtures are the physical quantities entered in a previous session.
   const restored=[[4,5],[10,7],[8,8,4],[2,0,0],[126,20],[5,15,7],[10,0,2],[3,2,3,1],[0,6,1,1,2],[1,0],[0,15],[66,-43,11],[10,8],[8,16],[0,1,0],[3,2,1],[15,20,0],[1,1,5],[1,2,1]];
   s.trial187={values:restored[+l.t.slice(0,2)-1],axis:0};
-  G.Play.cur.st.seen={kando:true,hara:true,hyaku:true,juu:true};
+  G.Play.cur.st.seen={kando:true,hara:true,hyaku:true,juu:true,clock:true};
   G.Play.cur.st.inv=['stopwatch'];
 }
 desk=G.Fieldwork.bind(box,l,s,mode);

@@ -60,6 +60,22 @@ G.Workbench=(()=>{
 };
   const key=(c,l)=>c?.themeId?.slice(0,2)+'.'+c?.n+'.'+l.id;
   const title=(c,l)=>titles[key(c,l)];
+  // Folded questions orient the player, even when the first sentence is scenery.
+  // The complete text, including any exceptions and figures, remains one tap away.
+  const foldQuestions={
+    "02.5.telegram": "종이와 가루는 어떻게 전해졌나?",
+    "03.1.report": "그녀와 갱내등의 행방은?",
+    "05.8.balcony": "두 사람이 본 것과 창에 남은 흔적으로 누군가 나간 길을 짚는다.",
+    "06.9.window": "모틀레이크가 11번지에 머물 수 있던 시간은?",
+    "07.4.item": "그 물건은 매번 어디 있었나?",
+    "07.6.night": "그날 밤 아이의 행적은?",
+    "08.4.pack": "엔도처럼 옷을 다시 쌓는다.",
+    "11.3.niwa": "정원의 흔적과 목격담은 어떻게 이어지나?",
+    "11.8.memo8": "기록표에서 두 사람의 반응 시간을 비교한다.",
+    "13.6.sounds": "두 소리와 쓰러진 까닭은?",
+    "14.1.clown": "광대가 나타났을 때 무슨 일이 있었나?",
+    "19.8.autopsy": "그날 밤 기록을 복원한다."
+  };
 
   // Keep a readable, verbatim question in view. The full text and every
   // illustration remain mounted when the record is closed.
@@ -138,7 +154,11 @@ G.Workbench=(()=>{
       row.classList.add('long-reel');
     }
     select(Math.max(0,values.indexOf(null)));
-    return {select,update(i,value){numbers[i].textContent=value||'—'},current:()=>inputs[active]};
+    return {select,update(i,value){
+      numbers[i].textContent=value||'—';
+      pages[i].classList.toggle('dial-blank',!value);
+      pages[i].setAttribute('aria-label',inputs[i].getAttribute('aria-label')+' · '+(value||'빈칸'));
+    },current:()=>inputs[active]};
   }
   function pairModel(work,mode,c,L){
     const lab=work.querySelector('.i186');
@@ -228,13 +248,15 @@ G.Workbench=(()=>{
     const prompt=extras.querySelector('p');
     if(prompt){
       const {source,compact}=digest(prompt);
-      if(source.length<=59&&extras.children.length===2&&extras.lastElementChild.matches('[data-desk-pins]'))leaf.classList.add('brief-question');
+      const question=foldQuestions[key(c,L)];
+      if(question)leaf.classList.add('desk-brief');
+      else if(source.length<=59&&extras.children.length===2&&extras.lastElementChild.matches('[data-desk-pins]'))leaf.classList.add('brief-question');
       if(source.length>=95&&compact!==source&&!leaf.classList.contains('has-art'))leaf.classList.add('extended-question');
       // Only whole sentences are used for the folded heading. The original
       // markup, diagrams and pinned notes stay in the expandable record.
       // The manuscript's question follows a quoted statement on one line.
-      heading.textContent=mode==='timeline'&&L.id==='genko'?
-        source.match(/([^.?!]+\?)[”"]?$/)?.[1].trim()||compact:compact;
+      heading.textContent=question||(mode==='timeline'&&L.id==='genko'?
+        source.match(/([^.?!]+\?)[”"]?$/)?.[1].trim()||compact:compact);
       fold.replaceChildren(heading);
       fold.setAttribute('aria-label','조사 기록 펼치기 · '+heading.textContent);
     }

@@ -102,5 +102,5 @@ const limited=G.CATALOG.filter(t=>!t.tutorial&&!t.legacy).length===11;
 assert.deepEqual({rooms,multi,main,tutorial,total}, limited?{rooms:118,multi:29,main:152,tutorial:1,total:157}:{rooms:219,multi:62,main:288,tutorial:1,total:293});
 assert.match(read('index.html'), /js\/guidance\.js/);
 assert.doesNotMatch(read('js/screens.js'), /stage\.hints(?:For)?\b|다음 힌트는 정답/);
-assert.equal(neutral, limited?9:14);
+assert.equal(neutral, limited?14:19);
 console.log('Guidance checks passed', {rooms, multi, main, tutorial, legacy:4, lines:unique.size, neutral});

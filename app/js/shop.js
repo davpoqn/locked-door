@@ -51,6 +51,38 @@ G.Shop = (() => {
   const adFree = id => has('adfree') || has('master') || has('all') || individual(id);
   const coveredHint = sku => sku.startsWith('hint:') && adFree(sku.split(':')[1]);
   const picked = () => (G.Themes?.chosen?.().length || 0) >= 3;
+  // A device-only checkout journal. It never grants access and never travels with a save code.
+  const journalKey='lockeddoor.pending.nonconsumables.v1';
+  let journal={};
+  try {
+    const saved=JSON.parse(localStorage.getItem(journalKey)||'{}');
+    if(saved && typeof saved==='object' && !Array.isArray(saved))journal=saved;
+  } catch { /* the first write must succeed before a new order is sent */ }
+  function updateOrder(sku,record) {
+    const next={...journal};
+    if(record)next[sku]=record;else delete next[sku];
+    try {localStorage.setItem(journalKey,JSON.stringify(next));}
+    catch {return false;}
+    journal=next;
+    return true;
+  }
+  const pending = () => Object.entries(journal).filter(([s,record])=>
+    record && !has(s) && ['approval','owned','check'].includes(record.kind) &&
+    (G.Store?.pidOf(s)||G.Store?.packBooks(s)?.length)).map(([sku,v])=>({sku,kind:v.kind}));
+  const ended = () => Object.entries(G.Save.data?.purchases||{}).filter(([s,v])=>
+    v?.inactive && v.wasHeld && !journal[s] && (G.Store?.pidOf(s)||G.Store?.packBooks(s)?.length)).map(([s])=>s);
+  const titles = sku => sku.startsWith('theme:')?[sku.slice(6)]:G.Store?.packBooks?.(sku)||[];
+  function overlaps(a,b) {
+    if(a===b)return true;
+    if((a==='master'&&b==='adfree')||(b==='master'&&a==='adfree'))return true;
+    const all=s=>s==='master'||s==='all19';
+    const x=titles(a), y=titles(b);
+    if(all(a))return !!(all(b)||y.length);
+    return all(b)?x.length>0:x.some(id=>y.includes(id));
+  }
+  function settle(sku) {
+    if(journal[sku])updateOrder(sku,null);
+  }
   // A price is an invitation to buy. Do not expose placeholders or unlisted products.
   function offerPrice(sku) {
     if (!picked() || !canBuy(sku)) return '';
@@ -63,6 +95,7 @@ G.Shop = (() => {
   }
   function canBuy(sku) {
     if(typeof sku!=='string')return false;
+    if(pending().some(p=>overlaps(p.sku,sku)))return false;
     if (has(sku) || coveredHint(sku) || sku === 'all' || sku === 'pack:3' || kindOf(sku) === 'answer') return false;
     if ((sku==='master'||sku==='all19'||sku==='adfree'||sku.startsWith('pack:')) &&
         G.CATALOG?.filter(t=>!t.tutorial).length!==19) return false;
@@ -90,7 +123,7 @@ G.Shop = (() => {
     const [k, a, b, c] = String(sku).split(':');
     const tt = (id) => { const t = G.Themes && G.Themes.get(id); return t ? `〈${t.title}〉` : ''; };
     if (k === 'theme') return `${tt(a)} 테마 소장`;
-    if (k === 'outfit') return G.Atelier.styles[a]+' · 탐정 의상';
+    if (k === 'outfit') return G.Atelier?.styles?.[a]||'탐정 의상 '+a;
     if (k === 'master') return '마스터 에디션';
     if (k === 'adfree') return '광고 제거';
     if (k === 'pack') return `테마 ${a}개 묶음`;
@@ -154,19 +187,46 @@ G.Shop = (() => {
 
   // 결제. 이미 샀으면 바로 done(true). 산 것은 G.Save 에 남는다.
   let busy = false;
-  function buy(sku, done, quoted, shownScope=scope(sku)) {
+  function buy(sku, done, quoted, shownScope=scope(sku), visible) {
     done = done || (() => {});
     if (has(sku) || coveredHint(sku)) return done(true);
     if (busy || !canBuy(sku) || scope(sku)!==shownScope) return done(false);
     // 동일한 힌트 거래를 두 방에 지급하지 않도록 자물쇠별 구매와 거래 번호를 함께 기록한다.
     if (G.Store && G.Store.iap) {
       busy = true;
-      return G.Store.purchase(sku,quoted,shownScope).catch(() => ({ error:'off' })).then((r) => {
+      let marker;
+      const mark=()=>{
+        marker={at:Date.now(),kind:'check'};
+        return updateOrder(sku,marker);
+      };
+      const apply=r=>{
+        if(r.ok&&!has(sku))G.Save.addPurchase(sku,{tx:r.tx,store:G.Store.platform,checkedAt:r.checkedAt});
+        if(!marker||journal[sku]?.at!==marker.at)return;
+        if(r.pending&&!has(sku))updateOrder(sku,{...marker,kind:r.pending});
+        else settle(sku);
+      };
+      const late=r=>{
+        if(!marker||journal[sku]?.at!==marker.at)return;
+        apply(r);
+        if(!document.hidden)G.KR19?.onResume?.();
+      };
+      return G.Store.purchase(sku,quoted,shownScope,mark,late).catch(() => marker?{pending:'check'}:{error:'off'}).then((r) => {
         busy = false;
+        apply(r);
+        if(visible && !visible()){
+          if(!document.hidden)G.KR19?.onResume?.();
+          return done(has(sku));
+        }
         // Returning from StoreKit can deliver an active receipt before the order callback.
         if (has(sku) || (coveredHint(sku) && !r.ok)) return done(true);
-        if (r.ok) { G.Save.addPurchase(sku, { tx: r.tx, store: G.Store.platform, checkedAt:r.checkedAt }); return done(true); }
+        if (r.ok) return done(true);
         if (r.cancelled) return done(false);
+        if (r.pending) {
+          const waiting=r.pending==='approval';
+          const text=waiting?'승인이 확인되면 자동으로 반영돼요.':r.pending==='owned'?'이미 구입한 상품으로 표시돼요. 설정에서 구매를 복원해 주세요.':'스토어에서 결과를 확인하고 있어요.';
+          return note(waiting?'승인 대기 중':'구매 내역 확인',text+' 다시 결제하지 마세요.',()=>done(false));
+        }
+        if(r.error==='storage')return note('기기 저장 공간 확인','이용 내역을 저장할 수 없어 결제를 시작하지 않았어요.',()=>done(false));
         if (r.error === 'changed') return note('가격 변경', '새 가격을 확인한 뒤 다시 선택해 주세요.', () => done(false));
         const why = r.error === 'noproduct' ? '이 상품을 스토어에서 찾지 못했습니다. 잠시 뒤 다시 해 보세요.'
           : r.error === 'off' ? '스토어에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.'
@@ -208,6 +268,7 @@ G.Shop = (() => {
       n++;
     }
     if(n)G.Save.persist();
+    for(const s of skus)if(has(s))settle(s);
     return n;
   }
   // An explicit inactive receipt overrides historical product IDs, even on a later restore.
@@ -221,7 +282,9 @@ G.Shop = (() => {
       if(item?.checkedAt>=at || observed.get(sku)>=at || item?.dev)continue;
       observed.set(sku,at);
       if(!item && active)continue;
-      purchases[sku]={...item,checkedAt:at,inactive:!active};
+      purchases[sku]={...item,checkedAt:at,inactive:!active,wasHeld:!!(active||item?.wasHeld||(item&&!item.inactive))};
+      // A repeated inactive row for a previously refunded item is not a decision on the new order.
+      if(active||(!item?.inactive&&at>journal[sku]?.at))settle(sku);
       changed=true;
     }
     if(changed){G.Save.persist();G.Atelier?.syncDress?.();}
@@ -240,10 +303,15 @@ G.Shop = (() => {
       busy=false;
       const n = skus===null ? 0 : revive(skus);
       if(!close())return;
-      if (skus === null) return note(title, '스토어에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 보세요.', done);
+      if (skus === null) {
+        let retry=false;
+        return G.UI.modal({title,cls:'shop',html:'<p>스토어에 연결하지 못했어요. 기존 이용 내역은 그대로예요.</p>',
+          actions:[{label:'설정으로',quiet:true},{label:'다시 복원',onClick:()=>{retry=true;restore(done)},keep:true}],
+          close:()=>{if(!retry)done()}});
+      }
       note(title, n ? `이용 내역 ${n}건을 복원했어요.` : (skus.some(has) ? '이용 내역이 이미 반영되어 있어요.' : '복원할 내역이 없어요.'), done);
     });
   }
 
-  return { owns, adFree, canBuy, picked, offerPrice, scope, showAd, buy, restore, has, betweenStages, price, priceText, won, label, get dev() { return dev; } };
+  return { owns, adFree, canBuy, picked, pending, ended, offerPrice, scope, showAd, buy, restore, has, betweenStages, price, priceText, won, label, get dev() { return dev; } };
 })();

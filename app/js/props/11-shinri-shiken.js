@@ -1932,7 +1932,14 @@
       add(g, B(0.95, 0.02, D - 0.02, m, 0, 1.7, 0));
       [-1, 1].forEach((s) => add(g, B(0.47, 0.5, 0.02, m, s * 0.24, 0.33, D / 2, { t: 0.002 }), Ba(0.01, K.brass, s * 0.03, 0.4, D / 2 + 0.015, { ink: false })));
       [-1, 1].forEach((s) => {
-        const Dr = new THREE.Group(); add(Dr, B(0.47, 1.1, 0.02, m, -s * 0.235, 0, 0, { t: 0.002 }), B(0.4, 1.0, 0.004, 0, -s * 0.235, 0, 0.006, { mat: GLASS, ink: false }));
+        // Keep the hinge and overall extent. An opaque slab behind the
+        // glazing hid every book, including the three authored spine maps.
+        const Dr=new THREE.Group();
+        for(const sign of [-1,1]){
+          Dr.add(B(.035,1.1,.02,m,-s*.235+sign*.2175,0,0,{ink:false}));
+          Dr.add(B(.4,.05,.02,m,-s*.235,sign*.525,0,{ink:false}));
+        }
+        Dr.add(B(.4,1,.004,0,-s*.235,0,.006,{mat:GLASS,ink:false}));
         Dr.position.set(s * 0.475, 1.15, D / 2 + 0.01); if (o.open) Dr.rotation.y = s * 1.3; g.add(Dr);
       });
       return g;

@@ -416,6 +416,23 @@
         x.quadraticCurveTo(u+7,v+(128-v)*.11,u+r()*19,v+(128-v)*r()*.33);x.stroke();
       }
       for(const v of [4,8,246,250]){x.fillStyle='#72706c88';x.fillRect(0,v,a,1);x.fillStyle='#f5eee3b3';x.fillRect(0,v+1,a,1)}
+      if(kind==='cover'){
+        // Compression where the pillow and the folded sheet rest. The
+        // ambient contact remains local to the mattress as the bed turns.
+        x.save();x.translate(a*.5,b*.13);x.scale(1,.35);
+        const contact=x.createRadialGradient(0,0,20,0,0,101);
+        contact.addColorStop(0,'#241e1ad6');contact.addColorStop(.70,'#35271d72');contact.addColorStop(1,'#493e2400');
+        x.fillStyle=contact;x.fillRect(-110,-110,220,220);x.restore();
+        x.fillStyle='#51443b42';x.fillRect(0,b*.28,a,3);
+      }
+      if(pillow){
+        for(const u of [13,16,239,242]){
+          x.fillStyle=u%2?'#82755694':'#fff7dcaa';x.fillRect(u,0,2,b);
+        }
+        const shade=x.createLinearGradient(0,0,0,b);
+        shade.addColorStop(0,'#69584972');shade.addColorStop(.44,'#fffaee46');shade.addColorStop(1,'#61534288');
+        x.fillStyle=shade;x.fillRect(0,0,a,b);
+      }
       if(pillow&&towel){x.fillStyle='#71848985';x.fillRect(0,113,a,24);x.fillRect(0,141,a,3)}
       if(kind==='sheet'){
         x.fillStyle='#52534d38';x.fillRect(0,0,a,28);
@@ -433,7 +450,13 @@
       q.sub(u).setLength(rad).add(u);
       const a=q.x/half.x,b=q.z/half.z;
       if(pillow){
-        q.y*=(1-.53*(a**4+b**4)*.78);
+        if(q.y<0){
+          // Wider flat underside. The old sharp ridge left the hem hovering.
+          q.y=Math.max(-half.y,q.y*1.8)-.007;
+        }else{
+          q.y*=1-.37*(a**4+b**4);
+          q.y-=.006*Math.exp(-4*(a*a+b*b))+.007*Math.exp(-750*(Math.abs(a)-.85)**2);
+        }
         q.x*=1-.08*b**4;q.z*=1-.047*a**4;
         q.y+=.004*Math.sin(26*a)*b**6;
       }else if(kind==='sheet'){
@@ -595,7 +618,14 @@
       const hh = o.h == null ? 6 : o.h, mm = o.m == null ? 4 : o.m;
       // 시계 몸통
       g.add(TB(cw + 0.06, 0.12, cd + 0.04, cm, 0, 0.06, cz));   // 받침
-      g.add(TB(cw, 1.05, cd, cm, 0, 0.12 + 0.525, cz));   // 몸통
+      // Glazed case with a recessed well. The original solid block
+      // completely enclosed the authored brass pendulum and both weights.
+      g.add(TB(cw,1.05,.025,cm,0,.645,cz-cd/2+.0125,{ink:false}));
+      for(const side of [-1,1]){
+        g.add(TB(.10,1.05,cd-.025,cm,.18*side,.645,cz+.0125,{ink:false}));
+      }
+      g.add(TB(.26,.23,cd-.025,cm,0,.235,cz+.0125,{ink:false}));
+      g.add(TB(.26,.08,cd-.025,cm,0,1.13,cz+.0125,{ink:false}));
       g.add(TB(cw + 0.06, 0.04, cd + 0.04, cm, 0, 1.19, cz));
       g.add(TB(cw + 0.02, 0.44, cd + 0.02, cm, 0, 1.43, cz));   // 머리(문자판 칸)
       g.add(TB(cw + 0.08, 0.05, cd + 0.06, cm, 0, 1.675, cz));
@@ -614,7 +644,7 @@
       // 문자판
       const dy = 1.43, dz = fz + 0.012;
       g.add(C(0.18, 0.18, 0.01, K.brass, 0, dy, dz - 0.004, { rx: PI / 2, seg: 32 }));
-      g.add(M(new THREE.CircleGeometry(0.165, 32), 0xffffff, 0, dy, dz + 0.002, { mat: T.mat(0xffffff, { map: dialTex() }), ink: false }));
+      g.add(M(new THREE.CircleGeometry(0.165, 32), 0xffffff, 0, dy, dz + 0.002, { mat: T.mat(0xcec5ae, { map: dialTex() }), ink: false }));
       const hrA = -((hh % 12) + mm / 60) / 12 * PI * 2, mnA = -(mm / 60) * PI * 2;
       const hrH = karakusaHand(0.09, 0.006, 0x16120e); hrH.position.set(0, dy, dz + 0.006); hrH.rotation.z = hrA; g.add(hrH);
       const mnH = karakusaHand(0.135, 0.005, 0x16120e); mnH.position.set(0, dy, dz + 0.01); mnH.rotation.z = mnA; g.add(mnH);

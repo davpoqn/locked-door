@@ -1579,7 +1579,7 @@ G.Space = (() => {
   function entryOf(m) { while (m) { if (m.userData && m.userData.spaceEntry) return m.userData.spaceEntry; m = m.parent; } return null; }
   const flat = (e) => e.box.max.y - e.box.min.y < 0.12 && e.def.kind !== 'wall';
   // 가장 가까운 것을 고르되, 바로 뒤(12 cm 안)에 단서 소품이 있으면 그것을 고른다(벽지 위 손자국 등).
-  function pickAt(clientX, clientY) {
+  function pickAt(clientX, clientY, frontOnly=false) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
@@ -1609,7 +1609,7 @@ G.Space = (() => {
         continue;
       }
       if (e) {
-        if (e.interactive) return { e, point: h.point };
+        if (e.interactive || frontOnly) return { e, point: h.point, surface:h };
         found = { e, d: h.distance, point: h.point };
         continue;
       }
@@ -1620,43 +1620,73 @@ G.Space = (() => {
   }
   // 아직 안 푼 자물쇠(문·답하는 사람)인가: 보이고, lock.if 가 참이고, 열리지 않았다
   const lockLive = (e) => !!(e && e.p.lock && e.visible && e.interactive && (!e.p.lock.if || cond(e.p.lock.if)) && !(st && st.flags && st.flags[`${e.p.lock.id}_open`]));
-  // 작은 쪽지나 열쇠는 실제로 보이는 중심을 확인한 뒤 손끝 오차만큼만 넓힌다.
+  // 작은 쪽지나 열쇠는 실제로 보이는 부분을 확인한 뒤 손끝 오차만큼만 넓힌다.
   // 가려진 단서, 자물쇠, 캐릭터는 주변을 탭해도 대신 선택하지 않는다.
   function smallTarget(x,y,c) {
     const r=canvas.getBoundingClientRect();
     const focal=.5*r.height*camera.projectionMatrix.elements[5];
-    let best=19,chosen=null;
+    // Only assist a miss on the horizontal top of a large support. A tap on
+    // its front, a raised item, a person or a mechanism has its own meaning.
+    const base=c.e?.interactive?c.e:null;
+    let local;
+    if(base){
+      if(!c.surface?.face||base.behindDoor||base.p.lock||base.p.model==='common:person'||base.p.y>.1)return;
+      const size=base.box.getSize(new V());
+      if(Math.min(size.x,size.z)<.23||Math.max(size.x,size.z)<.44)return;
+      if(c.surface.face.normal.clone().transformDirection(c.surface.object.matrixWorld).y<.92)return;
+      local=roomG.worldToLocal(c.point.clone());
+      if(local.y<.3)return;
+    }
+    let best=base?12.5:19,chosen=null;
     for(const e of entries){
       if(!e.visible||!e.interactive||!e.group.visible||e.p.lock||e.behindDoor||e===c.e||e.p.model==='common:person')continue;
+      // The prop must sit over this support, not on an adjacent piece of furniture.
+      if(base&&(!(e.p.y>0)||Math.abs(e.p.y-local.y)>.04||
+          boxDist(base.box,e.center.x,e.center.z)>.01||boxDist(e.box,local.x,local.z)>.085))continue;
       const center=roomG.localToWorld(e.center.clone()).applyMatrix4(camera.matrixWorldInverse);
       const scale=focal/-center.z;
-      if(-center.z<=camera.near||e.box.getSize(new V()).length()*scale>39)continue;
+      const span=e.box.getSize(new V()).length()*scale;
+      if(-center.z<=camera.near||span>(base?46:39))continue;
       center.applyMatrix4(camera.projectionMatrix);
       if(Math.abs(center.x)>1||Math.abs(center.y)>1||Math.abs(center.z)>1)continue;
       const u=r.left+(1+center.x)*r.width*.5,v=r.top+(1-center.y)*r.height*.5;
       const d=Math.hypot(x-u,y-v);
       if(d>=best)continue;
-      const h=pickAt(u,v);
+      let h=pickAt(u,v,true);
+      // A candlestick can cover the centre of a purse. Accept a nearby
+      // *visible* point of that purse, never its projected box alone.
+      if(base&&h.e!==e&&h.e?.p.deco&&!h.e.behindDoor&&h.e.p.model!=='common:person'&&!h.e.p.lock){
+        const step=Math.min(5,span*.14);
+        for(const [du,dv] of [[0,step],[-step,0],[step,0],[0,-step]]){
+          if(u+du<r.left||u+du>=r.right||v+dv<r.top||v+dv>=r.bottom)continue;
+          const edge=pickAt(u+du,v+dv,true);
+          if(edge.e===e){h=edge;break}
+        }
+      }
       if(h.e!==e)continue;
       // Never select a different object beyond the surface that was actually touched.
-      if(c.point&&h.point.distanceTo(c.point)>.13+19/scale)continue;
+      if(c.point&&h.point.distanceTo(c.point)>(base ? .18 : .13+19/scale))continue;
       best=d;chosen=h;
     }
     return chosen;
   }
   function pickTap(x,y,c=pickAt(x,y)){
-    if(c.e?.interactive)return c;
+    if(!c.e&&c.x===undefined)return c;
     const small=smallTarget(x,y,c);
     if(small)return small;
+    if(c.e?.interactive)return c;
     const floor=c.x!==undefined||!!(c.e&&flat(c.e));
     // Preserve neighbours only for small flat details on a walkable surface.
     // A single ray on the hem of a coat should never override a floor tap.
+    const bounds=canvas.getBoundingClientRect();
     for(const r of [6,11,16]){
       if(r>6&&!entries.some(e=>e.visible&&e.p.model?.endsWith('boot-prints')))break;
       const counts=new Map();let best=null,score=0;
       for(let k=0;k<8;k++){
         const a=k*Math.PI/4;
-        const h=pickAt(x+Math.cos(a)*r,y+Math.sin(a)*r);
+        const u=x+Math.cos(a)*r,v=y+Math.sin(a)*r;
+        if(u<bounds.left||u>=bounds.right||v<bounds.top||v>=bounds.bottom)continue;
+        const h=pickAt(u,v,true);
         if(!h.e?.interactive||!h.e.visible)continue;
         const trace=h.e.p.model?.endsWith('boot-prints');
         if(h.e.behindDoor||h.e.p.lock||h.e.p.model==='common:person'||(!trace&&(r>6||floor&&!flat(h.e))))continue;
@@ -1909,6 +1939,23 @@ G.Space = (() => {
     const r = canvas.getBoundingClientRect();
     return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height, behind: p.z > 1 };
   }
+  // Clamping a name below the HUD can put it straight across a witness's
+  // eyes in a shallow view. Keep the anchor above the person if possible,
+  // otherwise offset the tag beside the head, then below the chin.
+  function personTag(e,el,sp,r,hw){
+    if(e.p.model!=='common:person'||sp.behind)return;
+    const h=e.box.max.y-e.box.min.y;
+    if(!(h>0))return;
+    const at=f=>project(roomG.localToWorld(new V(e.center.x,e.box.min.y+f*h,e.center.z)));
+    const top=at(1),chin=at(.73);
+    if(top.behind||chin.behind||sp.y<=top.y-5||sp.y-el.offsetHeight>chin.y+5)return;
+    const gap=Math.max(17,Math.abs(chin.y-top.y)*.51+10);
+    const x=(chin.x+top.x)/2;
+    const right=x+gap+hw,left=x-gap-hw;
+    if(right<=r.right-hw)sp.x=right;
+    else if(left>=r.left+hw)sp.x=left;
+    else sp.y=Math.min(r.bottom-12,Math.max(sp.y,chin.y+el.offsetHeight+8));
+  }
   function setHighlight(e, on) { if (e && e.group) e.group.traverse((m) => { if (m.userData.hull) m.material = on ? (m.userData.glow || G.Toon.glowMat) : (m.userData.ink || G.Toon.inkMat); }); }
 
   // ---------- 매 프레임 ----------
@@ -1968,6 +2015,7 @@ G.Space = (() => {
         if (fp) sp.y = clamp(sp.y, r.top + 110, r.bottom - 30); else sp.y = clamp(sp.y, r.top + 96, r.bottom - 10);
         const guide=$('post-guide');
         if (guide && !guide.hidden) sp.y=Math.max(sp.y,guide.getBoundingClientRect().bottom+lab.offsetHeight+6);
+        personTag(shown,lab,sp,r,hw);
         lab.style.left = sp.x + 'px'; lab.style.top = sp.y + 'px';
       } else lab.hidden = true;
     }
@@ -2014,8 +2062,12 @@ G.Space = (() => {
       if (el.textContent !== txt) el.textContent = txt;
       el.classList.toggle('ready', !!(G.Play && G.Play.lockReady && G.Play.lockReady(e.p)));
       el.hidden = false;
-      el.style.left = `${clamp(sp.x, r.left + 70, r.right - 70) - hr.left}px`;
-      el.style.top = `${clamp(sp.y, r.top + 120, r.bottom - 40) - hr.top}px`;
+      const hw=Math.min(r.width*.5,el.offsetWidth*.5+8);
+      sp.x=clamp(sp.x,r.left+hw,r.right-hw);
+      sp.y=clamp(sp.y,r.top+120,r.bottom-40);
+      personTag(e,el,sp,r,hw);
+      el.style.left = `${sp.x-hr.left}px`;
+      el.style.top = `${sp.y-hr.top}px`;
     });
   }
 

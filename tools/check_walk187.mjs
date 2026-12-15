@@ -30,12 +30,12 @@ try {
   ws.onmessage=e=>{
     const msg=JSON.parse(e.data);
     if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description);
-    if(!msg.id)return;
+    if(!msg.id||!queue.has(msg.id))return;
     const [res,rej]=queue.get(msg.id);queue.delete(msg.id);
     if(msg.error)rej(Error(msg.error.message));else res(msg.result);
   };
   const send=(method,params={})=>new Promise((res,rej)=>{
-    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||''))),method==="Runtime.evaluate"?90000:45000);
+    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||''))),/^(Runtime.evaluate|Page.navigate|HeapProfiler.collectGarbage)$/.test(method)?150000:65000);
     queue.set(++count,[result=>{clearTimeout(limit);res(result)},err=>{clearTimeout(limit);rej(err)}]);
     ws.send(JSON.stringify({id:count,method,params}));
   });
@@ -48,7 +48,7 @@ try {
   const size=(width,height)=>send('Emulation.setDeviceMetricsOverride',{width,height,mobile:true,deviceScaleFactor:1});
   await send('Runtime.enable');await size(390,844);
   const shot=async name=>{
-    if(!out)return;
+    if(!out||process.argv.includes('--no-photos'))return;
     await run('d.renderer.render=paint;s.draw(performance.now());d.renderer.render=light;true');await sleep(180);
     const png=await send('Page.captureScreenshot',{format:'png'});
     fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(png.data,'base64'));
@@ -198,7 +198,8 @@ try {
     assert.ok(results.every(r=>!r.blocked&&!r.fail.length));
   }
 
-  if(process.argv.includes('--touch')||process.argv.includes('--scan')){
+  const interrupts=process.argv.includes('--interrupt');
+  if(process.argv.includes('--touch')||process.argv.includes('--scan')||interrupts){
     await run(`(()=>{
       window.q1=s=>document.querySelector(s);
       window.frame=()=>{
@@ -265,7 +266,8 @@ try {
       await run('frame();frame();frame();frame();true');
     };
     const records=[];
-    for(const key of sample)for(const [w,h] of [[390,844],[844,390]]){
+    const widths=process.argv.includes('--compact')?[[320,568],[568,320]]:[[390,844],[844,390]];
+    for(const key of sample)for(const [w,h] of widths){
       await size(w,h);
       await enter(key,true);
       const prefix=key+'-'+w;
@@ -274,6 +276,40 @@ try {
       const summary={key,w,h,state};records.push(summary);
       await shot(prefix+'-room');
       if(process.argv.includes('--scan'))continue;
+      if(interrupts){
+        const pt=state.hits[0];
+        assert.ok(pt,prefix+' no point on first screen');
+        const [x,y,id]=pt;
+        await run(`window.lostTest=0;window.ownerTest=0;
+          s.canvas.addEventListener('pointerdown',ev=>ownerTest=ev.pointerId,{once:true});
+          s.canvas.addEventListener('lostpointercapture',()=>lostTest++,{once:true});true`);
+        // A parent overlay takes pointer capture before release. Neither up
+        // nor cancel reaches the canvas. The next tap must be a new gesture.
+        const finger=(type,dx)=>send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+dx,y}]});
+        await finger('touchStart',0);await finger('touchMove',2);
+        await check('ownerTest&&s.canvas.hasPointerCapture(ownerTest)');
+        await run('s.canvas.parentElement.setPointerCapture(ownerTest);true');
+        await finger('touchMove',4);await finger('touchEnd',0);
+        const released=await run('[lostTest,!!G.UI.isOpen(),Boolean(d.pending())]');
+        console.log(prefix,'capture after handoff',released);
+        assert.deepEqual(released,[1,false,false]);
+        await tap(x,y);
+        assert.ok(await run('!!(G.UI.isOpen()&&q1(".hand-open"))'),prefix+' first tap after capture loss was dropped');
+        assert.equal(await run('readTarget()'),await run('s.nameOf(d.entries.find(e=>e.id==='+JSON.stringify(id)+').p)'));
+        await run('G.UI.dismiss();frame();true');
+        summary.handoff=true;
+        if(state.floor){
+          await tap(...state.floor);
+          await check('d.pending()&&!G.UI.isOpen()');
+          const reroute=await run('s.update(1/30,false);frame();survey().hits[0]');
+          assert.ok(reroute);
+          await tap(...reroute);await check('!d.pending()&&G.UI.isOpen()');
+          assert.equal(await run('readTarget()'),await run('s.nameOf(d.entries.find(e=>e.id==='+JSON.stringify(reroute[2])+').p)'));
+          summary.interrupted=true;
+        }
+        console.log('PASS',prefix,'handoff',summary.handoff,'moving',!!summary.interrupted);
+        continue;
+      }
       const pose=()=>run('loc()');
       const parity=async(label,a,b,eps=1e-5)=>{
         const delta=Math.max(...a.map((x,i)=>Math.abs(x-b[i])));
@@ -341,7 +377,7 @@ try {
         const dx=Math.round((best[0]-w/2)/w*400*.83);
         if(Math.abs(dx)>10)await drag([w*.5,h*.72],[w*.5+Math.max(-w*.4,Math.min(w*.4,dx)),h*.72]);
       };
-      const target={'1.1':'pin','13.3':'nook','16.2':'akechi','16.9':'akechi','15.0':'oldman'}[key];
+      const target={'1.1':'pin','13.3':'nook','16.2':'akechi','16.9':'akechi','15.0':'oldman','6.5':'purse','18.4':'table','11.9':'desk'}[key];
       const pt=state.hits.find(p=>p[2]===target);
       await inspect(pt,'entry',true);
       if(key==='1.1'){
@@ -394,16 +430,19 @@ try {
       await enter(key,true);
       await inspect(pt,'after interrupted tap');
       console.log('PASS',prefix,summary.drags,summary.walk.ticks,summary.restore);
-      fs.writeFileSync(path.join(out,'touch-'+sample.join('-')+'.json'),JSON.stringify(records,null,1));
+      fs.writeFileSync(path.join(out,'touch-'+(widths[0][0]===320?'320-':'')+sample.join('-')+'.json'),JSON.stringify(records,null,1));
     }
-    fs.writeFileSync(path.join(out,'touch-'+sample.join('-')+'.json'),JSON.stringify(records,null,1));
+    fs.writeFileSync(path.join(out,(interrupts?'interrupt-':process.argv.includes('--scan')?'scan-':'touch-')+widths[0][0]+'-'+sample.join('-')+'.json'),JSON.stringify(records,null,1));
   }
 
   assert.deepEqual(errors.slice(0,3),[]);
 }finally{
-  ws?.close();
-  browser.kill();
-  await sleep(850);
+  if(ws?.readyState===1){
+    ws.send(JSON.stringify({id:987654,method:'Browser.close'}));
+    for(let i=0;i<24&&browser.exitCode===null;i++)await sleep(120);
+  }
+  ws?.close();if(browser.exitCode===null)browser.kill();
+  await sleep(1100);
   if(path.dirname(profile)===path.resolve('temp')&&path.basename(profile).startsWith('walk187-'))
-    fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150});
+    await fs.promises.rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:250});
 }

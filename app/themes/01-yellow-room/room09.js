@@ -3,7 +3,7 @@
 // 검사: tools/puzzles/01-yellow-room/room09.py
 G.registerRoom('01-yellow-room', 9, {
   title: '성 2층 갤러리',
-  intro: '10월 30일 아침, 성 2층 갤러리. 어젯밤 1시, 이 복도로 달아난 사내가 사방에서 쫓아온 네 사람 사이에서 사라졌다.',
+  intro: '10월 30일 아침, 성 2층 갤러리. 오늘 새벽 1시 무렵 이 복도로 달아난 사내가 사방에서 쫓아온 네 사람 사이에서 사라졌다.',
   cards: [
     { id: 'r9-corner', title: '2초 먼저 돈 모퉁이', text: '그는 나보다 2초 먼저 모퉁이를 돌았다. 모퉁이 너머 꺾인 갤러리 입구는 오른쪽 갤러리 어디에서도 보이지 않는다.', item: 'say9' },
     { id: 'r9-larsan0', title: '처음 보인 라르상', text: '이 순간 처음으로 누군가의 눈에 보인 라르상이다. 1시 2분에 세워 둔 뒤로 그가 어디 있었는지 본 사람은 없다.', at: 'la0' },
@@ -160,7 +160,7 @@ G.registerRoom('01-yellow-room', 9, {
     { id: 'm12', model: 'red-beard', at: [12.8, 1.0], rot: 0, if: '@p12', name: '붉은 수염의 사내(1시 12분)',
       look: '사다리 위의 내 눈에 보인 사내. 촛불을 마루에 내려놓고 책상 밑으로 몸을 숙이고 있다. 긴 붉은 머리, 무성한 수염.' },
     { id: 'j12', model: 'beret', at: [0.8, 5.5], if: '@p12|@t8', name: '자크(창 2 앞)',
-      look: '창 2 앞에 세워 둔 자크 영감. 세울 때 내가 보았고, 추격이 시작되자 교수도 그를 보았다.' },
+      look: '창 2 앞에 자크를 세운 건 나였다. 추격이 시작되자 교수도 거기 선 자크를 보았다.' },
     { id: 'pr12', model: 'revolver', at: [15.0, 5.2], if: '@p12|@t8', name: '교수(층계참, 자리 ③)',
       look: '권총을 쥐고 층계참, 대기실 문 곁에 선 교수.' },
     { id: 'm8', model: 'red-beard', at: [13.6, 4.6], if: '@t8', name: '붉은 수염의 사내(8초 전)',
@@ -177,7 +177,7 @@ G.registerRoom('01-yellow-room', 9, {
     { id: 'j2', model: 'beret', at: [2.8, 5.5], if: '@t2', name: '자크(2초 전)', look: '교차점으로 달려오는 자크.' },
     { id: 'pr2', model: 'revolver', at: [9.4, 5.6], if: '@t2', name: '교수(2초 전)', look: '교차점으로 달려오는 교수.' },
     { id: 'r2', model: 'paper-templates', at: [8.4, 5.4], if: '@t2', name: '나(2초 전)', look: '교차점까지 남은 몇 걸음.' },
-    { id: 'j0', model: 'beret', at: [5.0, 5.3], if: '@t0', name: '자크(그 순간)', look: '"얼굴에 그놈 숨결을 느꼈는데!"' },
+    { id: 'j0', model: 'beret', at: [5.0, 5.3], if: '@t0', name: '자크(그 순간)', look: '자크가 외쳤다. “얼굴에 그놈 숨결을 느꼈는데!”' },
     { id: 'pr0', model: 'revolver', at: [6.4, 5.1], if: '@t0', name: '교수(그 순간)', look: '권총을 든 채 두리번거리는 교수.' },
     { id: 'r0', model: 'paper-templates', at: [6.0, 5.8], if: '@t0', name: '나(그 순간)', look: '교차점에 닿았다. 사내는 없다.' },
     { id: 'la0', model: 'gourdin', at: [5.8, 7.4], if: '@t0', name: '라르상(그 순간)',

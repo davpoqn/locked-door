@@ -10,7 +10,7 @@ G.Foley=(()=>{
     for(const c of kind)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
     const r=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
     const bend=.95+r()*.1;
-    const long=/^(paper|book|drawer|bolt|wheel|unlock|key|verdict|metal|strips|trace|coin|watch|iron)$/.test(kind);
+    const long=/^(paper|book|drawer|bolt|wheel|unlock|key|verdict|metal|strips|trace|coin|watch|iron|crossbar)$/.test(kind);
     const open=/^(mine|vault|hall)$/.test(acoustics);
     const data=new Float32Array(Math.ceil(rate*(step?.48:kind==='bell'?2.02:long?(open?1.93:1.57):1.08)));
     // Exponential resonant body and filtered contact noise.
@@ -216,13 +216,65 @@ G.Foley=(()=>{
         rasp(t,.108,390,1380,.23,.37);
         ring(t+.024,rope?234:148,.022,.049,-.27);
       }
+    }else if(kind==='plate'||kind==='crossbar'){
+      // A knuckle on the iron skin is not the sound of its fastening.
+      const closing=kind==='crossbar';
+      function panel(t,l){
+        ring(t,127,.087,.085*l,.09);
+        ring(t+.002,284,.083,.068*l,.026);
+        ring(t+.007,523,.049,.04*l,-.032);
+        ring(t+.012,867,.036,.029*l);
+        rasp(t,.089,185,2940,.245*l,.11);
+        rasp(t+.012,.161,91,796,.273*l,.16);
+      }
+      if(!closing){
+        panel(.003,.86);ring(.031,410,.037,.033);
+        rasp(.063,.124,136,940,.09,.26);
+      }else{
+        // Two independently hung leaves meet. The bar runs in the guides,
+        // meets the far stop, then drops slightly under its own weight.
+        const shut=.165+r()*.04,travel=.31+r()*.058,hit=shut+.208+travel;
+        slide(.006,shut,186,.06);
+        panel(shut,1.02);panel(shut+.033,.74);
+        ring(shut+.008,99,.129,.098,.145);
+        slide(shut+.187,travel,269,.128);
+        rasp(shut+.185,travel,259,1590,.134,.46);
+        for(const x of [.17,.58,.85]){
+          const at=shut+.19+travel*x;
+          ring(at,662+r()*105,.026,.029);rasp(at,.056,360,2040,.125);
+        }
+        metal(hit,.83);panel(hit+.006,.8);
+        ring(hit+.017,1107,.049,.027);ring(hit+.105,340,.052,.044,.07);
+        rasp(hit+.097,.085,246,1990,.147);
+      }
+    }else if(kind==='slip'){
+      // A receipt between the fingertips. A full page-turn would obscure
+      // a clue collected while inspecting this small object.
+      const shift=.095+r()*.06;
+      rasp(.001,.156,230,2610,.172,.19);
+      scatter(.013,.057,7,770,3710,.068,.037);
+      sample('page',shift,[1.369,5.99,10.25][variant%3],.21,.083,1.016);
+      ring(shift+.038,359,.026,.044,-.32);
+      ring(shift+.062,713,.018,.027,-.14);
+      rasp(shift+.073,.13,295,2180,.138,.29);
     }else if(kind==='earth'||kind==='stone'){
       const hard=kind==='stone';
-      ring(.01,hard?270:105,.021,.128,.37);
-      rasp(.003,.065,130,hard?4300:1750,.37);
+      ring(.01,hard?270:105,hard?.032:.021,.128,.37);
+      rasp(.003,.065,130,hard?2920:1750,hard?.295:.37);
       if(hard){
-        ring(.006,603,.014,.048);ring(.009,1397,.009,.031);
+        ring(.006,603,.024,.058);ring(.009,1397,.009,.023);
         scatter(.079,.08,8,400,2440,.072,.029);
+        if(acoustics==='mine'){
+          // The contact exposes a crumbly seam. A few small grains break
+          // loose at irregular intervals, with a low, dry body underneath.
+          ring(.016,194,.06,.059,-.027);
+          rasp(.023,.171,105,963,.14,.25);
+          for(let j=0;j<4;j++){
+            const t=.071+j*.046+r()*.039;
+            ring(t,467+r()*394,.01,.033*(1-j*.16),-.12);
+            rasp(t,.031,310,2040,.126*(1-j*.12));
+          }
+        }
       }else scatter(.026,.191,31,170,2520,.098,.047);
     }else if(kind==='water'){
       rasp(.013,.46,340,2120,.175,.17);
@@ -411,6 +463,10 @@ G.Foley=(()=>{
       rasp(settle+.067,.18,228,1749,.116,.34);
     }else if(kind==='metal'){
       metal(.001,.665);ring(.012,313,.111,.041);
+      if(acoustics==='mine'){
+        ring(.006,179,.103,.057,.09);ring(.011,451,.143,.05);
+        ring(.022,858,.09,.022);rasp(.043,.118,130,1270,.084,.32);
+      }
       const t=.104+r()*.053;
       ring(t,1580,.056,.023);ring(t+.007,1589,.041,.012);
       ring(t+.018,407,.051,.035);scatter(t+.01,.149,19,670,3740,.117,.052);
@@ -430,7 +486,8 @@ G.Foley=(()=>{
         rasp(.129,.228,421,2070,.136,.38);
         const press=.399+r()*.061;
         wood(press,.86);ring(press+.014,168,.073,.099,.22);
-        ring(press+.027,412,.051,.034);
+        ring(press+.027,412,.064,.049);
+        ring(press+.008,693,.029,.036,-.08);
         rasp(press+.15,.197,292,1640,.134,.24);
         scatter(press+.183,.135,16,712,3980,.056,.049);
         ring(press+.257,248,.044,.031,.11);
@@ -459,10 +516,17 @@ G.Foley=(()=>{
     }
     const felt=step&&floor==='carpet';
     const trim=kind==='glass'||kind==='china'?.84:kind==='metal'||kind==='bell'?.92:1;
-    let last=0;
+    // Shape the leading edge only on bright materials, after the dry and
+    // room returns have met. Preserve the low mechanical body and pitch.
+    const fibre=/^(slip|book|paper|trace|strips|verdict)$/.test(kind);
+    const hard=/^(stone|metal|plate|crossbar|key|glass|hinge|china|unlock)$/.test(kind);
+    const softEdge=fibre?.64:hard?.52:0;
+    let last=0,edge=0;
     for(let i=0;i<data.length;i++){
       last+=(felt?.246:1)*(data[i]+wet*(long?1.13:1)*echo[i]-last);
-      data[i]=.61*Math.tanh(last*trim/.61)*Math.min(1,(data.length-i)/(long?2150:420));
+      edge+=.42*(last-edge);
+      const shaped=last+softEdge*(edge-last);
+      data[i]=.61*Math.tanh(shaped*trim/.61)*Math.min(1,(data.length-i)/(long?2150:420));
     }
     return data;
   }
@@ -470,6 +534,7 @@ G.Foley=(()=>{
   let lastTouch,atTouch=-Infinity,quietUntil=-Infinity,atGesture=-Infinity;
   const bank=new Map(),playing=new Map(),rugs=[],overlays=[],objects=new Map(),returns=[];
   const takes=new Map();
+  const leavesPaper=kind=>/^(slip|paper|book|trace|strips)$/.test(kind);
   let contactAt=-Infinity,lastAction,lastLabel,actedAt=-Infinity,gestureProp,gestureName,protectedUntil=-Infinity;
   // Keep pressure changes local to the same object. Taking two steps between
   // every tap used to reset the global three-take cycle to the same recording.
@@ -486,13 +551,15 @@ G.Foley=(()=>{
     // Unplayed second strikes cannot fire through the new response.
     const t=ctx.currentTime;
     for(const [s,v] of playing){
-      if(!v.contact||v.win||v.retired||(!win&&v.kind!==kind))continue;
+      const overlap=leavesPaper(v.kind)&&t-v.start>.087;
+      if(!v.contact||v.win||v.retired||(!win&&v.kind!==kind&&!overlap))continue;
       if(!v.gainNode.gain.setTargetAtTime)continue;
       v.retired=true;
       try{
         if(v.start>t){s.stop(t);continue}
-        v.gainNode.gain.setTargetAtTime(0,t,win?.033:.042);
-        s.stop(t+(win?.18:.23));
+        const release=win?.033:overlap?.054:.042;
+        v.gainNode.gain.setTargetAtTime(0,t,release);
+        s.stop(t+release*5.4);
       }catch{}
     }
   }
@@ -523,12 +590,15 @@ G.Foley=(()=>{
     const quick=contact&&!win&&mode!=='pair'&&elapsed>=0&&elapsed<485;
     if(win){
       yieldContact(ctx,kind,true);
+      G.Sound?.spaceForAnswer?.(kind,delay+.93);
       protectedUntil=now+delay*1000+630;
     }else if(quick){
       yieldContact(ctx,kind,false);
       const speed=Math.max(0,1-elapsed/485);
-      gain*=1-.36*speed;
-      near=Math.min(near,1-.43*speed);
+      // Keep the weight of an answering material. Repeated friction can
+      // mask the next touch even when the second prop is not the same.
+      gain*=1-(leavesPaper(kind)?.36:.24)*speed;
+      near=Math.min(near,1-.55*speed);
     }
     if(!win&&now<protectedUntil)gain*=step?.48:now<protectedUntil-240?.255:.58;
     if(contact&&mode!=='pair')contactAt=now;
@@ -583,6 +653,7 @@ G.Foley=(()=>{
     for(const n of returns)n.disconnect();
     returns.length=0;
     playing.clear();
+    G.Sound?.spaceForAnswer?.('',0);
     lastAction=lastLabel=gestureProp=gestureName=null;
     protectedUntil=actedAt=atGesture=atTouch=contactAt=quietUntil=-Infinity;
   }
@@ -764,6 +835,19 @@ G.Foley=(()=>{
     if(cat==='floor')return footContact[owner?.stage?.floorStyle]||'wood';
     return tones[cat]??(/chair|bench|table|wood|desk|box|shelf/.test(m)?'wood':'cloth');
   }
+  // Resonance asks material() for a visual family on a solved lock. Refine
+  // only sounds here, so a new recording never changes the room animation.
+  function contactMaterial(p,a){
+    const base=material(p,a);
+    if(!base)return base;
+    const m=shortName(p),verb=a?.label||'';
+    if(/^fire-door-(kiriha|panban)$/.test(m)){
+      if(/빗장을?\s*(?:걸|밀|당|내리)/.test(verb))return 'crossbar';
+      if(/점토|흙/.test(verb))return 'earth';
+      return 'plate';
+    }
+    return m==='denpyo'?'slip':base;
+  }
   // A glance at a closed drawer must not sound like it opened. Likewise a
   // clock case can be touched without setting its hands in motion.
   const glance=kind=>({drawer:'wood',door:'wood',screen:'paper',clockwork:'wood',switch:'metal'}[kind]||kind);
@@ -787,22 +871,24 @@ G.Foley=(()=>{
     const now=performance.now();
     if(p===lastTouch&&now-atTouch<1150)return;
     lastTouch=p;atTouch=now;
-    const kind=glance(material(p));
+    const kind=glance(contactMaterial(p));
     contact(p,kind,/^(metal|stone|paper|cloth|rope|earth|leaves)$/.test(kind)?.468:.417);
   }
   function act(c,p,a){
     if(owner!==c||hidden(objects.get(p)))return;
     const now=performance.now();
     quietUntil=Math.max(quietUntil,now+300);
-    let kind=material(p,a);
+    let kind=contactMaterial(p,a);
     if(!kind)return;
     const same=lastAction===p&&lastLabel===a?.label;
     const gap=now-actedAt;
-    if(same&&gap<(/^(paper|book|drawer|unlock|screen|door)$/.test(kind)?315:164))return;
+    if(same&&gap<(kind==='crossbar'?855:/^(paper|book|drawer|unlock|screen|door)$/.test(kind)?315:164))return;
     lastAction=p;lastLabel=a?.label;actedAt=now;
     if(/^(screen|door|drawer|clockwork|switch)$/.test(kind)&&a?.label&&
       !/당기|당겨|돌리|돌린|누르|눌러|누른|열|연다|닫|젖|켠|켜|끈|빼|민다|밀어|기울/.test(a.label))kind=glance(kind);
     contact(p,kind,same&&gap<900?.61:.76);
+    // On a cold cache, synthesis can outlast the suppression window.
+    quietUntil=Math.max(quietUntil,performance.now()+300);
   }
   function gesture(name){
     if(!owner||owner!==G.Play?.cur||!G.Inspect?.open||!['tap','knock','rustle','creak','scrape'].includes(name))return false;
@@ -811,14 +897,14 @@ G.Foley=(()=>{
     const def=G.Inspect.debug?.obj?.children?.[0]?.userData?.propDef;
     if(!def)return false;
     const p={model:def.themeId+':'+def.key};
-    const mat=material(p);
+    const mat=contactMaterial(p);
     if(!mat)return true;
     const now=performance.now(),again=gestureProp===def&&gestureName===name;
     if(again&&now-atGesture<(name==='knock'?320:name==='tap'?155:258))return true;
     const kind=glance(mat);
     if(name==='creak'&&!/^(screen|door|drawer|wood|metal)$/.test(mat))return false;
-    if(name==='scrape'&&!/^(china|stone|cloth|paper|rope|leaves|earth|straw)$/.test(kind))return false;
-    if(name==='rustle'&&!/^(book|cloth|paper|rope|leaves|earth|water|straw)$/.test(kind))return false;
+    if(name==='scrape'&&!/^(china|stone|cloth|paper|slip|rope|leaves|earth|straw)$/.test(kind))return false;
+    if(name==='rustle'&&!/^(book|cloth|paper|slip|rope|leaves|earth|water|straw)$/.test(kind))return false;
     gestureProp=def;gestureName=name;atGesture=now;
     if(name==='creak')return play(mat==='wood'||mat==='metal'?'hinge':mat,.67);
     if(name==='knock'){
@@ -855,5 +941,5 @@ G.Foley=(()=>{
     return kind;
   }
   function event(name){if(name==='birds')play('birds',.85,-.22)}
-  return {start,clear,frame,inspect,act,solve,event,stop,render,gesture,material,profile,overlay,ground,resolvedSound};
+  return {start,clear,frame,inspect,act,solve,event,stop,render,gesture,material,contactMaterial,profile,overlay,ground,resolvedSound};
 })();

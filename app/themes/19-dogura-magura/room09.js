@@ -50,7 +50,7 @@ G.registerRoom('19-dogura-magura', 9, {
     { model: 'ceiling-lamp', at: [11.6, 5.46], y: 2.69, rot: 0, opts: { lit: true }, deco: true },
     { id: 'table', model: 'green-baize-table', at: [11.6, 5.46], rot: 90, name: '녹색 라사 대탁자', look: '녹색 라사 대탁자. 아침의 카스텔라 쟁반도 위스키 병도 없다.' },
     { model: 'swivel-armchair', at: [10.45, 5.46], rot: 90, deco: true },
-    { id: 'oisu', model: 'swivel-armchair', at: [12.8, 5.46], rot: -90, opts: { large: true }, name: '큰 회전의자', look: '큰 회전의자. 비어 있다. 엽궐련 냄새도 남지 않았다.' },
+    { id: 'oisu', model: 'swivel-armchair', at: [12.8, 5.46], rot: -90, opts: { large: true }, name: '큰 회전의자', look: '아침에 본 큰 회전의자다. 이 밤엔 빈 의자뿐이다. 엽궐련 냄새조차 남지 않았다.' },
     { id: 'files', model: 'posthumous-files', at: [11.2, 5.0], y: 0.76, rot: 90, opts: { skew: true }, name: '유고 서류철', look: '서류철이 X자로 비뚤게 겹쳐 있다. 누군가 최근 만진 듯하다.' },
     { id: 'yuigon', model: 'masaki-testament', at: [11.2, 4.3], y: 0.76, rot: 90, opts: { last: true, night: true }, name: '유언서 마지막 장',
       look: '잉크가 새까맣게 말랐고 행간에 노란 곰팡이가 피었다. 아침엔 파랗고 젖은 냄새가 났는데.' },

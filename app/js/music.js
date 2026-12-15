@@ -79,7 +79,7 @@ G.Music = (() => {
     [648,3.8,3],[1340,3.9,3],[393,2.8,2.5],[618,3.8,3.2],[374,3.1,2.4],
     [856,3.4,2.9],[734,3.5,3],[695,2.7,2.3],[524,2.9,2.2]
   ];
-  let foreground,notch,body,low,heldUntil=0,lastFocus=-Infinity;
+  let foreground,notch,body,low,reply,heldUntil=0,lastFocus=-Infinity;
   function colour(centre,q){
     const f=ctx.createBiquadFilter();f.type='peaking';
     f.frequency.value=centre;f.Q.value=q;f.gain.value=0;return f;
@@ -102,12 +102,13 @@ G.Music = (() => {
   function focus(kind,space,delay=0,answer=false){
     if(!lead||!foreground||!ctx||isMuted()||document.hidden||!want||want==='library')return;
     const row=masks[Number(want)-1];if(!row)return;
-    const paper=/^(book|paper|pencil|trace|cloth|strips)$/.test(kind);
-    const latch=/^(drawer|bolt|unlock|wheel|verdict|screen|hinge|door)$/.test(kind);
+    const paper=/^(book|paper|slip|pencil|trace|cloth|strips)$/.test(kind);
+    const latch=/^(drawer|bolt|crossbar|unlock|wheel|verdict|screen|hinge|door)$/.test(kind);
     const t=ctx.currentTime,on=t+Math.max(0,delay-.048);
     const repeated=t-lastFocus<.84;
     lastFocus=t;
     const depth=(answer?1.15:paper?1.08:latch?.88:.73)*(/^(mine|hall|vault)$/.test(space)?1.05:1);
+    const tunnel=space==='mine'&&alternate(want);
     const off=Math.max(heldUntil,on+(paper?.58:latch?.79:kind==='bell'?.62:.33)+(answer?.19:0));
     if(!answer&&on<t+.001&&off===heldUntil&&heldUntil-t>.14)return;
     heldUntil=off;
@@ -120,9 +121,9 @@ G.Music = (() => {
     };
     move(foreground.gain,10**(-depth*row[2]/20),1);
     if(!notch)return;
-    const band=alternate(want)?row[0]:690;
+    const band=tunnel?(latch?325:435):alternate(want)?row[0]:690;
     notch.frequency.setTargetAtTime(paper?Math.max(825,band):band,t,repeated?.094:.016);
-    move(notch.gain,-row[1]*depth,0);
+    move(notch.gain,-row[1]*depth*(tunnel&&!paper?1.47:1),0);
   }
   // 소리 장치: 효과음(G.Sound)과 같은 것을 쓴다. 첫 입력 뒤에 생긴다.
   function audio() {
@@ -139,6 +140,9 @@ G.Music = (() => {
       // redistributing energy to its *existing* second and third partials.
       low=colour(86,.78);body=colour(253,.78);notch=colour(660,.82);
       foreground.connect(low);low.connect(body);body.connect(notch);notch.connect(bus);
+      // The existing clue and resolution phrases reach the master through
+      // one separate tone control. No additional voice, reverb or timer.
+      reply=colour(440,.73);reply.connect(bus);
     }else foreground.connect(bus);
     tune();
     voices.forEach(wire);
@@ -350,7 +354,16 @@ G.Music = (() => {
   return {
     focus,
     focusAnswer:(kind,space,delay)=>focus(kind,space,delay,true),
-    scoreBus:()=>ctx&&bus&&bed&&!isMuted()&&!document.hidden&&want&&want!=='library'?{ctx,bus,bed,key:want}:null,
+    scoreBus(){
+      if(!ctx||!bus||!bed||isMuted()||document.hidden||!want||want==='library')return null;
+      if(reply){
+        const place=G.Foley?.profile?.(G.Play?.cur?.stage||{});
+        const deep=place==='mine'||place==='vault';
+        reply.frequency.setTargetAtTime(deep?339:503,ctx.currentTime,.035);
+        reply.gain.setTargetAtTime(deep?3.1:place==='outdoor'?.88:1.57,ctx.currentTime,.035);
+      }
+      return {ctx,bus:reply||bus,master:bus,bed,key:want};
+    },
     mix(level,seconds=.22){
       if(!bed||!ctx)return;
       const t=ctx.currentTime;
@@ -359,6 +372,12 @@ G.Music = (() => {
       const curved=level<.7?level*(.86+.14*level):level;
       hold(bed.gain,t);
       bed.gain.setTargetAtTime(Math.max(.15,Math.min(1,curved)),t,seconds);
+      // Let the existing mid-range phrase occupy the same space as the
+      // low score's overtone while a card is up. Return to exploration EQ.
+      if(body&&want==='03'&&alternate(want)){
+        hold(body.gain,t);
+        body.gain.setTargetAtTime(level<.7?1.55:3.9,t,Math.max(.12,seconds*.7));
+      }
     },
     scene, setVolume, setMuted, TRACKS, unlock, useClassic,
     get original() {return !!alternate(want);},

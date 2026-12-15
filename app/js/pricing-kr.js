@@ -37,7 +37,7 @@ G.KR19 = (() => {
     G.Themes.all().some(t=>price('theme:'+t.id)));
 
   // This view also works offline. Opening it does not put a price list in front of a new reader.
-  function holdings(renew=true) {
+  function holdings(renew=true,failed=false) {
     const chosen=new Set(G.Themes.chosen());
     const books=G.Themes.all(), global=G.Shop.adFree(), free=G.Shop.picked();
     const open=books.filter(t=>chosen.has(t.id)||G.Shop.owns(t.id));
@@ -52,17 +52,36 @@ G.KR19 = (() => {
     const row=t=>line(t.title,[chosen.has(t.id)&&'무료 선택',G.Shop.owns(t.id)&&'소장',free&&!global&&G.Shop.adFree(t.id)&&'광고 없음'].filter(Boolean).join(' · '));
     let current=true;
     const back=()=>G.Screens.settings();
-    const options=(!renew||simulated())&&hasOffer();
+    const options=!failed&&(!renew||simulated())&&hasOffer();
+    const pending=free?G.Shop.pending():[];
+    const waiting=pending.map(({sku,kind})=>line(title(sku),kind==='approval'?'승인 대기':kind==='owned'?'복원 필요':'결과 확인 중'));
+    const expired=free?G.Shop.ended().map(sku=>line(title(sku),'이용 종료')):[];
+    let checking=false;
+    const check=async()=>{
+      if(checking)return;
+      checking=true;
+      const ok=await G.Store.checkOwned();
+      if(!current)return;
+      checking=false;
+      if(!ok)return G.UI.toast('스토어에 연결하지 못했어요. 기존 내역은 그대로예요.');
+      if(G.Shop.pending().length)G.UI.toast('아직 확인 중이에요. 다시 결제하지 마세요.');
+      holdings();
+    };
+    const retry=pending.length?{label:'상태 확인',onClick:check,keep:true}:failed?{label:'다시 확인',onClick:()=>holdings()}:null;
     G.UI.modal({title:'내 책과 이용 내역',cls:'kr-preview kr-holdings',back,close:()=>{current=false},
       html:'<div class="kr-sheet"><div class="kr-special"><strong>열린 책 '+open.length+' / '+books.length+'권</strong>'+
         (open.length<books.length?'<div>'+next+'</div>':'')+'</div>'+
         (about?'<p>'+about+'</p>':'')+
+        (failed?'<p>가격을 불러오지 못했어요. 보유한 책은 그대로예요.</p>':'')+
+        section('확인 중인 주문',waiting)+
         section('무료로 고른 책',open.filter(t=>chosen.has(t.id)).map(row))+
         section(full || '소장한 책',open.filter(t=>!chosen.has(t.id)).map(row))+
-        section('탐정의 기록과 의상',[...records,...outfits])+'</div>',
-      actions:[{label:'설정으로',onClick:back},...(options?[{label:'소장 안내',onClick:preview}]:[])]});
+        section('탐정의 기록과 의상',[...records,...outfits])+
+        section('스토어에서 종료된 내역',expired)+'</div>',
+      actions:[...(!retry||!options?[{label:'설정으로',onClick:back}]:[]),...(retry?[retry]:[]),...(options?[{label:'소장 안내',onClick:preview}]:[])]});
     if(renew && eligible() && !simulated())G.Store.refresh().then(ok=>{
-      if(!current||!ok||!hasOffer())return;
+      if(!current)return;
+      if(!ok)return holdings(false,true);
       const body=document.querySelector?.('#modal-body'),top=body?.scrollTop;
       holdings(false);
       if(body)body.scrollTop=top;
@@ -88,9 +107,10 @@ G.KR19 = (() => {
           const button=document.querySelector('#modal-actions .primary');
           if(button){button.disabled=true;button.textContent='확인 중…';button.setAttribute('aria-busy','true');}
           G.Shop.buy(sku, ok => {
+            if (!active && G.UI.isOpen()) return;
             if (ok) G.UI.toast('서재에 반영했어요.');
-            if (active || !G.UI.isOpen()) back();
-          },shown,scope);
+            G.Shop.pending().some(p=>p.sku===sku)?holdings():back();
+          },shown,scope,()=>active);
         }}], back, close:()=>{active=false;}
     });
   }

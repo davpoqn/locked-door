@@ -65,7 +65,7 @@ G.Studio=(()=>{
       field.querySelector('[data-plot]').onclick=()=>{const s=x.value.padStart(2,'0')+y.value;for(let i=0;i<3;i++)set(i,s[i]);draw()};return;
     }
     if(mode==='wheel'){
-      tip('원판을 돌리거나 단어를 눌러 새기세요.');
+      tip('돌려 새기거나 단어를 누르세요.');
       let j=Math.max(0,index(pool,v[active]));
       const step=360/pool.length;
       const teeth=seq(48,k=>'<path d="M90 15V'+(k%4?18:21)+'" stroke="#ad9365" stroke-width=".8" transform="rotate('+k*7.5+' 90 90)"/>')+seq(pool.length,(k)=>'<g transform="rotate('+k*step+' 90 90)"><path d="M90 12V22" stroke="#efcc84" stroke-width="3"/><text x="90" y="40" text-anchor="middle" fill="#efcc84" font-size="15">'+(k+1)+'</text></g>');

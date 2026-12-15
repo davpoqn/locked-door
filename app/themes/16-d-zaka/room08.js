@@ -50,7 +50,7 @@
       { id: 'vendor', model: 'common:person', at: [25.4, 10.0], rot: -90, solid: false,
         opts: { top: 'jacket', topColor: '#d6d0bf', bottom: 'pants', bottomColor: '#8a7a52', hair: 'short', height: 1.62 },
         name: '아이스크림 장수',
-        look: '크레이프 셔츠에 카키색 바지, 마흔쯤. "8시 전후요? 들어간 사람도 나온 사람도 없습니다. 손님들은 다 여기서 먹고 온 길로 돌아갔지요."' },
+        look: '크레이프 셔츠에 카키색 바지를 입은 마흔쯤의 장수다. “8시 전후요? 여기서 골목 어귀를 드나드는 사람은 못 봤습니다. 손님들은 다 여기서 먹고 온 길로 돌아갔지요.”' },
       { id: 'kobayashi', model: 'common:person', at: [12.1, 4.2], rot: 180, solid: false, if: '!has:doro',
         opts: { top: 'jacket', topColor: '#151312', bottom: 'pants', bottomColor: '#eeeae0', hair: 'short', hairColor: '#151312', height: 1.64 },
         name: '고바야시 형사', look: '검은 알파카 상의에 흰 바지. 켜진 손전등을 들었다. "이 골목은 출구가 하나요. 앞뒤 11채는 지금 뒤지는 중이오."',
@@ -63,7 +63,7 @@
         } },
       { id: 'kobayashi2', model: 'common:person', at: [12.1, 4.2], rot: 180, solid: false, if: 'has:doro',
         opts: { top: 'jacket', topColor: '#151312', bottom: 'pants', bottomColor: '#eeeae0', hair: 'short', hairColor: '#151312', height: 1.64 },
-        name: '고바야시 형사', look: '진흙 부스러기를 보더니 입을 다문다. "안으로 들어온 자국이라…"',
+        name: '고바야시 형사', look: '고바야시 형사가 진흙 부스러기를 보고 입을 다문다. “안으로 들어온 자국이라……”',
         lock: {
           id: 'roji', log: '뒷골목의 진흙 자국을 읽었다. 들어온 문과 나간 문은 모두 부엌 뒷문이고, 그 뒤 간 곳은 골목 안쪽이다.', type: 'choice', labels: ['들어온 문', '나간 문', '그 뒤 간 곳'],
           slotOptions: [['가게 쪽', '부엌 뒷문'], ['가게 쪽 장지문', '부엌 뒷문', '2층 창', '마당 담'], ['골목 어귀로 큰길', '지붕 위', '골목 안쪽']],

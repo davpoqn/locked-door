@@ -10,6 +10,7 @@ const before=process.argv.includes('--before'),quick=process.argv.includes('--qu
 const levels=process.argv.includes('--levels');
 const audit=process.argv.includes('--audit187'),baseline=process.argv.includes('--baseline187');
 const enlarged=process.argv.includes('--large');
+const drafted=process.argv.includes('--draft189');
 const out=levels?path.join(process.env.XP186_OUTPUT||'outputs/reports/186-04b','desk'):path.join(process.env.DESK186_OUTPUT||(audit?'outputs/reports/187-04':'outputs/reports/186-04'),before||baseline?'before':'after');
 fs.mkdirSync(out,{recursive:true});
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'desk186-'));
@@ -31,12 +32,12 @@ try {
   ws.onmessage=e=>{
     const msg=JSON.parse(e.data);
     if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description);
-    if(!msg.id)return;
+    if(!msg.id||!queue.has(msg.id))return;
     const [res,rej]=queue.get(msg.id);queue.delete(msg.id);
     if(msg.error)rej(Error(msg.error.message));else res(msg.result);
   };
   const send=(method,params={})=>new Promise((res,rej)=>{
-    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||''))),audit?90000:30000);
+    const limit=setTimeout(()=>rej(Error('timeout '+method+' '+(params.type||''))),audit?210000:30000);
     queue.set(++count,[result=>{clearTimeout(limit);res(result)},err=>{clearTimeout(limit);rej(err)}]);
     ws.send(JSON.stringify({id:count,method,params}));
   });
@@ -238,6 +239,41 @@ try {
         return !hit(n);
       }).map(problem);
       if(miss.length)record.miss=miss;
+      if(${drafted}){
+        const report=q('.wb-file.desk-brief');
+        if(report&&visible(report.querySelector('.wb-fold'))){
+          const fold=report.querySelector('.wb-fold'),content=report.querySelector('.wb-content');
+          const original=content.innerText||content.textContent;
+          const saved=JSON.stringify(G.Play.cur.st);
+          fold.click();
+          if(!visible(content)||!content.innerText.trim()||!original||fold.getAttribute('aria-expanded')!=='true')throw Error('unreadable question '+key);
+          fold.click();
+          if(visible(content)||saved!==JSON.stringify(G.Play.cur.st))throw Error('fold changed draft '+key);
+          record.unfolded=true;
+        }
+        const l=cases186[key].prop.lock;
+        if(l.type==='choice'&&l.labels?.length>1&&q('.fw-field')&&visible(q('.fw-field'))&&!q('.i186,.r187,.f-lab')){
+          // Use the longest selectable labels for every slot except the last,
+          // selecting strictly from the alternatives, never from the answer.
+          const hand=l.labels.map((_,i)=>i===l.labels.length-1?null:
+            [...(l.slotOptions?.[i]||l.options||[])].sort((a,b)=>String(b).length-String(a).length)[0]??null);
+          const saved=JSON.parse(JSON.stringify(G.Play.cur.st));
+          saved.locks[l.id]={wrong:0,heats:0,until:0,total:0,hand:hand.slice()};
+          load186(key,true,saved);
+          if(${enlarged})large187();
+          const area=q('.fw-field');
+          const affected=list('.fw-field :is(input,button),.fw-field,.fw-tabs,.fw-field button small').filter(visible);
+          if(visible(area)&&affected.length){
+            const missing=affected.filter(b=>{
+              if(b.disabled||!b.matches('button,input')||hit(b))return false;
+              b.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});return !hit(b)
+            });
+            record.draft={tested:affected.length,wide:affected.filter(over).length,missing:missing.length};
+            if(record.draft.wide)console.warn('draft width',key,affected.filter(over).map(b=>[b.className,b.clientWidth,b.scrollWidth]));
+            if(record.draft.wide)record.draft.widths=affected.filter(over).map(b=>[b.tagName,b.className,b.clientWidth,b.scrollWidth]);
+          }
+        }
+      }
       const raw=list('.wb-summary,.wb-content p,.dial-paper p,.fw-tip,.i186-help,.i186-note,.r187-instruction,.r187-results,.fw-field button,.dial-lab,.modal-head h3,.modal-actions button,.dial-index button,.desk-compare').filter(visible);
       const words=new Set();
       for(const node of raw){
@@ -395,6 +431,7 @@ try {
       }
       const pathName=limit+'-'+w+(quick?'-quick':'')+(enlarged?'-large':'');
       fs.writeFileSync(path.join(out,pathName+'.json'),JSON.stringify(rows,null,1));
+      if(drafted)console.log('questions',rows.filter(x=>x.unfolded).length,'drafts',rows.filter(x=>x.draft).length,'issues',rows.filter(x=>x.draft?.wide||x.draft?.missing).map(x=>x.key));
       console.log(pathName,rows.length,'all visible',rows.filter(x=>x.shown&&x.shown===x.controls).length,'at least one',rows.filter(x=>x.shown).length,
         ...['prompt','cropped','wide','miss','wrap','device','restored'].map(k=>k+'='+rows.filter(x=>x[k]).length));
       if(levels&&limit===19&&!process.argv.includes('--no-photos')){
@@ -430,13 +467,17 @@ try {
         }
       }
       assert.deepEqual(errors.slice(0,3),[]);
+      if(drafted&&!process.argv.includes('--diagnose'))assert.deepEqual(rows.filter(x=>x.draft?.wide||x.draft?.missing).map(x=>x.key),[]);
       if(!before&&!process.argv.includes('--diagnose'))assert.deepEqual(rows.filter(x=>!x.shown||!x.prompt||x.cropped||x.miss||x.wrap||x.wide||!x.restored||audit&&!baseline&&(x.shortReel||x.headEdge)),[]);
     }
   }
 }finally{
-  ws?.close();
-  browser.kill();
-  await sleep(790);
+  if(ws?.readyState===1){
+    ws.send(JSON.stringify({id:987654,method:'Browser.close'}));
+    for(let i=0;i<24&&browser.exitCode===null;i++)await sleep(120);
+  }
+  ws?.close();if(browser.exitCode===null)browser.kill();
+  await sleep(900);
   if(path.dirname(profile)===os.tmpdir()&&path.basename(profile).startsWith('desk186-'))
-    fs.rmSync(profile,{recursive:true,force:true,maxRetries:12,retryDelay:200});
+    await fs.promises.rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:230});
 }

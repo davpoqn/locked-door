@@ -980,9 +980,12 @@ G.Play = (() => {
       return p.lock.cards.every(id=>found.has(id)) && (!nd.proof || !!cur.st.flags[nd.proof]);
     }
     const { st } = cur;
-    if (st.flags[`${p.lock.id}_open`] || (st.locks && st.locks[p.lock.id])) return true;
-    // An observation is still available while its conclusion is premature.
-    // Keep old drafts accessible, including games resumed from earlier builds.
+    if (st.flags[`${p.lock.id}_open`] || st.locks?.[p.lock.id]) return true;
+    // Check existing actions and permanent inventory before a new deduction.
+    // A time-specific trace must be seen in the right phase. One-shot items
+    // already in older saves still count even if no cards were recorded then.
+    if (nd.proof && !cond(nd.proof)) return false;
+    if (nd.card && !G.Cards.list(cur.themeId).some(c => c.id === nd.card)) return false;
     if (nd.after) return !!st.flags[nd.after + '_open'];
     const ids = nd.seen || [];
     return ids.filter((id) => st.seen[id]).length >= (nd.n || ids.length);
@@ -1347,7 +1350,9 @@ G.Play = (() => {
       return G.UI.modal({title:G.Space.nameOf(p),html:sketch()+look+'<div class="say">'+asHtml(line)+'</div>'+progress,actions,focus:p});
     }
     const wait = waiting && p.lock.need.say ? `<div class="say">${asHtml(p.lock.need.say)}</div>` : '';
-    G.UI.modal({ title: G.Space.nameOf(p), html: sketch() + look + wait + (say ? '' : got), say: sayPage(got), actions, focus: p });
+    // On short screens a long observation can push the entire clue below the fold.
+    const note = wait && !p.lock.need.after ? wait + sketch() + look : sketch() + look + wait;
+    G.UI.modal({ title: G.Space.nameOf(p), html: note + (say ? '' : got), say: sayPage(got), actions, focus: p });
     found();
   }
 
@@ -1911,7 +1916,8 @@ G.Play = (() => {
     const target = G.Guidance.target(cur);
     const focus = !stage.demo && target && (stage.props || []).find(p =>
       p.lock?.id === target && lockOn(p) && (!p.if || cond(p.if)));
-    const shut = focus && !st.flags[target + '_open'] ? [focus] : [];
+    // Keep the investigation hints while the route and device demo are premature.
+    const shut = focus && !st.flags[target + '_open'] && (focus.lock.need?.requireCards || needMet(focus)) ? [focus] : [];
     // A place, object or witness can itself be a candidate. Neither the label nor
     // a walk-to action should settle an identification question.
     const place = shut.length ? G.Guidance.place(cur, focus) : '';

@@ -5,7 +5,7 @@
 G.registerRoom('14-main', 16, {
   title: '명수대 2층 응접실',
   place: '명수대 2층 응접실',
-  intro: '어젯밤 아래층 침실에서 \'은몽\'이 죽고, 정문 밖에서 주홍 만또를 쓴 문학수가 총에 맞았다. 오상억은 "해월은 죽었습니다"라고 했고, 호외는 문학수를 살인귀라 불렀다.',
+  intro: '어젯밤 아래층 침실에서 ‘은몽’이 죽었다. 정문 밖에서는 주홍 만또를 쓴 문학수가 총에 맞았다.<br>오상억은 “해월은 죽었습니다”라고 했다. 호외가 살인귀라 부른 이름은 문학수였다.',
   view: 'fp', stand: [2.7, 3.0], face: 'n',
   size: [5.4, 4.5], height: 3.3, cut: 's',
   floor: '#8a6440', floorTile: 0.45, floorStyle: 'boards', wall: '#b9c0bb', skirting: 0xe8e2d4,
@@ -38,7 +38,7 @@ G.registerRoom('14-main', 16, {
     { model: 'yang-deulchang', at: [1.5, 0], rot: 0, opts: { view: 'day' }, deco: true },
     { model: 'yang-panmun', at: [0, 3.6], rot: 90, deco: true },
     { id: 'oh0', model: 'common:person', at: [4.4, 2.2], rot: -90, if: '!$dohwa', opts: { top: 'jacket', topColor: '#1c1a1c', bottom: 'pants', bottomColor: '#1c1a1c', hair: 'short', hairColor: '#141210', glasses: true, height: 1.74 }, name: '오상억',
-      look: '팔걸이 의자에 비스듬히 앉아 시키시마를 문다. "증거가 있소, 유 선생?" 은몽이 해월이라는 것부터 물증이 없다. 그 물증을 쥐기 전에는 이 사람을 몰아세울 수 없다. 은몽의 무도회 화장실, 아래층의 그 방이 아직 남았다.' },
+      look: '팔걸이 의자에 기댄 백씨 집 고문변호사 오상억. 시키시마를 입에 문 채 묻는다. “증거가 있소, 유 선생?” <br>아직 그 말을 뒤집을 물증이 없다. 아래층, 은몽이 무도회 채비를 하던 화장실이 남았다.' },
     { id: 'oh', model: 'common:person', at: [4.4, 2.2], rot: -90, if: '$dohwa', opts: { top: 'jacket', topColor: '#1c1a1c', bottom: 'pants', bottomColor: '#1c1a1c', hair: 'short', hairColor: '#141210', glasses: true, height: 1.74 }, name: '오상억',
       look: '대리석처럼 표정 없는 얼굴. "증거가 있소, 유 선생?" 이제 있다. 아래층 옷장의 주홍 도화복은 해월이 은몽이었다는 물증이다. 그리고 은몽은 홍서방이 죽던 밤 명수대에서 한 발짝도 나가지 않았다.',
       lock: {

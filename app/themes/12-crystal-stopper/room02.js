@@ -25,6 +25,7 @@ G.registerRoom('12-crystal-stopper', 2, {
         { label: '맨 아래 카펫 봉을 살핀다', if: '!got_wool', give: 'wool', say: '놋쇠 봉 끝에 회색 털실 한 올이 걸려 있다. 떼어 수첩 사이에 끼웠다. 이 색, 이 꼬임은 어디서 보았다.' },
       ],
       lock: {
+        need: { proof: 'rail', say: '눈에 보이지 않아도 난간에 손을 얹으면 움직임을 느낄 수 있을까?' },
         id: 'climber', log: '난간의 떨림으로 계단 수를 셌다. 침입자는 2층, 도브레크의 침실 쪽까지 올라가 멈췄고, 문틈의 삐걱임으로 보아 몸집은 아주 작은 사람이다.', type: 'choice', labels: ['멈춘 층', '몸집'],
         slotOptions: [['1층', '2층', '3층', '4층'], ['어른', '아주 작은 사람']],
         answer: ['2층', '아주 작은 사람'], maxTries: 3, button: '수첩에 적는다',

@@ -22,6 +22,10 @@ vm.runInContext(src.slice(src.indexOf('G.Play = (() => {'))
   .replace('get cur() { return cur; }','probe(c){cur=c}, apply, get cur() { return cur; }')
   .replace('function refresh() {','function refresh() {return;')
   .replace('showPlace(phaseLabel(st.phase))','void 0'),ctx);
+const evidence=require('./check_evidence189.cjs');
+G.Thumb={url:()=>''};
+const bag=read('js/tools.js');
+vm.runInContext(bag.slice(bag.indexOf('G.Bag = (() => {'),bag.indexOf('return { open };'))+'return {combine};})();',ctx);
 const all=[],themes=G.CATALOG.filter(t=>!t.tutorial);
 for(const {id} of themes){
   const dir='themes/'+id+'/';run(dir+'index.js');
@@ -91,6 +95,9 @@ for(const {key,n,id,stage,p,l,space} of all){
           else apply({set:token});
         }
     }
+  }
+  if (evidence.paths[key]) {
+    evidence.walk(G,key,()=>modal,()=>assert.equal(G.Play.lockReady(p),false,key+' early conclusion'));
   }
   if (l.need?.after) {
     const before=stage.props.find(o=>o.lock?.id===l.need.after);

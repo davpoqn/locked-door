@@ -316,7 +316,11 @@ G.Fieldwork = (() => {
       if(L.type==='text')state.letters=v.map(x=>x??'');
       else state.draft=v.slice();progress();G.Save.persist()};
     const tick=()=>{save();cue()};
-    const chip=(i,name,attr='')=>btn('<small>'+esc(name??labels[i])+'</small>'+esc(v[i]??'—'),'data-slot="'+i+'" '+attr,(i===active?'now ':'')+(v[i]!=null?'ink':''));
+    const chip=(i,name,attr='')=>{
+      const slot=name??labels[i],compact=['wheel','file','splice','thread','strike'].includes(mode)&&v[i]==null;
+      const empty=compact?' aria-label="'+esc(slot)+' · 빈칸"':'';
+      return btn('<small>'+esc(slot)+'</small>'+(compact?'<span class="wb-blank" aria-hidden="true">—</span>':esc(v[i]??'—')),'data-slot="'+i+'" '+attr+empty,(i===active?'now ':'')+(v[i]!=null?'ink':''));
+    };
     const tabs=()=>'<div class="fw-tabs">'+seq(N,i=>chip(i))+'</div>';
     const next=()=>{for(let j=1;j<=N;j++){const k=(active+j)%N;if(v[k]==null){active=k;return}}active=(active+1)%N};
     const set=(i,val)=>{
@@ -369,7 +373,7 @@ G.Fieldwork = (() => {
     }
     function timeline(){
       const stack=L.id==='pack', street=L.id==='row', books=L.id==='genko';
-      tip(street?'가게 주인과 마주 보는 카페 창가에서 헌책방 양옆의 가게를 왼쪽부터 놓으세요.':books&&visual?'원고를 누르거나 왼쪽 칸으로 끌어요.':'조각을 차례로 누르세요. 끌어서 놓거나 서로 바꿀 수도 있어요.');
+      tip(stack?'아래부터 옷을 누르거나 끌어 놓으세요.':street?'가게 주인과 마주 보는 카페 창가에서 헌책방 양옆의 가게를 왼쪽부터 놓으세요.':books&&visual?'원고를 누르거나 왼쪽 칸으로 끌어요.':'조각을 차례로 누르세요. 끌어서 놓거나 서로 바꿀 수도 있어요.');
       const order=Array.from({length:N},(_,i)=>stack?N-i-1:i);
       const tag=x=>books?'<i style="background:'+({'빨간 끈':'#9b301e','검은 끈':'#232021','파란 끈':'#276681','누런 끈':'#d2a344','흰 끈':'#fff'})[x]+'"></i>':'';
       const options=books?opt(0).slice():opt(0).slice().sort((a,b)=>a.localeCompare(b,'ko'));
@@ -449,7 +453,7 @@ G.Fieldwork = (() => {
 
     function trace(){
       const cipher=mode==='cipher';
-      tip(cipher?'각 줄에서 소리 하나를 지나도록 위에서 아래로 그으세요. 잘못 고른 소리는 다시 누르세요.':
+      tip(cipher?'줄마다 한 소리씩 이으세요. 다시 누르면 지워져요.':
         '한 줄에 하나씩 이으세요.');
       layout(seq(N,i=>'<div class="fw-stop"><small>'+esc(labels[i])+'</small><div>'+opt(i).map((x,j)=>btn(esc(x),'data-node="'+i+'" data-j="'+j+'"')).join('')+'</div></div>')+threads);
       const all=[...field.querySelectorAll('[data-node]')];
@@ -467,7 +471,7 @@ G.Fieldwork = (() => {
     function dossier(){
       const shutter=mode==='shutter',pool=opt(active);
       tip(shutter?'손잡이나 화살표로 단서를 가운데 맞춰 고정하세요.':
-        '문서 조각을 위의 해당 빈칸으로 끌어 놓으세요. 빈칸을 누른 다음 조각을 눌러도 됩니다.');
+        '빈칸과 조각을 차례로 누르거나 조각을 끌어 놓으세요.');
       let idx=Math.max(0,pool.indexOf(v[active]));
       if(shutter){
         layout(tabs()+'<div class="fw-port"><small>'+esc(labels[active])+'</small><div class="fw-roller">'+btn('‹','aria-label="앞 단서"')+'<strong></strong>'+btn('›','aria-label="뒤 단서"')+'</div><input aria-label="관찰창 위치" type="range" min="0" max="'+(pool.length-1)+'" value="'+idx+'"><small class="fw-num"></small></div>'+btn('이 위치에 고정','data-set','fw-set'));

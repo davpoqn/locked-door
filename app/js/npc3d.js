@@ -287,6 +287,10 @@
     // Turn the whole stance slightly, keeping the pivot between the feet.
     const reading=holder.userData.studyHost && !preview;
     if(reading)model.rotation.y+=.69;
+    // Face the visitor from beside the instrument or desk. Retain the
+    // authored interaction pivot, marker, collision box and preview pose.
+    const turn=preview ? 0 : holder.userData.hostTurn||0;
+    if(turn)model.rotation.y+=turn;
     const idle = {
       reading,
       side: reading ? 1 : seed < .5 ? 1 : -1, pace: 1.27 + seed * .44,
@@ -298,15 +302,22 @@
     holder.userData.npc.listening=listening;
     holder.userData.npc.focus=reading ? .7 : 0;
     if(reading)holder.userData.npc.lookY=.35;
+    else if(turn)holder.userData.npc.lookY=Math.sign(turn)*.21;
     if (B.lH) holder.userData.npc.rest.lH = B.lH.quaternion.clone();
     if (B.rH) holder.userData.npc.rest.rH = B.rH.quaternion.clone();
     pose(holder.userData.npc, 0, 0, null);
     return true;
   }
 
+  const welcomeTurns={
+    '05-trent/12/mabel':2.32, '02-leavenworth/6/gryce':-.78,
+    '11-shinri-shiken/8/shoki':.81, '15-tomurai/11/ekiin':.34,
+    '06-big-bow/3/aunt':.79
+  };
   function make(o = {}, who = null) {
     const holder = new THREE.Group();
     if (o._npcPreview) holder.userData.npcPreview = true;
+    else if(who)holder.userData.hostTurn=welcomeTurns[who.theme+'/'+G.Play?.cur?.n+'/'+who.id];
     if(who?.theme==='16-d-zaka' && /^akechi2?$/.test(who.id) && G.Play?.cur?.n===9)holder.userData.studyHost=true;
     const s0 = { h: o.height || (o.bottom === 'skirt' ? 1.58 : 1.72) };
     // 자리 상자(안 보임): 방이 크기를 재고 부딪힘을 잡는 데 쓴다(팔 벌린 T자 모양으로 재지 않게)

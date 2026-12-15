@@ -29,7 +29,7 @@ G.registerRoom('06-big-bow', 11, {
     { model: 'common:person', at: [7.0, 0.55], y: 0.9, rot: 0, opts: { top: 'coat', topColor: '#6a1a1a', hair: 'curly', hairColor: '#e8e4da', height: 1.7 }, deco: true },
     { model: 'dock', at: [7.0, 9.4], rot: 180, deco: true },
     { id: 'tom', model: 'common:person', at: [7.0, 8.3], rot: 180, opts: { top: 'coat', topColor: '#262428', hair: 'long', hairColor: '#141210', height: 1.86 }, name: '피고석 앞의 톰 모틀레이크',
-      look: '팔짱을 끼고 선 톰 씨. 그날 밤 경찰서에 제 발로 걸어 들어갔다. 변호인 브라운-할런드 경이 그의 행적을 설명했다 — 제시의 작별 편지(데본포트 이모가 2주 늦게 부침), 데본포트행을 말했다가 미국의 오빠에게 갈 거라 여겨 리버풀로, 안개 속에서 5시 15분을 놓치고 7시 15분까지 헤맴. 소파 열쇠는 몇 해 전 그 방을 쓸 때 잃어버린 것. 다만 5시 25분부터 7시 15분 사이를 증언해 줄 사람이 없고, 제시는 나타나지 않았다.' },
+      look: '1월 21일 클럽 소동 뒤 제 발로 경찰서에 간 톰 씨. 변호인 <span class="ko-group">브라운-할런드 경은</span> 사건 아침을 되짚었다. <br>제시의 작별 편지는 데본포트 이모가 2주 늦게 부쳤다. 톰은 데본포트로 간다더니 제시가 미국의 오빠를 찾아가리라 여겨 리버풀로 향했다. 안개 속에 <span class="ko-group">5시 15분 차를</span> 놓쳐 <span class="ko-group">7시 15분까지</span> 헤맸다고. 소파의 열쇠는 몇 해 전 그 방을 쓸 때 잃었다고 했다. <br>제시는 오지 않았다. <span class="ko-group">5시 25분부터</span> <span class="ko-group">7시 15분까지</span> 톰을 본 증인도 없다.' },
 
     // ── 증인석 ──
     { id: 'wbox', model: 'witness-box', at: [11.2, 3.2], rot: -90, name: '증인석',
@@ -92,7 +92,7 @@ G.registerRoom('06-big-bow', 11, {
     { model: 'jury-bench', at: [2.5, 9.3], rot: 180, deco: true },
     { model: 'jury-bench', at: [2.5, 10.1], rot: 180, deco: true },
     { id: 'aunt', model: 'common:person', at: [2.5, 7.6], rot: 180, opts: { top: 'coat', topColor: '#7e7c74', bottom: 'skirt', bottomColor: '#3a3430', hair: 'long', hairColor: '#6f6a64', scarf: true, height: 1.74 }, name: '방청석의 이모',
-      look: '이모가 손수건을 쥐어짠다. "나는 시신밖에 못 봤어. 시신밖에."',
+      look: '드랩덤프 이모가 손수건을 쥐어짠다. “그 아침엔 시신밖에 못 봤어. 시신밖에……”',
       looks: [{ if: 'door.known', text: '배심원이 돌아왔다. 밤이 되어서야. « Guilty. » 판사가 검은 모자를 썼다. 이모가 내 손을 꽉 잡았다.' }],
       actions: [{ label: '이모 곁에서 평결을 듣고 법정을 나선다', if: 'door.known', solve: true, say: '법정을 나서는데 바깥 군중의 함성이 들렸다. 그로드먼 씨는 얻어맞은 개처럼 고개를 숙이고 있었다.' }] },
     { model: 'gasolier', at: [3.5, 5.0], y: 5.98, opts: { lit: true }, deco: true },

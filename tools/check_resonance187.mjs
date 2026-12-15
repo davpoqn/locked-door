@@ -47,7 +47,8 @@ try {
     fs.writeFileSync(path.join(dest,name+'.jpg'),Buffer.from(data,'base64'));
   };
   await send('Runtime.enable');
-  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,mobile:true,deviceScaleFactor:1});
+  const [width,height]=process.env.CUE_SIZE?.split('x').map(Number)||[390,844];
+  await send('Emulation.setDeviceMetricsOverride',{width,height,mobile:true,deviceScaleFactor:1});
   await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
   await send('Page.navigate',{url:pathToFileURL(path.resolve(root,'index.html')).href});
   for(let i=0;i<200;i++){
@@ -135,11 +136,22 @@ try {
       await take(key+'-before');
       const q=await run('press09()');
       if(q.photos!==1||q.calls!==1||q.cards||q.state.last?.key!==key)throw Error('solve '+JSON.stringify({q,entry}));
+      q.geometry=await run(`(()=>{
+        const box=selector=>document.querySelector(selector)?.getBoundingClientRect();
+        const card=box('.scene-detail'),seal=box('#modal-body .lock-msg'),header=box('#modal .modal-head'),panel=box('#modal-body');
+        function overlap(a,b){return !a||!b?0:Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top))}
+        const page=box('.wb-file,.dial-paper'),tray=box('.wb-tray,.dial-entry');
+        const protectedPage=page?.width>0&&tray?.width>=150&&page.right<=tray.left+1;
+        return {width:innerWidth,height:innerHeight,visible:!!card&&card.width>100&&card.height>52&&card.left>=0&&card.right<=innerWidth&&card.top>=0&&card.bottom<=innerHeight,
+          card:card?.toJSON(),seal:seal?.toJSON(),panel:panel?.toJSON(),page:protectedPage?page.toJSON():null,
+          collision:overlap(card,seal)+overlap(card,header)+(protectedPage?overlap(card,page):0)};
+      })()`);
       await take(key+'-after');
       const committed=await run(`(()=>{finish09();G.Direction.solve(owner,target09,false);const {st,stage}=owner;
         return {...__qa,note:note(),open:st.flags[target09.lock.id+'_open'],left:document.querySelectorAll('.scene-detail').length,mute:G.Sound.muted&&G.Music.muted&&!G.Sound.foleyBus()&&!G.Music.scoreBus(),verdicts:st.verdicts};
       })()`);
       if(committed.note!==1||committed.done!==1||!committed.open||committed.left||!committed.mute||committed.calls!==1)throw Error('post '+JSON.stringify(committed));
+      if(!q.geometry.visible||q.geometry.collision>1)throw Error('scene clipping '+JSON.stringify(q.geometry));
       log.push({key,ok:true,entry,q,committed});
       console.log('PASS',key,q.ms+'ms',q.state.last.target);
     }catch(err){

@@ -29,6 +29,7 @@ G.registerRoom('12-crystal-stopper', 10, {
     { id: 'table', model: 'franklin-writing-table', at: [3.3, 1.3], rot: -90, name: '글쓰기 탁자',
       look: '호두나무 탁자에 녹색 압지와 놋쇠 촛대. 압지에 거꾸로 찍힌 글씨 자국은 너무 흐리다.',
       lock: {
+        need: { proof: 'measured', say: '편지의 빈자리에 남은 획과 글자의 폭을 같은 필적으로 재 보자.' },
         id: 'south', log: '호텔 객실에서 가위로 오린 두 구멍의 폭과 남은 획을 읽었다. 짐을 보낸 역은 리옹역이고, 침대차 행선지는 니스다.', type: 'choice', labels: ['짐을 보낸 역', '침대차 행선지'],
         slotOptions: [['리옹역', '동역', '북역', '오스테를리츠', '몽파르나스'], ['마르세유', '메스', '칸', '니스', '브레스트']],
         answer: ['리옹역', '니스'], maxTries: 3, button: '수첩에 적는다',

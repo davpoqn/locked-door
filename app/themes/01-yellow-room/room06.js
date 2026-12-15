@@ -89,6 +89,7 @@ G.registerRoom('01-yellow-room', 6, {
     { id: 'seat', model: 'corner-borne', at: [4.85, 9.7], rot: 0, name: '물가의 돌',
       look: '물가의 둥근 돌. 장화 자국이 끊기고 구두 자국이 시작되는 자리다.',
       lock: {
+        need: { proof: 'has:claims', say: '무엇을 확인하라는 걸까? 지팡이 곁에서 라르상의 말을 받아 적자.' },
         id: 'larsan6', log: '라르상의 여섯 줄 가운데 장화와 같은 발만 참이었다. 한 사람이 돌에 앉아 장화를 구두로 갈아 신었고 그 구두는 다르작의 발과 똑같았지만, 범인은 손을 다쳤는데 다르작의 손은 말끔했다.', type: 'choice', labels: ['1 둘', '2 자전거', '3 코피', '4 장화', '5 같은 발', '6 다르작'],
         options: ['참', '거짓'], answer: ['거짓', '거짓', '거짓', '참', '참', '거짓'], maxTries: 3,
         cards: ['r6-shoe', 'r6-bike', 'r6-blood', 'r6-match', 'r6-hands'],

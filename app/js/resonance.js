@@ -116,6 +116,26 @@ G.Resonance=(()=>{
       e=null;
     }
     if(key==='10.5.ledger'&&e?.id==='scraps')return {key,e,kind:'spliceCord',sound:'rope',delay:.11,staged:true};
+    // A lock may be reached before the player inspects the preferred prop.
+    // Keep the actual object they handled. Never unhide a prop or infer that
+    // its contents are known just because a puzzle was submitted.
+    if(!e){
+      const use=(target,kind,sound,delay)=>({key,e:target,kind,sound,delay,staged:true});
+      const familiar=(id,model)=>entries.find(x=>x.id===id&&x.p.model===model&&known(x));
+      if(key==='02.7.final'&&source.p.model==='pine-table'&&c.st.flags.got_report&&c.st.inv?.includes('report')){
+        // The held copy belongs to this desk. Don't read the separate 'report'
+        // prop, which might still be unexamined.
+        return use(source,'deskEdit','pencil',.09);
+      }
+      if(key==='06.1.rise'&&source.p.model==='panel-door'&&!source.opts?.open)
+        return use(source,'threshold','hinge',.05);
+      if(key==='06.11.door'&&source.p.model==='counsel-table')
+        return use(source,'briefs','strips',.07);
+      if(key==='09.9.final'&&c.st.flags.pages_open){
+        const timeline=familiar('buhl','buhl-cabinet');
+        if(timeline)return use(timeline,'completedTimeline','strips',.1);
+      }
+    }
     if(e)return {key,e,kind:cue[1],sound:cue[2],delay:cue[3],staged:true};
     // Ordinary testimony can refer back to a handled object. Never choose an
     // uninspected prop because its name looks like the correct clue.
@@ -175,7 +195,54 @@ G.Resonance=(()=>{
         new THREE.MeshBasicMaterial({color:tint,transparent:true,depthWrite:false,side:THREE.DoubleSide})));
       m.position.set(x,y,z);return m;
     };
-    if(kind==='palmGauge'){
+    if(kind==='deskEdit'){
+      // Nothing from the unexamined document is copied onto this correction.
+      const page=paper(.22,.272,x=>{
+        x.fillStyle='#eadcb9';x.fillRect(0,0,384,224);
+        x.fillStyle='#635749';x.fillRect(118,21,147,6);
+        for(let j=0;j<11;j++)for(let i=0;i<8-j%3;i++)
+          x.fillRect(34+i*39,44+j*14,19+(i*11+j*9)%17,3);
+      });
+      page.position.set(.107,.763,.095);
+      const stroke=slab(.16,.001,.004,0,.764,.096,0x963825);
+      a.ticks.push(t=>{const u=.01+.99*travel(t);stroke.scale.x=u;stroke.position.x=.026+.08*u});
+      a.detail=[g,.105,.762,.09,.325];a.eye=[.02,1,.21];
+    }else if(kind==='threshold'){
+      // The corridor stays dark. The candle and the actual passage still
+      // require their own actions, so the leaf comes back to its stop.
+      const leaf=parts.find(o=>o.isGroup&&near(o.position.x,-.38)&&near(o.position.z,.0975));
+      turn([leaf],'y',t=>-.34*pulse(t));
+      a.detail=[g,.283,.94,.146,.399];a.eye=[.62,.24,1];
+    }else if(kind==='briefs'){
+      // Move the five paper bundles with their bindings. The exhibit itself
+      // only gets a close-up if this version of it has actually been seen.
+      const packets=parts.filter(o=>near(o.position.y,.78)&&o.position.z<0);
+      for(const [i,bundle] of packets.entries()){
+        const ribbon=parts.find(o=>near(o.position.x,bundle.position.x)&&near(o.position.y,.805));
+        const motion=t=>smooth((t-.066*i)/.47),angle=bundle.rotation.y;
+        at([bundle,ribbon],'z',t=>(i===2?.26:.067)*motion(t));
+        turn([bundle],'y',t=>-angle*motion(t));
+        at([ribbon],'y',()=>.008);
+      }
+      a.detail=[g,-.08,.78,.018,.643];a.eye=[.02,1,.28];
+    }else if(kind==='completedTimeline'){
+      // The four cards are already accounted for by the earlier pages lock.
+      // Bring them into one line on the actual cabinet. No unseen wills.
+      for(let i=0;i<4;i++){
+        const card=paper(.165,.174,x=>{
+          x.fillStyle=i%2?'#e2cf9f':'#f2e4bf';x.fillRect(0,0,384,224);
+          x.fillStyle='#643727';x.fillRect(27,26,160,10);
+          for(let j=0;j<5;j++)x.fillRect(28,55+24*j,303-((i+2*j)%4)*29,4);
+          x.fillStyle='#a23c28';x.fillRect(0,184,384,6);
+        });
+        a.ticks.push(t=>{
+          const u=smooth((t-.081*i)/.54);
+          card.position.set((i-1.5)*(.184+.024*(1-u)),.962+i*.0005,.101*(i%2?1:-1)*(1-u));
+          card.rotation.z=(i%2?.18:-.13)*(1-u);
+        });
+      }
+      a.detail=[g,0,.956,0,.422];a.eye=[.015,1,.38];
+    }else if(kind==='palmGauge'){
       // Stop the cross-piece on the palm. Nothing is painted into the
       // missing thumb position. The original transparent print needs a wall.
       slab(.98,.58,.005,0,1.62,-.004,0xe2bc6c);
@@ -1024,31 +1091,48 @@ G.Resonance=(()=>{
       surface.fillStyle=shade;surface.fillRect(0,0,512,278);
     };
     draw(0);
-    Object.assign(photo.style,{pointerEvents:'none',position:'fixed',zIndex:10000,width:width+'px',height:width/1.84+'px',
-      left:(rect.left+(rect.width-width)*.5)+'px',top:(rect.top+(rect.height-width/1.84)*.5)+'px',
+    Object.assign(photo.style,{pointerEvents:'none',position:'fixed',zIndex:10000,boxSizing:'border-box',
       border:'1px solid #ba9762',borderRadius:'5px',boxShadow:'0 5px 14px #1e0f0999'});
     document.body.appendChild(photo);
     a.restore.push(()=>{photo.remove();stage.clear?.()});
     // Submitting expands the seal below the puzzle. Anchor to the visible
     // part of the workspace rather than hiding the new note or the controls.
     const result=body.querySelector('.lock-msg');
+    const input=body.querySelector('.wb-tray,.dial-entry');
+    const reading=body.querySelector('.wb-file,.dial-paper');
     const place=()=>{
       const panel=body.getBoundingClientRect();
       const seal=result?.getBoundingClientRect();
-      const room=Math.min(panel.bottom,seal?.height?seal.top:panel.bottom)-panel.top;
-      const w=Math.min(326,panel.width-12,(room-6)*1.84);
-      if(w<126)return;
+      const tray=input?.getBoundingClientRect(),page=reading?.getBoundingClientRect();
+      // Keep the evidence on the left readable through the entire animation.
+      const dual=page?.width>0&&tray?.width>=150&&page.right<=tray.left+1;
+      const left=dual?Math.max(panel.left,tray.left):panel.left;
+      const right=dual?Math.min(panel.right,tray.right):panel.right;
+      const top=Math.max(0,panel.top),bottom=Math.min(panel.bottom,innerHeight);
+      const clear=seal?.height&&seal.top<bottom&&seal.bottom>top&&seal.left<right&&seal.right>left;
+      const above=clear?seal.top-top:bottom-top,below=clear?bottom-seal.bottom:0;
+      const room=Math.max(above,below),start=below>above?seal.bottom:top;
+      const w=Math.min(326,right-left-12,(room-(clear?22:8))*1.84);
+      if(w<112){photo.hidden=true;return false}
+      photo.hidden=false;
       Object.assign(photo.style,{width:w+'px',height:w/1.84+'px',
-        left:(panel.left+(panel.width-w)*.5)+'px',top:(panel.top+(room-w/1.84)*.5)+'px'});
+        left:(left+(right-left-w)*.5)+'px',top:(start+(room-w/1.84)*.5)+'px'});
+      return true;
     };
+    if(!place()){photo.remove();return false}
     const start=performance.now();let prev=start,layout=0;
     a.capture=t=>{
       const now=performance.now();
       if(!body.isConnected||body.closest('[hidden]')||(result&&!body.contains(result))||now-start>duration||document.hidden){photo.remove();a.capture=null;return}
       if(now-prev<32)return;
-      if(layout++<3)place();
+      if(layout++<3||photo.hidden)place();
       prev=now;draw(t);photo.style.opacity=String(1-smooth((t-.91)/.09));
     };
+    if(typeof ResizeObserver==='function'){
+      const follow=new ResizeObserver(()=>{if(photo.isConnected)place()});
+      follow.observe(body);if(result)follow.observe(result);
+      a.restore.push(()=>follow.disconnect());
+    }
     const timeout=setTimeout(()=>{photo.remove();a.capture=null},duration);
     a.restore.push(()=>clearTimeout(timeout));
     return true;

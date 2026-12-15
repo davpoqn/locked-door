@@ -67,7 +67,7 @@ G.registerRoom('13-kokushikan', 9, {
     { id: 'chizuko', model: 'common:person', at: [1.2, 6.0], rot: 60,
       opts: { top: 'coat', topColor: '#151214', bottom: 'skirt', bottomColor: '#151214', hair: 'bun', hairColor: '#3a3632', height: 1.58 },
       name: '구가 시즈코',
-      look: '"그 밤 발코니 아래를 걸은 발자국 말씀이군요. 작은 장화는 에키스케의 원예 장화, 큰 덧신은 레베즈 씨 것이 뒷계단 벽장에서 나왔다지요. 가죽신요? 갑옷에 딸린 가죽신은 갑옷을 손질하던 에키스케만 신었습니다."' },
+      look: '“그 밤 발코니 아래 발자국 말씀이군요. 뒷계단 벽장에서 작은 원예 장화와 큰 덧신이 나왔다지요. 장화는 에키스케 것, 덧신은 레베즈 씨 것이고요. <br>갑옷에 딸린 가죽신이요? 갑옷을 손질하던 에키스케만 신었습니다.”' },
 
     // ── 薬物室(열쇠로 연다) ──
     { id: 'pdoor', model: 'st-patrick-door', at: [8.9, 7], rot: 0, state: { open: 'pin' }, name: '약품실 문',

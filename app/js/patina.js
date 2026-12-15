@@ -367,6 +367,31 @@ function archivalFloor(x,rm,style,r){
     }
     moss(m*r(),n*.82,.42,.24,'#2831275f');x.restore();
   }
+  if(tile&&['지하 방','큰 홀과 대계단','대합실'].includes(rm.title)){
+    if(book===12&&rm.title==='지하 방'){
+      for(let v=0,j=0;v<h;v+=.48,j++)for(let u=j%2?-.33:0;u<w;u+=.66)flag(u,v,.66,.48);
+      for(let i=0;i<48;i++)moss(r()*w,r()*h,r()*.71,r()*.37,'#1b282682');
+    }else if((book===13&&rm.title==='큰 홀과 대계단')||(book===15&&rm.title==='대합실')){
+      // Ochre octagonal tiles with dark corner inserts in the station.
+      // Variegated red quarry stone in the great hall.
+      const station=book===15,step=station ? .6 : .5;
+      for(let u=0;u<w-.01;u+=step)for(let v=0;v<h-.01;v+=step){
+        const c=station?['#99826b68','#756e634a','#ad9a8063']:['#59293582','#954d39a6','#571d2483'];
+        box(u+.01,v+.01,step-.02,step-.02,c[Math.floor(3*r())]);
+        stroke(u,v,u+step,v,'#1d1a18a1',.015);
+        stroke(u,v+.02,u+step,v+.02,'#f1c7958a',.008);
+        if(station){
+          x.save();x.translate(u,v);x.rotate(Math.PI/4);
+          box(-.075,-.075,.15,.15,'#3a3530');box(-.062,-.062,.124,.124,'#4e5755');x.restore();
+        }else{
+          for(let i=0;i<7;i++){
+            const u0=u+r()*.42,v0=v+r()*.44;
+            stroke(u0,v0,u0+r()*.071,v0+r()*.033,'#edc19a42',.012);
+          }
+        }
+      }
+    }
+  }
   if(wood||tile){
     for(let i=0;i<Math.floor(w*h*.92);i++){
       const u=r()*w,v=r()*h,angle=r()*tau,length=.028+r()**3*.19;
@@ -709,7 +734,9 @@ function archivalFloor(x,rm,style,r){
       const c=canvas(512,512);
       plane=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:texture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
       const terrazzo=entries.some(e=>e.p.model==='jinzoseki-floor');
-      plane.position.set(w/2,terrazzo?.031:.002,d/2);plane.rotation.x=-Math.PI/2;
+      // The judge's tatami and rug sit above the original floor sheet.
+      const study=rm.theme==='11-shinri-shiken'&&rm.title==='판사의 서재';
+      plane.position.set(w/2,study ? .069 : terrazzo ? .031 : .002,d/2);plane.rotation.x=-Math.PI/2;
       floor.userData.contact=plane;group.add(plane);
     }
     const ctx=plane.material.map.image.getContext('2d');
@@ -747,12 +774,12 @@ function archivalFloor(x,rm,style,r){
       wash(ctx,x,y,512*(dx*.78+.13)/w,512*(dz*.78+.13)/d,'#0b080693');
       wash(ctx,x,y,512*(dx*.55+.04)/w,512*(dz*.55+.04)/d,'#120d0b6a');
       // Ground every table/chair leg at its own footprint, not the furniture centre.
-      if(!e.group||e.group.userData.npc||!/(chair|bench|bed|piano|table|desk|stool|shelf|cabinet|stair|wardrobe|chest|sofa|crate)/.test(e.p.model))continue;
+      if(!e.group||e.group.userData.npc||!/(chair|bench|bed|piano|table|desk|stool|shelf|cabinet|stair|wardrobe|chest|sofa|crate|toisu|sakutaku|shosai-tsukue)/.test(e.p.model))continue;
       let left=12;
       e.group.traverse(m=>{
         if(!left||!m.isMesh||!m.visible||m.userData.hull||!m.geometry.boundingBox)return;
         bb.copy(m.geometry.boundingBox).applyMatrix4(m4.multiplyMatrices(inv,m.matrixWorld));
-        if(bb.min.y>.045||bb.max.y<.04)return;
+        if(bb.min.y>plane.position.y+.043||bb.max.y<.04)return;
         const a=bb.max.x-bb.min.x,b=bb.max.z-bb.min.z;
         if(a*b>.45||a*b<.0001)return;
         const u=(bb.min.x+bb.max.x)*256/w,v=(bb.min.z+bb.max.z)*256/d;

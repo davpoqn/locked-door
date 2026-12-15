@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 export async function checkRecon187({run,sleep,send,size,capture,limit}){
   const current=process.env.FOCUS_187==='188';
-  const pictures=limit===19&&!current&&process.env.FOCUS_187!=='logic';
+  const fresh=process.env.FOCUS_187==='189';
+  const pictures=limit===19&&!current&&!fresh&&process.env.FOCUS_187!=='logic';
   const trials=[
     [[2,5],[4,5]],[[4,7],[10,7]],[[8,8,3],[8,8,4]],[[3,0,0],[2,0,0]],
     [[126,21],[126,20]],[[5,15,6],[5,15,7]],[[0,0,2],[10,0,2]],[[0,2,3,1],[3,2,3,1]],
@@ -51,7 +52,12 @@ export async function checkRecon187({run,sleep,send,size,capture,limit}){
     window.turn187=(key,v)=>{
       const buttons=q186('.r187-axes').children,input=q186('.r187 input');
       const choose=(j,n)=>{buttons[j].click();input.value=n;input.dispatchEvent(new Event('input'))};
-      if(q186('.r188')){
+      if(key==='11.6.shokai'){
+        const state=G.Play.cur.st.locks[cases187[key].prop.lock.id];
+        const prior=state.trial187?.values?.[1]||0;
+        for(let i=0;i<5;i++)if(((v[1]^prior)>>i)&1)buttons[i].click();
+        if((state.trial187?.values?.[1]||0)!==v[1])throw Error('bundle tap '+key);
+      }else if(q186('.r188')){
         if(input)throw Error(key+' unexpected range');
         const state=G.Play.cur.st.locks[cases187[key].prop.lock.id];
         for(const [i,n] of v.entries()){
@@ -64,10 +70,7 @@ export async function checkRecon187({run,sleep,send,size,capture,limit}){
           }
           if(value()!==n)throw Error('tap alternative '+key+' '+i);
         }
-      }else if(key.startsWith('11.')){
-        const prior=G.Play.cur.st.locks[cases187[key].prop.lock.id].trial187?.values?.[1]||0;
-        for(let i=0;i<5;i++)if(((v[1]^prior)>>i)&1){choose(0,i);buttons[1].click()}
-        choose(0,0);
+        // All physical gestures have a keyboard-equivalent button.
       }else for(const [i,n] of v.entries())choose(i,n);
       if(q186('.r187 [data-ink]').disabled)throw Error(key+' unable to transcribe '+q186('.r187-results').textContent);
       return true;
@@ -75,6 +78,10 @@ export async function checkRecon187({run,sleep,send,size,capture,limit}){
     return Object.keys(cases187).sort();
   })()`);
   assert.equal(keys.length,limit);
+  if(fresh){
+    const {checkHands189}=await import('./check_hands189.mjs');
+    await checkHands189({keys,run,send,sleep,capture,size,limit});
+  }
   if(current){
     const {checkHands188}=await import('./check_hands188.mjs');
     await checkHands188({keys,run,send,sleep,capture,size,limit});

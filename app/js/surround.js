@@ -10,8 +10,29 @@ G.surround = function (group, room, w, d) {
   const wood = !out && !mine && !coast;
   let seed = Array.from(title).reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,37);
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
-  const entry=room.theme==='07-kotou-no-oni'&&title==='기자키의 집';
-  if(room.theme==='03-koki'&&title==='갱내 사무소'){
+  const entry=(room.theme==='07-kotou-no-oni'&&title==='기자키의 집')||
+    (room.theme==='08-yaneura'&&title==='이튿날 아침의 복도');
+  if(room.theme==='19-dogura-magura'&&title==='병동 복도'){
+    // Through the cutaway, continue the cool clinic stone. No hotel
+    // runner, furniture or doorknob-like bright marks outside the ward.
+    const c=document.createElement('canvas');c.width=c.height=512;
+    const x=c.getContext('2d');
+    x.fillStyle='#2f383a';x.fillRect(0,0,512,512);
+    for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+      const u=i*64,v=j*64;
+      x.fillStyle=['#2a3233','#313837','#3c4140','#343837'][Math.floor(rand()*4)];x.fillRect(u,v,63,63);
+      x.fillStyle='#181e20';x.fillRect(u,v,1.5,64);x.fillRect(u,v,64,1.5);
+      x.fillStyle='#66706a';x.fillRect(u+2,v+2,60,.65);
+    }
+    for(let j=0;j<6100;j++){
+      x.fillStyle=j%3?'#0d191d35':'#b2b4a428';x.fillRect(rand()*512,rand()*512,1.3,1.1);
+    }
+    const edge=x.createLinearGradient(0,0,0,360);
+    for(const [v,col] of [[0,'#111116e0'],[.18,'#0d141888'],[.37,'#0f16175c'],[1,'#100f13']])edge.addColorStop(v,col);
+    x.fillStyle=edge;x.fillRect(0,0,512,512);
+    return perimeter(c,false);
+  }
+  if(room.theme==='03-koki'&&(title==='갱내 사무소'||title==='일곱 번째 막장')){
     // Keep the narrow railway outside the office. All four strips share
     // one ballast bed, including sleepers, fishplates and opposing rails.
     const c=document.createElement('canvas');c.width=c.height=512;
@@ -69,7 +90,28 @@ G.surround = function (group, room, w, d) {
     const shade=x.createLinearGradient(0,0,0,512);
     for(const [v,c] of [[0,'#0b090bc3'],[.14,'#1f192247'],[.28,'#14111a55'],[.36,'#080c1885'],[1,'#100f13']])shade.addColorStop(v,c);
     x.fillStyle=shade;x.fillRect(0,0,512,512);
-    x.save();x.transform(1,0,entry ? .27 : -.52,1,0,0);
+    if(!entry){
+      // The west window overlooks bare winter branches. Fine branch
+      // silhouettes fall on the cedar veranda, well outside the cut.
+      x.save();x.beginPath();x.rect(0,0,512,430);x.clip();
+      const branch=(u,v,a,len,depth)=>{
+        const U=u+Math.cos(a)*len,V=v+Math.sin(a)*len;
+        x.beginPath();x.moveTo(u,v);
+        x.quadraticCurveTo((u+U)/2+rand()*10-5,(v+V)/2+rand()*14-7,U,V);
+        x.lineCap='round';x.lineWidth=.19+depth*depth*.36;x.strokeStyle='#171721a0';x.stroke();
+        if(depth>0){
+          branch(U,V,a-.16-rand()*.57,len*(.60+.24*rand()),depth-1);
+          branch(U,V,a+.09+rand()*.61,len*(.61+.22*rand()),depth-1);
+        }
+      };
+      branch(90,332,-1.03,115,6);branch(365,405,-1.87,132,6);
+      x.restore();
+      const low=x.createLinearGradient(0,116,0,343);
+      low.addColorStop(0,'#17151b00');low.addColorStop(1,'#100f13');
+      x.fillStyle=low;x.fillRect(0,116,512,396);
+      return perimeter(cv,false);
+    }
+    x.save();x.transform(1,0,.27,1,0,0);
     for(let k=0;k<24;k++){
       box(k*32,0,7,330,'#0c0d18a1');
       if(k%4===0)box(k*32,0,18,330,'#100f157e');

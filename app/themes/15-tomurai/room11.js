@@ -28,6 +28,8 @@ G.registerRoom('15-tomurai', 11, {
     { id: 'gate', model: 'ticket-gate', at: [4.5, 5.75], rot: 0, name: '개찰구',
       look: '구내로 나가는 개찰구. 역무원이 손짓한다. "조역님, 육교 쪽입니다."',
       lock: {
+        need: { seen: ['window'], say: '시각표대로 운행했는지 매표 창구에 들어온 소식과 견줘 보자.' },
+        todo: '창구의 기록을 운전 시각표와 견줘 보자.',
         id: 'train', log: '역 시계와 발차 시각표, 도착·발차 칠판으로 따져 보았다. 육교 밑을 지난 열차는 444호 화물뿐이다.', type: 'choice', labels: ['육교 밑을 지난 열차'],
         slotOptions: [['4.52 야간', '444호 화물', '5.48 하행', '6.24 여객']],
         answer: ['444호 화물'], maxTries: 2, button: '구내로 나간다',

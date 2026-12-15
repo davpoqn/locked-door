@@ -9,6 +9,21 @@ G.Sound = (() => {
   // One-shot sources can contain notes scheduled well into the future. Cut
   // their route on suspend rather than re-opening those notes on unmute.
   let pending=null,lastName='',lastAt=-Infinity,lastPage=-1,turn=null;
+  let answerUntil=-1,answerPaper=false;
+  function spaceForAnswer(kind,duration){
+    answerUntil=ctx&&duration>0?ctx.currentTime+duration:-1;
+    answerPaper=/^(verdict|paper|slip|book|trace|strips)$/.test(kind);
+    if(turn&&duration>0)settle(ctx.currentTime);
+  }
+  function settle(t){
+    const old=turn;
+    if(!old)return;
+    const level=old.g.gain.value;
+    old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(level,t);
+    old.g.gain.setTargetAtTime(0,t,.043);
+    old.src.stop(t+.203);
+    turn=null;
+  }
   function direct(){
     if(!pending||pending.context!==ctx){
       pending=ctx.createGain();pending.gain.value=1;pending.connect(out);
@@ -20,7 +35,7 @@ G.Sound = (() => {
       pending.gain.setValueAtTime(0,ctx.currentTime);
       pending.disconnect();pending=null;
     }
-    lastName='';lastAt=-Infinity;turn=null;
+    lastName='';lastAt=-Infinity;turn=null;answerUntil=-1;answerPaper=false;
   }
   // 크기 80 이 예전 크기(효과음 0.55·환경음 0.5). 제곱 곡선, 100 이면 약 1.56배.
   const DEF_VOL = 80, OUT_GAIN = 0.55;
@@ -92,7 +107,10 @@ G.Sound = (() => {
   function playSample(name, off, dur, level, fadeIn = 0.004, fadeOut = 0.05) {
     const b = buffers[name];
     if (!b || !ctx) { loadSample(name); return false; }
-    const t = ctx.currentTime + 0.005, gain = Math.min(4, level / peakOf(name, off, dur));
+    // A quick turn crops off the landing edge. Calibrate to the whole
+    // recorded leaf so the remaining friction is not amplified in its place.
+    const reference=name==='page'?1.25:dur;
+    const t = ctx.currentTime + 0.005, gain = Math.min(4, level / peakOf(name, off, reference));
     const src = ctx.createBufferSource(); src.buffer = b;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + fadeIn);
@@ -101,15 +119,12 @@ G.Sound = (() => {
     if(name==='page'){
       // The previous leaf settles under the new one. Leave moving sound
       // in the fingers, without stacking two loud page edges on a swipe.
-      if(turn){
-        const old=turn,level=old.g.gain.value;
-        old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(level,t);
-        old.g.gain.setTargetAtTime(0,t,.043);
-        old.src.stop(t+.203);
-      }
+      const again=!!turn;
+      if(again)settle(t);
       const air=ctx.createBiquadFilter();
-      air.type='highshelf';air.frequency.value=2850;air.gain.value=turn?-5.8:-3.7;
-      src.playbackRate.value=turn?1.063:.974;
+      air.type='highshelf';air.frequency.value=2340;
+      air.gain.value=t<answerUntil?-10:again?-8.5:-5.6;
+      src.playbackRate.value=again?1.036:.966;
       g.connect(air);air.connect(direct());
       turn={src,g};
       src.onended=()=>{if(turn?.src===src)turn=null;src.disconnect();g.disconnect();air.disconnect()};
@@ -297,9 +312,15 @@ G.Sound = (() => {
     grip: t=>introSound('grip',t),
     pass: t=>introSound('pass',t),
     page: (t) => {   // 그림책 한 장 넘기기: 녹음(page.mp3)의 세 번 중 하나. 없으면 합성(종이가 휙 + 끝에 살짝 탁)
+      // Cards.reveal requests a page 380 ms after a correct answer.
+      // A stamp already carries its own paper. For other mechanisms let
+      // only the corner of the page lift under the existing movement.
+      const under=t<answerUntil;
+      if(under&&answerPaper)return;
       const n=PAGE_AT.length;
       lastPage=lastPage<0?Math.floor(Math.random()*n):(lastPage+1+Math.floor(Math.random()*(n-1)))%n;
-      if(playSample('page',PAGE_AT[lastPage],1.25,turn?.247:.323,.034,.34))return;
+      if(playSample('page',PAGE_AT[lastPage],under?.345:turn?.68:1.25,under?.118:turn?.264:.323,.034,under?.153:turn?.23:.34))return;
+      if(under){hiss(t,.14,'bandpass',1100,.74,.025,.09,.076);return}
       hiss(t, 0.28, 'bandpass', 2400, 0.7, 0.03, 0.22, 0.22, 5200); hiss(t + 0.2, 0.06, 'lowpass', 900, 1, 0.002, 0.05, 0.18);
     },
     keyturn: (t) => {   // 꽂은 열쇠가 저절로 돈다: 녹음(key_turn.wav, 0.11초에 찰칵 → 0.58초에 철컥). 없으면 합성 딸깍딸깍 철컥
@@ -572,12 +593,14 @@ G.Sound = (() => {
       };
     },
     drip(L) {   // 갱도 물방울: 0.9~4.4초마다 똑(음이 살짝 올라간다), 짧은 메아리 + 아주 낮은 갱 안 공기
-      const bus = gain(L, 1), dl = keep(L, ctx.createDelay(1)), dlp = filt(L, 'lowpass', 1800, 0.5), fb = gain(L, 0.38);
-      dl.delayTime.value = 0.21; bus.connect(L.g); bus.connect(dl); chain(dl, dlp, fb, dl); dlp.connect(L.g);
+      // The return used to tap the line before its feedback gain, making
+      // the first reflection nearly as sharp and loud as the original.
+      const bus = gain(L, 1), dl = keep(L, ctx.createDelay(1)), dlp = filt(L, 'lowpass', 1550, 0.5), fb = gain(L, 0.31);
+      dl.delayTime.value = 0.174; bus.connect(L.g); bus.connect(dl); chain(dl, dlp, fb, dl); fb.connect(L.g);
       const s = src(L, 'brown'), lp = filt(L, 'lowpass', 110, 0.6), g = gain(L, 0.06); chain(s, lp, g, L.g);
       L.tick = (t1) => every(L, 'd', t1, () => rnd(0.9, 4.4), (t) => {
-        const f=rnd(840,1750),p=rnd(.015,.028);
-        hiss(t,.041,'bandpass',f*1.5,1.4,.001,.027,p*2.3,0,bus);
+        const f=rnd(740,1480),p=rnd(.015,.028);
+        hiss(t,.041,'bandpass',f*1.36,1.1,.002,.027,p*2.15,0,bus);
         tone(t+.004,'sine',f,f*1.26,.0015,.041,p*.78,null,bus);
         hiss(t+.014,.08,'bandpass',f*.89,.65,.005,.051,p*1.21,0,bus);
         if(Math.random()<.38)tone(t+.046,'sine',f*1.31,f*1.55,.001,.022,p*.39,null,bus);
@@ -668,9 +691,10 @@ G.Sound = (() => {
     };
     // Leave space for a close action under several simultaneous ambience beds.
     const count=first?wanted.length:Object.keys(loops).length;
-    smooth(L.level.gain,a.level/Math.sqrt(1+Math.max(0,count-1)*.34),.007);
+    const reveal=t<answerUntil;
+    smooth(L.level.gain,a.level*(reveal?.76:1)/Math.sqrt(1+Math.max(0,count-1)*.34),.007);
     smooth(L.pan?.pan,a.pan,.012);
-    smooth(L.air?.frequency,Math.min(a.cut,ctx.sampleRate*.44),45);
+    smooth(L.air?.frequency,Math.min(a.cut,reveal?2200:ctx.sampleRate*.44),45);
   }
   function swell(param,at,seconds,up){
     const from=up?0:Math.max(.0001,param.value);
@@ -760,13 +784,13 @@ G.Sound = (() => {
   // 점검용: 소리 하나를 소리 없이 그려(OfflineAudioContext) 크기를 잰다. G.Sound.measure('rain', 20) → { rms, peak } (dBFS)
   async function measure(name, secs = 12) {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const off = new OAC(1, 44100 * secs, 44100), saved = [ctx, out, noise, bufs, ambOut,pending,turn,lastPage];
+    const off = new OAC(1, 44100 * secs, 44100), saved = [ctx, out, noise, bufs, ambOut,pending,turn,lastPage,answerUntil,answerPaper];
     try {
-      ctx = off; noise = null; bufs = {};turn=null;lastPage=-1;
+      ctx = off; noise = null; bufs = {};turn=null;lastPage=-1;answerUntil=-1;answerPaper=false;
       out = off.createGain(); out.gain.value = 0.55; out.connect(off.destination);
       ambOut = off.createGain(); ambOut.gain.value = AMB_GAIN; ambOut.connect(off.destination);
       if (AMB[name]) { const L = startLoop(name); L.g.gain.cancelScheduledValues(0); L.g.gain.value = 1; if (L.tick) L.tick(secs); } else SOUNDS[name](0.01);
-    } finally { [ctx, out, noise, bufs, ambOut,pending,turn,lastPage] = saved; }
+    } finally { [ctx, out, noise, bufs, ambOut,pending,turn,lastPage,answerUntil,answerPaper] = saved; }
     const d = (await off.startRendering()).getChannelData(0);
     let s = 0, p = 0;
     for (let i = 0; i < d.length; i++) { s += d[i] * d[i]; p = Math.max(p, Math.abs(d[i])); }
@@ -775,7 +799,7 @@ G.Sound = (() => {
   }
 
   return {
-    play, setMute, stopIntro, setVolume, ambience, measure, KINDS: AMB_KINDS.slice(),
+    play, setMute, stopIntro, setVolume, ambience, measure, spaceForAnswer, KINDS: AMB_KINDS.slice(),
     foleyBus:()=>unlocked&&ctx?.state==='running'&&!muted()&&!document.hidden?{ctx,out,buffers}:null,
     get volume() { return vol(); },
     context: () => (unlocked ? ctx : null), tryStart,   // 배경음악(G.Music)이 같은 소리 장치를 쓴다

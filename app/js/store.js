@@ -204,6 +204,7 @@ G.Store = (() => {
   // Bound read-only calls. Never race an active native purchase with a retry.
   const readLimit = 12000;
   let iapInit = null;
+  let observing = false;
   let onAccess = null;
   let onOwned = null;    // shop.js 가 정한다: 스토어가 알려 준 비소모성 sku 목록을 저장에 되살린다
 
@@ -214,6 +215,18 @@ G.Store = (() => {
       try {
         await Purchases.configure({ apiKey: rcKey });
       } catch (e) { iapInit = null; return false; }
+      // A deferred transaction can finish while the app remains open.
+      if (!observing && typeof Purchases.addCustomerInfoUpdateListener === 'function') {
+        observing=true;
+        try {
+          Promise.resolve(Purchases.addCustomerInfoUpdateListener(update=>{
+            const info=update?.customerInfo||update;
+            if(!info || failed(info))return;
+            owned(info);
+            if(!document.hidden)G.KR19?.onResume?.();
+          })).catch(()=>{observing=false;});
+        } catch { observing=false; }
+      }
       // 앱을 다시 깔았거나 다른 기기에서 산 것: 조용히 되살린다(비소모성만)
       await within(loadOwned(),readLimit);
       return true;
@@ -227,6 +240,10 @@ G.Store = (() => {
       owned(info);
       return true;
     } catch {return false;}
+  }
+  async function checkOwned() {
+    if(!(await within(initIap(),readLimit)))return false;
+    return loadOwned();
   }
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden && iapInit)iapInit.then(async ok=>{
@@ -296,7 +313,7 @@ G.Store = (() => {
   const cancelled = (e) => !!(e && (e.userCancelled || (e.data && e.data.userCancelled) || String(e.code) === '1'));
 
   // 사기. 결과 { ok, tx } | { cancelled } | { error: 'off'|'noproduct'|글자 }
-  async function purchase(sku, quoted, shownScope=G.Shop?.scope?.(sku)) {
+  async function purchase(sku, quoted, shownScope=G.Shop?.scope?.(sku), mark, late) {
     const pid = pidOf(sku);
     if (!pid || !allPids().includes(pid)) return { error: 'noproduct' };
     const shown=quoted ?? priceText(sku);
@@ -312,6 +329,18 @@ G.Store = (() => {
     if (!(await loadOwned())) return {error:'off'};
     if (products[pid]!==p || (G.Shop && G.Shop.scope(sku)!==shownScope))return {error:'changed'};
     if (G.Shop && !G.Shop.canBuy(sku)) return { cancelled: true };
+    // Do not create a durable entitlement for a consumable transaction.
+    const tracked=pid!==PREFIX+'hint' && typeof mark==='function';
+    if(tracked && !mark())return {error:'storage'};
+    const operation=finishPurchase(sku,pid,p);
+    if(!tracked || typeof late!=='function')return operation;
+    const result=await within(operation,45000);
+    if(result!==false)return result;
+    // Only the UI wait ends. Keep the ledger entry, never start a second order.
+    operation.then(late);
+    return {pending:'check'};
+  }
+  async function finishPurchase(sku,pid,p) {
     try {
       const r = await Purchases.purchaseStoreProduct({ product: p });
       const ids = [r?.productIdentifier,r?.transaction?.productIdentifier].filter(Boolean);
@@ -324,6 +353,11 @@ G.Store = (() => {
       return { ok:true, tx, checkedAt:Number.isFinite(at)?at:Date.now() };
     } catch (e) {
       if (cancelled(e)) return { cancelled: true };
+      const code=String(e?.code??e?.data?.code??'');
+      const name=e?.data?.readableErrorCode||e?.readableErrorCode||code;
+      if(code==='20'||name==='PAYMENT_PENDING_ERROR')return {pending:'approval'};
+      if(code==='6'||name==='PRODUCT_ALREADY_PURCHASED_ERROR')return {pending:'owned'};
+      if(code==='10'||name==='NETWORK_ERROR')return {pending:'check'};
       return { error:'purchase' };
     }
   }
@@ -359,6 +393,6 @@ G.Store = (() => {
     get privacyRequired() { return privacyRequired; },
     set onOwned(fn) { onOwned = fn; },
     set onAccess(fn) { onAccess = fn; },
-    platform, showAd, privacyForm, purchase, restore, refresh, priceText, sameKRW, pidOf, skuOf, allPids, packSku, packBooks,
+    platform, showAd, privacyForm, purchase, restore, refresh, checkOwned, priceText, sameKRW, pidOf, skuOf, allPids, packSku, packBooks,
   };
 })();

@@ -25,7 +25,7 @@ G.registerRoom('19-dogura-magura', 10, {
     { model: 'ward7-wall', at: [2.73, 3.64], rot: 180, opts: { glass: 'night' }, deco: true },
     { model: 'ward7-wall', at: [0, 0.91], rot: 90, opts: { window: false, knock: true }, deco: true },
     { id: 'westwall', model: 'ward7-wall', at: [0, 2.73], rot: 90, opts: { window: false, knock: true }, name: '창 없는 서쪽 벽',
-      look: '벽 너머 목소리가 달라졌다. “오라버니, 오라버니…… 오라버니의 누이동생이에요.” 아침엔 정혼자라 하던 목소리다. 이마 높이의 긁힌 자리가 하얗다.',
+      look: '서쪽 벽 너머에서 또 나를 부른다. “오라버니, 오라버니…… 오라버니의 누이동생이에요.” <br>아침에 그 여인을 내 정혼자라 한 건 와카바야시였다. 이마 높이의 긁힌 자리가 하얗다.',
       actions: [{ label: '두드림에 대답한다', say: '"……모요코." 처음으로 이름을 불러 본다. 벽 너머 흐느낌이 잦아든다.' }] },
     { id: 'door', model: 'ward7-door', at: [0.91, 3.64], rot: 180, name: '닫힌 판문',
       look: '안쪽엔 손잡이가 없는 청색 판문. 들어서자마자 복도 끝 시계가 ‘부웅’ 하고 한 번 울렸고, 지금은 진자 소리만 ‘째깍, 째깍’.' },

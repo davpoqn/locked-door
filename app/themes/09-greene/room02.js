@@ -29,6 +29,7 @@ G.registerRoom('09-greene', 2, {
     { id: 'door', model: 'dressing-room-door', at: [0, 2.4], rot: 90, name: '복도 문',
       look: '복도로 난 마호가니 문. 스프루트가 달려왔을 때 잠겨 있지 않았다. 문 바로 옆(뒤쪽 벽 가까이)에 전등 스위치가 있다.',
       lock: {
+        need: { proof: 'has:stmt', say: '침대 곁에서 간밤의 일을 직접 듣고 다른 증언과 맞춰 보자.' },
         id: 'ada1', log: '에이다의 진술을 방에 맞춰 보았다. 그녀의 말대로면 그는 화장대 앞까지 따라와 맞닿을 만큼 가까이서 쏘았고, 불은 총성 뒤에 켜졌으며, 복도 문으로 나갔다.', type: 'choice', button: '수첩에 적는다',
         labels: ['쓰러진 곳', '불이 켜진 때', '그가 나간 곳', '쏜 거리'],
         slotOptions: [

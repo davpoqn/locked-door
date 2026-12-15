@@ -113,7 +113,8 @@ G.Locks = (() => {
 
     const prompt = (mode||coaching) ? L.prompt.replace(/칸을 누르면 (?:보기|시각|글자|그림 조각|이름)[이가] 바뀐다\.?\s*/g,'').replace(/<br\s*\/?>\s*<small>\s*<\/small>/g,'') : L.prompt;
     G.UI.modal({
-      title: obj.name,
+      // A witness or location in the title can itself be one of the choices.
+      title: ownerAtOpen?.themeId && G.Guidance?.place ? G.Guidance.place(ownerAtOpen,obj,obj.name) : obj.name,
       html: `<p>${prompt}</p><div data-desk-pins>${G.Inquiry.pinned(G.Play.cur)}</div><div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
       desk: { classic },
       actions: [{ label: mode ? '추리 확인' : phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => confirm?.() }],

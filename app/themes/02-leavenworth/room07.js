@@ -3,7 +3,7 @@
 // 검사: tools/puzzles/02-leavenworth/room07.py
 G.registerRoom('02-leavenworth', 7, {
   title: '다락의 방',
-  intro: '오후 세 시, 그라이스 집 다락. 탁자 위에 국장에게 낼 보고서가 놓여 있다.',
+  intro: '이튿날 오후 세 시, 그라이스 형사의 집 다락. 탁자 위에 국장에게 낼 보고서가 놓여 있다.',
   place: '다락',
   stand: [0.8, 4], face: 'e',   // 문 쪽에서 탁자와 보고서를 본다
   size: [5.4, 5.4], height: 2.6, cut: 's',

@@ -49,7 +49,7 @@ G.registerRoom('18-furenzoku', 10, {
       opts: { top: 'jacket', topColor: '#6a6050', bottom: 'skirt', bottomColor: '#3a3428', hair: 'bun', hairColor: '#151312', height: 1.52 },
       name: '하녀 도미오카 야에', look: '커피를 돌린 하녀. 손이 떨린다.',
       actions: [
-        { label: '잔을 어떻게 나눴는지 묻는다', say: '"이 빠진 잔은 두 개뿐이라 몫이 정해져 있어요. 덜 빠진 것, 큰 이 하나 작은 이 하나는 일주일 전부터 피카이치 씨 몫이고, 더 빠진 건 아랫사람 자리라 가요코 씨께 드렸지요. 커피는 주방에서 설탕·우유까지 넣어 홀 탁자에 늘어놓았다가 날랐어요."' },
+        { label: '잔을 어떻게 나눴는지 묻는다', say: '“이 빠진 잔은 딱 둘이라 드릴 분이 정해져 있어요. 큰 이 하나에 작은 이 하나, 덜 빠진 건 일주일 전부터 피카이치 씨 몫이죠. 더 빠진 건 아랫사람 자리라 가요코 씨께 드렸고요.<br>제가 커피를 나르기 전에 주방에서 설탕과 우유까지 넣고 홀 탁자에 늘어놨어요.”' },
         { label: '그때 식탁 일을 묻는다', say: '"‘이쪽이 이가 좀 덜 빠졌네그려’ 하더니 두 잔을 바꿔 놓았어요. 바둑돌을 손가락 사이에 감췄다 꺼내던 바로 그 손이었어요. 얼마 안 있어…" 야에는 말을 잇지 못한다.' },
       ],
       lock: {
@@ -64,7 +64,7 @@ G.registerRoom('18-furenzoku', 10, {
       name: '도이 고이치(피카이치)', look: '창가에 기대 바둑돌 한 알을 손가락 사이로 굴린다. 돌이 나타났다 사라진다.' },
     { id: 'kamiyama', model: 'common:person', at: [6.3, 3.6], rot: -90, solid: false,
       opts: { top: 'jacket', topColor: '#6b5a44', bottom: 'pants', bottomColor: '#5a4c3a', hair: 'short', hairColor: '#151312', height: 1.8 },
-      name: '가미야마 도요', look: '"8시 14분. 내 Movado요." 수첩을 펼쳐 든다.',
+      name: '가미야마 도요', look: '가미야마 변호사가 수첩을 편다. “저녁 8시 14분. 내 손목시계 Movado로 봤소.”',
       actions: [{ label: '수첩을 보여 달라고 한다', if: '!got_notebook', give: 'notebook', say: '"보시오. 소거법이오." 가미야마가 수첩을 건넨다.' }] },
     { id: 'kose', model: 'common:person', at: [1.0, 3.6], rot: 90, solid: false, if: 'cup_open',
       opts: { top: 'jacket', topColor: '#4a4a3e', bottom: 'pants', bottomColor: '#3a3a30', hair: 'short', hairColor: '#151312', height: 1.55 },

@@ -2,7 +2,7 @@
 // 근거: design/puzzles/05-trent.md ‘방 12’, design/themes/05-trent.md ‘방 12’ 배치표, 원작 12·13·14장. 검사: tools/puzzles/05-trent/room12.py
 G.registerRoom('05-trent', 12, {
   title: '햄스테드 응접실',
-  intro: '1년 남짓 뒤, 늦여름 해 질 녘, 런던 햄스테드 메이블의 응접실. 그녀가 정면으로 그날의 이야기를 꺼냈다. "당신이 생각한 것은 사실이 아니에요."',
+  intro: '1년 남짓 뒤, 늦여름 해 질 녘. 런던 햄스테드의 응접실에서 메이블 맨더슨이 그날 이야기를 꺼냈다. “당신이 생각한 것은 사실이 아니에요.”',
   place: '햄스테드 응접실',
   stand: [4, 2.8], face: 'w',   // 동쪽 트인 바닥에서 메이블과 escritoire·피아노가 있는 서쪽을 본다
   size: [6.5, 5.0], height: 3.0, cut: 's',
@@ -61,7 +61,7 @@ G.registerRoom('05-trent', 12, {
   },
   props: [
     { id: 'mabel', model: 'common:person', at: [3.0, 2.2], rot: 250, opts: { top: 'coat', topColor: '#4a3a52', bottom: 'skirt', bottomColor: '#3a2e40', hair: 'long', hairColor: '#141210', skin: '#e8cdb0', height: 1.68 }, name: '메이블',
-      look: '상복이 아닌 짙은 자줏빛 옷. 낮고 고른 목소리가 오늘은 조금 빠르다. 손짓이 커진다.',
+      look: '맨더슨 부인이 검은 상복 대신 짙은 자줏빛 옷을 입었다. 낮고 고른 목소리가 오늘은 빠르다. 손짓도 커졌다.',
       looks: [{ if: 'got_mabel3', text: '그녀가 말을 멈추고 나를 보았다. "이제 아셨지요."' }],
       actions: [{ label: '그 밤과 그 전의 이야기를 듣는다', if: '!got_mabel3', give: 'mabel3', say: '메이블이 레이크 조지의 보트, 뉴욕의 아침, 1년을 지킨 침묵을 이야기했다.' }] },
     { id: 'esc', model: 'escritoire', at: [0.24, 3.6], rot: 90, state: { drawer: 'esc.drawer', open: 'esc.drawer' }, name: '메이블의 escritoire',
@@ -69,6 +69,7 @@ G.registerRoom('05-trent', 12, {
       looks: [{ if: 'esc.drawer', text: '서랍 안에 붉은 봉랍으로 봉인한 긴 봉투 — 내 원고.' }],
       actions: [{ label: '메이블이 서랍을 연다', if: '!esc.drawer', set: 'esc.drawer', give: 'manuscript', say: '메이블이 작은 열쇠로 서랍을 열어 봉인된 봉투를 내게 돌려주었다.' }],
       lock: {
+        need: { proof: 'has:mabel3&has:manuscript', say: '그날 이야기를 듣고 서랍에서 원고를 꺼내야 두 기록을 견줄 수 있다.' },
         id: 'reread', log: '메이블의 고백과 유언장, 파리의 소식으로 원고를 다시 읽었다. 위장자가 마로이고 발코니로 나간 것은 그대로 선다. 마로가 쐈다는 것은 증거가 없고, 부인과의 연정과 부인이 알았다는 주장은 무너진다.', type: 'choice', labels: ['위장자는 마로', '발코니로 나감', '마로가 쐈다', '부인과의 연정', '부인이 알았다'],
         options: ['선다', '무너진다', '증거 없음'], answer: ['선다', '선다', '증거 없음', '무너진다', '무너진다'], maxTries: 3, button: '원고를 다시 읽는다',
         prompt: '봉인을 뜯고 1년 만에 원고를 다시 읽는다. 원고의 주장 셋과, 쓰지 않았던 짐작 둘. 오늘 들은 것으로 각각이 <b>그대로 서는지</b>, <b>무너지는지</b>, <b>증거가 없는지</b> 가른다.<br><small>칸을 누르면 보기가 바뀐다.</small>',

@@ -87,6 +87,148 @@ body:has(#modal.has-hand:not([hidden])) #held{visibility:hidden}
 .hand-sheet .ev-actions button+button{background:#e2d4b4;color:#372d1d}
 .hand-sheet .ev-x{color:#704a34;font-size:24px}
 .hand-sheet .ev-detail[open]{z-index:115}
+
+/* The same print opens from the field journal and from a live puzzle.
+   Keep a single reading surface. The close control travels with the bottom
+   edge, even for multi-page observations or three replacement choices. */
+.ev-board .ev-detail[open]{
+  --sheet:#f6edd9;
+  --safe-x:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --safe-y:max(8px,env(safe-area-inset-top),env(safe-area-inset-bottom));
+  width:min(94vw,460px);
+  max-width:calc(100vw - 2 * var(--safe-x));
+  max-height:min(94vh,calc(100vh - 2 * var(--safe-y)));
+  max-height:min(94dvh,calc(100dvh - 2 * var(--safe-y)));
+  overflow:auto;overscroll-behavior:contain;scroll-padding-block:8px 68px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin;
+  font-family:"Gowun Batang",Batang,serif;
+  background:var(--sheet);box-shadow:0 14px 42px #09070566
+}
+.ev-detail .ev-paper{
+  display:grid;grid-template-columns:54px minmax(0,1fr);align-items:start;
+  position:relative;padding:12px 12px 0;line-height:1.5
+}
+.ev-detail .ev-paper>*{min-width:0;grid-column:1/-1}
+.ev-detail .ev-paper small{color:#795338;font-weight:bold;letter-spacing:.04em}
+.ev-detail .ev-paper h3{margin:3px 0 10px;line-height:1.38}
+.ev-detail .ev-paper img{margin:0;object-fit:contain}
+.ev-detail .ev-paper p{margin:10px 0 12px;white-space:pre-line}
+/* A legacy journal may already contain a flattened, unspaced table. Keep
+   its horizontal scroll inside that sentence, never on the entire photo. */
+.ev-board .ev-paper :is(p,.ko-sentence),
+.hand-sheet #held-records :is(p,.ko-sentence),.recall-file :is(p,.ko-sentence){
+  min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
+  scrollbar-width:thin;scrollbar-color:#9d7349 transparent
+}
+.ev-detail .ev-paper .ko-sentence{
+  background:
+    linear-gradient(to left,var(--sheet) 40%,transparent) right center / 32px 100% local no-repeat,
+    linear-gradient(to left,#83572844,transparent) right center / 12px 100% scroll no-repeat
+}
+.ev-detail .ev-paper .ev-x{
+  grid-column:1;order:1;align-self:end;position:sticky;bottom:8px;z-index:2;
+  display:grid;place-items:center;margin:0 0 8px;float:none;width:46px;height:46px;
+  padding:0;cursor:pointer;color:#53391f;background:#f8eed8;border:1px solid #a88c60;
+  box-shadow:0 0 0 5px var(--sheet),0 3px 8px #34261530;border-radius:50%;line-height:1
+}
+.ev-detail .ev-paper .ev-actions{
+  grid-column:2;order:2;display:grid;gap:6px;padding-block:6px 8px;
+  background:var(--sheet);align-self:end
+}
+.ev-detail .ev-actions:has(button:only-child){
+  position:sticky;bottom:0;box-shadow:0 -5px 6px -6px #3d291170
+}
+.ev-detail .ev-paper .ev-actions button{
+  min-width:0;min-height:46px;margin:0;padding:8px;line-height:1.4;cursor:pointer
+}
+.ev-detail .ev-paper button:focus-visible{outline:2px solid #be7623;outline-offset:1px}
+@media(orientation:landscape) and (min-width:555px) and (max-height:540px){
+  .ev-board .ev-detail[open]{width:min(94vw,820px)}
+  .ev-detail .ev-paper{
+    grid-template-columns:minmax(0,34%) minmax(0,1fr);column-gap:16px;
+    grid-template-rows:auto 1fr auto
+  }
+  .ev-detail .ev-paper small{grid-area:1/1}
+  .ev-detail .ev-paper h3{grid-area:1/2;margin:0 0 6px}
+  .ev-detail .ev-paper :is(img,.ev-fallback){
+    grid-area:2/1;position:sticky;top:8px;max-height:46vh;max-height:46dvh
+  }
+  .ev-detail .ev-paper p{grid-area:2/2;margin:0 0 10px}
+  .ev-detail .ev-paper .ev-x{grid-area:3/1;justify-self:start}
+  .ev-detail .ev-paper .ev-actions{grid-area:3/2}
+}
+
+/* Allocate the label's natural word width before assigning the spare
+   space to the print. A six-letter name can outgrow a third of a row. */
+.ev-board :is(.ev-tray,.ev-gallery){
+  display:flex;flex-wrap:wrap;gap:10px 7px;align-content:start
+}
+.ev-board :is(.ev-tray,.ev-gallery)>:is(.ev-print,.ev-blank){
+  flex:1 0 28%;min-width:min-content;max-width:100%
+}
+.ev-board .ev-print img{min-width:0;contain:inline-size}
+.ev-board .ev-tray[data-slots="2"]{gap:10px;padding-inline:4px}
+.ev-board .ev-print span:last-child{max-width:100%;overflow-x:auto}
+.ev-board .ev-print:focus-visible{outline-offset:-3px}
+.hand-sheet[open] header{order:1;padding:4px 10px 4px 4px}
+.hand-sheet[open] header strong{line-height:1.4}
+.hand-sheet[open] header [data-return]{min-height:46px;font-weight:bold}
+.hand-sheet[open] section{min-height:0}
+.hand-sheet[open] [data-resume]{order:2}
+.hand-sheet[open] .inq-pages{
+  position:sticky;bottom:-1px;margin-bottom:-1px;z-index:2;
+  background:#18352f;gap:6px;padding-inline:5px;box-shadow:0 2px 0 2px #18352f
+}
+.hand-sheet[open] section.ev-board{padding-bottom:1px;scroll-padding-block:50px}
+.hand-sheet[open] section.ev-board:has([data-pins]:not([hidden])){padding-top:0}
+.hand-sheet .ev-gallery,.hand-sheet .ev-gallery .ev-print{touch-action:pan-y}
+.hand-sheet .inq-pages button,.ev-board .inq-pages button{min-height:44px}
+#modal:has(.inq-nav) .modal-actions{
+  padding:6px 10px 8px;gap:6px;align-items:stretch
+}
+#modal:has(.inq-nav) .modal-actions .btn{
+  padding:6px 9px;min-height:44px;line-height:1.4
+}
+#modal:has(.inq-nav) .modal-actions .primary:not([hidden]){flex:none}
+#modal:has(.inq-nav) .modal-actions:has(.primary:not([hidden])) .btn:not(.primary){
+  flex:1 1 48%;min-width:min-content
+}
+@media(max-width:420px){
+  #modal .inq-sheet .inq-nav{margin-bottom:5px;gap:4px}
+  #modal .inq-sheet .inq-nav button{line-height:1.36;min-height:44px}
+  #modal .inq-sheet .inq-nav button+button{flex:1.45}
+  #modal-body:has(.ev-board:not([hidden])){padding:3px 5px 5px}
+  .inq-sheet:has(.inq-nav) [data-sheet].ev-board{gap:4px;padding:10px}
+  .inq-sheet .ev-board .inq-focus{padding:4px 7px;margin:0 0 3px}
+  .ev-board .ev-tray{padding:6px 0}
+  .ev-board .ev-tray .ev-print{transform:none}
+  .ev-board .ev-tray .ev-print img{height:clamp(45px,8vh,68px);object-fit:contain;background:#72634f}
+  .ev-board .ev-gallery .ev-print{flex-basis:42%}
+  .hand-sheet[open] section.ev-board{padding-inline:9px}
+  .hand-sheet[open] .ev-gallery{padding-top:8px}
+}
+@media(orientation:portrait),(max-width:554px),(min-height:541px){
+  .ev-detail .ev-paper .ev-actions:has(button:only-child)::before{
+    content:"";position:absolute;inset:0 100% 0 -56px;background:var(--sheet)
+  }
+  .ev-detail .ev-paper .ev-actions:has(button+button){grid-column:1/-1}
+  .ev-detail .ev-paper:has(.ev-actions button+button) .ev-x{
+    order:3;grid-column:1/-1;bottom:0;display:flex;justify-content:center;
+    align-items:center;gap:8px;margin:0;border:0;border-radius:0;border-top:1px solid #bdab8d;
+    width:100%;height:auto;min-height:48px;box-shadow:0 0 0 2px var(--sheet);
+    background:var(--sheet)
+  }
+  .ev-detail .ev-paper:has(.ev-actions button+button) .ev-x:after{
+    content:attr(aria-label);font:700 .7em/1.4 "Gowun Batang",Batang,serif
+  }
+}
+@media(orientation:landscape) and (max-height:540px){
+  .ev-board .ev-tray .ev-print{transform:none}
+  .ev-board .ev-tray{padding-inline:0;gap:7px 4px}
+  .hand-sheet[open] .ev-gallery{gap:8px}
+  .hand-sheet[open] header{padding-block:0}
+}
+/* End journal189 */
 @media(orientation:landscape) and (max-height:490px){
   .hand-sheet[open]{width:min(86vw,680px);max-height:94vh;max-height:94dvh}
   .hand-sheet header{padding-block:0}

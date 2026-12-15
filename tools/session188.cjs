@@ -86,6 +86,7 @@ async function audition(f,version,seconds,wantClip,maxVolume){
     src.connect(mono);mono.connect(meter,0,slot);
   }
   const track=decode(f.track,2);
+  const custom=window.audioExercise;
   const time=()=>ctx.currentTime*1000;
   let token=0,open=false;
   const doc={hidden:false,addEventListener(type,fn){if(type==='visibilitychange')onHide.push(fn)}};
@@ -107,7 +108,7 @@ async function audition(f,version,seconds,wantClip,maxVolume){
   }
   Object.defineProperty(ctx,'state',{get:()=>'running'});
   ctx.createMediaElementSource=()=>{
-    const source=ctx.createBufferSource();source.buffer=track;source.start(0);return source;
+    const source=ctx.createBufferSource();source.buffer=track;source.loop=!!custom;source.start(0);return source;
   };
   const W={G,addEventListener(){},matchMedia:()=>({matches:true}),AudioContext:function(){return ctx}};
   const E={G,window:W,document:doc,performance:{now:time},Math:math,navigator:{},Audio,
@@ -118,7 +119,7 @@ async function audition(f,version,seconds,wantClip,maxVolume){
   const fx=G.Sound.foleyBus();
   for(const [name,s] of Object.entries(window.samples188))fx.buffers[name]=decode(s);
   tap(fx.out,3);
-  G.Music.scene(f.tid);G.Music.unlock();tap(G.Music.scoreBus().bus,2);
+  G.Music.scene(f.tid);G.Music.unlock();const score=G.Music.scoreBus();tap(score.master||score.bus,2);
   G.Direction.start(c,d);G.Direction.frame(.033,0);
   const beds=G.RoomTone.forRoom(f.stage);G.Sound.ambience(beds);
   const positions=[],recorded=[];
@@ -151,7 +152,8 @@ async function audition(f,version,seconds,wantClip,maxVolume){
   function visit(key){
     const p=f.stage.props.find(x=>x._id===key.replace('!',''));
     const a=key.endsWith('!')?p.actions[0]:null;
-    if(!positions.includes(G.Foley.material(p,a)))positions.push(G.Foley.material(p,a));
+    const mat=(G.Foley.contactMaterial||G.Foley.material)(p,a);
+    if(!positions.includes(mat))positions.push(mat);
     tries++;trigger='prop';
     if(a)G.Direction.act(c,p,a);else G.Direction.inspect(c,p);
     trigger='';
@@ -168,7 +170,8 @@ async function audition(f,version,seconds,wantClip,maxVolume){
   const repeat=(t,key,seq)=>seq.forEach(dt=>at(t+dt,()=>visit(key)));
   const walk=(t,n)=>{for(let i=0;i<n;i++)at(t+i*.16,()=>{c.st.px+=(i<n/2?1:-1)*.19})};
   for(let i=1;i<seconds*5;i++)at(i/5,()=>{for(const tick of ticks.values())tick()});
-  for(let i=0;i<seconds/12;i++){
+  if(custom)custom.schedule({G,c,d,f,beds,at,visit,seconds,open:v=>{open=v},trigger:v=>{trigger=v}});
+  else for(let i=0;i<seconds/12;i++){
     const t=12*i;
     if(i>0)walk(t+.22,6);
     at(t+1.34,()=>{open=true});
@@ -218,6 +221,7 @@ async function audition(f,version,seconds,wantClip,maxVolume){
   }
   const res=await ctx.startRendering();await Promise.all(wait);
   const [l,r,b,s]=Array.from({length:4},(_,i)=>res.getChannelData(i));
+  if(custom)return custom.measure({G,l,r,b,s,recorded,tries,fired,solved,release,positions,rate,seconds});
   const toDb=x=>+(20*Math.log10(Math.max(1e-9,x))).toFixed(2);
   function rms(a,t,end){
     if(seconds<end)return null;
@@ -271,7 +275,7 @@ function prepare(keep,trimEdition,ids){
   for(const file of expected)assert(fs.statSync(path.join(app,'music',file)).size>100000,file);
   console.log('PASS',ids.size,'selected books',expected.length,'music assets',app);
 }
-async function test(){
+async function test(review){
   const {keep,first11,trimEdition}=await import('./edition.mjs');
   if(subset)prepare(keep,trimEdition,first11);
   const list=cases(subset?keep:()=>true);
@@ -301,7 +305,7 @@ async function test(){
       else ok(result.result?.value);
     };
     send=(method,params={})=>new Promise((resolve,reject)=>{
-      const id=++serial,timer=setTimeout(()=>reject(Error('Timeout on '+method+' #'+id+' ('+params.expression?.slice(0,38)+')')),120000);
+      const id=++serial,timer=setTimeout(()=>reject(Error('Timeout on '+method+' #'+id+' ('+params.expression?.slice(0,38)+')')),review?600000:120000);
       jobs.set(id,{ok:x=>{clearTimeout(timer);resolve(x)},no:x=>{clearTimeout(timer);reject(x)}});
       ws.send(JSON.stringify({id,method,params}));
     });
@@ -309,6 +313,7 @@ async function test(){
     const samples=Object.fromEntries(['step','door_open','page','key_turn'].map(k=>[k,pcm(path.join(full,'sfx',k+(k==='key_turn'?'.wav':'.mp3')))]));
     const sources=[scripts(priorJs),scripts(path.join(app,'js'))];
     await run('window.scripts188='+JSON.stringify(sources)+';window.samples188='+JSON.stringify(samples)+';window.compare188='+audition.toString()+';true');
+    if(review)return await review({run,list,app,ff,destination,subset,quick,root});
     const cols='version,id,room,space,events,ambient,seconds,inputs,foley_sources,answers,loop_starts,peak_loops,prop_dBFS,music_dBFS,answer_dBFS,score_on_answer_dBFS,peak_dBFS,muted_fx,unmuted_fx,hidden_fx,visible_fx,post_return_hit';
     const lines=[cols],fail=[];
     const save=(name,b)=>fs.writeFileSync(path.join(destination,name),b);
@@ -359,4 +364,5 @@ async function test(){
     if(edge.exitCode===null)edge.kill();
   }
 }
-test().catch(e=>{console.error(e);process.exitCode=1});
+if(require.main===module)test().catch(e=>{console.error(e);process.exitCode=1});
+else module.exports={test};

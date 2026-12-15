@@ -8,19 +8,19 @@ G.Recon187=(()=>{
     '03.3.lastSample':['기록지의 박자','첫 줄을 잡고 간격을 벌려 채취 기록에 포개세요.','시료 수를 조절하면 마지막 눈금이 움직여요.',[['첫 시각',0,20,0],['간격',1,15,5],['시료 수',1,6,2]]],
     '04.4.peep':['천장 틈의 시야','천장 틈을 짚고 같은 밤을 두 시계로 재현하세요.','불을 끈 뒤 빛과 소리 중 어느 쪽의 기록이 남는지 비교하세요.',[['천장',0,3,1],['시계',0,1,1],['감각',0,1,1]]],
     '05.10.depart':['밤길의 주행계','거리와 속도로 출발 시각을 찾으세요.','거리계는 마일, 속도계는 시속 마일입니다. 마지막 눈금은 출발 시각이에요.',[['거리',1,200,100],['시속',10,50,25]]],
-    '06.9.window':['두 열차 사이','양쪽에서 마차 시간을 빼세요.','두 끝이 겹치면 집에 머물 시간은 없어요.',[['역에 있던 때',0,15,1],['다음 열차',0,30,17],['편도',0,15,4]]],
+    '06.9.window':['두 열차 사이','위아래 표를 밀고 마차 두 대의 간격을 맞춰 보세요.','위는 역 도착, 아래는 열차 출발이에요. 마차를 밀면 왕복에 걸리는 시간이 함께 달라져요.',[['역에 있던 때',0,15,1],['다음 열차',0,30,17],['편도',0,15,4]]],
     '07.12.cut':['사라진 실의 길이','실타래를 돌려 감고 실 끝을 쓸어 가닥을 벌리세요.','주운 실과 대조한 다음 아래 그림을 짚어 원인도 바꿔 보세요.',[['되감기',0,10,4],['단면',0,5,3],['원인',0,2,1]]],
     '08.8.akechi8':['태엽과 빈 방','태엽을 감은 때를 옮기며 벨과 정지 시각을 비교하세요.','방 안에서 병이 이동한 경로와 드나든 곳을 짚고 금연 기간을 거꾸로 세세요.',[['태엽',0,3,1],['병',0,2,0],['경로',0,3,0],['금연',0,2,1]]],
-    '09.3.report':['눈길의 겹자국','밑창을 대고 젖은 길을 그리세요.','눈과 두 방향의 자국을 차례로 포개고 어떤 흔적이 가려지는지 확인하세요.',[['밑창',0,2,1],['길이',0,12,4],['길',0,2,0],['눈',0,1,0],['겹침',0,2,0]]],
+    '09.3.report':['눈길의 겹자국','뒤축을 누르고 앞코를 늘려 보세요. 눈과 두 줄도 겹쳐 보세요.','오른쪽 위는 젖은 발의 동선이에요. 왼쪽 아래 눈을 쓸고 두 발자국을 포개 보세요.',[['밑창',0,2,1],['길이',0,12,4],['길',0,2,0],['눈',0,1,0],['겹침',0,2,0]]],
     '10.4.origin':['바위와 등탑','돌을 해안 단면 위에 옮겨 표면과 놓였던 자리를 대조하세요.','끌어올리기와 계단으로 옮기기 두 길을 직접 그어 보세요.',[['돌의 자리',0,4,3],['운반 경로',0,1,1]]],
-    '11.6.shokai':['압수품 정산대','지폐 묶음을 쟁반에 옮겨 보세요.','같은 번호의 대장과 수령증은 같은 돈을 가리킬 수 있어요.',[['묶음',0,4,0],['장부',0,31,0]]],
+    '11.6.shokai':['압수품 정산대','띠지의 번호를 대조하고 합산할 것만 아래로 옮기세요.','묶음을 누르거나 쟁반으로 끌어 놓으세요. 다시 올리면 합계에서 빠져요.',[['묶음',0,4,0],['장부',0,31,0]]],
     '12.7.height':['절벽 단면자','절벽 기준선 위에 두 개의 눈금자를 이어 붙이세요.','각 길이의 부호는 위쪽과 아래쪽 방향을 뜻해요.',[['평지',0,90,40],['고문실',-60,60,0],['채광창',-20,20,0]]],
     '13.4.dial':['밀랍 인형의 보행','자에서 보폭을 맞추고 마루를 톡톡 짚어 걸으세요.','인형 앞을 짚으면 걷고 뒤를 짚으면 물러나요. 문턱에 닿는 발을 살펴보세요.',[['보폭',1,20,12],['걸음',0,20,3]]],
     '14.15.wait':['네거리 신호기','신호의 경계 두 곳을 옮겨 순찰차의 정지 구간을 만드세요.','갈라진 신호 주기에서 어느 구간이 정지 시간인지 비교하세요.',[['정지 시작',0,16,2],['재출발',0,16,7]]],
     '15.5.how':['우리 앞의 진흙길','자리와 이동 방식을 바꿔 보세요.','남은 부스러기까지 대조해 지난밤의 상황을 재현하세요.',[['통과',0,2,2],['이동',0,2,0],['먹이',0,2,2]]],
-    '16.1.when':['길 건너 격자','마신 잔을 되짚고 잔마다 걸린 시간을 맞춰 보세요.','창 너머의 빛을 바꿔 마지막으로 열린 순간을 재현하세요.',[['마신 잔',1,6,1],['한 잔',1,6,3],['안방 불',0,1,0]]],
+    '16.1.when':['길 건너 격자','잔을 짚고 시계 테두리를 돌려요. 격자도 밀어 보세요.','테두리의 구슬로 한 잔에 걸린 시간을 바꿔요. 안쪽 바늘이 가리키는 시각을 확인하세요.',[['마신 잔',1,6,1],['한 잔',1,6,3],['안방 불',0,1,0]]],
     '17.1.amount':['급료 봉투와 빈 가방','톡 누르면 한 다발, 길게 밀면 다섯 다발씩 옮겨요.','오른쪽으로 밀어 꺼내고 왼쪽으로 밀어 돌려놔요. 지급한 돈과 가방에 남은 돈을 따로 세어 보세요.',[['20엔권',0,24,0],['10엔권',0,24,0],['5엔권',0,24,0]]],
-    '18.7.route':['신사 뒤 갈림길','들어갈 길과 나올 길을 이어 이동 시간을 재세요.','신사에 머무를 시간을 넣으면 전체 시간이 달라집니다.',[['갈 때',0,1,0],['올 때',0,1,0],['머문 시간',0,15,0]]],
+    '18.7.route':['신사 뒤 갈림길','두 매듭을 갈림길에 걸고 머문 시간을 더하세요.','푸른 끈은 가는 길, 금색 끈은 오는 길이에요. 아래 시계를 밀어 머문 시간을 넣으세요.',[['갈 때',0,1,0],['올 때',0,1,0],['머문 시간',0,15,0]]],
     '19.1.wake':['젖빛 창의 새벽','종을 울려 기억과 대조하고 빛과 이름표를 옮기세요.','위는 시계, 아래는 기억한 박자예요. 푸른 띠를 옮기고 이름표를 놓을 자리를 짚으세요.',[['첫 종',0,3,3],['새벽',0,3,0],['이름표',0,3,2]]]
   };
   const info=k=>cases[k];
@@ -46,7 +46,7 @@ G.Recon187=(()=>{
   const boot=(x,y,flip=false,c=gold)=>group(x,y,line('M-4 1Q-8 -10 0 -11Q7 -11 4 1Z M-3 4H3V9H-3Z',navy,1,c),flip?180:0);
 
   const flagText=(ok,v)=>ok?v:'';
-  function model(k,p,i,st,opt){
+  function model(k,p,i,st,opt,gesture){
     const [a,b,d,e,g]=p,seen=st.seen||{},f=st.flags||{},has=id=>!!st.inv?.includes(id);
     const take=(j,t)=>opt(j)?.[t]||'';
     let art='',trial='',record=null,marks=[],select,tool;
@@ -146,13 +146,37 @@ G.Recon187=(()=>{
       }
       case '06.9.window':{
         const start=300+a*5,finish=360+b*5,m=d*5,lo=start+m,hi=finish-m;
-        const x=t=>17+(t-285)*1.24;
-        art=grid(7,9,306,96)+rule(93,21)+span(x(start),x(lo),35,mint)+span(x(hi),x(finish),64,rust)+
-          text(55,25,clock(start))+text(258,25,clock(finish))+
-          span(x(lo),x(hi),84,gold)+text(172,50,Math.max(0,hi-lo)+'분');
-        trial='편도 '+m+'분 · '+clock(lo)+' ~ '+clock(hi);
+        const x=t=>24+(t-285)*1.205,station=x(start),train=x(finish);
+        const cab=(u,y,dir)=>group(u,y,
+          line('M-12 3V-9H7V0H14V4H-12Z',gold,1,brown)+rect(-9,-7,6,6,cream,shade)+rect(-1,-7,5,6,cream,shade)+
+          dot(-7,5,4,navy,gold)+dot(9,5,4,navy,gold)+line('M-14 -10H8',cream,2)+line(dir>0?'M15 0h7l-4 -4m4 4 -4 4':'M-15 0h-7l4 -4m-4 4 4 4',mint,2));
+        const ticket=(u,y,when,tone)=>group(u,y,rect(-22,-12,44,24,tone,brown,3)+
+          dot(-22,0,3,navy,navy)+dot(22,0,3,navy,navy)+text(0,5,clock(when),navy,14));
+        // The two carriages share a fare distance. The space between their
+        // inside edges is the proposed stay, not an indication of correctness.
+        art=grid(4,34,312,91)+
+          line('M42 39H295M42 120H295',shade,2)+repeat(43,j=>line('M'+x(300+5*j)+' 35v8m0 73v8',j%3?shade:cream))+
+          line('M'+station+' 29V55H'+x(lo)+'V80H'+x(hi)+'V104H'+train+'V131',gold,2)+
+          rect(Math.min(x(lo),x(hi)),69,Math.abs(x(hi)-x(lo)),21,'#564531',gold)+
+          line('M'+x(lo)+' 52V94M'+x(hi)+' 66V107',cream,2)+
+          ticket(station,16,start,mint)+ticket(train,143,finish,cream)+
+          cab(x(lo),54,1)+cab(x(hi),104,-1)+
+          text(233,21,'기차역 도착',mint,14)+text(57,148,'열차 출발',cream,14)+
+          (Math.abs(hi-lo)>=44?text((x(lo)+x(hi))/2,85,Math.abs(hi-lo)+'분',cream,14):'');
+        trial='편도 '+m+'분 · '+(lo<=hi?clock(lo)+' ~ '+clock(hi)+' · 체류 '+(hi-lo)+'분':'두 마차가 '+(lo-hi)+'분 겹침');
         if(lo<=hi&&hi<600)record=[...hm(lo).slice(1),...hm(hi).slice(1)];
-        marks=[flagText(has('wfile'),'짐꾼 · 5시 25분 유스턴. 정상 운행은 35분. 도착은 12시 10분.'),flagText(has('bradshaw'),'유스턴발 · 5시 15분, 7시 15분, 9시.')];
+        marks=[flagText(has('wfile'),'짐꾼 · 5시 25분 유스턴. 정상 운행은 35분. 도착은 12시 10분.'),flagText(has('bradshaw'),'유스턴발 · 5시 15분 → 10시 20분, 7시 15분 → 12시 10분, 9시 → 1시 45분.')];
+        tool={
+          actions:[['역 도착',0,1,true],['열차',1,1,true],['마차 −',2,-1],['마차 ＋',2,1]],
+          demo:'M50 55h58l-7 -6m7 6 -7 6',
+          move:(z,u,v)=>{
+            const delta=Math.round((u-z.x)/6.025);
+            if(z.y<43)return [0,z.drag?a+delta:Math.round((u-x(300))/6.025)];
+            if(z.y>116)return [1,z.drag?b+delta:Math.round((u-x(360))/6.025)];
+            const dir=z.y<80?1:-1;
+            return [2,d+(z.drag?delta*dir:(u<(dir>0?x(lo):x(hi))?-1:1)*dir)];
+          }
+        };
         break;
       }
       case '07.12.cut':{
@@ -215,18 +239,48 @@ G.Recon187=(()=>{
       }
       case '09.3.report':{
         const length=25+.5*b,size=length<27.5?0:length<29.5?1:2;
-        const route=['M204 85L204 59L180 59','M204 85L204 51L246 51L246 24','M286 85L286 29L246 29'][d];
-        art=grid(7,8,150,103)+rect(16,25,126,43,'#425b5a',shade,18)+
-          repeat(8,j=>a===0?line('M'+(20+j*14)+' 31l8 10l8 -10',mint,2):a===2?dot(27+j*14,35,3,cream):'')+
-          span(16,16+length*4,52,gold)+text(79,91,length+' cm')+
-          grid(168,8,144,103)+line(route,gold,3)+repeat(3,j=>{
-            const x=184+43*j,one=boot(x,96,false,mint),two=boot(x+(g===2?16:4),g===2?79:91,true,rust);
-            return g===0?one+two:two+one;
-          })+(!e?repeat(25,j=>dot(178+j*5,68+(j*11)%39,2,cream)):'');
-        trial=take(0,a)+' · '+take(1,size)+' · '+take(2,d)+' · '+take(3,e)+' · '+take(4,g);
+        const measured=f['m.done']||has('pattern'),len=length*5;
+        const sole=w=>'M10 43Q4 25 18 21Q37 15 58 22C86 31 '+(w-4)+' 3 '+(w+10)+' 30Q'+(w+26)+' 65 '+(w-14)+' 65C90 65 84 52 55 59Q10 72 10 43Z';
+        // Hypothetical outsole, not a drawing taken from an unvisited mark.
+        const tread=a===0?repeat(11,j=>line('M'+(20+j*len/12)+' 33l5 8 -5 8',navy,1.6)):
+          a===2?repeat(12,j=>dot(21+Math.floor(j/2)*len/6.2,34+15*(j%2),2.7,navy,cream)):line('M53 25V56',navy,2);
+        const reference=measured?line(sole(157.5),cream,1.5,'#395956')+text(51,16,'본 31.5 cm',cream,14):'';
+        const diagram=['M205 66V39H249','M205 66V39H249L283 16','M301 66V16H283'][d];
+        const tracks=(x,flip,tone)=>repeat(3,j=>boot(x+5*(j%2),96+j*24,flip,tone));
+        const [which,at]=gesture?.track||[];
+        const home=tracks(which==='home'?at:g===2?279:251,false,mint);
+        const gate=tracks(which==='gate'?at:g===2?224:247,true,rust);
+        art=grid(3,4,182,73)+reference+line(sole(len),mint,1,mint)+tread+
+          line('M'+(len+13)+' 27v27',gold,3)+text(111,75,length+' cm',cream,14)+
+          grid(189,4,128,73)+line('M205 66V39H249h7v-6h7v-6h7v-6h7v-5h24v50',shade,4)+
+          line(diagram,gold,3)+dot(283,16,4)+dot(249,39,4)+dot(d===2?301:205,66,5,mint)+
+          text(222,23,'1층',cream,14)+text(294,40,'2층',cream,14)+
+          rect(3,82,126,75,'#96b2b6',shade)+repeat(4,j=>boot(24+27*j,116+10*(j%2),false,navy))+
+          '<g opacity="'+(gesture?.snow??(e?0:1))+'">'+
+          repeat(64,j=>dot(10+(j*47+j*j*3)%113,88+(j*17+j*j*7)%61,1.5+j%3*.5,'#f2f4e9','none'))+
+          repeat(4,j=>line('M'+(20+j*27)+' '+(106+10*(j%2))+'l6 3',cream,3))+'</g>'+
+          grid(133,82,184,75)+text(171,112,'현관 ↑',mint,14)+text(171,137,'대문 ↓',rust,14)+
+          (g===0?gate+home:home+gate);
         record=[take(0,a),take(1,size),take(2,d),take(3,e),take(4,g)];
-        marks=[flagText(f['m.done']||has('pattern'),'본 길이 31.5 cm.'),flagText(seen.snitkin,'덧신 여유 3~4 cm. 구두 27.5~29 cm가 8~10호.'),flagText(f['o.look'],'두 줄은 1.5 m 이상 떨어져 있다.'),flagText(f['in.look'],'젖은 발의 행선지는 현관 기록을 확인하세요.')];
-        select=(x,y)=>x<163?(i===0?[0,Math.floor(x/53)]:[1,Math.round(((x-16)/4-25)*2)]):[i>=2?i:2,Math.floor((x-168)/48)];
+        trial=record.map(w=>w.replaceAll(' ','\u00a0')).join(' · ');
+        marks=[flagText(measured,'본 길이 31.5 cm.'),flagText(seen.snitkin,'덧신 여유 3~4 cm. 구두 27.5~29 cm가 8~10호.'),flagText(f['o.look'],'두 줄은 1.5 m 이상 떨어져 있다.'),flagText(f['in.look'],'젖은 발의 행선지는 현관 기록을 확인하세요.')];
+        tool={
+          actions:[['밑창',0,1,true],['길이',1,1,true],['동선',2,1,true],['눈',3,1,true],['겹침',4,1,true]],
+          demo:'M123 43h43l-7 -6m7 6 -7 6',
+          move:(z,u,v)=>{
+            if(z.y<80){
+              if(z.x>187)return [2,z.drag?(v<30?1:u>272?2:0):(d+1)%3];
+              if(z.x<71)return [0,(a+1)%3];
+              return [1,z.drag?b+Math.round((u-z.x)/5):(b+1)%13];
+            }
+            if(z.x<131){
+              if(z.drag)z.snow=clamp(1-e+(v-z.y)/36,0,1);
+              return [3,z.drag?Number(z.snow<.5):1-e];
+            }
+            if(z.drag)z.track=[z.x<250?'gate':'home',clamp(u,210,302)];
+            return [4,z.drag?(Math.abs(u-250)>29?2:z.x<250?1:0):(g+1)%3];
+          }
+        };
         break;
       }
       case '10.4.origin':{
@@ -243,20 +297,42 @@ G.Recon187=(()=>{
         break;
       }
       case '11.6.shokai':{
-        // The receipt and the two denominations are separate physical papers.
-        // An unknown bundle is never assigned a value on behalf of the user.
+        // A slip and a bundle can carry the same serial. Keep both movable,
+        // and preserve the historic five-bit ledger, including duplicate counts.
         const known=[seen.hyaku||seen.daicho,seen.juu||seen.daicho,seen.hara,seen.hara,seen.uketori];
         const tags=['지갑','지갑','복대','복대','수령증'],bills=['100×48','10×44','100×45','10×79','5,240'],worth=[4800,440,4500,790,5240];
+        const seals=['313','313','증 1','증 1','313'];
         let sum=0;
-        art=line('M8 62H312',mint,2)+repeat(5,j=>{
-          const on=!!(b&(1<<j));if(on&&known[j])sum+=worth[j];
-          return group(9+j*61,on?69:8,rect(0,0,56,43,known[j]?cream:navy,j===a?rust:shade)+
-            text(28,17,known[j]?tags[j]:'—',known[j]?brown:cream,13)+text(28,34,known[j]?bills[j]:'',brown,14));
-        });
-        trial='정산대에 놓은 돈 · '+sum.toLocaleString('ko-KR')+'엔';
+        art=rect(4,3,312,67,'#1f4040',shade,5)+rect(4,90,312,67,brown,gold,5)+
+          line('M8 80H100M220 80H312',gold)+text(160,85,'↓ 합산 쟁반 ↓',cream,14)+
+          repeat(5,j=>{
+            const on=!!(b&(1<<j)),x=8+j*61;
+            if(!known[j])return rect(x,9,57,55,navy,shade)+text(x+28,43,'?',shade,20);
+            if(on)sum+=worth[j];
+            const y=on?96:9,paper=j===4?'#f7edda':j<2?'#ebd5a9':'#bdd8c7';
+            const bundle=j===4?line('M5 3h47M5 52h47',rust):rect(1,2,56,55,brown,cream)+rect(-1,1,56,55,navy,shade);
+            return '<g data-slip="'+j+'" data-rest="'+y+'">'+group(x,y,bundle+
+              rect(0,0,56,55,paper,brown)+text(28,16,tags[j],brown,14)+
+              rect(0,20,56,17,'#fff9e5','none',0)+text(28,33,bills[j],navy,14)+
+              text(28,50,seals[j],'#803423',14))+'</g>';
+          });
+        trial='합산 '+sum.toLocaleString('ko-KR')+'엔';
         if(sum>0)record=digits(sum,5);
-        marks=[flagText(seen.uketori,'수령증 번호 · 제313호'),flagText(seen.hyaku||seen.juu,'두 띠지의 번호 · 제313호'),flagText(f.matched,'복대의 묶음은 기름종이와 맞았다.')];
-        select=(x,y,start)=>{const j=clamp(Math.floor((x-8)/61),0,4);return [1,known[j]?start[1]^(1<<j):start[1]]};
+        marks=[flagText(seen.uketori,'수령증 번호 · 제313호'),flagText(seen.hyaku||seen.juu||seen.daicho,'지갑의 기록 · 제313호'),flagText(f.matched,'복대의 묶음은 기름종이와 맞았다.')];
+        tool={
+          bits:known,
+          actions:known.map((ok,j)=>[ok?(j===4?'수령증':tags[j]+' '+(j%2?'10':'100')):'미확인',1,1<<j]),
+          demo:'M35 41v78l-7 -7m7 7 7 -7',
+          move:(z,u,v)=>{
+            const j=clamp(Math.floor((z.x-6)/61),0,4),bit=1<<j,on=!!(b&bit);
+            if(!known[j]||(on?z.y<88:z.y>72))return [1,b];
+            if(z.drag){
+              z.slip=j;z.top=clamp((on?96:9)+v-z.y,5,100);
+              return [1,z.top>52?b|bit:b&~bit];
+            }
+            return [1,b^bit];
+          }
+        };
         break;
       }
       case '12.7.height':{
@@ -327,15 +403,47 @@ G.Recon187=(()=>{
       }
       case '16.1.when':{
         const t=510-a*b*5,lookup={450:0,465:1,480:2,490:3,495:4,500:5};
-        art=grid(10,11,193,98)+rect(214,12,93,96,d?'#f6d480':'#192021',shade)+
-          repeat(7,j=>rect(220+j*12,17,6,85,brown,shade))+
-          repeat(a,j=>group(22+(j%3)*61,19+Math.floor(j/3)*42,line('M-2 2H39L34 31H4Z',cream,2,brown)+line('M39 6q15 12 0 20',gold,3)+text(19,22,b*5,cream,14)))+
-          (seen.empties?repeat(3,j=>dot(39+j*61,102,4,mint)):'');
-        trial=a+'잔 × '+b*5+'분 · '+clock(t)+' · '+(d?'불 켬':'불 끔');
-        if(lookup[t]!==undefined)record=[take(0,lookup[t]),take(1,1-d)];
-        else trial+=' · 기록표에 없는 시각';
+        const screen=gesture?.screen??(d?244:152);
+        const needle=(angle,len,c,w)=>group(78,77,line('M0 5V-'+len,c,w),angle);
+        const cups=repeat(6,j=>{
+          const on=j<a,c=on?cream:shade;
+          return group(154+(j%3)*54,86+36*Math.floor(j/3),
+            line('M29 7q18 -2 4 13h-6',c,2)+line('M0 5H30L26 25H5Z',c,2,on?brown:navy)+
+            line('M-2 29h38',c,2)+(on?line('M4 10h22',gold,2):''));
+        });
+        // The arc measures minutes per drink. The inner clock rewinds from
+        // the sighted wall clock only after it has been inspected.
+        art=grid(3,3,141,154)+dot(78,77,61,brown,gold)+dot(78,77,52,navy,cream)+
+          repeat(12,j=>group(78,77,line('M0 -43v-7',cream,2),j*30))+
+          line('M78 20A57 57 0 0 1 '+(78+57*Math.sin(b*Math.PI/6))+' '+(77-57*Math.cos(b*Math.PI/6)),mint,5)+
+          (seen.clock?needle(t*.5,26,cream,4)+needle(t*6,39,gold,2):text(78,85,'?',cream,22))+
+          group(78,77,dot(0,-57,7,mint,navy),b*30)+
+          (seen.clock?dot(78,77,4):'')+text(76,153,'한 잔 '+(5*b)+'분',cream,14)+
+          rect(152,8,160,67,d?'#f9cb74':'#162327',gold)+
+          (d?line('M194 75L152 84H289L274 75Z','none',0,'#6c5537'):'')+
+          repeat(12,j=>rect(155+13*j,10,5,63,brown,shade,0))+
+          rect(screen,8,68,67,'#614836',gold)+
+          repeat(4,j=>line('M'+(screen+7+17*j)+' 15v53',brown,3))+
+          dot(screen+34,41,4,cream)+cups;
+        trial=a+'잔 × '+b*5+'분 · '+(seen.clock?clock(t):'시계 미확인')+' · '+(d?'불 켬':'불 끔');
+        if(seen.clock&&lookup[t]!==undefined)record=[take(0,lookup[t]),take(1,1-d)];
+        else if(seen.clock)trial+=' · 기록표에 없는 시각';
         marks=[flagText(seen.clock,'괘종은 8시 30분.'),flagText(seen.waitress,'한 잔에 십 분.'),flagText(seen.empties,'빈 잔 세 개.')];
-        select=(x,y)=>x>206?[2,1-d]:i===1?[1,1+Math.floor(x/35)]:[0,1+Math.floor(clamp(x-10,0,185)/62)+(y>57?3:0)];
+        tool={
+          actions:[['잔 −',0,-1],['잔 ＋',0,1],['잔당 시간',1,1,true],['불빛',2,1,true]],
+          demo:'M105 25Q151 61 124 109l-2 -10m2 10 9 -4',
+          move:(z,u,v)=>{
+            if(z.x<148){
+              const angle=Math.atan2(Math.max(0,u-78),77-v);
+              return [1,Math.round(angle*6/Math.PI)];
+            }
+            if(z.y<81){
+              if(z.drag)z.screen=clamp((d?244:152)+u-z.x,152,244);
+              return [2,z.drag?Number(z.screen>=198):1-d];
+            }
+            return [0,1+clamp(Math.floor((u-147)/56),0,2)+(v>=119?3:0)];
+          }
+        };
         break;
       }
       case '17.1.amount':{
@@ -370,18 +478,49 @@ G.Recon187=(()=>{
         break;
       }
       case '18.7.route':{
-        const ticket=has('stopwatch'),short=seen.kando;
-        const labels=['화장터','골짜기','신사','뒷문'];
-        art=grid(7,6,305,108)+line('M35 76L112 81L190 73L282 77M112 81L155 21L190 73L155 21L282 77',shade,4)+
-          line('M35 76L112 81'+(a?'L190 73':'L155 21L190 73')+(b?'L282 77':'L155 21L282 77'),mint,3)+
-          [[35,76],[112,81],[190,73],[282,77]].map(([x,y],j)=>dot(x,y,7,gold)+text(x,105,labels[j],cream,14)).join('')+
-          dot(155,21,7,gold)+text(58,27,'갈림길')+text(252,24,'휴식 '+d+'분');
+        const ticket=has('stopwatch'),short=seen.kando,cut=short&&a;
+        // The return strand doubles back over the same fork. Offset the two
+        // tracks so the repeated leg is visible in both directions.
+        const thread=(path,c)=>line(path,navy,6)+line(path,c,3);
+        const stops=[[24,90,'화장터'],[89,90,'골짜기'],[181,90,'신사'],[294,90,'뒷문']];
+        const forest='M183 90Q242 107 294 90',road='M181 90L144 25L294 90';
+        const [strand,sx,sy]=gesture?.pin||[];
+        const to=strand===0?'L'+sx+' '+sy+'L181 90':cut?'H181':'L136 25L177 90';
+        const from=strand===1?'M181 90L'+sx+' '+sy+'L294 90':b?forest:road;
+        art=grid(4,4,312,118);
+        if(ticket){
+          art+=line('M24 90H89L136 25L181 90M136 25L294 90',shade,4)+line(forest,shade,4)+
+            (short?line('M89 90H181',shade,3)+repeat(4,j=>dot(107+j*18,90,6,'#968671',cream)):'')+
+            thread('M24 90H89'+to,mint)+thread(from,gold)+
+            text(54,81,'10',cream)+text(93,47,'10',cream)+text(183,55,'15',cream)+text(241,51,'24',cream)+
+            text(241,86,'18',cream)+(short?text(131,78,'8',cream):'')+
+            dot(139,25,6,cream)+text(139,17,'갈림길',cream,14)+
+            (strand===0?dot(sx,sy,7,mint):dot(cut?125:111,cut?90:60,6,mint))+
+            (strand===1?dot(sx,sy,7,gold):dot(243,b?98:68,6,gold))+
+            stops.map(([x,y,t])=>dot(x,y,6,cream)+text(x,115,t,cream,14)).join('');
+        }else art+=text(160,69,'구간 기록 미확인');
+        art+=text(55,145,'체류 '+d+'분',cream,14)+
+          line('M109 140H303',shade,3)+repeat(16,j=>dot(109+j*12.9,140,3,j<=d?gold:shade))+
+          dot(109+12.9*d,140,10,navy,gold)+line('M'+(109+12.9*d)+' 133v7l5 2',cream,2);
         if(ticket&&(!a||short)){
           const t=10+(a?8:25)+(b?18:39)+d;
           trial=(a?'샛길':'큰길')+' → '+(b?'숲길':'갈림길')+' · '+t+'분';record=digits(t);
         }else trial='현장에서 구간 기록을 확인하세요.';
         marks=[flagText(ticket,'화장터부터 10분. 큰길은 10분과 15분. 숲길은 18분. 갈림길에서 뒷문까지 24분.'),flagText(short,'디딤돌 메모 · 골짜기에서 신사까지 8분.')];
-        select=(x,y)=>x<193?[0,y>54?1:0]:[1,y>54?1:0];
+        tool={
+          actions:[['갈 때',0,1,true],['올 때',1,1,true],['체류 −',2,-1],['체류 ＋',2,1]],
+          locked:[!ticket||!short,!ticket],
+          demo:'M110 139h75l-7 -6m7 6 -7 6',
+          move:(z,u,v)=>{
+            if(z.y>=122)return [2,Math.round((u-109)/12.9)];
+            if(ticket&&z.drag){
+              if(z.x<181&&short)z.pin=[0,clamp(u,95,168),clamp(v,24,97)];
+              if(z.x>=181)z.pin=[1,clamp(u,146,287),clamp(v,24,99)];
+            }
+            if(z.x<181)return [0,!ticket||!short?a:z.drag?Number(v>=76):1-a];
+            return [1,!ticket?b:z.drag?Number(v>=79):1-b];
+          }
+        };
         break;
       }
       case '19.1.wake':{
@@ -459,18 +598,23 @@ G.Recon187=(()=>{
       svg.setAttribute('viewBox','0 0 320 160');
       q('.r187-adjust').remove();
       for(const [name,axis,increment,wrap] of device.actions){
-        const b=document.createElement('button');
+        const b=document.createElement('button'),index=taps.length;
         b.type='button';b.textContent=name;
         b.dataset.change=axis+':'+increment;
         const [label,min,max]=axes[axis];
         b.setAttribute('aria-label',label+' · '+name);
         b.onclick=()=>{
           if(!live||touch||slide)return;
-          const old=p.slice(),v=p[axis]+increment;
+          const old=p.slice(),v=device.bits?p[axis]^increment:p[axis]+increment;
           p[axis]=wrap&&v>max?min:clamp(v,min,max);
           i=axis;commit(old);
         };
-        taps.push(()=>{b.disabled=!wrap&&(increment>0?p[axis]>=max:p[axis]<=min)});
+        taps.push(()=>{
+          if(device.bits){
+            b.disabled=!device.bits[index];
+            b.setAttribute('aria-pressed',String(!b.disabled&&!!(p[axis]&increment)));
+          }else b.disabled=!!device.locked?.[index]||(!wrap&&(increment>0?p[axis]>=max:p[axis]<=min));
+        });
         q('.r187-axes').append(b);
       }
     }
@@ -479,21 +623,16 @@ G.Recon187=(()=>{
       b.onclick=()=>{if(!touch&&!slide&&live){i=j;draw();store()}};
       q('.r187-axes').append(b);return b;
     });
-    const ledger=k==='11.6.shokai';
-    if(ledger){
-      axisButtons[0].textContent='묶음 이동';
-      axisButtons[1].textContent='넣기 · 빼기';
-      axisButtons[1].onclick=()=>{
-        if(!live||touch||slide)return;
-        const old=p.slice(),m=model(k,p,i,c.st,opt);
-        p[1]=m.select(9+61*p[0],0,p)[1];i=0;commit(old);
-      };
-      i=0;
-    }
+    // The ledger now uses the same pointer and keyboard path as the other devices.
     const valid=m=>m.record?.every(x=>typeof x==='string'&&!!x);
     function draw(){
-      const m=model(k,p,i,c.st,opt);
+      const moving=touch?.drag&&!touch.out?touch:null;
+      const m=model(k,p,i,c.st,opt,moving);
       svg.innerHTML=pattern+m.art;
+      if(moving?.slip!=null){
+        const el=svg.querySelector('[data-slip="'+moving.slip+'"]');
+        if(el)el.setAttribute('transform','translate(0 '+(moving.top-Number(el.dataset.rest))+')');
+      }
       svg.setAttribute('aria-label',title+' · '+m.trial);
       hint.textContent=m.trial;
       axisButtons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
@@ -558,7 +697,7 @@ G.Recon187=(()=>{
       if(!axes[r]||!Number.isFinite(v))return;
       p=touch.start.slice();
       p[r]=clamp(Math.round(v),axes[r][1],axes[r][2]);
-      i=ledger?0:r;
+      i=r;
       draw();
     }
     svg.onpointerdown=e=>{
