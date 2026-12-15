@@ -123,7 +123,8 @@ G.Hero3D = (() => {
     const per = o && o.per;
     FING.forEach((f, i) => SEG.forEach((sgm, j) => {
       const b = g(S + f + sgm); if (!b) return;
-      b.rotation.set(0, 0, sg * [1.35, 1.6, 1.05][j] * (per ? per[i] : k * (1 + (1 - k) * (i * 0.25 - 0.15))));
+      const fan=o?.openPalm&&j===0?-sg*[.089,.018,-.052,-.129][i]*Math.max(0,1-1.7*per[i]):0;
+      b.rotation.set(0, fan, sg * [1.35, 1.6, 1.05][j] * (per ? per[i] : k * (1 + (1 - k) * (i * 0.25 - 0.15))));
     }));
     const TD = (o && o.thumb) || THUMB;
     // 엄지: 마디마다 손 좌표에서 가리킬 방향을 정해(주먹이면 손바닥 밑으로 내려와 접힌 손가락 앞을 가로지른다) 그쪽으로 돌린다
@@ -274,14 +275,20 @@ G.Hero3D = (() => {
         const d = _fd.subVectors(Wt, Sp); let dl = d.length(); d.normalize();
         dl = Math.min(Math.max(dl, Math.abs(a - b) + 1e-3), a + b - 1e-3);
         const x = (a * a - b * b + dl * dl) / (2 * dl), h = Math.sqrt(Math.max(0, a * a - x * x));
-        const pole = _fp.copy(sv).addScaledVector(up, -1.2).addScaledVector(fwd, -0.3); pole.addScaledVector(d, -pole.dot(d)).normalize();
+        const pole = _fp.copy(sv).addScaledVector(up, m ? -.24 : -1.2).addScaledVector(fwd, -0.3); pole.addScaledVector(d, -pole.dot(d)).normalize();
         const El = Sp.clone().addScaledVector(d, x).addScaledVector(pole, h), Wr = Sp.clone().addScaledVector(d, dl);
         // 손등은 위를 보되 엄지 쪽을 조금 들어 바깥으로 기운다. 손가락은 앞·조금 안쪽, 쉬면 살짝 처지고 뻗으면 든다
         const tw = m ? m.roll : L(FPT.twist[0], FPT.twist[1]), back = up.clone().multiplyScalar(Math.cos(tw)).addScaledVector(sv, Math.sin(tw));
         aimBone(UA, LA, El.clone().sub(Sp), back);
         aimBone(LA, HD, Wr.clone().sub(El), back);
         aimBone(HD, MID, fwd.clone().addScaledVector(sv, m ? -m.inward : -FPT.handIn).addScaledVector(up, m ? m.lift : L(FPT.handUp[0], FPT.handUp[1])), back);
-        if(m)withModel(k,()=>hand(side,0,m.thumb,{per:m.curl}));
+        if(m){
+          // Keep the hand's scale and centre unchanged while tapering the
+          // foreshortened coat cuff. All bone transforms are restored below.
+          const cuff=.83;
+          LA.scale.multiplyScalar(cuff);HD.position.multiplyScalar(1/cuff);HD.scale.multiplyScalar(1/cuff);
+          withModel(k,()=>hand(side,0,m.thumb,{per:m.curl,openPalm:true}));
+        }
         return true;
       }
       if(motion){
@@ -302,6 +309,23 @@ G.Hero3D = (() => {
       cam.updateProjectionMatrix();
       cam.position.copy(eye).addScaledVector(fwd, FPT.cam);
       cam.up.set(0, 1, 0); cam.lookAt(cam.position.clone().addScaledVector(fwd, Math.cos(pitch)).addScaledVector(up, -Math.sin(pitch)));
+      // Match the contact patch to the selected world point. This separate
+      // projection only affects the arm. Never pan or zoom the player's view.
+      const aim=motion?.aim;
+      if(aim?.weight){
+        cam.updateMatrixWorld(true);
+        const side=aim.side==='l'?'Left':'Right';
+        const bone=g(side+(aim.grip?'IndexIntermediate':'IndexDistal'));
+        if(bone){
+          const tip=bone.getWorldPosition(_V());
+          if(aim.grip)tip.lerp(g(side+'ThumbDistal')?.getWorldPosition(_V())||tip,.43);
+          tip.project(cam);
+          const bound=v=>Math.max(-.42,Math.min(.42,v))*aim.weight;
+          cam.projectionMatrix.elements[8]+=bound(tip.x-(2*aim.x-1));
+          cam.projectionMatrix.elements[9]+=bound(tip.y-(1-2*aim.y));
+          cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+        }
+      }
       R.key.position.copy(eye).add(_V().set(0, 2.2, -0.8)); R.key.target.position.copy(eye).addScaledVector(fwd, 0.5).addScaledVector(up, -0.4);
       R.key.target.updateMatrixWorld();
       mats.forEach((m) => { renderer.properties.get(m).lightsStateVersion = -1; });

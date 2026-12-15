@@ -41,6 +41,13 @@ for(const style of [...styles.keys(),'shake','knock','push','rub']){
       for(let i=0;i<=60;i++){
         const pose=G.FieldHands.pose({style,x,y},i/60,aspect,'night');
         frames++;
+        const {aim}=pose;
+        assert.ok(aim.weight>=0&&aim.weight<=1);
+        assert.ok(aim.x>=.17&&aim.x<=.83&&aim.y>=.39&&aim.y<=.76);
+        assert.equal(aim.side,x<.43?'l':'r');
+        assert.ok(pose[aim.side==='l'?'r':'l'].y<-.6,'inactive arm must rest');
+        if(i===0||i===60)assert.equal(aim.weight,0);
+        if(i===30)assert.equal(aim.weight,1);
         for(const side of ['l','r']){
           const a=pose[side];
           assert.equal(a.curl.length,4);
@@ -57,4 +64,5 @@ for(const style of [...styles.keys(),'shake','knock','push','rub']){
     }
   }
 }
+assert.equal(G.FieldHands.render(null,{style:'speak'},.5,1,'day'),true,'no arm when talking');
 console.log({root,rooms,props,styles:Object.fromEntries(styles),frames});

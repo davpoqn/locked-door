@@ -1,6 +1,8 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 (async()=>{
-for(const root of process.argv.length>2?process.argv.slice(2):['app']){
+const edition=process.argv.includes('--first11')?(await import('./edition.mjs')).first11:null;
+const roots=process.argv.slice(2).filter(value=>value!=='--first11');
+for(const root of roots.length?roots:['app']){
   const handlers={},nodes=[],loops=new Set(),elements=[];
   let fail=true,vibes=0;
   const G={Save:{data:{},persist(){}}};
@@ -44,6 +46,10 @@ for(const root of process.argv.length>2?process.argv.slice(2):['app']){
   G.Music.setMuted(false);assert.equal(active().length,1);
   for(let i=1;i<=19;i++){
     const id=String(i).padStart(2,'0');
+    if(edition&&!edition.has(id)){
+      assert(!fs.existsSync(root+'/music/'+id+'-nocturne.m4a'),id+' outside first11');
+      continue;
+    }
     G.Music.scene(id+'-track');
     const path='music/'+id+'-nocturne.m4a';
     assert.equal(G.Music.state.source,path);

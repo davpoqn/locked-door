@@ -22,6 +22,10 @@ G.Space = (() => {
   const PITCH = [-1.34, 0.94];          // 1인칭 위아래 한계(rad)
   const PITCH0 = -0.3;                 // 1인칭 기본: 살짝 내려다봐 바닥의 것도 보이게
   const FP_SPEED = 1.5;                // 1인칭 걷는 속도(m/s)
+  // One footfall per 70 cm at full speed. A short first step gives feedback
+  // even on a small nudge. Only collision-resolved travel winds this clock.
+  const pace={count:0,speed:0};
+  const STRIDE=.70, FIRST_STEP=.135;
   const FP_REACH = 1.5;                // 1인칭: 이만큼(바닥 거리) 안의 것은 그 자리에서 손을 뻗어 조사한다
   const CUT_ANG = { s: 0, n: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 };
   const FACE = { n: 0, e: -Math.PI / 2, s: Math.PI, w: Math.PI / 2 };
@@ -51,7 +55,7 @@ G.Space = (() => {
   let camD = 10;
   // 1인칭 상태: yaw(0 = 북쪽 -z, -π/2 = 동쪽), 다가가기(ap)와 그 섞임(blend)
   const FP = { yaw: 0, yawT: 0, pitch: PITCH0, pitchT: PITCH0, hold: false, blend: 0, ap: null, apPos: new V(), apQuat: new THREE.Quaternion(),
-    stand: new V(), reachT: 1, drag: null, mouse: null, pickAt: 0, target: null, stuck: 0, walkT: 0, walkAmp: 0 };
+    stand: new V(), drag: null, mouse: null, pickAt: 0, target: null, stuck: 0, walkT: 0, walkAmp: 0 };
   let hands = null, hctx = null, look = null, backBtn = null, moodName = 'day';
   let lamps = [], parts = [], sky = null, outer = null;   // 장식 등불의 점광원, 흔들기 파티클, 바깥 1인칭의 하늘과 방 밖 땅
   let fires = [];   // 소품 속 타는 불(G.PropLib.fire): { e, on, light, base, shared } — 깜박이는 불빛과 장작 소리
@@ -295,7 +299,7 @@ G.Space = (() => {
   let reachTimer=0;
   function stopApproach(){
     clearTimeout(reachTimer);
-    FP.gesture=null; FP.reachT=1;
+    FP.gesture=null;
     FP.target=target=aimE=null;
     FP.stuck=stuck=0;
     if(mark)mark.visible=false;
@@ -308,7 +312,7 @@ G.Space = (() => {
     G.Direction?.clear();
     finishes?.dispose();finishes=null;
     stopApproach();
-    walkT=walkAmp=FP.walkT=lastT=0;
+    walkT=walkAmp=FP.walkT=FP.walkAmp=pace.count=pace.speed=lastT=0;
     G.Casebook?.clear();
     if (G.dress?.made) { G.dress.made.forEach(m=>m.dispose()); G.dress.made=[]; }
     if (MAG.press) magEnd(false);
@@ -459,7 +463,7 @@ G.Space = (() => {
       if(opening) FP.yaw = FP.yawT = FP.yaw - shot.pan*Math.PI/180;
       FP.pitch = FP.pitchT = opening ? shot.angle*Math.PI/180 : Number.isFinite(st.viewPitch)?clamp(st.viewPitch,...PITCH):PITCH0;
       if(fresh){FP.yaw=FP.yawT=introView[2];FP.pitch=FP.pitchT=introView[3];st.fpx=sp[0];st.fpz=sp[1];}
-      FP.blend = 0; FP.ap = null; FP.reachT = 1; FP.target = null; FP.walkAmp = 0;
+      FP.blend = 0; FP.ap = null; FP.target = null; FP.walkAmp = 0;
       try { look = G.Avatar ? G.Avatar.load() : null; } catch (e) { look = null; }
     } else if (blocked(st.px, st.py)) {
       const q = freeNear(st.px, st.py); if (q) { st.px = q[0]; st.py = q[1]; }   // 1인칭에서 돌아온 자리가 가구에 걸리면 비켜 선다
@@ -1386,7 +1390,15 @@ G.Space = (() => {
         if (!blocked(FP.stand.x, FP.stand.z + mz * step)) FP.stand.z += mz * step;
       }
       const moved = Math.hypot(FP.stand.x - bx, FP.stand.z - bz);
-      FP.walkT += moved * 8.5; FP.walkAmp = clamp(FP.walkAmp+dt*(moved>1e-4?5:-4),0,1);
+      if(moved>1e-4){
+        if(!FP.walkAmp)FP.walkT=0;
+        const before=FP.walkT,offset=Math.PI*FIRST_STEP/STRIDE;
+        FP.walkT+=moved*Math.PI/STRIDE;
+        if(Math.floor((before-offset)/Math.PI)!==Math.floor((FP.walkT-offset)/Math.PI)){
+          pace.count++;pace.speed=moved/Math.max(.001,dt);
+        }
+      }
+      FP.walkAmp = clamp(FP.walkAmp+dt*(moved>1e-4?5:-4),0,1);
       if (FP.target) {
         FP.stuck = moved < step * 0.2 ? FP.stuck + dt : 0;
         if (FP.stuck > 0.35) {
@@ -1409,14 +1421,14 @@ G.Space = (() => {
   }
   function examineFp(e,point) {
     if(!room||!e?.visible||!entries.includes(e)||e.behindDoor||G.UI.blocking())return;
-    FP.target = null; FP.reachT = 0;aimE=near=e;
+    FP.target = null;aimE=near=e;
     clearTimeout(reachTimer);
     const pt=project(contactPoint(e,point));
     const rect=canvas.getBoundingClientRect();
     const gesture=FP.gesture=G.FieldHands.begin(e.p,pt.behind ? .5 : (pt.x-rect.left)/rect.width,pt.behind ? .6 : (pt.y-rect.top)/rect.height,!!st.seen?.[e.id]);
     reachTimer=setTimeout(() => {
       if(FP.gesture!==gesture)return;
-      FP.gesture=null;FP.reachT=1;
+      FP.gesture=null;
       if(room&&fpMode()&&entries.includes(e)&&e.visible&&!e.behindDoor&&!G.UI.blocking()&&canReach(e,FP.stand.x,FP.stand.z,FP_REACH))onExamine(e.p);
     },gesture.duration);
   }
@@ -2199,7 +2211,7 @@ G.Space = (() => {
     drawLockTags(fp);
     if (focusE) renderLens();
     if (MAG.press) renderMag();
-    if (fp) drawHands(dt, time);
+    if (fp) drawHands();
   }
 
   // 물건 하나로 가서 조사한다(자물쇠 이름표·"지금 할 일" 줄을 눌렀을 때): 닿으면 바로, 멀면 걸어가서
@@ -2361,12 +2373,11 @@ G.Space = (() => {
     FP.blend = clamp(FP.blend + (FP.ap ? 1 : -1) * dt / 0.55, 0, 1);
     if (FP.ap) { const k2 = 1 - Math.exp(-dt * 7); FP.apPos.lerp(FP.ap.pos, k2); FP.apQuat.slerp(FP.ap.quat, k2); }
     const b = ease(FP.blend);
-    const sw = roomG.localToWorld(FP.stand.clone().setY(FP.stand.y + Math.sin(FP.walkT * 2) * 0.018 * FP.walkAmp));
+    const sw = roomG.localToWorld(FP.stand.clone().setY(FP.stand.y - Math.sin(FP.walkT * 2) * 0.012 * FP.walkAmp));
     _q.setFromEuler(_e.set(FP.pitch, FP.yaw, 0, 'YXZ'));
     camera.position.lerpVectors(sw, FP.apPos, b);
     camera.quaternion.copy(_q).slerp(FP.apQuat, b);
     camera.updateMatrixWorld();
-    FP.reachT = Math.min(1, FP.reachT + dt / 0.9);   // 조사할 때 손이 올라와 뻗었다 내려가는 데 0.9초
     // 겨냥: 마우스가 있으면 마우스 아래, 없으면(터치) 화면 가운데
     if (time - FP.pickAt > 90) {
       FP.pickAt = time;
@@ -2434,41 +2445,17 @@ G.Space = (() => {
     }
     return s;
   }
-  function drawHands(dt, time) {
+  function drawHands() {
     if (!hctx) return;
-    const x = hctx, Wp = hands.width, Hp = hands.height;
-    const dpr = Wp / Math.max(1, hands.clientWidth || Wp);
-    x.clearRect(0, 0, Wp, Hp);
-    const sway = clamp((FP.yawT - FP.yaw) * 60, -40, 40) * dpr;   // 돌 때 손이 살짝 따라 흔들린다
-    const bob = (Math.sin(time / 650) * 2.5 + Math.sin(FP.walkT) * 9 * FP.walkAmp) * dpr;   // 숨쉬기 + 걸음
-    const r = Math.sin(Math.PI * FP.reachT);   // 0 → 1 → 0
-    const down = ease(FP.blend) * 26 * dpr;    // 다가가면 손을 조금 내린다
+    const x=hctx,Wp=hands.width,Hp=hands.height;
+    const dpr=Wp/Math.max(1,hands.clientWidth||Wp);
+    x.clearRect(0,0,Wp,Hp);
     const gesture=FP.gesture;
-    if(gesture && (gesture.preview||!G.UI.blocking())){
+    if(gesture){
+      if(!gesture.preview&&G.UI.blocking())return;
       const phase=clamp((performance.now()-gesture.start)/gesture.duration,0,1);
       if(phase===1&&gesture.preview)FP.gesture=null;
-      else if(G.FieldHands.render(renderer,gesture,phase,camera.aspect,moodName))return;
-    }
-    const s = r>.002 ? fpShots() : 'wait';
-    if (s === 'wait') { /* 모델을 불러오는 중: 손 없이 */ } else if (s) {
-      // 그림은 눈에서 찍은 정사각 화면(F) 기준이다. 그 정사각을 한 변 S 로 줄여 왼손은 화면 왼쪽 아래, 오른손은 오른쪽 아래 귀퉁이에 붙인다
-      // (세로 화면은 두 정사각이 겹쳐 화면 폭 하나 = 그대로 1인칭 한 장면, 가로 화면은 양 끝에 하나씩).
-      const S = Math.min(Wp, Hp * 1.1) * (Wp < Hp ? 0.96 : 0.9), sc = S / s.l.F;   // 세로 화면은 조금 크게(아래 조작 단추에 덜 가린다)
-      const put = (sh, fx, fy) => x.drawImage(sh.cv, fx + sh.x * sc, fy + sh.y * sc, sh.cv.width * sc, sh.cv.height * sc);
-      // 12-10 사용자: 걷거나 둘러볼 때는 손이 보이지 않는다. 조사할 때만 오른손이 화면 아래에서 올라와 물건 쪽으로 뻗었다가 다시 내려간다
-      if (r > 0.002) {
-        const rise = ease(Math.min(1, r * 1.6));   // 앞 절반에 올라오고, 나머지에서 뻗는다(돌아갈 땐 거꾸로)
-        const ri = s.r[Math.min(s.r.length - 1, Math.round(r * (FPH.N - 1)))];   // 손 뻗기: 오른팔이 실제로 앞으로 뻗는 그림들
-        x.save(); x.globalAlpha = Math.min(1, r * 4);
-        put(ri, Wp - S + sway - r * S * 0.04, Hp - S + down + (1 - rise) * S * 0.6);
-        x.restore();
-      }
-      const dim = { dusk: 0.1, night: 0.2, lamp: 0.12 }[moodName] || 0;   // 어두운 방에서는 손도 조금 어둡게(방의 빛을 따른다)
-      if (dim) { x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(10,12,24,${dim})`; x.fillRect(0, 0, Wp, Hp); x.restore(); }
-    } else {
-      const k = clamp(Math.min(Hp / (760 * dpr), Wp / (820 * dpr)), 0.62, 1.25) * dpr;
-      const sleeve = (look && look.topColor) || '#2b3140', skin = (look && look.skin) || '#e0b78e';
-      if (r > 0.002) hand(x, Wp * 0.83 + sway - r * Wp * 0.13, Hp + 46 * k + down - r * Hp * 0.2 + (1 - Math.min(1, r * 1.6)) * Hp * 0.25, 1, k * (1 + r * 0.08), -0.3 + r * 0.05, sleeve, skin);   // 조사할 때만
+      else {G.FieldHands.render(renderer,gesture,phase,camera.aspect,moodName);return;}
     }
     // 겨냥 고리(터치·키보드는 화면 가운데를 겨냥한다)
     if (!FP.mouse && !FP.ap && !G.UI.blocking() && !MAG.press) {
@@ -2971,6 +2958,6 @@ G.Space = (() => {
     cancelWalk:stopApproach,
     get exploring(){return !!(FP.drag||FP.walkAmp||FP.target||FP.gesture);},
     top: TOP,   // 조감 카메라 값(점검용)
-    get debug() { return { scene, camera, renderer, lensRenderer, roomG, entries, room, W, D }; },
+    get debug() { return { scene, camera, renderer, lensRenderer, roomG, pace, entries, room, W, D }; },
   };
 })();

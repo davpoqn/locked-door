@@ -41,43 +41,37 @@ G.FieldHands=(()=>{
   }
   function begin(p,x,y,seen){
     const style=kind(p), quick=style==='speak'||style==='dial'||style==='pinch';
-    return {style,start:performance.now(),duration:seen?360:quick?480:650,x:clamp(x,0,1),y:clamp(y,0,1)};
+    return {style,start:performance.now(),duration:style==='speak'?90:seen?400:quick?540:650,x:clamp(x,0,1),y:clamp(y,0,1)};
   }
-  // Anatomical side offsets, positive away from midline. The support hand
-  // arrives first and releases last. Phase is tied to time, not display FPS.
+  // One arm comes in from its own side. Settle before loading the fingers,
+  // then let go before the elbow leads the return. Never reach at a person.
   function pose(g,t,aspect,mood){
     const fov=clamp(2*Math.atan(.62/aspect)*180/Math.PI,58,100);
     const spread=Math.tan(fov*Math.PI/360);
-    const dx=clamp((g.x-.5)*.64*spread*aspect,-.126,.126),dy=clamp((.54-g.y)*.62*spread,-.125,.125);
-    const mid=step(.32,.7,t),press=step(.25,.44,t)*(1-step(.68,.87,t)),drag=step(.4,.74,t),lift=step(.55,.78,t);
-    const main=g.x<.38?'l':'r';
-    const together=['leaf','seat','page','slide','fabric','lift','brace','shake','push'].includes(g.style);
+    const dx=clamp((g.x-.5)*.65*spread*aspect,-.126,.126),dy=clamp((.54-g.y)*.58*spread,-.1,.11);
+    const mid=step(.37,.69,t),press=step(.32,.47,t)*(1-step(.65,.81,t)),drag=step(.42,.7,t),lift=step(.53,.77,t);
+    const main=g.x<.43?'l':'r';
+    const approach=step(0,.38,t)*(1-step(.69,1,t));
+    const follow=step(.06,.4,t)*(1-step(.73,1,t));
+    const release=step(.7,1,t);
     function wrist(side){
       const front=side===main,sign=side==='l'?-1:1;
-      const approach=front?step(.025,.37,t)*(1-step(.72,1,t)):step(0,.29,t)*(1-step(.74,1,t));
-      let a=front||together?approach:0;
+      if(!front||g.style==='speak')return {out:.28,y:-.68,z:.1,roll:.83,inward:.1,lift:-.6,thumb:.35,curl:[.21,.26,.32,.38]};
       let out=.088,y=-.163,z=.407,roll=.52,inward=.24,bend=.14,thumb=.24;
       let curl=[.08,.15,.2,.25];
       const grip=(v,point=0)=>{
         thumb=.18+.52*v;curl=[.07+.53*v*(1-point),.1+.61*v,.14+.63*v,.2+.59*v];
       };
-      if(!front){
-        out=.137;y=-.19;z=.372;roll=.58;inward=.26;bend=.14;
-        grip(.18*press);
-        if(g.style==='seat'||g.style==='brace'){y+=.045;roll=.18;z+=.026*press;grip(.38*press)}
-        if(g.style==='page'){out=.117;roll=.16;grip(.17*press,1);bend=.03}
-        if(g.style==='lift'){roll=1.28;out=.116;y+=.053*lift;grip(.65*press)}
-        if(g.style==='fabric'){roll=.8;grip(.63*press);out+=.03*drag}
-      }
       if(g.style==='leaf'){
-        out=.052+.092*mid;y=-.19+.029*mid;z=.4-.021*drag;roll=1.18-.78*mid;
-        inward=.16-.35*mid;bend=.24;grip(.25*press);
+        out=.055+.104*mid;y=-.196+.038*Math.sin(mid*Math.PI);z=.387-.019*drag;roll=.29-.34*mid;
+        inward=.19-.22*mid;bend=.56+.054*mid;thumb=.24+.045*press;
+        curl=[.035,.045+.034*press,.07+.052*press,.11+.064*press];
       }else if(g.style==='shake'){
         out=.104+sign*.034*Math.sin(17*t)*press;y=-.17+.013*Math.cos(17*t)*press;
         roll=1.22;inward=.13;grip(.68*press);
       }else if(g.style==='push'){
         out=.114-.015*mid;roll=.23;z=.326+.108*mid;bend=.62;grip(.11*press);
-      }else if(front)switch(g.style){
+      }else switch(g.style){
         case 'part':out=.025+.115*drag;z=.412-.018*lift;roll=1.37;inward=.08;grip(.54*press,.57);break;
         case 'survey':out=.16-.073*mid;y=-.216+.033*press;z=.355;roll=1.02;inward=.32;bend=.36;grip(.67,1);break;
         case 'dust':out=.036+.103*mid;y=-.182+.016*lift;z=.384+.032*press;roll=.14;bend=-.12;grip(.45*press,.82);break;
@@ -85,29 +79,40 @@ G.FieldHands=(()=>{
         case 'cord':out=.085+.035*drag;y=-.144-.063*drag;z=.41-.032*drag;roll=1.09;grip(.77*press);break;
         case 'knock':roll=1.05;z=.334+.066*press*Math.pow(Math.sin(12*t),2);grip(.87);bend=.03;break;
         case 'rub':roll=.24;out=.091+.047*Math.sin(15*t)*press;inward=.14;grip(.08);break;
-        case 'speak':roll=1.72+.6*mid;y=-.231+.04*press;z=.34;out=.142;inward=.38;bend=.01;grip(.12);break;
         case 'trail':out=.036+.111*mid;roll=.34-.23*drag;y=-.158+.024*Math.sin(mid*Math.PI);bend=-.14;grip(.72,1);break;
-        case 'seat':roll=.4+1.6*mid;out=.103-.045*mid;z=.38+.037*press;y=-.147-.076*mid;grip(.51*drag);break;
+        case 'seat':roll=.18-.17*mid;out=.102-.045*mid;z=.32+.016*press;y=-.152-.015*mid;
+          inward=.13;bend=.63-.065*press;thumb=.25;curl=[.044,.059,.086,.132];break;
         case 'slide':roll=1.27-.56*mid;out=.078+.024*drag;z=.423-.113*drag;y=-.156-.043*drag;grip(.92*press);break;
         case 'page':roll=.28+.88*drag;out=.12-.072*drag;z=.413-.057*drag;y=-.174+.062*drag;bend=-.07+.17*drag;thumb=.18+.49*press;curl=[.11+.27*press,.16,.33,.4];break;
-        case 'turn':roll=1.2-1.03*mid;out=.073-.013*mid;z=.422-.06*lift;y=-.138-.028*mid;bend=.03;grip(.78*press);break;
+        case 'turn':roll=.67-.69*step(.45,.65,t);out=.066-.019*mid;z=.386-.041*lift;y=-.142-.011*mid;
+          inward=.16;bend=.56-.04*press;thumb=.27+.46*press;curl=[.095+.28*press,.12+.41*press,.19+.42*press,.24+.39*press];break;
         case 'dial':roll=.89-.64*mid;z=.368+.06*press;inward=.31-.2*mid;bend=.19-.17*mid;grip(.75,1);break;
         case 'fabric':roll=.77+.55*drag;out=.074+.06*drag;y=-.195+.089*drag;z-=.063*drag;grip(.85*press);break;
-        case 'glass':roll=.17;out=.035+.126*mid;y=-.188+.084*mid;inward=.28-.47*mid;bend=.42;curl=[.035,.025,.055,.12];break;
+        case 'glass':roll=-.18;out=.035+.126*mid;y=-.188+.084*mid;inward=.28-.34*mid;bend=.62;thumb=.26;curl=[.035,.025,.055,.12];break;
         case 'lift':roll=1.2+.18*drag;out=.116;y=-.182+.057*lift;z-=.032*lift;grip(.69*press);break;
         case 'pinch':out=.062+.042*lift;roll=.32+.66*drag;thumb=.2+.54*press;curl=[.12+.36*press,.29,.43,.47];z-=.067*drag;y+=.059*lift;break;
         case 'brace':out=.105-.054*drag;roll=.17+.41*drag;bend=.27-.26*mid;z+=.015*press;grip(.29*press,1);break;
         default:out=.13-.085*mid;roll=.98-.76*mid;y+=.022*press;z+=.014*press;grip(.36*press,.85);
       }
-      const low=-.59-spread*.08;
-      return {out:mix(.229,out+sign*dx*(together ? .59 : 1),a),y:mix(low,y+dy-.028,a),z:mix(.139,z,a),
-        roll:mix(.94,roll,a),lift:mix(-.61,bend,a),inward:mix(.17,inward,a),thumb:mix(.34,thumb,a),
-        curl:curl.map((v,i)=>mix(.23+i*.056,v,a))};
+      const arc=4*approach*(1-approach);
+      return {out:mix(.246,out+.006+sign*dx*.83,approach)+arc*.008,
+        y:mix(-.48-.065*spread,y+dy-.041,approach)+arc*(.056-.102*release),
+        z:mix(.13,z,approach)-arc*.023,
+        roll:mix(.83,roll,follow),lift:mix(-.19,bend,follow),inward:mix(.53,inward+.3,follow),
+        thumb:mix(.34,thumb,follow),curl:curl.map((v,i)=>mix(.23+i*.056,v,step(.035+i*.016,.38,t)*(1-release)))};
     }
-    return {l:wrist('l'),r:wrist('r'),aspect,fov,light:({night:.31,dusk:.59,lamp:.63})[mood]||.87};
+    const grip=['turn','cord','pinch','slide','lift','fabric','knock'].includes(g.style);
+    const sweep=({seat:-.116,leaf:.189,part:.17,trail:.18,dust:.163,glass:.162,rub:.13})[g.style]||0;
+    const across=g.style==='rub'?Math.sin(15*t)*press:mid-.5;
+    const aim={side:main,grip,weight:step(.225,.38,t)*(1-step(.69,.815,t)),
+      x:clamp(g.x+(main==='l'?-1:1)*across*sweep,.17,.83),
+      y:clamp(g.y+(g.style==='glass'?-.08*across:g.style==='seat'?.032:0),.39,.76)};
+    return {l:wrist('l'),r:wrist('r'),aspect,fov,aim,
+      light:({night:.16,dusk:.32,lamp:.39})[mood]||.5};
   }
   function render(renderer,g,t,aspect,mood){
     if(!(aspect>0)||!Number.isFinite(aspect))return false;
+    if(g.style==='speak')return true;
     const sex=G.Avatar?.sex?.()||'m';
     return G.Hero3D?.fpShot(sex,renderer,'r',0,880,pose(g,t,aspect,mood));
   }

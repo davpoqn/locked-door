@@ -174,7 +174,10 @@ try {
       assert.equal(result,pt[2]);
     }
   }
-  if(process.argv.includes('--entrances')){
+  if(process.argv.includes('--stride')){
+    const {checkStride}=await import('./check_stride193.mjs');
+    await checkStride({run,enter,send,out,sleep});
+  }else if(process.argv.includes('--entrances')){
     await size(568,320);
     for(const key of process.argv.filter(s=>/^\d+\.\d+$/.test(s))){
       await enter(key);await shot('entry-'+key);

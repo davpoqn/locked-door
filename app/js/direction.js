@@ -86,12 +86,18 @@ G.Direction=(()=>{
     curve=ctx;rest=now+pause;until=now+(win?pause:.45);
     phrase(ctx,group,Number(s.key),event);
   }
+  let practice;
   function clear(){
+    if(practice){G.Foley.clear();practice=null;}
     for(const m of active)try{m.clear()}catch(e){console.error('Room cleanup',e)}
     active=[];cur=debug=solved=null;lastPuzzle=lastClue=-Infinity;quiet(false);
   }
   function start(c,d){
-    if(cur)clear();
+    if(cur||practice)clear();
+    // Practice shares the player's shoes, without starting a main case score.
+    if(c?.themeId==='00-tutorial'&&d&&G.Foley){
+      G.Foley.start(c,d);practice={c,d};return;
+    }
     if(!c||!d||!colours[Number(c.themeId.slice(0,2))-1])return;
     cur=c;debug=d;
     for(const m of [G.AtmosLight,G.Living,G.Foley,G.Resonance]){
@@ -101,6 +107,7 @@ G.Direction=(()=>{
     base=1;rest=0;
   }
   function frame(dt,time){
+    if(practice&&practice.c===G.Play.cur){G.Foley.frame(practice.c,practice.d,dt);return;}
     if(!live())return;
     for(let i=active.length-1;i>=0;i--){
       const m=active[i];

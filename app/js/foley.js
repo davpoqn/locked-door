@@ -4,7 +4,31 @@ window.G=window.G||{};
 G.Foley=(()=>{
   const rate=24000, TAU=2*Math.PI;
   const steps=[.67,1.3,1.94,2.61,3.32,3.99,4.64,6.02,6.69];
-  function render(kind,variant=0,acoustics='room',buffers={}){
+  // Keep the same leather shoe throughout. Vary the *support* under it:
+  // body frequency ratio, hard edge, release time, grain/friction.
+  const floorsByCase=[
+    [1,1,1,1],             // practice
+    [.97,.96,1.02,1.16],  // 01 garden & pavilion
+    [.91,.90,1.15,.84],   // 02 heavy residential floors
+    [.84,.88,1.18,1.34],  // 03 pit, cinders
+    [1.07,.93,.93,1.05],  // 04 boarding house
+    [1.04,1.06,.96,.87],  // 05 hotel and lawn
+    [.96,1.05,1.08,1.06], // 06 terraced houses
+    [.9,.84,1.13,1.28],   // 07 shore, caves
+    [1.13,.91,1.22,1.12], // 08 thin attic boards
+    [.89,.98,1.14,.94],   // 09 winter mansion
+    [1.12,1.14,1.12,1.09],// 10 tower
+    [1.06,.87,.84,1.14],  // 11 quiet timber & straw
+    [.98,1.07,1.03,.92],  // 12 city & villa
+    [.86,1.09,1.26,.83],  // 13 high stone halls
+    [1.1,1.04,.98,.92],   // 14 dance floor
+    [.95,1.11,1.10,1.22], // 15 rail yard
+    [1.02,.88,.9,1.19],   // 16 shops & earthen floors
+    [1.15,.98,.89,1.09],  // 17 shop & workshop
+    [.94,.89,1.17,.97],   // 18 country house
+    [1.08,1.13,.91,.76]   // 19 tiled wards
+  ];
+  function render(kind,variant=0,acoustics='room',buffers={},caseNo=0){
     const step=kind.startsWith('step:'),floor=kind.slice(5);
     let seed=317+variant*931;
     for(const c of kind)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
@@ -157,22 +181,33 @@ G.Foley=(()=>{
     }
     if(step){
       const soft=['earth','grass','carpet','tatami','sand','snow','pine','mud'].includes(floor);
-      const toe=.073+r()*.038;
-      ring(0,soft?83:119,.021,buffers.step?.092:.154,.38);
-      rasp(.004,.092,45,soft?436:1700,buffers.step?.113:.23);
-      ring(toe,135,.016,.046,.24);
+      const [body,edge,tail,grain]=floorsByCase[caseNo]||floorsByCase[0];
+      const toe=.078+r()*.029;
       const fibre=floor==='carpet'||floor==='tatami';
-      sample('step',0,steps[variant%steps.length]-.025,.324,fibre?.052:soft?.097:.214,.923+bend*.045);
+      const hard=floor==='tile'||floor==='stone'||floor==='rail';
+      const pressure=(.94+r()*.12)*(variant%2?1:.97);
+      const heel=pressure*(soft?.62:hard?1:.84)*edge;
+      const base=body*(floor==='boards'?144:soft?114:176);
+      ring(.004,base,.024*tail,.134*pressure,.5);
+      ring(.008,base*2.07,.014*tail,.083*heel,.31);
+      rasp(.002,.079,80,soft?950:1920,.23*heel);
+      // Two short non-harmonic transients carry the shoe on phone speakers.
+      rasp(.007,.032,480,soft?1650:hard?5220:3260,.31*heel,.045);
+      ring(.008,(hard?879:535)*body,.006,.073*heel,.31);
+      ring(toe,base*.91,.017,.078*pressure,.28);
+      rasp(toe,.064,205,soft?1120:2570,.229*heel,.052);
+      rasp(toe+.012,.086,730,soft?2020:3150,.10*grain,.14);
+      if(!soft)ring(toe+.005,base*2.87,.009,.053*heel,.17);
       if(floor==='tatami'){
         // Dry rush mat over a resilient wood frame. The straw hisses at
         // toe-off but there is none of the sharp heel click of bare boards.
         ring(.013,158,.035,.071,.16);
-        scatter(.018,.052,9,430,2150,.094,.061);
+        scatter(.018,.052,9,430,2150,.107*grain,.061);
         scatter(toe,.106,14,1200,5250,.059,.031);
         for(let i=0;i<6;i++)ring(toe+.009*i,780+r()*420,.004,.018);
       }else if(floor==='sand'||floor==='snow'||floor==='mud'){
         const snow=floor==='snow',wet=floor==='mud';
-        rasp(.008,.28,100,snow?1390:740,.29,.16);
+        rasp(.008,.28,100,snow?1390:740,.38*grain,.16);
         scatter(.006,.112,25,270,snow?3300:1850,.119,.046);
         scatter(toe,.16,18,530,snow?4650:3550,.066,.036);
         if(snow)for(let i=0;i<12;i++)ring(.012+r()*.14,320+r()*560,.009,.018,-.29);
@@ -197,28 +232,46 @@ G.Foley=(()=>{
         for(const [f,a] of [[167,.066],[476,.036],[1080,.019]])ring(.006,f,.041,a);
         scatter(toe,.038,6,180,3200,.081,.026);
       }else if(floor==='gravel'){
-        for(let j=0;j<24;j++){
+        for(let j=0;j<30;j++){
           const t=.012+r()*.211;
-          rasp(t,.012+r()*.021,570,2150+r()*2570,.041+r()*.056);
+          rasp(t,.012+r()*.021,570,2150+r()*2570,(.058+r()*.077)*grain);
           ring(t,450+r()*1280,.003,.015+r()*.039);
         }
-        sample('page',.017,1.48+.07*(variant%3),.178,.062,.72);
+        sample('page',.017,1.48+.07*(variant%3),.178,.085*grain,.72);
       }else if(floor==='earth'){
-        rasp(.04,.17,210,840,.261,.26);
+        rasp(.026,.17,210,1120,.31*grain,.22);
+        scatter(.023,.114,12,410,2480,.068*grain,.042);
         for(let j=0;j<8;j++)ring(.03+r()*.117,172+r()*247,.008,.023,.67);
       }else if(floor==='carpet'||floor==='grass'){
         if(floor==='carpet'){
-          rasp(.009,.174,106,988,.185,.24);
+          rasp(.009,.174,106,1140,.236,.24);
           scatter(toe,.138,15,500,2230,.062,.067);
           rasp(toe+.042,.157,383,1730,.106,.38);
-        }else rasp(.024,.168,480,2300,.15,.36);
+        }else rasp(.024,.168,480,2300,.204*grain,.36);
         if(floor==='grass')for(let j=0;j<11;j++)rasp(r()*.16,.07,1800,5400,.041,.16);
       }else if(floor==='boards'){
-        wood(.01,.49);wood(toe,.21);
-        if(variant%4===1)ring(.128,372,.056,.025,-.26);
+        wood(.01,.46);wood(toe,.21);
+        ring(.016,207*body,.041*tail,.084,.081);
+        if(variant===1||variant===6){
+          // A brief flex as weight transfers to the ball of the foot.
+          rasp(toe+.023,.104,375,1580,.127*grain,.23);
+          ring(toe+.029,407*body,.029*tail,.029,-.31);
+        }
       }else{
         ring(.008,570,.014,.062);rasp(.009,.026,960,6900,.2);
         rasp(toe,.045,740,3900,.149);
+      }
+      if(buffers.step){
+        // Favour the recorded heel and sole. Keep synthetic contact and grit
+        // as a quiet return. Retain the full procedural shoe while loading.
+        const ratio=floor==='gravel'||floor==='pine'?.33:soft?.28:floor==='rail'?.32:.17;
+        for(let j=0;j<data.length;j++)data[j]*=ratio;
+        sample('step',0,steps[variant%steps.length]-.019,fibre?.222:soft?.258:.328,
+          (fibre?.272:soft?.332:hard?.54:.464)*edge,.986+(bend-1)*.48);
+        if(soft){
+          const k=fibre?.43:.59;
+          for(let j=1;j<data.length;j++)data[j]=data[j-1]+k*(data[j]-data[j-1]);
+        }
       }
     }else if(kind==='leaves'){
       sample('page',.006,[1.271,5.87,10.165][variant%3],.458,.151,1.14);
@@ -717,6 +770,7 @@ G.Foley=(()=>{
     return data;
   }
   let owner,scene,space,lastX,lastZ,phase=0,sequence=0,lastMode,lastStep=-1;
+  let lastStrike=0,shoeTake=0,caseNo=0;
   let lastTouch,atTouch=-Infinity,quietUntil=-Infinity,atGesture=-Infinity;
   const bank=new Map(),playing=new Map(),rugs=[],overlays=[],objects=new Map(),returns=[];
   const takes=new Map();
@@ -788,15 +842,16 @@ G.Foley=(()=>{
     }
     if(!win&&now<protectedUntil)gain*=step?.48:now<protectedUntil-240?.255:.58;
     if(contact&&mode!=='pair')contactAt=now;
-    const variant=nextTake(kind,step);
+    const shoe=step&&mode==='walk';
+    const variant=shoe?(shoeTake++%steps.length):nextTake(kind,step);
     const layers=(buffers.step?1:0)|(buffers.page?2:0)|(buffers.door_open?4:0)|(buffers.key_turn?8:0);
     const take=mode==='glance'&&/^(paper|slip|book)$/.test(kind)?'paperEdge':
       mode==='repeat'&&quick?({cloth:'fingerCloth',glass:'fingerGlass',tubeTap:'fingerGlass',pane:'fingerGlass',china:'fingerGlass',
       metal:'fingerMetal',wood:'fingerWood',paper:'slip',book:'slip'})[kind]||kind:kind;
-    const key=take+':'+variant+':'+space+':'+layers;
+    const key=take+':'+variant+':'+space+':'+layers+(shoe?':'+caseNo:'');
     let buf=bank.get(key);
     if(!buf){
-      const data=render(take,variant,space,buffers);
+      const data=render(take,variant,space,buffers,shoe?caseNo:0);
       buf=ctx.createBuffer(1,data.length,rate);buf.getChannelData(0).set(data);
       if(bank.size>=48)bank.delete(bank.keys().next().value);
       bank.set(key,buf);
@@ -887,6 +942,7 @@ G.Foley=(()=>{
   }
   function start(c,d){
     clear();owner=c;scene=d;
+    caseNo=parseInt(c.themeId,10)||0;lastStrike=d.pace?.count||0;
     const room=c.stage||d.room;
     d.roomG?.traverse(o=>{
       if(o.userData?.foley!=='carpet')return;
@@ -937,18 +993,37 @@ G.Foley=(()=>{
          (Math.abs(x-6.39)<=1.45&&Math.abs(z-13.09)<=.71)||
          (Math.abs(x-4.97)<=.71&&Math.abs(z-11.7)<=1.44))return 'gravel';
     }
-    if(c.themeId==='09-greene'&&c.n===3)return 'stone';
+    if(c.themeId==='09-greene'&&c.n===3)return 'snow';
+    if(c.themeId==='07-kotou-no-oni'&&c.n===5)return 'sand';
+    if(c.themeId==='07-kotou-no-oni'&&c.n===12)return 'stone';
+    if(c.themeId==='10-toudaiki'&&c.n===4)return 'stone';
     return c.stage.floorStyle||(c.stage.outdoor?'earth':'tile');
   }
   function frame(c,d,dt){
     if(!c||owner!==c)return;
     const mode=G.Space.mode,fp=mode==='fp';
+    if(fp&&d.pace){
+      // Consume even muted/blocked strikes. No delayed footsteps on resume,
+      // no distance from a camera turn, save restore or collision correction.
+      const {count,speed}=d.pace;
+      if(count===lastStrike)return;
+      lastStrike=count;
+      if(document.hidden||G.UI?.blocking?.())return;
+      const now=G.Sound?.context?.()?.currentTime;
+      if(now==null||now-lastStep<.24)return;
+      const [x,z,yaw]=G.Space.stand,side=count%2?-1:1;
+      const floor=ground(c,d,x+side*.084*Math.cos(yaw),z-side*.084*Math.sin(yaw));
+      const gain={carpet:.61,tatami:.64,rail:.58,stone:.61,mud:.69,boards:.65,
+        gravel:.68,tile:.615,grass:.69,snow:.68,earth:.72}[floor]||.66;
+      if(play('step:'+floor,gain*Math.min(1,.64+.24*speed),side*.102,0,1,'walk'))lastStep=now;
+      return;
+    }
     const x=fp?c.st.fpx:c.st.px,z=fp?c.st.fpz:c.st.py;
     if(!Number.isFinite(x+z))return;
     const dist=lastX==null||lastMode!==mode?0:Math.hypot(x-lastX,z-lastZ);
     lastMode=mode;lastX=x;lastZ=z;
     if(dist<.0001||dist>.62||!dt||document.hidden||G.UI?.blocking?.())return;
-    phase+=dist*(fp?8.5:7.5);
+    phase+=dist*(fp?Math.PI/.7:7.5);
     if(phase<Math.PI*.5)return;
     phase-=Math.PI;
     const now=G.Sound?.context?.()?.currentTime;
