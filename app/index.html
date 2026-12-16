@@ -31,7 +31,8 @@
 <link rel="stylesheet" href="css/desk186.css?v=191">
 <link rel="stylesheet" href="css/experience186.css?v=186">
 <link rel="stylesheet" href="css/frontrow.css?v=186">
-<link rel="stylesheet" href="css/field192.css?v=194">
+<link rel="stylesheet" href="css/field192.css?v=observe19c">
+<link rel="stylesheet" href="css/practice19.css?v=observe19b">
 </head>
 <body>
 
@@ -203,14 +204,17 @@
 </div>
 
 <!-- 들여다보기 -->
-<div id="inspect" hidden>
+<div id="inspect" role="dialog" aria-modal="true" aria-labelledby="insp-title" hidden>
   <div class="insp-stage">
     <canvas id="inspect-canvas"></canvas>
-    <p class="insp-tip">두 손가락을 벌려 확대하고 옮겨 보세요.<br>빈 곳을 끌면 물건이 돌아가요.</p>
+    <div class="insp-tools">
+      <p class="insp-tip">두 손가락을 벌려 확대하고 옮겨 보세요.<br>빈 곳을 끌면 물건이 돌아가요.</p>
+      <button type="button" id="insp-reset" aria-label="물건을 처음 각도와 크기로 보기" hidden>원래대로</button>
+    </div>
   </div>
   <aside class="insp-note modal-box">
-    <div class="modal-head"><h3 id="insp-title"></h3><button id="insp-close" class="x">✕</button></div>
-    <div id="insp-body" class="modal-body"></div>
+    <div class="modal-head"><h3 id="insp-title"></h3><button type="button" id="insp-read" aria-expanded="false" aria-controls="insp-body" aria-label="조사 기록 넓히기" hidden>↕</button><button type="button" id="insp-close" aria-label="들여다보기 닫기" class="x">✕</button></div>
+    <div id="insp-body" class="modal-body" tabindex="0" aria-label="조사 내용"></div>
     <div id="insp-actions" class="modal-actions"></div>
   </aside>
 </div>
@@ -262,7 +266,7 @@
 <script src="vendor/three-vrm.min.js"></script>
 <script src="js/save.js?v=186"></script>
 <script src="js/experience186.js?v=191"></script>
-<script src="js/input.js?v=192"></script>
+<script src="js/input.js?v=observe19c"></script>
 <script src="js/toon.js?v=192"></script>
 <script src="js/avatar.js?v=11"></script>
 <script src="js/detective.js?v=2"></script>
@@ -305,9 +309,10 @@
 <script src="js/artisan.js?v=192"></script>
 <script src="js/scenery192.js?v=192"></script>
 <script src="js/contact194.js?v=194"></script>
-<script src="js/space.js?v=194"></script>
+<script src="js/framing19.js?v=observe19c"></script>
+<script src="js/space.js?v=observe19c"></script>
 <script src="js/macro.js?v=1"></script>
-<script src="js/inspect.js?v=194"></script>
+<script src="js/inspect.js?v=observe19c"></script>
 <script src="js/reactions.js?v=3"></script>
 <script src="js/intro3d.js?v=33"></script>
 <script src="js/room.js?v=7"></script>
@@ -347,9 +352,9 @@
 <script src="js/sampler.js?v=187"></script>
 <script src="js/typeset.js?v=191"></script>
 <script src="js/guidance.js?v=191"></script>
-<script src="js/screens.js?v=194"></script>
-<script src="js/post.js?v=192"></script>
-<script src="js/tutorial.js?v=192"></script>
+<script src="js/screens.js?v=observe19c"></script>
+<script src="js/post.js?v=observe19b"></script>
+<script src="js/tutorial.js?v=observe19b"></script>
 <script src="js/orient.js?v=1"></script>
 <script src="js/afterword.js?v=1"></script>
 <script src="js/frontrow-art.js?v=186"></script>

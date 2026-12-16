@@ -8,6 +8,68 @@ G.Inspect = (() => {
   let theta = 0.6, phi = 1.05, radius = 3.0, vel = 0, raf = 0, open = false, cur = null;
   let torch = true, backOn = false, fitK = 1;
   let undress, resetTouch, zoom=1, cropX=0, cropY=0;
+  let observing=false, direct=false, portable=false, startTheta=0, startPhi=0;
+  let returnFocus=null;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+  const observingRoom=()=>!!G.Space?.observationActive?.();
+  // Keep a printed clock time together while preserving the space for copy,
+  // speech and clues. Scope this to the paper copy, not puzzle controls.
+  function printedTimes(root){
+    for(const paper of root.querySelectorAll('.paper')){
+      const next=document.createTreeWalker(paper,4),nodes=[];
+      for(let n=next.nextNode();n;n=next.nextNode()){
+        if(/\d시[ \t]+\d/.test(n.data)&&!n.parentElement.closest('.ko-group,button,table,svg,pre,code'))nodes.push(n);
+      }
+      for(const n of nodes){
+        const parts=n.data.split(/(\d{1,2}시[ \t]+\d{1,2}분[가-힣]{0,4}[,.!?]?)/g);
+        if(parts.length>1)n.replaceWith(...parts.map((part,i)=>{
+          if(i%2===0)return part;
+          const group=document.createElement('span');
+          group.className='ko-group ko-unit';group.textContent=part;return group;
+        }));
+      }
+    }
+  }
+  // Wide reference tables keep their cells and reading order. On a narrow
+  // page, the first row supplies the labels down the left edge of each entry.
+  function markTables(root){
+    printedTimes(root);
+    for(const table of root.querySelectorAll('table:not(.iroha):not([data-ledger])')){
+      const rows=[...table.rows],titles=[...(rows[0]?.cells||[])];
+      if(rows.length<2||titles.length<4||titles.some(c=>c.tagName!=='TH')||
+        rows.some(row=>row.cells.length!==titles.length||[...row.cells].some(c=>c.colSpan!==1||c.rowSpan!==1)))continue;
+      if(titles.length===4&&rows.slice(1).every(row=>row.cells[0].scope==='row')){
+        table.dataset.ledger='comparison';
+        continue;
+      }
+      table.dataset.ledger='true';
+      rows.forEach((row,i)=>[...row.cells].forEach((cell,j)=>{
+        if(i<2){
+          cell.style.setProperty('--line-number',j+1);
+          cell.dataset.line=i?'value':'key';
+        }else{
+          cell.dataset.field=titles[j].textContent.trim();
+          const value=document.createElement('span');
+          value.append(...cell.childNodes);cell.append(value);
+        }
+        if(j===0)cell.dataset.first='true';
+      }));
+    }
+  }
+  function changed(){
+    $('insp-reset').hidden=!direct||(zoom===1&&theta===startTheta&&phi===startPhi);
+  }
+  function fitPaper(){
+    const b=$('insp-body'),handle=$('insp-read');
+    const wide=$('inspect').classList.contains('reading19');
+    handle.hidden=!direct||!wide&&b.scrollHeight<=b.clientHeight+1;
+    handle.setAttribute('aria-expanded',String(wide));
+    handle.setAttribute('aria-label',wide?'물건 크게 보기':'조사 기록 넓히기');
+  }
+  function resetView(){
+    resetTouch();stopResponse();
+    theta=startTheta;phi=startPhi;vel=cropX=cropY=0;zoom=1;changed();resize();
+  }
   function project(){
     camera.clearViewOffset();
     const r=renderer.domElement.getBoundingClientRect();
@@ -58,8 +120,52 @@ G.Inspect = (() => {
     //   좌우로 끌기 = 밀기, 위로 끌기 = 들기(밑 보기), 빠르게 좌우 흔들기 = 흔들기, 꾹 누르기 = 두드리기,
     //   작게 여러 번 문지르기 = 만지기(문지르기), 휙 넘기기 = 뒤집기(책장은 훑기), 톡톡 두 번 = 열기·뒤지기·켜기
     let H = null, lastTap = 0;
-    resetTouch=()=>{if(H)clearTimeout(H.long);H=last=null;lastTap=pinch0=0;pts.clear();release()};
+    const input=G.Input.observeGesture(9);
+    let contact=null;
+    resetTouch=()=>{
+      if(H)clearTimeout(H.long);
+      H=last=contact=null;vel=lastTap=pinch0=0;input.cancel();
+      const ids=[...pts.keys()];pts.clear();release();
+      for(const id of ids)if(cv.hasPointerCapture?.(id))cv.releasePointerCapture(id);
+    };
+    // A tap magnifies the actual visible surface. This never invokes a room action.
+    function detail(x,y){
+      if(!contact)return;
+      respond(null,x,y,contact);
+      const [u,v]=uv(x,y);
+      if(zoom>1.01){zoom=1;cropX=cropY=0}
+      else {zoom=2.1;cropX=u-.5/zoom;cropY=v-.5/zoom}
+      project();aim(x,y);changed();
+    }
+    function moveDetail(e){
+      const m=input.move(e.pointerId,e.clientX,e.clientY);
+      if(!m)return;
+      const r=cv.getBoundingClientRect();
+      if(!r.width||!r.height)return;
+      if(m.kind==='zoom'){
+        const [a,b]=pts.values(),[u,v]=uv((a.x+b.x)/2,(a.y+b.y)/2);
+        zoom=clamp(zoom*m.ratio,1,3.5);cropX=px-u/zoom;cropY=py-v/zoom;
+        project();
+      }else if(!portable&&zoom>1){
+        cropX-=m.dx/(zoom*r.width);cropY-=m.dy/(zoom*r.height);project();
+      }else{
+        // A door, print or piece of furniture stays fixed. Only the viewing angle shifts.
+        const k=(portable?Math.PI:1.25)/Math.max(180,Math.min(r.width,r.height))/zoom;
+        theta-=m.dx*k;phi=clamp(phi-m.dy*k,.10,Math.PI-.10);
+        if(!portable){
+          theta=clamp(theta,startTheta-.38,startTheta+.38);
+          phi=clamp(phi,Math.max(.10,startPhi-.32),Math.min(1.63,startPhi+.32));
+        }
+      }
+      changed();
+    }
     cv.addEventListener('pointerdown', (e) => {
+      if(!open||e.button!==0||$('inspect').classList.contains('peek'))return;
+      if(direct){
+        e.preventDefault();
+        contact=pts.size===0?surfaceAt(e.clientX,e.clientY):null;
+        input.down(e.pointerId,e.clientX,e.clientY,contact?'surface':null);
+      }
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch (_) { /* 이미 뗀 손가락 */ } last = { x: e.clientX, y: e.clientY };
       if (pts.size >= 2) {
         if (H) { clearTimeout(H.long); H = null; }
@@ -68,16 +174,18 @@ G.Inspect = (() => {
         pinch0=Math.max(12,Math.hypot(a.x-b.x,a.y-b.y));r0=zoom;
         px=cropX+u/zoom;py=cropY+v/zoom;return;
       }
-      if (pts.size === 1 && onObj(e.clientX, e.clientY)) {
+      if (!direct && pts.size === 1 && onObj(e.clientX, e.clientY)) {
         last = null;
         H = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: false, fired: false, rev: 0, dir: 0, ax: e.clientX, amp: 0 };
         H.long = setTimeout(() => { if (H && !H.moved && !H.fired) gesture('knock', e.clientX, e.clientY); }, 520);
       }
     });
     cv.addEventListener('pointermove', (e) => {
-      aim(e.clientX, e.clientY);
-      if (!pts.has(e.pointerId)) return;
+      if(!open)return;
+      if (!pts.has(e.pointerId)){if(e.pointerType==='mouse')aim(e.clientX,e.clientY);return}
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if(direct)return moveDetail(e);
+      aim(e.clientX, e.clientY);
       if (pts.size === 2 && pinch0) {
         const [a,b]=[...pts.values()], [u,v]=uv((a.x+b.x)/2,(a.y+b.y)/2);
         zoom=Math.min(3.5,Math.max(1,r0*Math.hypot(a.x-b.x,a.y-b.y)/pinch0));
@@ -96,6 +204,14 @@ G.Inspect = (() => {
       if (last) { const dx = e.clientX - last.x, dy = e.clientY - last.y; theta -= dx * 0.008; phi = Math.max(0.2, Math.min(Math.PI - 0.2, phi - dy * 0.008)); vel = -dx * 0.008; last = { x: e.clientX, y: e.clientY }; }
     });
     const up = (e) => {
+      if(!pts.has(e.pointerId))return;
+      if(direct){
+        const tap=input.up(e.pointerId,e.clientX,e.clientY,'surface');
+        pts.delete(e.pointerId);
+        if(tap==='tap')detail(e.clientX,e.clientY);
+        contact=null;
+        return;
+      }
       if (H && e.pointerId === H.id) {
         const h = H; H = null; clearTimeout(h.long);
         const dx = e.clientX - h.x0, dy = e.clientY - h.y0, dt = performance.now() - h.t0, dist = Math.hypot(dx, dy);
@@ -112,28 +228,78 @@ G.Inspect = (() => {
       }
       pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; if (!pts.size) last = null;
     };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('pointerup', up);
+    for(const t of ['lostpointercapture','pointercancel'])cv.addEventListener(t,e=>{if(pts.has(e.pointerId))resetTouch()});
+    window.addEventListener('blur',resetTouch);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)resetTouch()});
     cv.addEventListener('wheel', (e) => {
       e.preventDefault();const [u,v]=uv(e.clientX,e.clientY),old=zoom;
       zoom=Math.min(3.5,Math.max(1,old*Math.exp(-e.deltaY*.0015)));
-      cropX+=u*(1/old-1/zoom);cropY+=v*(1/old-1/zoom);project();aim(e.clientX,e.clientY);
+      cropX+=u*(1/old-1/zoom);cropY+=v*(1/old-1/zoom);project();aim(e.clientX,e.clientY);changed();
     }, { passive: false });
     $('insp-close').onclick = close;
-    $('inspect').addEventListener('pointerdown', (e) => { if (e.target.id === 'inspect') close(); });
-    window.addEventListener('resize', () => open && resize());
+    $('insp-read').onclick=()=>{
+      if(!direct)return;
+      resetTouch();
+      $('inspect').classList.toggle('reading19');
+      fitPaper();resize();
+    };
+    $('insp-reset').onclick = ()=>{resetView();cv.focus({preventScroll:true})};
+    $('inspect').addEventListener('pointerdown', (e) => {
+      if (!observing && e.target.id === 'inspect'&&!pts.size)close();
+    });
+    cv.addEventListener('keydown',ev=>{
+      if(!direct)return;
+      const k=ev.key;
+      if(k==='Enter'||k===' '){zoom=zoom>1?1:2.1;cropX=cropY=(1-1/zoom)*.5;project()}
+      else if(k==='Home')resetView();
+      else if(k.startsWith('Arrow')){
+        const x=(k==='ArrowRight')-(k==='ArrowLeft'),y=(k==='ArrowDown')-(k==='ArrowUp');
+        if(!portable&&zoom>1){cropX+=x*.1;cropY+=y*.1;project()}
+        else {
+          theta=portable?theta+x*.22:clamp(theta+x*.1,startTheta-.38,startTheta+.38);
+          phi=clamp(phi+y*.1,portable?.1:Math.max(.1,startPhi-.32),portable?Math.PI-.1:Math.min(1.63,startPhi+.32));
+        }
+      }else return;
+      ev.preventDefault();changed();
+    });
+    window.addEventListener('resize', () => {if(open){resetTouch();resize()}});
+    if(window.ResizeObserver){
+      const watched=new ResizeObserver(()=>{if(open){resize();fitPaper()}});
+      watched.observe(cv);watched.observe($('insp-body'));
+    }
   }
 
   // ---------- 손동작 ----------
   const A = { off: new V(), want: new V(), held: false, wob: 0, bump: 0, flip: 0, t: 0 };   // 끌림·흔들림·통 튐·뒤집기
   const listeners = [];
-  function onObj(x, y) { return !!contactAt(x,y); }
+  // Only one object is on the inspection table. Find a visible adjacent edge for
+  // thin parts. The contact stays on that mesh even if the finger trembles on lift.
+  function surfaceAt(x,y){
+    const hit=contactAt(x,y);
+    if(hit||!direct||!obj)return hit;
+    for(const r of [4,10])for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,p=contactAt(x+r*Math.cos(a),y+r*Math.sin(a));
+      if(p)return p;
+    }
+    return null;
+  }
+  function onObj(x, y) { return !!surfaceAt(x,y); }
+  const surfaces=[];
   function contactAt(x, y) {
     if (!obj) return false;
     const r = renderer.domElement.getBoundingClientRect();
     ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
+    // 현장과 동일한 인물 경계. 모형이 로딩되는 동안에도 드래그가 끊기지 않으며
+    // 탭마다 의상·뼈대 전체의 정점을 다시 계산하지 않는다.
+    const actor=obj.children[0];
+    if(actor?.userData.npcPreview){
+      const hull=actor.children.find(m=>m.userData.npcBox);
+      if(hull)return ray.intersectObject(hull,false)[0];
+    }
     // 보이는 면만(three r128 광선은 숨긴 것·투명한 것·선분도 맞힌다)
-    return ray.intersectObject(obj, true).find((h) => { if (!h.object.isMesh) return false;   // 먹선(선분)은 광선이 1 m 두께로 잡아서 뺀다
+    return ray.intersectObjects(surfaces, false).find((h) => {
       for (let o = h.object; o; o = o.parent) if (!o.visible) return false; const m = h.object.material; return !(m && (m.opacity === 0 || m.visible === false)); });
   }
   // 화면에서 끈 만큼(px)을 물건이 따라오게: 카메라의 오른쪽·위 방향으로, 끈 거리의 절반쯤, 최대 0.45
@@ -187,7 +353,8 @@ G.Inspect = (() => {
   }
 
   function resize() {
-    const c = renderer.domElement, r = c.parentElement.getBoundingClientRect();
+    const c = renderer.domElement, r = c.getBoundingClientRect();
+    if(!r.width||!r.height)return;
     renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false);
     camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix();
     fitK = camera.aspect < 1 ? 1 / Math.max(0.5, camera.aspect) : 1;
@@ -222,7 +389,7 @@ G.Inspect = (() => {
 
   let finishKit=null;
   function discard(){
-    resetTouch();undress?.();undress=null;
+    resetTouch();undress?.();undress=null;surfaces.length=0;
     finishKit?.dispose();finishKit=null;
     if(!obj)return;
     holder.remove(obj);
@@ -247,10 +414,19 @@ G.Inspect = (() => {
     stopResponse();
     if (!renderer) setup();
     discard();
-    if(!open||o.model!==show.lastModel){zoom=1;cropX=cropY=0;backOn=false;show.lastModel=null}
+    const fresh=!open||o.model!==show.lastModel;
+    if(fresh)$('inspect').classList.remove('reading19');
+    if(!open)returnFocus=document.activeElement;
+    if(fresh){zoom=1;cropX=cropY=0;backOn=false;show.lastModel=null}
     cur = o;
     // 뒤에서 비추면 달라지는 물건(def.backlit: 종이 속 워터마크 등)만 그 단추를 보이고, 비추면 그 모습으로 만든다
     const def = G.PropLib.get(o.model), canBack = !!(def && def.backlit);
+    observing=observingRoom();
+    direct=observing&&!o.gestures?.length&&!o.actions?.some(a=>a.gesture);
+    portable=(o.kind||def?.kind)==='hand'||o.model==='07-kotou-no-oni:rope-coil';
+    const cv=renderer.domElement;
+    $('inspect').classList.toggle('observing19',observing);
+    cv.tabIndex=direct?0:-1;
     if (!canBack) backOn = false;
     const g = G.PropLib.build(o.model, Object.assign({}, o.opts || {}, backOn ? { backlit: true } : {}));
     if (g) {
@@ -265,11 +441,20 @@ G.Inspect = (() => {
         finishKit?.apply(g,prop);
       }
       undress=G.Macro?.dress(g,o.model);obj = normalize(g); holder.add(obj);
+      obj.traverse(m=>{if(m.isMesh&&!m.userData.hull&&!m.userData.noPick)surfaces.push(m)});
     }
     // 같은 물건을 다시 띄울 때(조명 바꾸기)는 보던 각도를 그대로 둔다
     if (o.model !== show.lastModel) { theta = o.kind === "wall" ? 0.25 : 0.6; phi = o.kind === "hand" ? 0.75 : 1.1; radius = 3.0; vel = 0; A.off.set(0, 0, 0); A.want.set(0, 0, 0); A.wob = A.bump = A.flip = 0; }
+    if(fresh&&direct){
+      const flat=o.kind==='floor'&&def?.size?.[1]<.14;
+      theta=portable?.36:flat?0:.15;
+      phi=portable?.75:flat?.32:o.kind==='wall'?1.46:1.1;
+      startTheta=theta;startPhi=phi;
+    }
+    changed();
     show.lastModel = o.model;
     $('insp-title').textContent = o.title || '';
+    G.Typeset?.apply($('insp-title'));
     const tip = document.querySelector?.('.insp-tip');
     if(tip){
       const available=[...(o.gestures||[]),...(o.actions||[])].map(a=>a.gesture);
@@ -280,9 +465,14 @@ G.Inspect = (() => {
       const moves=Object.keys(instructions).filter(k=>G2K[k].some(v=>available.includes(v)));
       const zoomTip=window.matchMedia?.('(pointer: coarse)').matches?'두 손가락으로 확대':'휠로 확대';
       tip.textContent=[...moves.slice(0,2).map(k=>instructions[k]),zoomTip,'빈 곳을 끌어 회전'].join(' · ');
+      if(direct)tip.textContent=portable?'끌어 돌리기 · 눌러 확대':'눌러 확대 · 끌어 살피기';
+      G.Typeset?.apply(tip);
+      cv.setAttribute('aria-label',[o.title,tip.textContent,direct?'두 손가락으로 확대하거나 줄일 수 있습니다. 방향키로 살피고, 엔터로 확대합니다.':''].join(' '));
     }
+    $('insp-body').onclick=null;
     $('insp-body').innerHTML = o.html || '';
     G.UI?.glue?.($('insp-body'));
+    if(observing)markTables($('insp-body'));
     const box = $('insp-actions'); box.innerHTML = '';
     const tools = [canBack && { label: backOn ? '뒤 조명 끄기' : '뒤에서 비추기', onClick: () => { backOn = !backOn; show(cur); } }].filter(Boolean);
     [...tools, ...(o.actions || [])].forEach((a) => {
@@ -294,6 +484,13 @@ G.Inspect = (() => {
     hemi.intensity = torch ? 0.32 : 0.9; amb.intensity = torch ? 0.22 : 0.4;
     back.intensity = backOn ? 1.6 : 0;
     $('inspect').hidden = false; open = true;
+    if(fresh){$('insp-body').scrollTop=0;box.scrollTop=0}
+    fitPaper();
+    if(observing){
+      G.Typeset?.apply(box);
+      $('insp-close').focus({preventScroll:true});
+      $('screen-play').inert=true;
+    }
     G.Input.clear();
     resize();
     spotTgt.position.set(0, 0, 0);
@@ -328,9 +525,15 @@ G.Inspect = (() => {
     if (!open) return;
     open = false; stopResponse();cancelAnimationFrame(raf);
     discard();
+    clearTimeout(peekT);
     $('inspect').hidden = true;
     $('inspect').classList.remove('peek');
-    if (cur && cur.onClose) { const f = cur.onClose; cur = null; f(); }
+    const f=cur?.onClose,restore=returnFocus;
+    if(observing)$('screen-play').inert=false;
+    cur=returnFocus=null;direct=observing=false;
+    f?.();
+    restoreReader?.();
+    if(!open&&restore?.isConnected&&restore!==document.body&&!restore.closest('[hidden]'))restore.focus?.({preventScroll:true});
   }
 
   // 모델은 그대로 두고 설명 글만 바꾼다(반응 멘트)
@@ -338,8 +541,11 @@ G.Inspect = (() => {
     if (!open) return;
     const b = $('insp-body');
     b.innerHTML = html || '';
+    b.scrollTop=0;
     G.UI?.glue?.(b);
+    if(observing)markTables(b);
     b.classList.remove('insp-new'); void b.offsetWidth; b.classList.add('insp-new');
+    fitPaper();
     if (cur) cur.html = html;
   }
   // 깜짝 장면: 물건을 잠깐 흔든다(fx 이름은 반응 모듈이 정한다)
@@ -354,6 +560,7 @@ G.Inspect = (() => {
   let peekT = 0;
   function peek(ms) {
     if (!open || !ms) return;
+    resetTouch();
     const el = $('inspect');
     el.classList.add('peek');
     clearTimeout(peekT);
@@ -363,16 +570,201 @@ G.Inspect = (() => {
   // original point of contact and the more specific motion.
   let action=null;
   function stopResponse(){G.Contact194.end(action);action=null;}
-  function respond(kind,x,y) {
+  function respond(kind,x,y,contact) {
     if(!open||!cur||!renderer||!obj?.children[0]||!kind&&action&&performance.now()-action.start<80)return;
-    const hit=Number.isFinite(x)&&Number.isFinite(y)?contactAt(x,y):null;
+    const hit=contact||(Number.isFinite(x)&&Number.isFinite(y)?contactAt(x,y):null);
     stopResponse();
     action=G.Contact194.begin({model:cur.model,name:cur.title},obj.children[0],hit?.point,{detail:true,cmd:kind});
   }
 
   // 연습(튜토리얼)이 손동작을 지켜본다: onGesture((kind, acted) => …)
   const onGesture = (f) => { listeners.push(f); return () => { const i = listeners.indexOf(f); if (i >= 0) listeners.splice(i, 1); }; };
-  return { show, close, say, fx, peek, respond, onGesture, gesture, hitTest: onObj, get open() { return open; }, get debug() { return { obj, camera, ray }; } };
+  // The field keeps rendering behind the record. Its second camera would
+  // repaint every wall, shadow and NPC for the magnifier every frame.
+  // Share the casebook's isolated, state-keyed photograph instead.
+  let previewSlot=null;
+  function clearPreview(){
+    const slot=previewSlot;
+    if(!slot)return;
+    previewSlot=null;
+    cancelAnimationFrame(slot.frame);
+    const {lens,img}=slot;
+    img.onload=img.onerror=null;
+    img.remove();
+    $('modal').removeAttribute('data-portrait');
+    lens.removeAttribute('data-photo');
+    lens.hidden=true;
+  }
+  // A portrait shader may cost more than the rest of the room on its first
+  // use. Take the already lit face from this frame if it is fully in front
+  // of the camera. Never use another person's pixels through an obstruction.
+  function portraitFrame(space,p){
+    if(p.model!=='common:person'||space.near!==p)return '';
+    const {entries,camera}=space.debug,canvas=space.canvas;
+    const e=entries.find(it=>it.p===p),head=e?.group.userData.npc?.B?.head;
+    if(!head||!e.visible||!e.group.visible||e.behindDoor)return '';
+    const pos=head.getWorldPosition(new THREE.Vector3());
+    const forward=e.group.getWorldDirection(new THREE.Vector3());
+    if(forward.dot(camera.position.clone().sub(pos).normalize())<.45)return '';
+    pos.y+=.06;
+    const ndc=pos.project(camera);
+    if(ndc.z<=-1||ndc.z>=1)return '';
+    const x=(1+ndc.x)/2,y=(1-ndc.y)/2,r=canvas.getBoundingClientRect();
+    const eye=space.pick(r.left+x*r.width,r.top+y*r.height);
+    if(eye?.e!==e)return '';
+    const w=canvas.width,h=canvas.height,u=x*w,v=y*h;
+    // Retain headroom for hats and a little of the shoulders.
+    const above=head.getWorldPosition(new THREE.Vector3());
+    above.y+=.37;
+    const size=Math.min(2*u,2*v,2*(w-u),2*(h-v),h*(above.project(camera).y-ndc.y));
+    if(!(size>=116))return '';
+    const c=document.createElement('canvas');c.width=c.height=Math.min(340,Math.round(size));
+    const g=c.getContext('2d');
+    g.drawImage(canvas,u-size/2,v-size/2,size,size,0,0,c.width,c.height);
+    const mid=Math.floor(c.width/2);
+    const pixels=g.getImageData(mid-8,mid-8,16,16).data;
+    if(!pixels.some((n,i)=>i%4!==3&&n>32))return '';
+    return c.toDataURL('image/jpeg',.92);
+  }
+  function preview(prop){
+    clearPreview();
+    const lens=$('lens'),scene=G.Space,room=G.Play.cur,id=prop._id;
+    if(!lens||!id||!room)return;
+    const img=new Image();
+    const slot=previewSlot={lens,img,frame:0};
+    const active=()=>slot===previewSlot&&room===G.Play.cur&&!lens.hidden&&!$('modal').hidden&&!open;
+    // Reserve the answer rows immediately. Photo decoding must not move
+    // the dialogue actions while someone is choosing a question.
+    if(prop.model==='common:person')$('modal').setAttribute('data-portrait','waiting');
+    lens.dataset.photo='waiting';
+    lens.hidden=false;
+    img.alt='';img.draggable=false;img.decoding='async';
+    // The circular crop is narrower than the journal photograph. The first
+    // print sits on its left so that the heel and the toe remain together.
+    if(id==='pin'&&prop.model?.endsWith('boot-prints'))img.style.objectPosition='14% 50%';
+    lens.append(img);
+    const fallback=()=>{if(active())lens.dataset.photo='unavailable'};
+    img.onerror=fallback;
+    img.onload=()=>{
+      if(!active())return;
+      // A lost WebGL surface can produce a perfectly valid black JPEG.
+      // The lens stays usable even if this happens between render and copy.
+      try{
+        const c=document.createElement('canvas');c.width=c.height=12;
+        const g=c.getContext('2d');
+        g.drawImage(img,0,0,12,12);
+        const px=g.getImageData(0,0,12,12).data;
+        if(!px.some((n,i)=>i%4!==3&&n>30))return fallback();
+      }catch{return fallback()}
+      lens.dataset.photo='ready';
+      if(prop.model==='common:person')$('modal').setAttribute('data-portrait','ready');
+    };
+    // Yield a paint before any WebGL readback. A quick dismissal or opening
+    // the full 3D inspection cancels this work without touching the journal.
+    slot.frame=requestAnimationFrame(()=>{
+      if(!active())return;
+      slot.frame=requestAnimationFrame(()=>{
+        if(!active())return;
+        let portrait='';
+        try{portrait=portraitFrame(scene,prop)}catch{/* fall through to the journal */}
+        try{
+          const src=portrait||scene.evidencePhoto?.(id);
+          if(src)img.src=src;else fallback();
+        }catch{fallback()}
+        // Retain the field's close-up finish without baking it into the
+        // saved evidence photograph. Space.unfocus releases these maps.
+        if(prop.model!=='common:person'&&scene.near===prop){
+          const entry=scene.debug?.entries?.find(e=>e.p===prop);
+          if(entry?.group)G.Macro?.apply?.(entry.group,prop.model);
+        }
+      });
+    });
+  }
+  // The record already owns the exact prop, conditions and return callback.
+  // The lens invokes that same command, never a name-based lookup in the room.
+  function bindRecord(){
+    const dialog=$('modal'),lens=$('lens'),actions=$('modal-actions');
+    if(!dialog||!lens||!actions||!window.MutationObserver)return;
+    const input=G.Input.observeGesture();
+    let command=null,reading=null;
+    function sync(){
+      const canView=!dialog.hidden&&dialog.classList.contains('observe')&&
+        !dialog.classList.contains('lockbox')&&!lens.hidden&&observingRoom();
+      const next=canView&&[...actions.children].find(b=>!b.disabled&&!b.hidden&&
+        ['들여다보기','돌려 보기'].includes(b.textContent.trim()));
+      if(next===command)return;
+      command=next;input.cancel();
+      dialog.toggleAttribute('data-observe19',!!command);
+      lens.classList.toggle('observing19',!!command);
+      if(command){
+        // A different record starts at its first line. An explicit close-up
+        // return restores the old offsets after layout in restoreReader.
+        $('modal-body').scrollTop=actions.scrollTop=0;
+        lens.tabIndex=0;lens.setAttribute('role','button');
+        lens.setAttribute('aria-label',$('modal-title').textContent+' 확대');
+        G.Typeset?.apply($('modal-title'));
+        G.Typeset?.apply(actions);
+        markTables($('modal-body'));
+      }else{
+        lens.removeAttribute('tabindex');lens.removeAttribute('role');lens.removeAttribute('aria-label');
+      }
+    }
+    const watcher=new MutationObserver(sync);
+    watcher.observe(dialog,{attributes:true,attributeFilter:['class','hidden']});
+    watcher.observe(lens,{attributes:true,attributeFilter:['hidden']});
+    watcher.observe(actions,{childList:true});
+    actions.addEventListener('click',ev=>{
+      if(command&&command.contains(ev.target))reading={
+        room:G.Play?.cur,title:$('modal-title').textContent,body:$('modal-body').scrollTop,
+        buttons:actions.scrollTop,focus:document.activeElement===lens?'lens':'command'
+      };
+    },true);
+    function enlarge(){
+      if(!command||open||dialog.hidden||lens.hidden||!command.isConnected)return;
+      command.click();
+    }
+    lens.addEventListener('pointerdown',e=>{
+      if(!command||e.button!==0)return;
+      e.preventDefault();
+      input.down(e.pointerId,e.clientX,e.clientY,'lens');
+      try{lens.setPointerCapture(e.pointerId)}catch{}
+    });
+    lens.addEventListener('pointermove',e=>input.move(e.pointerId,e.clientX,e.clientY));
+    lens.addEventListener('pointerup',e=>{if(input.up(e.pointerId,e.clientX,e.clientY,'lens')==='tap')enlarge()});
+    lens.addEventListener('pointercancel',input.cancel);
+    window.addEventListener('blur',input.cancel);
+    lens.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enlarge()}});
+    lens.addEventListener('click',e=>{if(!e.detail)enlarge()});
+    return ()=>{
+      const prior=reading;reading=null;
+      if(!prior)return;
+      // Let the restored buttons, Korean line grouping and safe-area layout
+      // settle before clamping the previous reading position to a new height.
+      requestAnimationFrame(()=>{
+        if(open||dialog.hidden||!command||prior.room!==G.Play?.cur||prior.title!==$('modal-title').textContent)return;
+        const current=command,body=$('modal-body');
+        (prior.focus==='lens'?lens:current).focus({preventScroll:true});
+        // Rendering the ruled paper can briefly clamp the bottom line before
+        // its insets settle. A fresh user action always wins over restoration.
+        let frames=3,stopped=false;
+        const events=['pointerdown','wheel','keydown'];
+        const stop=()=>{
+          stopped=true;
+          for(const e of events)dialog.removeEventListener(e,stop,true);
+        };
+        function restore(){
+          if(stopped||open||dialog.hidden||current!==command)return stop();
+          body.scrollTop=prior.body;actions.scrollTop=prior.buttons;
+          if(--frames)requestAnimationFrame(restore);
+          else stop();
+        }
+        for(const e of events)dialog.addEventListener(e,stop,true);
+        restore();
+      });
+    };
+  }
+  const restoreReader=bindRecord();
+  return { show, close, say, fx, peek, respond, preview, clearPreview, onGesture, gesture, hitTest: onObj, get open() { return open; }, get debug() { return { obj, camera, ray }; } };
 })();
 
 // ---------- 썸네일(가방·수첩) ----------

@@ -1,5 +1,8 @@
+#toast .observe-guide {display:block;width:max-content;max-width:calc(100vw - 64px);line-height:1.5}
+#toast:has(.observe-guide) {top:auto;bottom:calc(14px + env(safe-area-inset-bottom, 0px));width:max-content;background:rgba(12,10,9,.92)}
 /* A single thumb control, anchored to the usable corner of the playfield. */
 #field-stick {display:none}
+.view-fp #screen-play.active #field-stick.observing19 {display:none}
 .view-fp #screen-play.active #field-stick {
   --span:clamp(94px,28vmin,126px);
   position:absolute;display:grid;place-items:center;box-sizing:border-box;z-index:8;
@@ -35,3 +38,207 @@
 #touch-focus.show{animation:touch194 .20s ease-out forwards}
 @keyframes touch194{0%{opacity:.95;transform:translate(-50%,-50%) scale(.53)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.52)}}
 @media(prefers-reduced-motion:reduce){#touch-focus.show{animation:focus-static .18s linear}}
+/* A single committed object tap. Keep the centre clear over tiny clues. */
+#touch-focus.inspect-pulse.show {
+  width:34px;height:34px;box-sizing:border-box;border:1.5px solid #ffda8b;
+  box-shadow:0 0 0 1px #331d0f88,0 0 6px #efb24e70,inset 0 0 5px #ffce7966;
+  animation:inspect-wave19 .26s cubic-bezier(.16,.66,.38,1) forwards;
+}
+#touch-focus.inspect-pulse.show::before {
+  content:"";position:absolute;inset:4px;border:1px solid #fff0c4a8;
+  border-radius:50%;pointer-events:none;
+}
+@keyframes inspect-wave19 {
+  0%{opacity:.85;transform:translate(-50%,-50%) scale(.56)}
+  34%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.66)}
+}
+.view-fp #screen-play #obj-label.inspect-selected {
+  border-color:#f1c37a;color:#ffe5ac;
+  box-shadow:0 2px 5px #160c06a6,0 0 8px #e7ac4a44,inset 0 0 8px #e7ac4a1c;
+}
+@media(prefers-reduced-motion:reduce){
+  #touch-focus.inspect-pulse.show{animation:focus-static .18s linear forwards}
+}
+/* 본편. 물건, 조작 안내, 기록이 서로 다른 칸을 쓴다. */
+#inspect.observing19,#modal[data-observe19]{
+  --edgeT:max(8px,env(safe-area-inset-top));--edgeB:max(10px,env(safe-area-inset-bottom));
+  --edgeL:max(10px,env(safe-area-inset-left));--edgeR:max(10px,env(safe-area-inset-right));
+  --usable:calc(100vh - var(--edgeT) - var(--edgeB));
+  --page:min(48vw,490px);
+  padding:var(--edgeT) var(--edgeR) var(--edgeB) var(--edgeL);
+  font-family:"Gowun Batang","AppleMyungjo",serif;word-break:keep-all;
+  overscroll-behavior:contain;
+}
+@supports(height:100dvh){
+  #inspect.observing19,#modal[data-observe19]{--usable:calc(100dvh - var(--edgeT) - var(--edgeB))}
+}
+#inspect.observing19{display:grid;grid-template-columns:minmax(0,1fr) var(--page);grid-template-rows:minmax(0,1fr);gap:8px;z-index:46}
+#inspect.observing19.peek{pointer-events:auto}
+#inspect.observing19.peek>*{pointer-events:none}
+#inspect.observing19 .insp-stage{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
+#insp-read{
+  width:44px;min-height:44px;flex:none;color:#ffe1a5;background:transparent;border:0;
+  font:700 20px/1.15 "Gowun Batang",serif;touch-action:manipulation
+}
+#insp-read[aria-expanded=true]{background:#fcda8c22;border-radius:6px}
+@media(orientation:landscape){
+  #inspect.observing19.reading19{--page:min(62vw,630px)}
+  #inspect.observing19 #insp-read{transform:rotate(90deg)}
+}
+@media(orientation:portrait){
+  #inspect.observing19.reading19 .insp-note{max-height:calc(var(--usable)*.73)}
+}
+#inspect.observing19 canvas{min-width:0;min-height:0;outline-offset:-3px}
+#inspect.observing19 .insp-tools{
+  display:flex;align-items:center;justify-content:center;min-height:44px;gap:6px;
+  border-top:1px solid #c199523b
+}
+#inspect.observing19 .insp-tip{
+  flex:1;position:static;transform:none;width:auto;color:#e5d5b6;
+  font-size:14px;line-height:1.44;word-break:keep-all;overflow-wrap:normal
+}
+#insp-reset{min-height:44px;min-width:44px;padding:0 6px;border:0;background:transparent;
+  color:#ffdc94;font:700 14px/1.35 "Gowun Batang",serif;touch-action:manipulation}
+#inspect.observing19 .insp-note,#modal[data-observe19] .modal-box{
+  width:100%;max-height:var(--usable);min-height:0;margin:0;align-self:center;
+}
+#modal[data-observe19] .modal-box{width:var(--page)}
+#inspect.observing19 .modal-head,#modal[data-observe19] .modal-head{
+  padding:4px 6px 4px 15px;flex:0 0 auto;gap:3px;row-gap:0;align-items:center;
+}
+#inspect.observing19 .modal-head h3,#modal[data-observe19] #modal-title{
+  flex:1 1 auto;word-break:keep-all;overflow-wrap:normal;
+  font-size:17px;line-height:1.35;letter-spacing:0;text-wrap:balance;
+}
+#inspect.observing19 .modal-head h3::before,#modal[data-observe19] #modal-title::before{content:none}
+#modal[data-observe19] .modal-head>span{display:flex;flex-shrink:0;align-items:center;gap:2px}
+#modal[data-observe19] .hand-open{margin:0}
+#inspect.observing19 .x,#modal[data-observe19] .x,#modal[data-observe19] .modal-pager button{
+  flex:none;min-width:44px;min-height:44px;margin:0;touch-action:manipulation
+}
+#inspect.observing19 #insp-body,#modal[data-observe19] #modal-body {
+  min-height:0;flex:1 1 auto;padding:10px 12px 16px;--pad:10px;
+  word-break:keep-all;overflow-wrap:normal;overscroll-behavior:contain;
+  scroll-padding-block:8px;overflow-y:auto
+}
+#modal[data-observe19] #modal-body{overflow-anchor:none}
+/* A decorative tilt displaces the first and last words of long inserts. */
+:is(#inspect.observing19,#modal[data-observe19]) .modal-body .paper{transform:none}
+/* screens.js의 수첩 줄 맞춤이 그림 아래 간격을 정한다. 별도 여백을 겹치지 않는다. */
+#modal[data-observe19] #modal-body .ve-print{margin-block:0}
+#modal[data-observe19] #modal-body .ve-print+p{margin-top:0}
+@media (max-height:440px), (max-width:370px){
+  #modal[data-observe19] #modal-body:has(.ve-print){padding-block:4px 10px;--pad:4px}
+  #modal[data-observe19] #modal-body:has(.ve-print) p:empty{margin:0}
+}
+#inspect.observing19 .modal-actions,#modal[data-observe19] #modal-actions{
+  padding:6px;gap:6px;flex:0 0 auto;max-height:min(31%,160px);
+  overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:6px
+}
+#inspect.observing19 .modal-actions{max-height:min(calc(var(--usable)*.30),160px)}
+#modal[data-observe19] #modal-actions{max-height:min(calc(var(--usable)*.27),160px)}
+#inspect.observing19 .btn,#modal[data-observe19] #modal-actions .btn{
+  word-break:keep-all;overflow-wrap:normal;white-space:normal;min-height:44px;line-height:1.4;
+  min-width:44px;max-width:100%;padding:6px 9px;flex:1 0 auto;
+}
+body.obs-tall #lens.observing19{display:block}
+#lens.observing19{
+  display:block;pointer-events:auto;touch-action:none;cursor:zoom-in;
+  width:min(36vw,55vh,360px);left:calc(25% + env(safe-area-inset-left)*.35)
+}
+#lens.observing19:focus-visible{outline:3px solid #ffe197;outline-offset:4px}
+#lens.observing19::after{box-shadow:inset 0 0 20px #26160077}
+#lens[data-photo]{
+  background:radial-gradient(circle at 45% 36%,#f7e7c55c,#976a2c55);
+  isolation:isolate
+}
+#lens[data-photo]>canvas{display:none!important}
+#lens[data-photo]>img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  pointer-events:none;opacity:0
+}
+#lens[data-photo=ready]>img{opacity:1}
+/* Separate the portrait from the same actor directly behind it. */
+#modal.observe[data-portrait=ready]{
+  background:radial-gradient(ellipse 72% 69% at 50% 43%,#201914 18%,#1d1814ef 43%,#180f0aa8 85%)
+}
+#lens[data-photo]:not([data-photo=ready])::before{
+  content:"";position:absolute;inset:34%;border:2px solid #ffe2a0;
+  border-radius:50%;box-shadow:0 0 0 6px #ffe2a02e,0 0 8px #4c371d
+}
+#lens[data-photo=unavailable]::after{
+  background:linear-gradient(#ffe2a0,#ffe2a0) no-repeat 50% 50% / 12% 2px,
+    linear-gradient(#ffe2a0,#ffe2a0) no-repeat 50% 50% / 2px 12%
+}
+@media(max-width:840px), (orientation:portrait){
+  :is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=true]{
+    display:grid;grid-template-columns:minmax(min-content,36%) minmax(0,1fr);
+    margin:8px 0;padding:0;border:1px solid #cdbf9e
+  }
+  :is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=true] :is(tbody,thead,tr,[data-field]){
+    display:contents
+  }
+  :is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=true] :is([data-line],[data-field]>span),
+  :is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=true] [data-field]::before{
+    padding:5px 6px;border:0;border-bottom:1px solid #d7cbb188;
+    white-space:normal;width:auto;line-height:1.48;word-break:keep-all;overflow-wrap:normal
+  }
+  :is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=true] [data-line]{grid-row:var(--line-number)}
+  :is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=true] [data-field]::before{content:attr(data-field)}
+  :is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=true] [data-line=key],
+  :is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=true] [data-field]::before{
+    grid-column:1;background:#eedfc1;color:#644118;font-weight:700;text-align:left;
+    font-size:inherit;
+  }
+  :is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=true] :is([data-line=value],[data-field]>span){grid-column:2}
+  :is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=true] [data-first=true]{font-weight:700}
+}
+/* Keep both respondents together for side-by-side comparison. */
+:is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=comparison]{
+  display:block;margin:5px 0;padding:0;font-size:inherit!important;border:1px solid #b9a588
+}
+:is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=comparison] :is(thead,tbody){
+  display:block
+}
+:is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=comparison] tr{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch
+}
+:is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=comparison] :is(th,td){
+  width:auto!important;word-break:keep-all;overflow-wrap:normal!important;
+  padding:3px 2px!important;line-height:1.4;text-align:center;border:0
+}
+:is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=comparison] :is(th,td):nth-child(-n+2){
+  background:#dec89e6b;font-weight:700
+}
+:is(#inspect.observing19,#modal[data-observe19]) table[data-ledger=comparison] thead{
+  position:sticky;top:0;z-index:1;background:#e8dcc4;color:#42301c
+}
+/* 강조가 끝나도 조사와 앞말 사이에 줄바꿈 지점이 생기지 않게 한다. */
+html[lang=ko] body :is(#inspect.observing19,#modal[data-observe19]) :is(b,strong,em,i)>.ko-group:not(.ko-unit):last-child{
+  display:inline;white-space:nowrap
+}
+@media(orientation:portrait){
+  #inspect.observing19{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #inspect.observing19 .insp-note{max-height:calc(var(--usable)*.48);width:100%}
+  #modal[data-observe19]{align-items:flex-end;justify-content:center}
+  #modal[data-observe19] .modal-box{
+    align-self:flex-end;width:min(100%,580px);max-height:calc(var(--usable)*.62);
+  }
+  #modal[data-observe19] #modal-actions,#inspect.observing19 .modal-actions{
+    max-height:min(calc(var(--usable)*.20),130px)
+  }
+  /* Three rows of questions need 3 × 44px plus the gaps and insets. */
+  #modal[data-observe19][data-portrait] #modal-actions{max-height:min(calc(var(--usable)*.20),160px)}
+  #lens.observing19{
+    left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 2px);transform:translateX(-50%);
+    width:min(58vw,calc((100vh - max(8px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)))*.34),374px)
+  }
+}
+@media(orientation:landscape) and (max-height:460px){
+  #inspect.observing19,#modal[data-observe19]{--page:min(50vw,404px)}
+  #lens.observing19{transform:translate(-50%,-50%);top:50%}
+}
+@media(prefers-reduced-motion:reduce){
+  #inspect.observing19,#inspect.observing19 .insp-stage,#inspect.observing19 #insp-body{animation:none;transition:none}
+}

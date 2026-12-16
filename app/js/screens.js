@@ -108,6 +108,7 @@ G.UI = (() => {
     liftVeil();
     if (focus || cls === 'print-lab' || html?.includes?.('hon-result') || html?.includes?.('fw-work')) { clearTimeout(toastTimer); $('toast').hidden=true; }
     if (onClose) { const f = onClose; onClose = null; f(); }
+    G.Inspect?.clearPreview?.();
     eng().unfocus();
     $('modal').className = 'modal' + (focus ? ' observe' : '') + (cls ? ' ' + cls : '');
     $('modal-title').textContent = title || '';
@@ -162,7 +163,13 @@ G.UI = (() => {
     document.body.classList.toggle('obs-tall', !!focus && (box.scrollHeight > box.clientHeight + 1 || roomy.scrollHeight > roomy.clientHeight + 1));
     if (turnNow) flip(1, book.pages.length - 1);
     G.Input.clear();
-    if (focus) eng().focus(focus);
+    if (focus) {
+      const scene=eng();
+      if (scene===G.Space&&scene.observationActive?.()&&G.Inspect?.preview) {
+        // A puzzle occupies the entire sheet. Never render a hidden lens.
+        if (!desk&&!$('modal').classList.contains('lockbox')) G.Inspect.preview(focus);
+      } else scene.focus(focus);
+    }
     if (after) after($('modal-body'));
   }
 
@@ -176,6 +183,7 @@ G.UI = (() => {
     document.body.classList.remove('obs-tall');
     // 사용자가 창을 닫으면 그 수첩도 덮는다(다음에 열면 첫 장부터). 버튼으로 이어지는 중(turning)이면 그대로
     if (!turning) { book = null; stash = null; }
+    G.Inspect?.clearPreview?.();
     eng().unfocus();
     if (onClose) { const f = onClose; onClose = null; f(); }
   }
@@ -1142,13 +1150,23 @@ G.Play = (() => {
   // 시점에 따라 바뀌는 화면 단추·몸 표시. 1인칭이면 true
   function viewUi(metric) {
     const fp = metric && G.Space.mode === 'fp';
-    const zb = document.querySelector('[data-tool=zoom]'); if (zb) zb.hidden = fp;   // 1인칭은 확대할 것이 없다
+    const zb = document.querySelector('[data-tool=zoom]'); if (zb) zb.hidden = fp;   // 관찰 모드는 핀치와 휠로 확대
     const vb = $('btn-view');   // 시점 바꾸기: 조감이 기본인 실내에서만
     if (vb) { vb.hidden = !(metric && G.Space.canSwitch); vb.setAttribute('aria-pressed', fp ? 'true' : 'false'); }
-    document.body.classList.toggle('view-fp', fp);   // 1인칭: 토글로 걷고, 화면을 끌어 둘러본다
+    document.body.classList.toggle('view-fp', fp);
     document.body.classList.toggle('view-top', metric && !fp);
     document.body.classList.toggle('view-out', fp && G.Space.outdoor);
     return fp;
+  }
+  // 이전 이동 안내를 본 사람에게도 새 조작법은 한 번 안내한다.
+  function fieldHelp(coarse) {
+    if (G.Space.observationActive?.()) {
+      const zoom = coarse ? '두&nbsp;손가락을 벌려 확대해요.' : '휠을 굴려 확대해요.';
+      return {key:'observe19', ms:6000, html:
+        '<small class="observe-guide">빈&nbsp;바닥을 눌러 이동해요.<br>물건이나 이름을 눌러 조사해요.<br>화면을 끌어 둘러봐요.<br>'+zoom+'</small>'};
+    }
+    return {key:'field192', ms:3500, html:
+      '<small>'+(coarse ? '왼쪽 스틱으로 걷고' : 'WASD로 걷고')+' 화면을 끌어 둘러보세요.<br>물건이나 이름을 누르면 조사해요.</small>'};
   }
   // 시점 바꾸기(단추, V): 조감이 기본인 실내에서 조감 ↔ 1인칭. 고른 시점은 그 방 상태에 남는다(G.Space.switchView)
   function switchView() {
@@ -1160,9 +1178,10 @@ G.Play = (() => {
     refresh();
     const told = (G.Save.data.how2 = G.Save.data.how2 || {});
     const coarse = window.matchMedia('(pointer: coarse)').matches;
-    if (fp && !told.fp) {   // 1인칭을 처음 만나면 조작 안내(들어올 때 띄우는 것과 같은 글)
-      told.fp = true; G.Save.persist();
-      G.UI.toast(`<small>${coarse ? '왼쪽 스틱으로 걷고 화면을 끌어 둘러보세요. 물건이나 이름을 누르면 조사해요.' : 'WASD로 걷고, 끌거나 ← →로 둘러봅니다. 가까이서 물건을 클릭하면 조사합니다.'}</small>`, 6000);
+    const help = fieldHelp(coarse);
+    if (fp && !told[help.key]) {
+      told[help.key] = true; G.Save.persist();
+      G.UI.toast(help.html, help.ms);
     } else G.UI.toast(`<small>${fp ? '1인칭으로 봅니다' : '위에서 내려다봅니다'}${coarse ? '' : ' · V'}</small>`, 1400);
   }
 
@@ -1198,12 +1217,10 @@ G.Play = (() => {
       setTimeout(() => { if (!live()) return; told.free=true; G.Save.persist(); G.UI.toast('<small>문은 모두 열려 있습니다. 오른쪽 위 메뉴의 돋보기로 어디든 확대해 볼 수 있어요.</small>', 4500); }, at);
       at += 4800;
     }
-    const tk = 'field192';
-    if (!told[tk]) {
-      const coarse = window.matchMedia('(pointer: coarse)').matches;
-      const how = (coarse ? '왼쪽 스틱으로 걷고' : '스틱이나 WASD로 걷고')+' 화면을 끌어 둘러보세요.<br>물건이나 이름을 누르면 조사해요.';
-      setTimeout(() => { if (!live() || told[tk] || G.Space.mode!==view) return; told[tk]=true; G.Save.persist(); G.UI.toast(`<small>${how}</small>`, 3500); }, at);
-      at += 3800;
+    const help = fieldHelp(window.matchMedia('(pointer: coarse)').matches);
+    if (!told[help.key]) {
+      setTimeout(() => { if (!live() || told[help.key] || G.Space.mode!==view) return; told[help.key]=true; G.Save.persist(); G.UI.toast(help.html, help.ms); }, at);
+      at += help.ms + 300;
     }
     // 조감이 기본인 실내: 게임 전체에서 한 번, 1인칭으로도 볼 수 있다고 알려 주고 시점 단추를 반짝인다
     const cs = cur.st;
@@ -1327,7 +1344,7 @@ G.Play = (() => {
     if (!cur.beganSearch) {
       cur.beganSearch=true;
       const hints=G.Save.data.how2;
-      if (hints && cur.themeId!==G.Tutorial.id) hints.field192=true;
+      if (hints && cur.themeId!==G.Tutorial.id && !G.Space.observationActive?.()) hints.field192=true;
     }
     if (!returning&&!say&&!cur.st.held) G.Direction?.inspect(cur,o);
     if (o.trace) return G.traceExamine(cur, o, refresh);
@@ -1898,6 +1915,7 @@ G.Play = (() => {
   function leave() {
     ++entryTicket;
     if (G.Post.isCase(cur)) { cur = engine = null; return G.Post.exit(false); }
+    if (cur?.themeId===G.Tutorial?.id&&G.Tutorial.active) G.Tutorial.stop();
     if (cur) G.Save.persist();
     const id = cur && cur.themeId;
     cur = null; engine = null;
@@ -2064,6 +2082,7 @@ G.Play = (() => {
   function tick(dt) {
     if (!cur) return;
     if (G.Post.isCase(cur)) G.Post.tick(cur);
+    else if (G.Tutorial?.active) G.Tutorial.tick(cur);
     cur.st.elapsed += dt;
     $('play-timer').textContent = G.Screens.fmtTime(cur.st.elapsed);
     saveTimer += dt;

@@ -1,0 +1,116 @@
+// Temporary first-person framing. All distances and target points are in room metres.
+// No scene edits: this runs once, after the walk and the contact point have been chosen.
+G.Framing19 = (() => {
+  const clamp = (a, lo, hi) => Math.max(lo, Math.min(a, hi));
+  const valid = p => p && Number.isFinite(p.x+p.y+p.z);
+  const short = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+  // A wall decoration can have air in the middle. Do not centre on a hole,
+  // or move the sight line from the tapped surface onto a second object.
+  // Broad-phase on measured local bounds before touching any triangles.
+  function lineOfSight(entry, eye, target) {
+    const root=entry.group?.parent;
+    if (!root || !entry.box) return false;
+    const ray=new THREE.Ray(eye,target.clone().sub(eye).normalize());
+    const cast=new THREE.Raycaster(eye.clone().applyMatrix4(root.matrixWorld),
+      ray.direction.clone().transformDirection(root.matrixWorld), .02, eye.distanceTo(target)+.04);
+    const meshes=[];
+    for(const g of root.children){
+      const other=g.userData.spaceEntry;
+      if(!g.visible || !other?.visible || !other.box || !ray.intersectsBox(other.box)) continue;
+      if(other!==entry && other.box.distanceToPoint(eye)>cast.far) continue;
+      g.traverseVisible(m=>{
+        if(!m.isMesh || m.isSkinnedMesh || m.userData.hull || m.userData.noPick) return;
+        if(other.p.model==='common:person' && !m.userData.npcBox) return;
+        if(!m.userData.npcBox && m.material?.transparent && m.material.opacity<.4) return;
+        meshes.push(m);
+      });
+    }
+    const hit=cast.intersectObjects(meshes,false)[0];
+    if(!hit)return false;
+    let g=hit.object;
+    while(g && !g.userData.spaceEntry)g=g.parent;
+    return g===entry.group;
+  }
+
+  // Project in the same YXZ basis as Space. Fit the projected footprint on
+  // both axes. For very large structures the tapped detail takes precedence.
+  function projected(eye, yaw, pitch, aspect) {
+    const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+    const v=clamp(Math.tan(31*Math.PI/180)/Math.max(.3,aspect),
+      Math.tan(Math.PI/6),Math.tan(48*Math.PI/180));
+    return (x,y,z)=>{
+      const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z;
+      const f=-sy*dx-cy*dz, depth=f*cp+dy*sp;
+      return depth<.018 ? Infinity :
+        Math.max(Math.abs(dx*cy-dz*sy)/aspect,Math.abs(dy*cp-f*sp))/(depth*v);
+    };
+  }
+  function aim({room,n,entry:e,point,x,z,eye,yaw,pitch,zoom,aspect}) {
+    if(!/^(0[1-9]|1[0-9])-/.test(room?.theme)||!valid(point)||!valid(e?.center)||
+      !valid(e.box?.min)||!valid(e.box.max)||!(aspect>0)||!Number.isFinite(x+z+eye+yaw+pitch+zoom+aspect))return;
+    const origin=new THREE.Vector3(x,eye,z);
+    const {min,max}=e.box, w=max.x-min.x,h=max.y-min.y,d=max.z-min.z;
+    const span=Math.max(w,d,h), model=e.p.model;
+    const actor=model==='common:person',front=room.theme==='01-yellow-room' && +n===1 &&
+      model==='pavilion-door' && !e.opts?.open;
+    const trail=model.endsWith('boot-prints') || model==='pavilion-steps' || (max.y<.22 && span>.6);
+    const compact=span<.75, center=e.center.clone();
+    // On the raised tender only a strip of the driver is clear of the rail.
+    // The manuscript behind the specimen cabinet is similarly viewed through
+    // a gap. Keep that exact line instead of targeting the full object centre.
+    const aperture=(actor && min.y>eye) || model==='manuscript-dogura-magura';
+    // Both states of the book on the desk share a narrow visible edge.
+    // Keep its hit point, but still enlarge it like other small evidence.
+    const keepHit=aperture || model==='yaneura-no-yugi';
+    let focus=point;
+    if(front){
+      // The landing is just 1.5 m from the panel. In landscape prioritise
+      // the closer and strike over the bottom step. A side approach can
+      // still be necessary when the landing route is obstructed.
+      center.x+=clamp((center.x-x)*.28,-.22,.22);
+      center.y=Math.abs(z-center.z)<.8 ? .91 : 1.26+.22*clamp((aspect-.65)/.55,0,1);
+      focus=center;
+    }else if(actor && !keepHit){
+      // Bias the portrait towards the chest. On a wide screen at arm's
+      // length leave extra clearance for the hat above the nominal proxy.
+      const near=clamp((.9-Math.hypot(center.x-x,center.z-z))/.68,0,1);
+      const wide=clamp((aspect-.6)/.65,0,1);
+      center.y=min.y+h*(.728+.054*near+wide*(.057+.025*near));
+      focus=center;
+    }else if(!keepHit && !trail && !e.foot && span<2.55 && e.box.containsPoint(point.clone().lerp(center,.1))){
+      if(e.def.kind==='floor' && h<1.4 && !compact)center.y+=h*.18;
+      const candidate=center.lerp(point,compact ? .12 : span<1.5 ? .32 : .56);
+      if(candidate.distanceToSquared(origin)>.015 && lineOfSight(e,origin,candidate))focus=candidate;
+    }
+
+    const horizontal=Math.hypot(x-focus.x,z-focus.z);
+    if(horizontal<.001 && Math.abs(focus.y-eye)<.01)return;
+    const direction=horizontal<.02 ? yaw : yaw+short(Math.atan2(x-focus.x,z-focus.z)-yaw);
+    const elevation=clamp(Math.atan2(focus.y-eye,horizontal),-1.34,.94);
+    const extent=projected(origin,direction,elevation,aspect);
+    let fit=0;
+    for(const X of [min.x,max.x])for(const Y of [min.y,max.y])for(const Z of [min.z,max.z])
+      fit=Math.max(fit,extent(X,Y,Z));
+    let scale=zoom;
+    if(aperture){
+      scale=Math.min(1.58,Math.max(1.24,.86/fit));
+    }else if(actor){
+      // Tall portraits leave air around hats. Wide screens need more
+      // vertical room even when the player is already within reach.
+      const face=extent(center.x,max.y+h*.035,center.z);
+      const chest=extent(center.x,min.y+h*.48,center.z);
+      const width=extent(center.x+Math.cos(direction)*.31,center.y,center.z-Math.sin(direction)*.31);
+      scale=Math.min(1.74,.82/Math.max(face,chest,width));
+    }else if(trail){
+      scale=span>.95 ? 1.25 : 1.72;
+    }else if(front || span<2.55){
+      scale=Math.min(span<.25 ? 2.65 : compact ? 2.22 : 1.56,.86/fit);
+    }else scale=1.09;
+    const hit=extent(point.x,point.y,point.z);
+    if(!actor && !front && hit>.84 && focus!==point)return {yaw,pitch,zoom:1};
+    if(!actor && !front)scale=Math.min(scale,.84/hit);
+    return {yaw:direction,pitch:elevation,zoom:clamp(scale,1,2.65)};
+  }
+  return {aim};
+})();

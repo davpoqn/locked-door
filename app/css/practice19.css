@@ -1,0 +1,114 @@
+/* 두 연습의 가이드는 현장 이름표보다 위에 둔다. */
+#screen-play #post-guide{
+  --p-left:max(10px,env(safe-area-inset-left));--p-right:max(10px,env(safe-area-inset-right));
+  width:min(460px,calc(100% - var(--p-left) - var(--p-right)));padding:2px 6px 2px 13px;
+  font:700 16px/1.45 "Gowun Batang",serif;word-break:keep-all;gap:8px;
+  top:calc(max(6px,env(safe-area-inset-top)) + 64px);background:#211b15ed;
+  box-shadow:0 5px 18px #0003;border:1px solid #b69862;z-index:13
+}
+#screen-play #post-guide button{font:700 15px/1.4 "Gowun Batang",serif;color:#ffda88;min-height:44px;min-width:48px;touch-action:manipulation}
+#screen-play #post-guide p{overflow-wrap:normal;text-wrap:balance}
+@media(orientation:landscape){
+  #screen-play #post-guide{
+    top:max(6px,env(safe-area-inset-top));
+    width:min(460px,calc(100% - 152px - var(--p-left) - var(--p-right)))
+  }
+}
+body:has(#modal:not([hidden]),#inspect:not([hidden]),#hud-menu:not([hidden])) #post-guide{display:none}
+#modal.mail04{
+  --t:max(8px,env(safe-area-inset-top));--b:max(8px,env(safe-area-inset-bottom));
+  --l:max(8px,env(safe-area-inset-left));--r:max(8px,env(safe-area-inset-right));
+  padding:var(--t) var(--r) var(--b) var(--l);
+  font:400 17px/1.5 "Gowun Batang",serif;word-break:keep-all;overflow-wrap:normal
+}
+#modal.mail04 .modal-box{width:min(100%,480px);max-height:100%;max-height:calc(100dvh - var(--t) - var(--b))}
+#modal.mail04 .modal-head{padding:3px 5px 3px 12px;flex:none;align-items:center}
+#modal.mail04 #modal-pen{display:none}
+#modal.mail04 #modal-close{display:block;min-height:44px;min-width:44px}
+#modal.mail04 #modal-title{font:700 1.1em/1.4 "Gowun Batang",serif}
+#modal.mail04 #modal-body{
+  min-height:0;overflow:auto;overscroll-behavior:contain;word-break:keep-all;overflow-wrap:normal;
+  line-height:1.5;padding:10px 12px;background:#f5eddc;
+}
+#modal.mail04 #modal-body>*{margin-block:0!important}
+#modal.mail04 #modal-body>*+*{margin-top:10px!important}
+#modal.mail04 #modal-actions{flex:none;padding:6px 10px;max-height:none}
+#modal.mail04 button{min-height:44px;min-width:44px;touch-action:manipulation;word-break:keep-all;font:700 1em/1.35 "Gowun Batang",serif}
+#modal.mail04 .btn{padding:6px 10px;flex:auto}
+#modal.mail04 button:focus-visible,#insp-read:focus-visible{outline:3px solid #b5742d;outline-offset:-3px}
+#modal.mail04 .mail-instruction{text-align:center;font-weight:700;text-wrap:balance;overflow-wrap:normal}
+#modal.mail04 .mail-ticket{
+  position:relative;display:grid;align-items:center;justify-items:stretch;isolation:isolate;min-width:0;
+  border:1px solid #966635;box-shadow:0 2px 5px #63391833,inset 0 0 0 3px #e7d6af,inset 0 0 0 4px #80532680;
+  background:radial-gradient(ellipse at 50% 10%,#fff3d5,#ebd8a9 92%);
+  overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:zoom-in;
+  height:clamp(190px,34vh,274px);perspective:650px
+}
+#modal.mail04 .mail-surface{display:grid;align-items:center;justify-content:stretch;height:100%;transform-origin:50% 50%}
+#modal.mail04 .mail-lines{width:76%;margin-inline:auto;color:#47331d;font-weight:700}
+#modal.mail04 .mail-lines>div,#modal.mail04 .mail-choices button{
+  display:flex;justify-content:space-around;gap:4px;align-items:center;
+  font-variant-numeric:tabular-nums;border-bottom:1px solid #7451296e;padding:3px 0
+}
+#modal.mail04 .mail-lines>div:last-child{border-bottom:0}
+#modal.mail04 .mail-back{display:grid;place-items:center;color:#583016;letter-spacing:.06em;gap:10px}
+#modal.mail04 .mail-seal{
+  color:#923b2a;display:flex;align-items:center;justify-content:center;gap:5px;
+  padding:6px;border:3px double currentColor;border-radius:50%;width:4.5em;height:4.5em;
+  background:#f4d09e52;transform:rotate(-8deg);font-weight:700
+}
+#modal.mail04 .mail-seal svg{width:1.65em;height:1.65em;flex:none}
+#modal.mail04 .mail-evidence{display:flex;align-items:center;gap:10px;justify-content:center}
+#modal.mail04 .mail-evidence p{margin:0}
+#modal.mail04 .mail-clock{width:78px;height:78px;flex:none;color:#644b29}
+#modal.mail04 .mail-pair{display:grid;grid-template-columns:44fr 56fr;align-items:center;gap:8px}
+#modal.mail04 .mail-pair .mail-evidence{flex-direction:column}
+#modal.mail04 .mail-pair strong{white-space:nowrap}
+#modal.mail04 .mail-choices button{width:100%;background:#fff9ea9c;color:#352c1b;border:1px solid #b69972}
+#modal.mail04 .mail-choices button+button{margin-top:2px}
+#modal.mail04 .mail-choices button[aria-pressed=true]{background:#21594f;color:#fff8e3;box-shadow:inset 0 0 0 2px #e0c892}
+#modal.mail04 .mail-lock{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;
+  color:#ffe6b3;background:repeating-linear-gradient(1deg,#fff0 0 3px,#602d191a 4px 5px),linear-gradient(100deg,#482715,#804a29,#4b2c20);
+  border:4px ridge #814d28;box-shadow:inset 0 0 16px #280f08
+}
+#modal.mail04 .mail-wheel{display:grid;gap:4px;text-align:center}
+#modal.mail04 .mail-lock button{touch-action:none;user-select:none;-webkit-user-select:none}
+#modal.mail04 .mail-wheel button{
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  gap:3px;padding:6px 0;min-height:66px;color:#3f240d;border:2px solid #472c16;border-radius:5px;
+  background:linear-gradient(#9f7541,#ffe3ab 32%,#f7db9b 62%,#a2763a);box-shadow:0 3px 1px #230f07
+}
+#modal.mail04 .mail-wheel button:active{background:#ecc686}
+#modal.mail04 .mail-wheel svg{width:34px;height:34px}
+#modal.mail04 .mail-pull{
+  color:#35200e;padding:3px 16px;justify-self:center;grid-column:1/-1;
+  border:2px solid #472c16;border-radius:24px;background:linear-gradient(#f9d798,#d6af65);box-shadow:0 4px 1px #24190e
+}
+#modal.mail04 .mail-score{display:flex;justify-content:space-evenly;align-items:center;height:54px;color:#20170f;
+  background:repeating-linear-gradient(transparent 0 9px,#55402766 9px 10px);font:700 29px/1 serif}
+.mail-score i:nth-child(even){transform:translateY(-6px)}
+.mail-score i:nth-child(3){transform:translateY(9px)}
+@media(orientation:landscape) and (max-height:490px){
+  #modal.mail04 .modal-box{width:min(100%,640px)}
+  #modal.mail04:is(.mail-view,.mail-notes,.mail-drawer) .modal-box{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,29%);grid-template-rows:auto minmax(0,1fr) auto
+  }
+  #modal.mail04:is(.mail-view,.mail-notes,.mail-drawer) .modal-head{grid-column:1/-1}
+  #modal.mail04:is(.mail-view,.mail-notes,.mail-drawer) #modal-body{grid-column:1/-1;grid-row:2/4;display:grid;grid-template-columns:minmax(0,1fr) minmax(124px,28%);gap:10px;padding:6px 10px}
+  #modal.mail04:is(.mail-view,.mail-notes,.mail-drawer) #modal-actions{grid-column:2;grid-row:3;position:relative;align-self:end;padding:6px}
+  #modal.mail04:is(.mail-view,.mail-notes,.mail-drawer) #modal-body .mail-instruction{
+    align-self:center;padding-bottom:58px;margin:0!important
+  }
+  #modal.mail04 .mail-ticket{height:100%;min-height:215px}
+  #modal.mail04.mail-end #modal-body{
+    display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;column-gap:12px;
+    padding-block:6px
+  }
+  #modal.mail04.mail-end #modal-body .mail-score{height:45px}
+  #modal.mail04.mail-end #modal-body .mail-score+p{margin-top:0!important}
+  #modal.mail04.mail-end #modal-body :is(.paper,p:last-child){
+    grid-column:1/-1;margin-top:7px!important
+  }
+  #modal.mail04.mail-end .paper{padding-block:6px;transform:none}
+}
