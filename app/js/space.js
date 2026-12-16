@@ -2168,7 +2168,8 @@ G.Space = (() => {
         lab._entry=shown;
         lab.onclick=shown?ev=>{if(!ev.detail&&entries.includes(shown)&&shown.visible)shown.interactive?approachObject(shown,true):goToEntity(shown);}:null;
       }
-      if (shown && !focusE && !G.FREE && !G.UI.blocking()) {
+      const magnifying=a?.style==='trail'&&a.point&&!a.quiet&&phase<1;
+      if (shown && !magnifying && !focusE && !G.FREE && !G.UI.blocking()) {
         const sp = project(roomG.localToWorld(new V(shown.center.x, shown.top + (fp ? 0.05 : 0.12), shown.center.z)));
         const r = canvas.getBoundingClientRect();
         const txt = (moving?'› ':'')+nameOf(shown.p);
