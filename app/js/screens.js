@@ -1525,7 +1525,7 @@ G.Play = (() => {
       skimRun = null;
       if (!d.seen.includes(i)) d.seen.push(i);
       G.Save.persist();
-      sfx('rustle'); G.Inspect.hand();
+      sfx('rustle'); G.Inspect.respond();
       G.Inspect.say(digHtml(`<b>${esc(it.name)}</b> ${esc(it.line || '별다른 것은 없다.')}`, d, i));
     };
     const openDig = (v) => {
@@ -1552,7 +1552,7 @@ G.Play = (() => {
     const doVerb = (v) => {
       const kind = kindOf(v);
       skimRun = null;
-      G.Inspect.hand();
+      G.Inspect.respond();
       // 깜짝 장면(테마당 한두 번): 그 효과를 방에서 보여 주고 멘트를 바꾼다
       const s = kind === 'skim' ? null : surpriseOf(cat, v.id);
       if (s && s.line) {
@@ -1582,7 +1582,7 @@ G.Play = (() => {
     const actions = verbs.filter((v) => kindOf(v) === 'talk').map((v) => ({ label: v.label, onClick: () => doVerb(v) }));
     // 책장은 뒤지기만 있어도 "칸 훑어보기"를 붙인다
     if (!verbs.some((v) => kindOf(v) === 'skim') && verbs.some((v) => kindOf(v) === 'search') && /book|책/i.test(String(cat)))   // 반응 라이브러리의 'bookcase'(유리장 'shelf'는 아님)
-      gestures.push({ label: '칸 훑어보기', gesture: 'skim', onClick: () => { G.Inspect.hand(); runSkim(null); } });
+      gestures.push({ label: '칸 훑어보기', gesture: 'skim', onClick: () => { G.Inspect.respond(); runSkim(null); } });
     const LBL = { open: ['열기', '닫기'], lit: ['켜기', '끄기'] };
     const FALL = { open: ['열었다.', '닫았다.'], lit: ['불을 켰다.', '불을 껐다.'] };
     Object.keys(tg).forEach((k) => actions.push({ label: LBL[k][tg[k] ? 1 : 0], primary: true, gesture: k === 'open' ? (tg[k] ? 'close' : 'open') : 'lit', onClick: () => {

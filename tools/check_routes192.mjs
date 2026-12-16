@@ -150,7 +150,7 @@ try {
             if(mode==='fp'&&!d.room.outdoor&&(v.x<0||v.x>d.W||v.z<0||v.z>d.D||v.y<0||v.y>(d.room.height||2.8)))row.fail.push([e.id,'lens outside']);
             s.unfocus();
           }
-          row.kinds??={};const style=G.FieldHands.kind(e.p);row.kinds[style]=(row.kinds[style]||0)+1;
+          row.kinds??={};const style=G.Contact194.kind(e.p);row.kinds[style]=(row.kinds[style]||0)+1;
           d.reset(x,z);const already=d.isClose(e);
           d.approachObject(e);
           if(!already&&window.hitID)row.fail.push([e.id,'opened at a distance']);

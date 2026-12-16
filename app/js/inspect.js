@@ -102,7 +102,7 @@ G.Inspect = (() => {
         if (!h.fired && e.type === 'pointerup') {
           if (!h.moved) {
             const now = performance.now();
-            if (now - lastTap < 340) { lastTap = 0; gesture('dbl', e.clientX, e.clientY); } else lastTap = now;
+            if (now - lastTap < 340) { lastTap = 0; gesture('dbl', e.clientX, e.clientY); } else { lastTap = now; respond(null,e.clientX,e.clientY); }
           } else if (h.rev >= 3) gesture('rub', e.clientX, e.clientY);
           else if (dt < 280 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) gesture('flick', e.clientX, e.clientY, Math.sign(dx));
           else if (dy < -40 && -dy > Math.abs(dx)) gesture('lift', e.clientX, e.clientY);
@@ -126,13 +126,14 @@ G.Inspect = (() => {
   // ---------- 손동작 ----------
   const A = { off: new V(), want: new V(), held: false, wob: 0, bump: 0, flip: 0, t: 0 };   // 끌림·흔들림·통 튐·뒤집기
   const listeners = [];
-  function onObj(x, y) {
+  function onObj(x, y) { return !!contactAt(x,y); }
+  function contactAt(x, y) {
     if (!obj) return false;
     const r = renderer.domElement.getBoundingClientRect();
     ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     // 보이는 면만(three r128 광선은 숨긴 것·투명한 것·선분도 맞힌다)
-    return ray.intersectObject(obj, true).some((h) => { if (!h.object.isMesh) return false;   // 먹선(선분)은 광선이 1 m 두께로 잡아서 뺀다
+    return ray.intersectObject(obj, true).find((h) => { if (!h.object.isMesh) return false;   // 먹선(선분)은 광선이 1 m 두께로 잡아서 뺀다
       for (let o = h.object; o; o = o.parent) if (!o.visible) return false; const m = h.object.material; return !(m && (m.opacity === 0 || m.visible === false)); });
   }
   // 화면에서 끈 만큼(px)을 물건이 따라오게: 카메라의 오른쪽·위 방향으로, 끈 거리의 절반쯤, 최대 0.45
@@ -159,7 +160,7 @@ G.Inspect = (() => {
     if (kind === 'flick' && !act) A.flip += (sign || 1) * Math.PI;
     if (G.FX) G.FX.haptic(kind === 'knock' || kind === 'shake' ? 'medium' : 'light');
     tag(act ? act.label : NAME[kind], x, y);
-    hand(kind,x,y);
+    respond(kind,x,y);
     if (act) act.onClick();
     else if (G.Sound) G.Sound.play(SOUND[kind]);
     listeners.forEach((f) => { try { f(kind, !!act); } catch (e) { /* 연습 안내 */ } });
@@ -243,7 +244,7 @@ G.Inspect = (() => {
   }
   // { model: '<테마>:<키>', opts, title, html, actions:[{label, primary, onClick}] }
   function show(o) {
-    action=null;
+    stopResponse();
     if (!renderer) setup();
     discard();
     if(!open||o.model!==show.lastModel){zoom=1;cropX=cropY=0;backOn=false;show.lastModel=null}
@@ -317,19 +318,15 @@ G.Inspect = (() => {
     camera.lookAt(0, 0, 0);
     spot.position.copy(camera.position).add(new V(0.25, 0.35, 0));
     back.position.copy(camera.position).negate().setY(0.4);
-    renderer.render(scene, camera);
-    if(action){
-      const phase=(now-action.start)/action.duration;
-      if(phase>=1)action=null;
-      else if(!$('inspect').classList.contains('peek'))
-        G.FieldHands.render(renderer,action,phase,camera.aspect,torch?'night':'lamp');
-    }
+    const phase=action?(now-action.start)/Math.max(1,action.duration):1;
+    if(action&&phase>=1)stopResponse();
+    G.Contact194.draw(action&&!$('inspect').classList.contains('peek')?action:null,renderer,scene,camera,phase);
     raf = requestAnimationFrame(loop);
   }
 
   function close() {
     if (!open) return;
-    open = false; action=null;cancelAnimationFrame(raf);
+    open = false; stopResponse();cancelAnimationFrame(raf);
     discard();
     $('inspect').hidden = true;
     $('inspect').classList.remove('peek');
@@ -365,20 +362,17 @@ G.Inspect = (() => {
   // The gesture and its command may fire in the same turn. Retain the
   // original point of contact and the more specific motion.
   let action=null;
-  function hand(kind,x,y) {
-    if(!open||!cur||!renderer||!kind&&action&&performance.now()-action.start<80)return;
-    const r=renderer.domElement.getBoundingClientRect();
-    const u=Number.isFinite(x)&&r.width?(x-r.left)/r.width:.5;
-    const v=Number.isFinite(y)&&r.height?(y-r.top)/r.height:.55;
-    action=G.FieldHands.begin({model:cur.model,name:cur.title},u,v,false);
-    action.duration=520;
-    const style={push:'push',shake:'shake',lift:'lift',flick:'page',rub:'rub',knock:'knock',dbl:'slide'}[kind];
-    if(style)action.style=style;
+  function stopResponse(){G.Contact194.end(action);action=null;}
+  function respond(kind,x,y) {
+    if(!open||!cur||!renderer||!obj?.children[0]||!kind&&action&&performance.now()-action.start<80)return;
+    const hit=Number.isFinite(x)&&Number.isFinite(y)?contactAt(x,y):null;
+    stopResponse();
+    action=G.Contact194.begin({model:cur.model,name:cur.title},obj.children[0],hit?.point,{detail:true,cmd:kind});
   }
 
   // 연습(튜토리얼)이 손동작을 지켜본다: onGesture((kind, acted) => …)
   const onGesture = (f) => { listeners.push(f); return () => { const i = listeners.indexOf(f); if (i >= 0) listeners.splice(i, 1); }; };
-  return { show, close, say, fx, peek, hand, onGesture, gesture, hitTest: onObj, get open() { return open; }, get debug() { return { obj, camera, ray }; } };
+  return { show, close, say, fx, peek, respond, onGesture, gesture, hitTest: onObj, get open() { return open; }, get debug() { return { obj, camera, ray }; } };
 })();
 
 // ---------- 썸네일(가방·수첩) ----------

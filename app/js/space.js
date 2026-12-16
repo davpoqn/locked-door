@@ -4,7 +4,7 @@
 //   'top' 약 60° 기울인 조감. 작은 말이 걷고, 화면 가운데 40% 영역을 벗어날 때만 카메라가 따라간다.
 //         실내를 조감으로 볼 때는 잘라 낼 벽(cut)이 카메라 쪽(화면 아래)으로 오게 방을 돌려 놓는다.
 //   'fp'  제자리 1인칭. 서 있는 자리(stand, 없으면 방 가운데)에서 동서남북을 보고, 물건을 누르면 다가간다.
-//         네 벽과 천장을 모두 세운다(cut 무시). 화면 아래에 두 손(고른 탐정 3D 모델의 팔을 눈 자리에서 찍은 그림).
+//         네 벽과 천장을 모두 세운다(cut 무시). 선택한 물건의 표면과 부품이 반응한다.
 // 칸 좌표로 만든 연습 사건(13동)은 room.js + r3d.js 가 그대로 맡는다.
 window.G = window.G || {};
 
@@ -299,7 +299,7 @@ G.Space = (() => {
   let reachTimer=0;
   function stopApproach(){
     clearTimeout(reachTimer);
-    FP.gesture=null;
+    G.Contact194.end(FP.gesture);FP.gesture=null;
     FP.target=target=aimE=null;
     FP.stuck=stuck=0;
     if(mark)mark.visible=false;
@@ -1423,12 +1423,16 @@ G.Space = (() => {
     if(!room||!e?.visible||!entries.includes(e)||e.behindDoor||G.UI.blocking())return;
     FP.target = null;aimE=near=e;
     clearTimeout(reachTimer);
-    const pt=project(contactPoint(e,point));
-    const rect=canvas.getBoundingClientRect();
-    const gesture=FP.gesture=G.FieldHands.begin(e.p,pt.behind ? .5 : (pt.x-rect.left)/rect.width,pt.behind ? .6 : (pt.y-rect.top)/rect.height,!!st.seen?.[e.id]);
+    G.Contact194.end(FP.gesture);
+    const gesture=FP.gesture=G.Contact194.begin(e.p,e.group,contactPoint(e,point),{seen:!!st.seen?.[e.id]});
+    gesture.entry=e;
+    if(gesture.duration){
+      G.FX?.haptic?.('light');
+      if(!st.held)G.Foley?.inspect?.(G.Play.cur,e.p);
+    }
     reachTimer=setTimeout(() => {
       if(FP.gesture!==gesture)return;
-      FP.gesture=null;
+      G.Contact194.end(gesture);FP.gesture=null;
       if(room&&fpMode()&&entries.includes(e)&&e.visible&&!e.behindDoor&&!G.UI.blocking()&&canReach(e,FP.stand.x,FP.stand.z,FP_REACH))onExamine(e.p);
     },gesture.duration);
   }
@@ -1447,8 +1451,11 @@ G.Space = (() => {
   }
   function reach(p,action) {
     if(!fpMode()||FP.gesture&&!FP.gesture.preview)return;
-    const g=FP.gesture=G.FieldHands.begin(p||near?.p||{},.5,.57,false);
-    if(action)g.style=action;
+    const e=p?entries.find(e=>e.p===p||e.id===p._id):near;
+    if(!e?.visible)return;
+    G.Contact194.end(FP.gesture);
+    const g=FP.gesture=G.Contact194.begin(e.p,e.group,contactPoint(e),{cmd:action});
+    g.entry=e;
     g.preview=true;
   }
 
@@ -1656,25 +1663,6 @@ G.Space = (() => {
         if (e.slide.t >= 1) { e.slide = null; measure(e); }
       }
     }
-  }
-
-  // 들여다보기 창 안의 작은 손(오른손 하나)을 그 캔버스에 그린다: 1인칭과 같은 탐정 모델의 오른손 그림(없으면 예전 2D 손)
-  function paintHand(cv) {
-    const x = cv.getContext('2d'), H = cv.height, k = H / 270;
-    let lk = look;
-    if (!lk) { try { lk = G.Avatar ? G.Avatar.load() : null; } catch (e) { lk = null; } }
-    x.clearRect(0, 0, cv.width, H);
-    const s = fpShots();
-    if (s && s !== 'wait') {
-      const sh = s.r[0], f = Math.min(cv.width / sh.cv.width, H / sh.cv.height);
-      x.drawImage(sh.cv, cv.width - sh.cv.width * f, H - sh.cv.height * f, sh.cv.width * f, sh.cv.height * f);
-      // 소매는 찍은 화면 오른쪽 끝에서 잘려 있다: 창 안에서는 그 잘린 끝이 보이므로 오른쪽 끝을 흐리게 지운다
-      const gr = x.createLinearGradient(cv.width * 0.78, 0, cv.width, 0);
-      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      x.globalCompositeOperation = 'destination-in'; x.fillStyle = gr; x.fillRect(0, 0, cv.width, H); x.globalCompositeOperation = 'source-over';
-      return;
-    }
-    hand(x, cv.width * 0.52, H * 0.754, 1, k, -0.18, (lk && lk.topColor) || '#2b3140', (lk && lk.skin) || '#e0b78e');
   }
 
   // E 키·조사 버튼
@@ -1908,7 +1896,7 @@ G.Space = (() => {
     const hit = label ? {e:label} : first?.x!==undefined ? first : pickTap(x,y,first);
     const confirm=!!label||!!(hit.e && hit.e===reached);
     if(hit.e && (!hit.e.visible||!hit.e.group.visible||!entries.includes(hit.e)))return;
-    if(hit.e?.interactive){
+    if(fpMode()||hit.e?.interactive){
       const ring=$('touch-focus');
       if(ring){
         ring.style.left=x+'px';ring.style.top=y+'px';
@@ -2151,7 +2139,7 @@ G.Space = (() => {
     if (fires.length) tickFires(time);   // 벽난로 불빛 깜박임(불꽃 그림은 셰이더가 스스로 움직인다)
     // 자유 탐색(시험, G.FREE): 가까운 물건의 금빛 테두리·반짝이·이름표 같은 "여기 조사" 안내를 모두 끈다
     const fp=fpMode(), journey=fp?FP.target:target;
-    const chosen=G.FREE?null:journey?journey.e:fp?near:near===aimE?near:null;
+    const chosen=G.FREE?null:journey?journey.e:fp?FP.gesture?.entry||null:near===aimE?near:null;
     if(chosen!==hiE){setHighlight(hiE,false);setHighlight(chosen,true);hiE=chosen;}
     for (const e of entries) {
       if (!e.sparkle) continue;
@@ -2165,7 +2153,10 @@ G.Space = (() => {
       if (fp) heroLight.position.copy(camera.position);
       else { heroLight.position.set(token.position.x, token.position.y + 2.4, token.position.z); roomG.localToWorld(heroLight.position); }
     }
-    renderer.render(scene, camera);
+    const a=fp?FP.gesture:null;
+    const phase=a?clamp((performance.now()-a.start)/Math.max(1,a.duration),0,1):1;
+    if(a?.preview&&phase>=1){G.Contact194.end(a);FP.gesture=null;}
+    G.Contact194.draw(a&&phase<1&&a.root?.parent&&(a.preview||!G.UI.blocking())?a:null,renderer,scene,camera,phase);
 
     const lab = $('obj-label');
     if (lab) {
@@ -2211,7 +2202,7 @@ G.Space = (() => {
     drawLockTags(fp);
     if (focusE) renderLens();
     if (MAG.press) renderMag();
-    if (fp) drawHands();
+    if (fp) drawReticle();
   }
 
   // 물건 하나로 가서 조사한다(자물쇠 이름표·"지금 할 일" 줄을 눌렀을 때): 닿으면 바로, 멀면 걸어가서
@@ -2394,68 +2385,30 @@ G.Space = (() => {
     }
   }
 
-  // ---------- 1인칭의 두 손(#hands 캔버스에 덧그림) ----------
-  function rrect(x, a, b, w, h, r) {
-    x.beginPath(); x.moveTo(a + r, b);
-    x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r);
-    x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();
-  }
-  function hand(x, cx, cy, flip, k, rot, sleeve, skin) {
-    x.save(); x.translate(cx, cy); x.rotate(rot); x.scale(flip * k, k);
-    x.strokeStyle = '#0e0f12'; x.lineWidth = 3.2; x.lineJoin = 'round';
-    x.fillStyle = sleeve;   // 소매
-    x.beginPath(); x.moveTo(-72, 70); x.lineTo(-44, -70); x.lineTo(40, -80); x.lineTo(84, 70); x.closePath(); x.fill(); x.stroke();
-    x.fillStyle = 'rgba(0,0,0,.22)';   // 소매 그늘
-    x.beginPath(); x.moveTo(10, -78); x.lineTo(40, -80); x.lineTo(84, 70); x.lineTo(40, 70); x.closePath(); x.fill();
-    x.fillStyle = '#ddd5c2';   // 셔츠 커프스
-    x.beginPath(); x.moveTo(-46, -66); x.lineTo(40, -76); x.lineTo(36, -94); x.lineTo(-44, -84); x.closePath(); x.fill(); x.stroke();
-    x.fillStyle = skin;
-    x.beginPath(); x.ellipse(-2, -122, 38, 34, -0.15, 0, Math.PI * 2); x.fill(); x.stroke();
-    for (let f = 0; f < 4; f++) {
-      x.save(); x.translate(-26 + f * 17, -150); x.rotate(-0.12 + f * 0.06);
-      rrect(x, -7, -38 + Math.abs(f - 1.5) * 6, 15, 44, 7); x.fill(); x.stroke(); x.restore();
-    }
-    x.save(); x.translate(-38, -118); x.rotate(-0.9); rrect(x, -8, -34, 16, 38, 8); x.fill(); x.stroke(); x.restore();
-    x.fillStyle = 'rgba(0,0,0,.12)';   // 손등 그늘
-    x.beginPath(); x.ellipse(14, -116, 20, 22, -0.15, 0, Math.PI * 2); x.fill();
-    x.restore();
-  }
-  // 고른 탐정의 3D 모델(VRM) 팔을 눈 자리에서 찍은 그림(G.Hero3D.fpShot)으로 그린다: 여자 탐정은 그 가는 손과 코트 소매, 남자 탐정은 그의 손 그대로.
-  // 탐정마다 한 번만 찍어 둔다: 왼손 쉬는 자세 1장, 오른손은 쉬는 자세 → 손 뻗은 자세 FPH.N 장(첫 장 뒤로는 한 프레임에 한 장씩).
-  // 모델을 불러오는 중이면 손을 그리지 않고 기다린다('wait': 엉뚱한 손이 잠깐 보였다 바뀌지 않게). 불러오지 못하거나 찍지 못하면 예전 2D 손(hand).
-  // 탐정을 바꾸면 sexOf() 가 바뀌어 그 탐정의 그림을 쓴다(없으면 그때 찍는다).
-  const FPH = { F: 880, N: 5, shots: {}, wait: {} };
-  function fpShots() {   // → 그림 묶음 | 'wait' | null(예전 2D 손)
-    const k = sexOf(), H3 = G.Hero3D, dress = G.Atelier && G.Atelier.worn ? G.Atelier.worn(k) : 0;
-    // 옷을 갈아입었으면(의상실·체험 만료) 소매가 달라졌으니 다시 찍는다
-    if (FPH.shots[k] && FPH.shots[k].dress !== dress) delete FPH.shots[k];
-    let s = FPH.shots[k];
-    if (s === false || !renderer || !H3 || !H3.fpShot) return null;
-    if (!s) {
-      if (!H3.modelOf(k)) {
-        if (!FPH.wait[k]) FPH.wait[k] = H3.load(k).then((ok) => { if (!ok || !H3.modelOf(k)) FPH.shots[k] = false; });
-        return 'wait';
-      }
-      const l = H3.fpShot(k, renderer, 'l', 0, FPH.F), r = l && H3.fpShot(k, renderer, 'r', 0, FPH.F);
-      if (!l || !r) { FPH.shots[k] = false; return null; }
-      s = FPH.shots[k] = { l, r: [r], want: FPH.N, dress };
-    } else if (s.r.length < s.want) {
-      const sh = H3.fpShot(k, renderer, 'r', s.r.length / (FPH.N - 1), FPH.F);
-      if (sh) s.r.push(sh); else s.want = s.r.length;
-    }
-    return s;
-  }
-  function drawHands() {
-    if (!hctx) return;
+  // Sample only the already visible frame. No ray through foreground props.
+  function drawReticle(){
+    if(!hctx)return;
     const x=hctx,Wp=hands.width,Hp=hands.height;
     const dpr=Wp/Math.max(1,hands.clientWidth||Wp);
     x.clearRect(0,0,Wp,Hp);
-    const gesture=FP.gesture;
-    if(gesture){
-      if(!gesture.preview&&G.UI.blocking())return;
-      const phase=clamp((performance.now()-gesture.start)/gesture.duration,0,1);
-      if(phase===1&&gesture.preview)FP.gesture=null;
-      else {G.FieldHands.render(renderer,gesture,phase,camera.aspect,moodName);return;}
+    const a=FP.gesture;
+    if(a){
+      if(a.style==='trail'&&!a.quiet&&a.point&&!G.UI.blocking()){
+        const t=clamp((performance.now()-a.start)/a.duration,0,1);
+        const q=project(a.point),r=hands.getBoundingClientRect();
+        const cx=(q.x-r.left)*dpr,cy=(q.y-r.top)*dpr;
+        const radius=Math.min(53*dpr,.145*Wp,.16*Hp)*Math.min(1,t*5,(1-t)*5);
+        if(!q.behind&&radius>1&&cx>=0&&cy>=0&&cx<=Wp&&cy<=Hp){
+          x.save();
+          x.beginPath();x.arc(cx,cy,radius,0,Math.PI*2);
+          x.clip();x.globalAlpha=Math.min(1,6*t,6*(1-t));
+          x.drawImage(canvas,-.6*cx,-.6*cy,1.6*Wp,1.6*Hp);
+          x.strokeStyle='rgba(58,32,16,.85)';x.lineWidth=5*dpr;x.stroke();
+          x.strokeStyle='#f2cf88';x.lineWidth=2.8*dpr;x.stroke();
+          x.restore();
+        }
+      }
+      return;
     }
     // 겨냥 고리(터치·키보드는 화면 가운데를 겨냥한다)
     if (!FP.mouse && !FP.ap && !G.UI.blocking() && !MAG.press) {
@@ -2944,7 +2897,7 @@ G.Space = (() => {
 
   return {
     evidencePhoto, init, start, stop, clear, resize, fit: resize, update, draw, refresh, focus, unfocus, zoomBy, refreshPlayer, nameOf, optsOf,
-    act, back, reach, toggles, setLocal, pick: pickAt, pickTap, nudge, under: lookUnder, shake, fx, jolt, paintHand,
+    act, back, reach, toggles, setLocal, pick: pickAt, pickTap, nudge, under: lookUnder, shake, fx, jolt,
     goTo: (p) => goToEntity(entryOfProp(p)),   // "지금 할 일" 줄을 누르면 그 물건으로
     canMove: (p) => canMove(entryOfProp(p)),
     canInspect: (p) => mayInspect(entryOfProp(p)),

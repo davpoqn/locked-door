@@ -29,6 +29,10 @@ try {
   const queue=new Map(),errors=[];
   ws.onmessage=e=>{
     const msg=JSON.parse(e.data);
+    if(msg.method==='Runtime.consoleAPICalled'&&['warning','error'].includes(msg.params.type)){
+      const line=msg.params.args.map(x=>x.value||x.description||'').join(' ');
+      if(/Object contact|Shader Error|VALIDATE_STATUS|WebGL: INVALID/.test(line))errors.push(line);
+    }
     if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description);
     if(!msg.id||!queue.has(msg.id))return;
     const [res,rej]=queue.get(msg.id);queue.delete(msg.id);
@@ -131,8 +135,8 @@ try {
     };
     window.motion=(id,phase)=>{
       const e=d.entries.find(e=>e.id===id);
-      const pt=d.project(d.contactPoint(e));
-      const g=d.FP.gesture=G.FieldHands.begin(e.p,pt.x/innerWidth,pt.y/innerHeight,false);
+      G.Contact194.end(d.FP.gesture);
+      const g=d.FP.gesture=G.Contact194.begin(e.p,e.group,d.contactPoint(e));g.entry=e;
       g.start-=g.duration*phase;
       return g.style;
     };
@@ -236,8 +240,8 @@ try {
     console.log('actual tap',await run('({begun:c.beganSearch,seen:st.seen,blocking:G.UI.blocking()})'));
     await check('c.beganSearch');
     await run('G.UI.hide();G.Inspect.close();true');await enter('1.1');
-    await run(`window.played=[];const showHand=G.FieldHands.render;
-      G.FieldHands.render=(...args)=>{if(showHand(...args))played.push(args[1].style);return true};
+    await run(`window.played=[];const draw=G.Contact194.draw;
+      G.Contact194.draw=(...args)=>{const ok=draw(...args);if(args[0]?.cmd&&!args[0].failed)played.push(args[0].cmd);return ok};
       G.Inspect.show({model:'01-yellow-room:pavilion-door',kind:'wall',opts:{},title:'별채 현관문',html:'현관 창 밑까지'});true`);
     for(const kind of ['knock','rub','shake','lift','push','flick','dbl']){
       await run('G.Inspect.gesture("'+kind+'",190,230,1);true');await sleep(625);
@@ -246,12 +250,12 @@ try {
     console.log('close-up',played);assert.equal(played.length,7);
     await run('G.Inspect.close();true');
   }else if(process.argv.includes('--film')){
-    // Capture the in-engine bones at fixed intervals on the software renderer.
+    // Capture the in-engine contact frames at fixed intervals on the software renderer.
     // Match the timeline to elapsed in-game time, not screenshot readback time.
     fs.mkdirSync(path.join(out,'frames'),{recursive:true});
     await run(`G.Save.data.how2={field192:true};
-      const original=G.FieldHands.render;window.framesOK=0;
-      G.FieldHands.render=(...args)=>{const ok=original(...args);if(!ok)throw Error("hand rig not rendered");framesOK++;return ok};
+      const original=G.Contact194.draw;window.framesOK=0;
+      G.Contact194.draw=(...args)=>{const ok=original(...args);if(args[0]?.failed)throw Error("contact failed");if(args[0])framesOK++;return ok};
       window.sampleMotion=(id,f)=>{
         d.renderer.render=paint;
         if(f<0)d.stopApproach();else motion(id,f);
@@ -281,7 +285,9 @@ try {
     await run('focusOn("bush",9.83,12.1);true');await take('bush','leaves-action');
     await run('G.Avatar.save("f");G.Hero3D.load("f")');await enter('1.1');
     await run('focusOn("pdoor",7.78,12.53);true');await take('pdoor','handle-action');
+    await run('focusOn("pmess",7.78,12.53);true');await take('pmess','trail-action');
     await enter('1.2');await run('focusOn("lavdoor",2.4,3.03);true');await take('lavdoor','glass-action');
+    await enter('1.3');await run('focusOn("deskW",1.88,4.0);true');await take('deskW','drawer-action');
   }else if(!process.argv.includes('--photos')){
     await prove('1.1');await size(844,390);await prove('1.2');
   }else{
@@ -297,7 +303,7 @@ try {
     await run('focusOn("bush",9.83,12.1);true');
     await poseShot('bush',.63,'leaf');
     await enter('1.2');await shot('indoors');
-    console.log(await run('d.entries.map(e=>[e.id,e.p.name,e.p.at,G.FieldHands.kind(e.p)])'));
+    console.log(await run('d.entries.map(e=>[e.id,e.p.name,e.p.at,G.Contact194.kind(e.p)])'));
     await size(844,390);await run('frame();frame();true');await shot('inside-wide');
     await enter('6.2');await shot('hall');
   }

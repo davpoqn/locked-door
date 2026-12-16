@@ -30,3 +30,8 @@
 @media (orientation:landscape) and (max-height:440px) {
   .view-fp #screen-play.active #field-stick {bottom:max(10px,env(safe-area-inset-bottom))}
 }
+/* A tap is acknowledged even on empty ground. No persistent target marks. */
+#touch-focus{width:29px;height:29px;border:1.5px solid #ffda8d;box-shadow:0 0 3px #352211,inset 0 0 3px #352211}
+#touch-focus.show{animation:touch194 .20s ease-out forwards}
+@keyframes touch194{0%{opacity:.95;transform:translate(-50%,-50%) scale(.53)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.52)}}
+@media(prefers-reduced-motion:reduce){#touch-focus.show{animation:focus-static .18s linear}}
