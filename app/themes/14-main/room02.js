@@ -9,7 +9,7 @@ G.registerRoom('14-main', 2, {
   view: 'top',   // 화장실과 옆방 침실 두 구역이 칸막이로 나뉜다
   size: [9.0, 4.5], height: 3.3, cut: 's',
   floor: '#8a6440', floorTile: 0.45, floorStyle: 'boards', wall: '#e7d6cc', walls: { e: '#e4dccb' }, skirting: 0x5e4128,
-  partitions: [{ from: [4.2, 0], to: [4.2, 4.5], gaps: [[2.0, 2.8]] }],   // 화장실 | 침실
+  partitions: [{ from: [4.2, 0], to: [4.2, 4.5], gaps: [[2.0, 2.8]], full:true }],   // 화장실 | 침실
   mood: 'night',
   ambience: ['wind', 'crowd'],
   lights: [

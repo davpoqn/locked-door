@@ -92,7 +92,7 @@ G.registerRoom('12-crystal-stopper', 0, {
       actions: [{ label: '수화기를 귀에 댄다', if: '!call', set: 'call', say: '« Allô ! Allô !… Êtes-vous là ?… Le secours est en marche… des agents… des soldats… » 교환양이 아직 부르고 있다. 그 뒤로 웅성거림이 다가온다. 앙기앵 읍내 쪽, 순환도로를 따라서다.' }] },
     { id: 'placard0', model: 'office-placard', at: [1.4, 0], rot: 0, if: '!has:leo_keys&!placard_open', name: '큰 자물쇠 벽장',
       look: '참나무 붙박이 벽장. 오른쪽 문짝에 무쇠 상자 자물쇠가 달렸다. 열쇠 구멍 가운데에 가는 쇠 핀이 솟아 있고, 구멍 둘레에 홈이 셋 파였다. 열쇠가 없으면 열리지 않는다.' },
-    { id: 'placard', model: 'office-placard', at: [1.4, 0], rot: 0, if: 'has:leo_keys|placard_open', state: { open: 'placard_open', empty: 'got_stopper' }, name: '큰 자물쇠 벽장',
+    { id: 'placard', model: 'office-placard', at: [1.4, 0], rot: 0, if: 'has:leo_keys|placard_open', opts: { separate: true }, state: { open: 'placard_open', empty: 'got_stopper' }, name: '큰 자물쇠 벽장',
       look: '무쇠 상자 자물쇠. 열쇠 구멍 가운데에 가는 쇠 핀이 솟아 있고, 구멍 둘레에 홈이 셋 파였다.',
       looks: [{ if: 'placard_open', text: '선반 넷. 은 식기 상자, 접은 리넨, 빈 병들. 가운데 선반에 작은 벨벳 받침이 있다. "오래된 성물함" 같은 것은 어디에도 없다.' }],
       lock: {
@@ -100,10 +100,12 @@ G.registerRoom('12-crystal-stopper', 0, {
         prompt: '배선실에서 주운 열쇠 꾸러미를 벽장에 대 본다. 자물쇠 구멍: <b>가운데 쇠 핀, 둘레 홈 셋.</b>',
         then: { set: 'placard_open', say: '열쇠가 핀에 끼워져 끝까지 들어가고, 홈 셋이 맞물리며 돌아간다. 벽장이 열렸다. 가운데 선반의 벨벳 받침 위에 작은 물건이 보인다. 챙겨서 현관으로 돌아가자.' },
       } },
-    { id: 'stopperp', model: 'sample-stopper', at: [1.4, 0.3], y: 1.25, if: 'placard_open&!got_stopper', take: 'stopper', name: '가운데 선반의 작은 물건',
+    { id: 'stopperp', model: 'sample-stopper', at: [1.4, 0.28], y: 1.349, if: 'placard_open&!got_stopper', take: 'stopper', name: '가운데 선반의 작은 물건',
       look: '벨벳 받침 위의 작은 크리스털 마개 하나. 질베르가 찾던 "작은 물건"이다.' },
     { id: 'owin', model: 'casement-window', at: [0, 1.2], rot: 90, name: '배선실 창',
       look: '유리창은 열리지만 덧창이 꿈쩍도 하지 않는다. 바깥에서 쇠막대로 걸어 고정해 두었다.' },
+    {model:'enghien-verriere',at:[2.3,2.4],deco:true,solid:false,opts:{width:4.6,gap:[3.2,4.05]}},
+    {model:'enghien-verriere',at:[4.6,3],rot:-90,deco:true,solid:false,opts:{width:6,gap:[2.75,3.65]}},
   ],
   solution: '열쇠는 라(빈 대롱, 홈 셋). 결론은 레오나르 / 순환도로 쪽 / 현관 층계. 7시 40분 기차를 탔어야 할 레오나르가 돌아와 저녁을 먹다 묶였고, 의자째 수화기를 떨어뜨려 구조를 청했다. 경찰은 읍내에서 순환도로로 와 뒷문을 두드린다. 배선실 창은 막혔고 2층은 막다른 곳이니, 호수 쪽 현관 층계로 나간다.',
   hints: [

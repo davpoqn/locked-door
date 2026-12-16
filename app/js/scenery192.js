@@ -173,6 +173,28 @@ G.Scenery192 = (() => {
           }
         }
       }
+      if(kind==='beach'){
+        // Broken silhouettes of headlands, leaving open water between them.
+        // Paint in the panorama itself so the coast can't obscure the trail.
+        const rim=random(key+' shoreline');
+        for(let row=0;row<2;row++){
+          const peaks=row?4:6;
+          for(let i=0;i<peaks;i++){
+            const mid=(i+.35+rim()*.22)*w/peaks;
+            const half=w/peaks*(.18+rim()*.17);
+            const ht=(key==='7.5'?23:31)*(row?.78:1)*(.68+rim()*.56);
+            wrap(mid,half,u=>{
+              const pts=[[u-half,306]];
+              for(let j=0;j<=90;j++){
+                const t=j/90,f=Math.sin(t*Math.PI);
+                const crest=f*(.78+.14*Math.cos(t*13+i)+.09*Math.sin(28*t))+rim()*.08;
+                pts.push([u-half+2*t*half,302-ht*crest]);
+              }
+              pts.push([u+half,306]);path(x,pts,p[3+row]+'cc');
+            });
+          }
+        }
+      }
       if(sea)cloud(x,w*.5,299,w*.55,10,p[1]+'63');
       if(!sea&&!elevated){
         for(let i=0;i<2200;i++){
@@ -742,6 +764,384 @@ G.Scenery192 = (() => {
       });
     }
   }
+  // Joinery fitted to existing walls. All panels are room-local and outside
+  // clickable groups. One solid batch per room regardless of profile count.
+  function joinery({rm,W,D,H},key){
+    const g=batch(), oak=0x553923,light=0x966c45,foot=0x36251c,bronze=0x89683f;
+    // Local origin on a wall face, +x along it, +z towards the viewer.
+    function plane(x,z,deg=0){
+      const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+      const point=(u,y,v)=>[x+u*c+v*s,y,z-u*s+v*c];
+      const box=(u,y,v,w,h,d,tone)=>{
+        if(Math.min(w,h,d)<=0)return;
+        const corners=[[u-w/2,v+d/2],[u+w/2,v+d/2],[u+w/2,v-d/2],[u-w/2,v-d/2]];
+        const b=corners.map(([i,j])=>point(i,y-h/2,j)),t=corners.map(([i,j])=>point(i,y+h/2,j));
+        for(let j=0;j<4;j++){
+          const k=(j+1)%4;
+          g.quad(b[j],b[k],t[k],t[j],rgb(tone,j%2?.76:.88),rgb(tone));
+        }
+        g.quad(...t,rgb(tone,1.1));g.quad(...b.reverse(),rgb(tone,.59));
+      };
+      return {point,box};
+    }
+    const world=plane(0,0).box;
+    if(key==='11.9'){
+      // A pull-out reading slide supported by two folding stays. Books
+      // occupy x=2.354..2.746, z=.383..617, bottom=.900, glass z=.41.
+      const {point:p,box}=plane(2.55,.403);
+      box(0,.881,.12,.552,.038,.266,oak);
+      box(0,.878,.255,.565,.039,.017,foot);
+      box(0,.889,.264,.548,.005,.004,bronze);
+      for(const s of [-1,1]){
+        box(s*.231,.778,.016,.038,.175,.031,foot);
+        box(s*.231,.851,.125,.032,.021,.202,light);
+        for(const offset of [-.01,.01]){
+          const x=s*.231+offset;
+          g.quad(p(x,.708,.022),p(x,.734,.022),p(x,.852,.198),p(x,.84,.217),rgb(0x42311c),rgb(0xac8550));
+        }
+        box(s*.231,.724,.033,.028,.023,.013,bronze);
+        box(s*.25,.9,.117,.013,.014,.24,light);
+      }
+    }
+    if(key==='7.11'){
+      // Mountain shoulder beyond the old well, never a second clue on the
+      // playable side of the grove. The upper edge falls into the tree line.
+      const r=random('well ridge'),far=batch();
+      for(let j=0;j<2;j++){
+        const z=j?-12:-22,top=j?7.5:10.7;
+        let prev;
+        for(let i=0;i<=120;i++){
+          const t=i/120,px=-40+t*W*4,crest=.77+.15*Math.sin(13*t+j)+.1*Math.cos(21*t-j)+.05*r();
+          const y=top*crest*Math.sin(t*Math.PI);
+          if(prev)far.quad([prev[0],0,z],[px,0,z],[px,y,z],prev,rgb(0x3b3634),rgb(j?0x423d40:0x735961));
+          prev=[px,y,z];
+        }
+      }
+      far.flush(new T.MeshBasicMaterial(),'Ridge behind the pines');
+    }
+    if(key==='7.12'){
+      // Thin stratified limestone returns on the exposed ends of the tubes.
+      // Leave both the centre and the original pick triangles untouched.
+      function mouth(q,rx,ry,side,r){
+          let prev;
+          for(let i=0;i<=24;i++){
+            const a=Math.PI*i/24,t=Math.cos(a)*rx,y=Math.sin(a)*ry;
+            const dr=1.08+.075*r()+.055*Math.sin(a*5);
+            const row=[q(t*.985,y*.985,side+.009),q(t*dr,y*dr,side-(.015+r()*.086)),q(t*1.05,y*1.04,side-.23)];
+            if(prev){
+              g.quad(prev[0],row[0],row[1],prev[1],rgb(0x302923),rgb(0x6c604e,.84+r()*.21));
+              g.quad(prev[1],row[1],row[2],prev[2],rgb(0x635848),rgb(0x463c31));
+            }
+            prev=row;
+          }
+      }
+      for(const p of rm.props){
+        const r=random('limestone'+p.at);
+        if(p.model==='cave-hall'){
+          for(const a of [.3,1.5,2.6,3.7,5]){
+            const radius=1/Math.hypot(Math.cos(a)/3.2,Math.sin(a)/2.8);
+            const {point:q}=plane(...p.at,90-a*360/tau);
+            mouth(q,.55,1.3,radius+1.25,r);
+          }
+        }
+        if(p.model==='cave-crawlway'||p.model==='cave-passage'){
+          const crawl=p.model==='cave-crawlway';
+          for(const angle of [0,180]){
+            const {point:q}=plane(...p.at,(p.rot||0)+angle);
+            mouth(q,crawl?.36:.65,crawl?.62:1.45,1,r);
+          }
+        }
+      }
+      // Keep the hotel-style skirting and cornice behind a continuous,
+      // non-interactive bed of wet rock. No open ledge over the clue trail.
+      const r=random('grotto');
+      for(const [x,z,a,w] of [[0,0,0,W],[W,0,-90,D],[W,D,180,W],[0,D,90,D]]){
+        const {point:q}=plane(x,z,a);
+        let prev;
+        const n=Math.ceil(w/.48);
+        for(let i=0;i<=n;i++){
+          const u=i*w/n;
+          const row=[q(u,0,.16),q(u,.46+r()*.32,.09+r()*.095),q(u,H-.73+r()*.3,.08+r()*.1),q(u,H-.04,.21+r()*.1),q(u,H-.04,.01)];
+          if(prev)for(let j=1;j<row.length;j++)
+            g.quad(prev[j-1],row[j-1],row[j],prev[j],rgb(0x362f2c,.85+r()*.21),rgb(0x211f1e));
+          prev=row;
+        }
+      }
+      g.quad([0,H-.035,0],[W,H-.035,0],[W,H-.035,D],[0,H-.035,D],rgb(0x2d2823));
+    }
+    // Half-height partitions in the floor plans have very different jobs.
+    // Retain openings, landing parapets and sight lines at standing height.
+    const screens=['2.5','3.4','4.11','6.3','7.2','7.3','9.0','9.5','12.0','12.6','13.4','13.9','18.3','18.11'];
+    if(screens.includes(key)){
+      const stair=key==='9.0'||key==='9.5',villa=key.startsWith('12.'),library=key.startsWith('13.');
+      for(const wall of rm.partitions){
+        const [x,z]=wall.from,[a,b]=wall.to,len=Math.hypot(a-x,b-z);
+        const {box}=plane(x,z,x===a?-90:0);
+        const start=x===a?z:x,depth=(wall.t||.12),y=wall.h||1.1;
+        const gaps=(wall.gaps||[]).map(([i,j])=>[i-start,j-start]);
+        if(!stair&&!villa&&y<=1.1){
+          // A common head rail, projecting cornice and undercut. Leave a
+          // clear band at eye level instead of erasing the next room.
+          const beam=Math.min(2.22,H-.22);
+          box(len/2,beam,0,len,.124,depth+.046,oak);
+          box(len/2,beam-.068,0,len,.019,depth+.064,light);
+          box(len/2,H-.068,0,len,.136,depth+.012,foot);
+          if(H-beam>.35&&key!=='2.5'){
+            const n=Math.ceil(len/.84);
+            for(let j=0;j<n;j++)box((j+.5)*len/n,(H+beam-.074)/2,0,.026,H-beam-.198,.044,oak);
+          }
+        }
+        let from=0;
+        for(const [to,end] of [...gaps,[len,len]]){
+          const w=to-from,u=(from+to)/2;
+          if(w>.06){
+            box(u,.066,0,w,.13,depth+.035,foot);
+            box(u,.138,0,w,.021,depth+.048,library?0x65533b:oak);
+            if(!villa){
+              box(u,y+.026,0,w,.053,depth+.044,oak);
+              box(u,y+.054,0,w,.012,depth+.024,light);
+            }
+            if(stair){
+              // The Greene corridor is open over the stair, never glazed.
+              const n=Math.ceil(w/1.85);
+              for(let i=0;i<=n;i++){
+                const q=from+.06+(w-.12)*i/n;
+                box(q,.533,0,.097,1.062,.186,oak);
+                box(q,1.052,0,.126,.051,.206,foot);
+                box(q,1.084,0,.105,.018,.18,bronze);
+              }
+            }else if(!villa){
+              const height=library?y+.06:Math.min(H,2.28);
+              for(const q of [from+.034,to-.034]){
+                box(q,height/2,0,.066,height,depth+.028,oak);
+                box(q,.123,0,.085,.246,depth+.054,foot);
+              }
+            }
+          }
+          if(end>to){
+            const mid=(to+end)/2;
+            if(villa){
+              box(mid,.008,0,end-to,.016,.213,oak);
+              for(const s of [-1,1])box(mid,.016,.084*s,end-to,.005,.015,bronze);
+            }
+            if(library){
+              box(mid,2.238,0,end-to+.15,.155,.166,oak);
+              box(mid,2.31,0,end-to+.206,.039,.193,light);
+            }
+          }
+          from=end;
+        }
+      }
+      if(key==='4.11'){
+        // Back of the wall calendar stands at x=1.20. The two millimetre
+        // clearance keeps the page and pin exposed from the corridor.
+        const {box}=plane(1.2,8.6,-90);
+        box(0,1.625,-.027,.594,1.038,.05,oak);
+        for(const side of [-1,1])box(side*.298,1.625,0,.036,1.057,.087,foot);
+        box(0,1.88,.009,.548,.023,.035,light);
+      }
+      if(key==='12.0'){
+        const {box}=plane(6.2,0);
+        box(0,2.42,.053,1.29,.056,.104,oak);
+        box(0,2.46,.057,1.31,.029,.118,light);
+        box(0,.012,.056,1.11,.023,.141,foot);
+        for(const s of [-1,1]){
+          box(s*.547,1.191,.058,.041,2.379,.024,foot);
+          box(s*.521,1.193,.057,.011,2.366,.026,light);
+          box(s*.53,.119,.059,.105,.236,.079,oak);
+        }
+      }
+      if(key==='13.9'){
+        // Shallow header above the glazed entrance, clear of the door.
+        world(8,2.61,7,15.96,.073,.2,foot);
+        world(8,2.665,7,15.96,.047,.222,light);
+      }
+    }
+    if(key==='12.2'){
+      // Lamartine vestibule. Continue the dado and break the blank end
+      // into three raised panels, with no new door or handle.
+      const {box}=plane(W,D,180);
+      box(W/2,1.076,.054,W,.079,.113,oak);
+      box(W/2,1.125,.057,W,.02,.126,light);
+      box(W/2,.113,.065,W,.22,.132,foot);
+      for(let i=0;i<3;i++){
+        const center=(i+.5)*W/3;
+        for(const s of [-1,1]){
+          box(center+s*.677,2.329,.06,.038,1.954,.113,0x997852);
+          box(center,2.329+s*.96,.06,1.331,.035,.113,0x997852);
+        }
+      }
+    }
+    if(key==='12.11'){
+      const {box}=plane(10,3.6,-90);
+      for(const s of [-1,1]){
+        box(s*.627,1.878,.055,.042,1.46,.061,bronze);
+        box(s*.646,1.878,.048,.025,1.459,.049,foot);
+        box(s*.62,2.602,.06,.083,.08,.073,light);
+      }
+      box(0,2.626,.065,1.387,.052,.11,bronze);
+    }
+    if(key==='13.1'){
+      // The central chapel projects 1.4 m beyond the two wings.
+      // Keep the recessed strip under the big arch clear of the door.
+      for(const [a,b] of [[0,2.66],[5.35,6.4],[11.6,18]]){
+        const w=b-a,x=(a+b)/2;
+        world(x,.133,2.509,w,.266,.188,0x594c40);
+        world(x,.297,2.509,w,.072,.231,0x938670);
+        world(x,.362,2.487,w,.061,.161,0x756551);
+        if(w>2.6){
+          for(const end of [a+.158,b-.158]){
+            world(end,2.435,2.505,.175,4.25,.214,0x6b6051);
+            world(end,.537,2.532,.294,.402,.256,0x89806b);
+            world(end,.787,2.542,.316,.083,.262,0xa19981);
+          }
+        }
+      }
+      // The bays end at different distances from the chapel. Stop at
+      // their actual reveals, so the masonry never crosses a shutter.
+      for(const [a,b] of [[5.345,6.402],[11.598,13.574]]){
+        const x=(a+b)/2,w=b-a;
+        for(let row=0;row<10;row++){
+          world(x,.601+.427*row,2.463,w,.419,.089,row%2?0x574d43:0x5c5247);
+        }
+        world(x,4.69,2.495,w,.1,.172,0x55483b);
+        world(x,4.828,2.516,w,.176,.214,0x85755e);
+        world(x,4.95,2.502,w,.066,.192,0x584a3b);
+      }
+      for(const x of [1.6,14.4,16.6]){
+        world(x,.557,2.472,1.732,.353,.144,0x675b4d);
+        world(x,.714,2.515,1.735,.065,.224,0x887962);
+      }
+    }
+    if(key==='13.2'){
+      // A projecting cornice ties the partition leaves to the arch.
+      const {box}=plane(8,0,-90);
+      for(const [a,b] of [[0,5.49],[9.51,13]]){
+        const x=(a+b)*.5,w=b-a;
+        box(x,.145,0,w,.287,.183,foot);
+        box(x,.3,0,w,.042,.212,0x94774d);
+        box(x,4.68,0,w,.182,.25,0x91744f);
+        box(x,4.55,0,w,.044,.21,foot);
+        box(x,4.821,0,w,.108,.34,0xb69565);
+      }
+    }
+    if(key==='14.17'){
+      // Luggage racks above the carriage blinds. Slats leave room for the
+      // original daylight, the central aisle and the folds of each curtain.
+      for(const s of [-1,1]){
+        const {box}=plane(s>0?W:0,D/2,s>0?-90:90);
+        box(0,1.693,.066,D-.22,.068,.122,oak);
+        for(const v of [.068,.149,.23,.31])box(0,1.835,v,D-.33,.029,.039,bronze);
+        box(0,1.861,.362,D-.3,.074,.049,oak);
+        for(let z=.2;z<D;z+=1.7){
+          box(z-D/2,1.804,.181,.034,.042,.375,foot);
+          box(z-D/2,1.758,.067,.032,.068,.125,bronze);
+        }
+      }
+    }
+    if(key==='15.11'){
+      const {box}=plane(W,3,-90);
+      for(const x of [-1.253,1.253]){
+        box(x,1.278,.059,.11,2.556,.112,oak);
+        box(x,.158,.082,.143,.316,.166,foot);
+        box(x,2.49,.084,.135,.134,.147,light);
+      }
+      box(0,2.608,.099,2.68,.118,.208,oak);
+      box(0,2.69,.117,2.76,.05,.249,foot);
+      for(const [l,v] of [[-3,-1.31],[1.31,3]]){
+        const a=(l+v)/2,w=v-l;
+        box(a,1.13,.065,w,.082,.111,oak);
+        box(a,1.186,.064,w,.026,.15,light);
+        box(a,.14,.05,w,.28,.102,foot);
+      }
+      // Thin tile band aligned to the rear wall. Wayfinding only, no
+      // new markings or questions on the floor.
+      for(const z of [.59,.718,D-.59,D-.718])world(W/2,.003,z,W-.12,.003,.036,0x655544);
+    }
+    if(key==='19.5'||key==='19.9'){
+      for(const p of rm.props)if(p.model==='prof-window'){
+        const {box}=plane(...p.at,p.rot||0);
+        box(0,.802,.197,1.18,.062,.173,0x665441);
+        box(0,.756,.173,1.12,.035,.079,0x483a2d);
+        box(0,3.167,.182,1.23,.076,.109,0x635340);
+        for(const s of [-1,1])box(s*.558,1.95,.156,.032,2.253,.062,0x725a41);
+      }
+      for(const [x,z,r,w] of [[0,0,0,W],[W,0,-90,D],[W,D,180,W],[0,D,90,D]]){
+        const {box}=plane(x,z,r);
+        box(w/2,3.39,.118,w,.077,.25,0x675440);
+        box(w/2,3.48,.139,w,.105,.287,0x867259);
+      }
+      // The "desk" is a demonstration table on a vast terrazzo floor.
+      // Use a period inlaid rectangular border, never a raised obstacle.
+      for(const s of [-1,1])for(const [off,w,c] of [[0,.062,0x6d674f],[.1,.022,0x9c8b6d]]){
+        const dx=2.61+off,dz=3.53+off;
+        world(11.6,.022,5.46+s*dz,2*dx+w,.002,w,c);
+        world(11.6+s*dx,.022,5.46,w,.002,2*dz-w,c);
+      }
+    }
+    if(key==='19.6'){
+      for(const p of rm.props)if(p.model==='red-brick-wall'){
+        const {box}=plane(...p.at,p.rot||0);
+        box(0,.144,.345,1.818,.288,.048,0x544d43);
+        box(0,.307,.348,1.818,.043,.061,0x887965);
+        if(p.opts?.pier){
+          box(0,.246,.422,.508,.489,.082,0x675548);
+          box(0,.512,.425,.53,.049,.09,0x8d806c);
+        }
+      }
+    }
+    if(key==='14.15'){
+      // Stone voussoirs around the paired dark planes of the old gate.
+      // The model is staged at 35% scale behind the tram signal.
+      const {box,point:p}=plane(8,2.296);
+      for(let i=0;i<17;i++){
+        const q=(angle,r)=>p(Math.cos(angle)*r,1.82+Math.sin(angle)*r,.002);
+        const a=Math.PI*(i+.01)/17,b=Math.PI*(i+.99)/17,r=i===8?1.154:1.096;
+        g.quad(q(a,.874),q(b,.874),q(b,r),q(a,r),rgb(0x675e54),rgb(i%2?0x90857a:0xa19789));
+        const mid=p(0,1.82,0);
+        g.quad(mid,q(Math.PI*i/17,.877),q(Math.PI*(i+.5)/17,.877),q(Math.PI*(i+1)/17,.877),rgb(0x120f0e));
+      }
+      for(const s of [-1,1]){
+        for(let j=0;j<6;j++)box(s*.984,.15+j*.303,.001,.226,.297,.03,j%2?0x867d70:0x928a7a);
+        box(s*.999,1.81,.005,.286,.078,.041,0xa69b81);
+      }
+    }
+    if(key==='14.18'){
+      // Mount the balustrade in a parapet rather than on a floating edge.
+      for(const [x,z,w,d] of [[W/2,.15,W,.25],[.15,D/2,.25,D-.4],[W-.15,D/2,.25,D-.4]]){
+        world(x,.07,z,w,.14,d,0x564c4a);world(x,.152,z,w+.04,.032,d+.04,0x948378);
+      }
+    }
+    if(key==='5.3'){
+      const {box}=plane(9.6,8.8,50);
+      for(const s of [-1,1]){
+        box(0,1.941,s*.95,2.62,.114,.062,0x343e32);
+        box(0,1.884,s*.959,2.62,.021,.065,0x798069);
+        for(const x of [-1.16,1.16]){
+          box(x,1.014,.91*s,.067,1.784,.047,0x333e2e);
+          box(x,.19,.916*s,.073,.114,.05,0x777655);
+        }
+        for(let j=0;j<10;j++)
+          box(1.207*s,.226+.191*j,0,.022,.017,1.78,0x384330);
+        for(let j=0;j<5;j++){
+          const z=(j+.5)*.17;
+          box(1.217,2.515-z*.61,z*s,.055,.118,.185,0x333e2e);
+        }
+      }
+    }
+    if(key==='19.1'||key==='19.10'||key==='19.4'){
+      // Cast-in-place floor cove with a dark return into the two corners.
+      // Stop short of both the serving hatch and the rear iron bedposts.
+      const {box}=plane(0,D,90);
+      box(D/2,.121,.156,D-.32,.026,.025,0x3c4543);
+      box(D/2,.025,.158,D-.32,.043,.034,0x222c2a);
+      for(const x of [.176,D-.176]){
+        box(x,H*.5,.16,.023,H,.02,0x394240);
+      }
+    }
+    g.flush(new T.MeshLambertMaterial(),'Architectural returns');
+  }
+
   function dress(env){
     clear();
     const {rm,roomG,n}=env;
@@ -752,6 +1152,7 @@ G.Scenery192 = (() => {
     const key=parseInt(rm.theme)+'.'+n;
     if(rm.outdoor)outdoors(env,key);else indoors(env,key);
     surfaces(env,key);
+    joinery(env,key);
   }
   return {dress,clear};
 })();

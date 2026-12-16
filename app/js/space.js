@@ -164,7 +164,7 @@ G.Space = (() => {
   }
 
   // Cases and practice share a camera. Temporary inspection poses are never saved.
-  const obs={active:false,zoom:1,home:null,stops:null,phase:'idle',held:false,deferred:null};
+  const obs={active:false,zoom:1,home:null,stops:null,phase:'idle',held:false,touching:false,coached:null,deferred:null};
   const observationActive=()=>obs.active;
   function setFieldZoom(value){
     obs.zoom=clamp(value,1,2.65);
@@ -176,6 +176,31 @@ G.Space = (() => {
     if(!obs.active||obs.home)return;
     st.fpx=FP.stand.x;st.fpz=FP.stand.z;
     st.yaw=FP.yaw;st.viewPitch=FP.pitch;st.fieldZoom=obs.zoom;
+  }
+  // The practice guide can turn the current view once after a completed
+  // manual step. It cannot approach an item, grant it or run in a live case.
+  function practiceFocus(id){
+    if(!obs.active||room?.theme!=='00-tutorial'||!fpMode()||obs.home||obs.touching||
+      FP.drag||FP.target||FP.gesture||G.UI.blocking()||G.Menu?.isOpen)return false;
+    const e=entries.find(a=>a.id===id);
+    if(!e?.interactive||!e.visible||!e.group?.visible||e.behindDoor||!e.box)return false;
+    const r=canvas.getBoundingClientRect();
+    if(!r.width||!r.height)return false;
+    const guide=$('post-guide'),bottom=guide&&!guide.hidden?guide.getBoundingClientRect().bottom:0;
+    const p=e.center.clone();
+    if(id==='clock')p.y=e.box.min.y+.74*(e.box.max.y-e.box.min.y);
+    const dx=FP.stand.x-p.x,dz=FP.stand.z-p.z;
+    const distance=Math.hypot(dx,dz);
+    if(distance<.01)return false;
+    const y=clamp(Math.max(.56,((bottom-r.top)+r.height)*.5/r.height),.56,.78);
+    setFieldZoom(id==='clock'?clamp(distance*.39,1,1.6):1);
+    const correction=Math.atan((2*y-1)*Math.tan(camera.fov*Math.PI/360));
+    const angle=Math.atan2(dx,dz)-FP.yaw;
+    FP.yaw=FP.yawT=FP.yaw+Math.atan2(Math.sin(angle),Math.cos(angle));
+    FP.pitch=FP.pitchT=clamp(Math.atan2(p.y-FP.stand.y,distance)+correction,...PITCH);
+    obs.coached=id;
+    FP.mouse=null;FP.pickAt=-1e6;near=aimE=null;
+    rememberView();return true;
   }
   function restoreView(){
     const o=obs.home;
@@ -258,20 +283,63 @@ G.Space = (() => {
       if(t.path?.length)return t;
     }
   }
+  // Room-local viewpoints measured from actual taps on each visible surface.
+  // These are suggestions for the endpoint only. Every leg and the same
+  // contact/spot radius still apply to the current state of the room.
+  const surveyStops={
+    '1.1':{pdoor:[7.85,12.04]},
+    '1.4':{bceil:[1.85,1.8], toilette:[2.59,1.08], hat:[2.59,1.08]},
+    '1.10':{galwin:[8.57143,4.2]},
+    '2.1':{vent:[7.14645,2.25355]},
+    '2.2':{port:[3.28429,7.22]},
+    '2.3':{dress:[5.96471,4.48933], perfume:[5.96471,4.48933]},
+    '4.7':{benjo:[3.885,3]},
+    '4.12':{flower:[3.35156,3.51487]},
+    '6.3':{table:[2.68333,1.0375]},
+    '6.5':{door:[1.91667,2.52]},
+    '6.9':{brad:[1.38686,1.21314]},
+    '7.4':{mnote:[3.24,1.68171]},
+    '7.11':{gable:[6.80556,14.31818]},
+    '7.12':{tie:[2.76123,1.15218], refP:[12.54,7.7], cutend:[6.32627,4.27373]},
+    '8.3':{kn1:[1.82,4.92917], kn2:[1.36123,5.24782]},
+    '8.6':{w1:[3.03333,4.24667], e1:[15.16667,4.24667]},
+    '8.9':{oshi2:[3.12627,2.52627]},
+    '9.0':{rail:[0.944,2.73]},
+    '9.1':{shawl:[2.66,6.12]},
+    '9.2':{cord:[2.72222,0.87657]},
+    '9.7':{gross:[0.63778,6.135]},
+    '9.9':{buhl:[2.69231,4.55]},
+    '10.8':{futon:[3.24,2.56667]},
+    '11.2':{abura:[5.63806,2.50866]},
+    '13.1':{kumashiro:[4.846154,3.181818]},
+    '13.3':{lemon:[5.58,10.57692]},
+    '13.5':{sconce:[3.9375,4]},
+    '13.6':{rose:[6.18182,4.875]},
+    '14.2':{bed:[5.625,2.625]},
+    '14.9':{sujip:[7.42857,3]},
+    '14.17':{mid:[1.4,6]},
+    '15.1':{backhead:[10.7,2.4], gloves:[12.17623,5.61006]},
+    '15.3':{chock:[14.50182,9.72993]},
+    '15.12':{cab0:[17.8125,13.63636], cab1:[17.8125,13.63636]},
+    '16.4':{toko:[1.82,1.82]},
+    '16.6':{uramado:[1.02375,1.66]},
+    '18.3':{jacket:[4.6189,8.19]},
+    '18.9':{pine:[5.50857,5.4]},
+    '19.8':{daicho:[1.96123,4.35218]},
+  };
   function inspectTrip(e,point){
     if(!e?.interactive||!e.visible||e.behindDoor||!entries.includes(e)||!e.group.visible)return;
     const x=FP.stand.x,z=FP.stand.z,t={e,x:e.center.x,z:e.center.z,point};
-    // From beside the annex the door fills only a sliver of the frame.
-    // Prefer the landing before the generic already-within-reach shortcut.
-    if(room.theme==='01-yellow-room'&&G.Play.cur?.n===1&&e.id==='pdoor'){
-      const front={x:7.85,z:12.04};
-      if(!blocked(front.x,front.z)&&canReach(e,front.x,front.z,FP_REACH)){
-        const close=Math.hypot(x-front.x,z-front.z)<.001&&canReach(e,x,z,FP_REACH);
-        const route=close?[]:checkedPath(front,x,z);
+    if(point&&floorDetail(e))t.spot=roomG.worldToLocal(point.clone());
+    const stop=surveyStops[parseInt(room.theme,10)+'.'+G.Play.cur?.n]?.[e.id];
+    if(Array.isArray(stop)){
+      const stand={x:stop[0],z:stop[1]};
+      if(!blocked(stand.x,stand.z)&&atSpot(t,stand.x,stand.z)&&canReach(e,stand.x,stand.z,FP_REACH)){
+        const close=Math.hypot(x-stand.x,z-stand.z)<.001&&canReach(e,x,z,FP_REACH)&&atSpot(t,x,z);
+        const route=close?[]:checkedPath(stand,x,z);
         if(route){t.path=route;return t}
       }
     }
-    if(point&&floorDetail(e))t.spot=roomG.worldToLocal(point.clone());
     if(atSpot(t,x,z)&&canReach(e,x,z,FP_REACH)){t.path=[];return t}
     t.path=checkedPath(t,x,z);
     if(!t.path&&t.spot){t.spot=null;t.extended=false;t.path=checkedPath(t,x,z)}
@@ -291,17 +359,21 @@ G.Space = (() => {
       const p=t.point?roomG.worldToLocal(t.point.clone()):t.e.center;
       const angle=Math.atan2(u-p.x,v-p.z),r=Math.hypot(u-p.x,v-p.z);
       t.yaw=FP.yaw+Math.atan2(Math.sin(angle-FP.yaw),Math.cos(angle-FP.yaw));
-      t.pitch=clamp(Math.atan2(p.y-FP.stand.y,r),...PITCH);
+      // Allow the automatic close-up to reach the high skylight without
+      // changing normal drag limits or the saved exploration pose.
+      const pitchMax=room.theme==='12-crystal-stopper' && +G.Play.cur?.n===9 &&
+        t.e.id==='grille' ? 1.34 : PITCH[1];
+      t.pitch=clamp(Math.atan2(p.y-FP.stand.y,r),PITCH[0],pitchMax);
       t.zoom=Math.max(obs.home.zoom,1.24);
       // Optional per-object framing may change only the view, never the route
       // or the point used for reach and contact. Keep the validated defaults.
       try{
         const frame=G.Framing19?.aim?.({room,n:G.Play.cur?.n,entry:t.e,point:p.clone(),
-          x:u,z:v,eye:FP.stand.y,yaw:t.yaw,pitch:t.pitch,zoom:t.zoom,aspect:camera.aspect});
+          x:u,z:v,eye:FP.stand.y,yaw:t.yaw,pitch:t.pitch,pitchMax,zoom:t.zoom,aspect:camera.aspect});
         if(frame&&[frame.yaw,frame.pitch,frame.zoom].every(Number.isFinite)){
           const delta=frame.yaw-FP.yaw;
           t.yaw=FP.yaw+Math.atan2(Math.sin(delta),Math.cos(delta));
-          t.pitch=clamp(frame.pitch,...PITCH);
+          t.pitch=clamp(frame.pitch,PITCH[0],pitchMax);
           t.zoom=clamp(frame.zoom,1,2.65);
         }
       }catch(error){
@@ -317,12 +389,6 @@ G.Space = (() => {
     // Keep the pace of a short step. On long approaches, ease once per
     // journey, not at every small bend around a table or garden path.
     t.cruise=1.95+2.25*clamp((t.left-2)/8,0,1);
-    // Only when coming from the courtyard looking straight into the trellis,
-    // gently frame the landing during the walk. Never spin on a short step.
-    if(t.landing&&t.left>2.7&&z>t.z){
-      const angle=Math.atan2(Math.sin(FP.yaw),Math.cos(FP.yaw));
-      if(angle<.12&&angle>-.62){t.turn=.42-angle;t.distance=t.left}
-    }
     FP.walkT=FP.walkAmp=0;
     if(!t.e)showMark(t.x,t.z);
   }
@@ -393,7 +459,6 @@ G.Space = (() => {
       if(!clearLine(x,z,a,b)){stopApproach();return}
       FP.stand.x=a;FP.stand.z=b;
       t.left=Math.max(0,t.left-step);
-      if(t.turn)FP.yaw=FP.yawT=obs.home.yaw+t.turn*ease(clamp(1-t.left/t.distance,0,1));
       if(step>=len-1e-7)t.path.shift();
       const before=FP.walkT,offset=Math.PI*FIRST_STEP/STRIDE;
       FP.walkT+=step*Math.PI/STRIDE;
@@ -433,7 +498,13 @@ G.Space = (() => {
     if(model==='coach-bay'&&p.y<=.055)return p;
   }
   function fieldHit(x,y,label){
-    if(label)return label.visible&&label.group.visible&&label.interactive&&!label.behindDoor&&entries.includes(label)?{id:label.id,e:label}:{id:null};
+    if(label){
+      // A lock tag may briefly outlive the view that produced it. A wall
+      // between us and the lock must invalidate that old contact too.
+      if(!label.visible||!label.group.visible||!label.interactive||label.behindDoor||!entries.includes(label))return {id:null};
+      if(label.p.lock&&label!==near&&!canReach(label,FP.stand.x,FP.stand.z,Infinity))return {id:null};
+      return {id:label.id,e:label};
+    }
     if(FP.target?.shade>.64)return {id:null};
     const raw=pickAt(x,y);
     if(raw.x!==undefined)return {id:'@floor',x:raw.x,z:raw.z};
@@ -472,6 +543,7 @@ G.Space = (() => {
     const tracked=new Map();
     function resetField(){
       gesture?.cancel();tracked.clear();FP.drag=null;
+      obs.touching=false;
       if(obs.held)stopApproach();
     }
     function contactHit(e){
@@ -492,6 +564,7 @@ G.Space = (() => {
       const hit=label?contactHit(e):fieldHit(e.clientX,e.clientY);
       if(tracked.size){if(obs.home)stopApproach(true)}
       tracked.set(e.pointerId,hit);
+      obs.touching=true;
       gesture.down(e.pointerId,e.clientX,e.clientY,hit.id);
     }
     function moveField(e){
@@ -509,11 +582,14 @@ G.Space = (() => {
       rememberView();
     }
     function endField(e){
+      // Some touch screens deliver the last displacement only on release.
+      // Give that movement the same priority and slop as a regular drag.
+      if(tracked.size===1)moveField(e);
       const hit=tracked.get(e.pointerId);tracked.delete(e.pointerId);
       if(!room||G.UI.blocking()||G.Menu?.isOpen)return resetField();
       const end=contactHit(e);
       const result=gesture.up(e.pointerId,e.clientX,e.clientY,end?.id??null);
-      if(!tracked.size){FP.drag=null;FP.pickAt=-1e6;obs.held=false}
+      if(!tracked.size){FP.drag=null;FP.pickAt=-1e6;obs.held=false;obs.touching=false}
       if(result==='tap')fieldTap(hit,e.clientX,e.clientY);
       else if(!tracked.size){
         if(obs.home)stopApproach();
@@ -661,9 +737,10 @@ G.Space = (() => {
     texs.forEach((t) => t.dispose());
   }
 
-  let reachTimer=0;
+  let reachTimer=0,reachFrame=0;
   function stopApproach(keepView=false){
     clearTimeout(reachTimer);
+    cancelAnimationFrame(reachFrame);reachFrame=0;
     if(obs.active)$('touch-focus')?.classList.remove('show','inspect-pulse');
     obs.deferred=null;obs.held=false;
     if(obs.home){
@@ -684,7 +761,7 @@ G.Space = (() => {
     G.Direction?.clear();
     finishes?.dispose();finishes=null;
     stopApproach();
-    obs.active=false;obs.stops=null;obs.zoom=1;
+    obs.active=false;obs.stops=null;obs.zoom=1;obs.coached=null;
     walkT=walkAmp=FP.walkT=FP.walkAmp=pace.count=pace.speed=lastT=0;
     G.Casebook?.clear();
     if (G.dress?.made) { G.dress.made.forEach(m=>m.dispose()); G.dress.made=[]; }
@@ -1890,11 +1967,21 @@ G.Space = (() => {
       if(!obs.active)G.FX?.haptic?.('light');
       if(!st.held)G.Foley?.inspect?.(G.Play.cur,e.p);
     }
-    const finish=() => {
+    const finish=(settled=false) => {
       if(FP.gesture!==gesture)return;
-      if(obs.held){obs.deferred=finish;return}
+      if(document.hidden){stopApproach();return}
+      if(obs.held||obs.touching){obs.deferred=()=>finish(true);return}
+      // Never commit a delayed clue in the same busy task that expired its
+      // timer. Give pending input one paint boundary and recheck identity.
+      if(obs.active&&!settled){
+        reachFrame=requestAnimationFrame(()=>{
+          reachFrame=0;
+          if(FP.gesture===gesture)reachTimer=setTimeout(()=>finish(true),0);
+        });
+        return;
+      }
       G.Contact194.end(gesture);FP.gesture=null;
-      if(room&&fpMode()&&entries.includes(e)&&e.visible&&!e.behindDoor&&!G.UI.blocking()&&!G.Menu?.isOpen&&canReach(e,FP.stand.x,FP.stand.z,FP_REACH)){
+      if(room&&fpMode()&&entries.includes(e)&&e.visible&&e.group?.visible&&!e.behindDoor&&!G.UI.blocking()&&!G.Menu?.isOpen&&canReach(e,FP.stand.x,FP.stand.z,FP_REACH)){
         if(obs.home)obs.phase='reading';
         onExamine(e.p);
       }else if(obs.home)stopApproach();
@@ -2203,6 +2290,9 @@ G.Space = (() => {
            !owner.p.lock && !(owner.faded && owner.fade<.5))e=owner;
       }
       if (found) {
+        // A finish (e.g. wallpaper with a handprint) is decorative. Only
+        // a real wall mesh must stop even the short surface picking ray.
+        if(obs.active&&m.userData.wall)break;
         if (h.distance > found.d + 0.12) break;
         if (e && e.visible && e.interactive && e !== found.e) return { e, point: h.point };
         continue;
@@ -2460,7 +2550,10 @@ G.Space = (() => {
     if (path) return path;
     // 좁은 통로에서는 격자를 한 번 더 잘게 나누고 손이 닿는 실제 거리까지 허용한다.
     // 큰 야외 맵은 탐색할 칸 수를 제한한다.
-    const spacing = clamp(Math.sqrt(W*D/120000),.08,.2);
+    // The seated passenger and the aisle leave a valid centre line only
+    // between z=1.251 and 1.270. Sample it without shrinking either body.
+    const aisle=obs.active&&room.theme==='15-tomurai'&&G.Play.cur?.n===0;
+    const spacing = aisle ? .04 : clamp(Math.sqrt(W*D/120000),.08,.2);
     t.extended = true;
     // 조감에서도 벽난로 선반 안쪽의 작은 물건에는 제자리에서 팔을 뻗는다.
     return routeGrid(t,startX,startZ,spacing,fpMode() ? FP_REACH-.025 : .88);
@@ -2625,11 +2718,24 @@ G.Space = (() => {
       n.replaceWith(frag);
     }
   }
-  function clearReticle(sp,r,hw,h){
+  // Apply the final bounds after shifting a tag away from a face or the
+  // reticle. The canvas can extend past its parent while the device rotates.
+  function fitFieldTag(el,sp,r,host){
+    const hw=Math.ceil(el.offsetWidth/2),h=el.offsetHeight;
     const x=r.left+r.width*.5,y=r.top+r.height*.5;
-    if(Math.abs(sp.x-x)>hw+16||sp.y<=y-16||sp.y-h>=y+16)return;
-    if(y-16-h>=r.top+60)sp.y=y-16;
-    else if(y+16+h<=r.bottom-10)sp.y=y+16+h;
+    const left=Math.max(r.left,host.left,0),right=Math.min(r.right,host.right,innerWidth);
+    const guide=$('post-guide');
+    const top=Math.max(r.top+60,host.top,0,guide&&!guide.hidden?guide.getBoundingClientRect().bottom+6:0);
+    const bottom=Math.min(r.bottom,host.bottom,innerHeight)-10;
+    sp.x=clamp(sp.x,left+hw+8,right-hw-8);
+    sp.y=clamp(sp.y,Math.min(top+h,bottom),bottom);
+    if(Math.abs(sp.x-x)<=hw+16&&sp.y>y-16&&sp.y-h<y+16){
+      if(y-16-h>=top)sp.y=y-16;
+      else if(y+16+h<=bottom)sp.y=y+16+h;
+    }
+    const min=left-host.left+hw+8,max=right-host.left-hw-8;
+    el.style.left='clamp(calc('+min+'px + env(safe-area-inset-left, 0px)), '+(sp.x-host.left)+'px, calc('+max+'px - env(safe-area-inset-right, 0px)))';
+    el.style.top='min('+(sp.y-host.top)+'px, calc('+(bottom-host.top)+'px - env(safe-area-inset-bottom, 0px)))';
   }
   function draw(time) {
     if (!room || !renderer) return;
@@ -2689,11 +2795,13 @@ G.Space = (() => {
         const guide=$('post-guide');
         if (guide && !guide.hidden) sp.y=Math.max(sp.y,guide.getBoundingClientRect().bottom+lab.offsetHeight+6);
         personTag(shown,lab,sp,r,hw);
+        // The sloped skylight projects above its centre on approach.
+        if(fp && (moving || obs.phase==='opening') && shown.p.model==='lucarne-grille')
+          sp.y=Math.min(sp.y,r.top+r.height*.34);
         if(fp){
           const stick=$('field-stick').getBoundingClientRect();
           sp.y=clamp(sp.y, r.top+lab.offsetHeight+8,r.bottom-10);
           if(stick.width&&sp.x-hw < stick.right+6 && sp.y > stick.top-6)sp.y=stick.top-6;
-          if(obs.active)clearReticle(sp,r,hw,lab.offsetHeight);
         }
         if(!fp&&token&&shown===aimE&&!sp.behind){
           const foot=project(roomG.localToWorld(token.position.clone()));
@@ -2705,8 +2813,8 @@ G.Space = (() => {
             else if(foot.y+lab.offsetHeight+8<r.bottom-15)sp.y=foot.y+lab.offsetHeight+8;
           }
         }
-        const host=obs.active?canvas.parentElement.getBoundingClientRect():null;
-        lab.style.left=(sp.x-(host?.left||0))+'px';lab.style.top=(sp.y-(host?.top||0))+'px';
+        if(obs.active)fitFieldTag(lab,sp,r,canvas.parentElement.getBoundingClientRect());
+        else {lab.style.left=sp.x+'px';lab.style.top=sp.y+'px'}
       } else lab.hidden = true;
     }
     drawLockTags(fp);
@@ -2738,7 +2846,11 @@ G.Space = (() => {
       let el = lockTags.get(e);
       const live = show && (G.Play.cur?.themeId === '00-tutorial' || (st.hints>=2 && st.seen[e.id])) && lockLive(e) && (!e.p.lock.need||G.Play.lockReady(e.p)) && e !== near && e !== (fp?FP.target:target)?.e;
       if (!live||e.behindDoor) { if (el) el.hidden = true; return; }
+      // Keep the next exercise's lock off the current subject (the office
+      // desk tag can otherwise look like a second label on the clock).
+      if(obs.coached&&obs.coached!==e.id&&$('post-guide')?.hidden===false){if(el)el.hidden=true;return}
       if (fp && Math.hypot(e.center.x - FP.stand.x, e.center.z - FP.stand.z) > 8) { if (el) el.hidden = true; return; }
+      if(obs.active&&!canReach(e,FP.stand.x,FP.stand.z,Infinity)){if(el)el.hidden=true;return}
       const sp = project(roomG.localToWorld(new V(e.center.x, e.top + (fp ? 0.08 : 0.5), e.center.z)));
       if (sp.behind || sp.x < r.left - 20 || sp.x > r.right + 20 || sp.y < r.top || sp.y > r.bottom) { if (el) el.hidden = true; return; }
       if (!el) {
@@ -2760,10 +2872,9 @@ G.Space = (() => {
         const stick=$('field-stick').getBoundingClientRect();
         sp.y=clamp(sp.y,r.top+el.offsetHeight+8,r.bottom-10);
         if(stick.width&&sp.x-hw < stick.right+6 && sp.y > stick.top-6)sp.y=stick.top-6;
-        if(obs.active)clearReticle(sp,r,hw,el.offsetHeight);
       }
-      el.style.left = `${sp.x-hr.left}px`;
-      el.style.top = `${sp.y-hr.top}px`;
+      if(obs.active)fitFieldTag(el,sp,r,hr);
+      else {el.style.left = `${sp.x-hr.left}px`;el.style.top = `${sp.y-hr.top}px`}
     });
   }
 
@@ -3425,7 +3536,7 @@ G.Space = (() => {
     get verb() { return '조사'; },
     mag: magSet, get magOn() { return MAG.on; },   // 자유 탐색(시험)의 돋보기 모드
     // 점검용(콘솔·자동 검사): 장면, 카메라, 그리는 곳, 소품 목록
-    observationActive,cancelWalk(){cancelGesture?.();stopApproach()},
+    observationActive,practiceFocus,cancelWalk(){cancelGesture?.();stopApproach()},
     get exploring(){return !!(FP.drag||FP.walkAmp||FP.target||FP.gesture);},
     top: TOP,   // 조감 카메라 값(점검용)
     get debug() { return { scene, camera, renderer, lensRenderer, roomG, pace, entries, room, W, D }; },

@@ -19,7 +19,7 @@ G.registerRoom('15-tomurai', 0, {
     },
   },
   props: [
-    ...[0.73, 2.18, 3.64, 5.09, 6.55].map((x) => ({ model: 'coach-bay', at: [x, 1.45], rot: 0, opts: { open: true }, solid: false, deco: true })),
+    ...[0.73, 2.18, 3.64, 5.09, 6.55].map((x, bay) => ({ model: 'coach-bay', at: [x, 1.45], rot: 0, opts: { open: true, bay }, solid: false, deco: true })),
     ...[0.73, 2.18, 5.09, 6.55].map((x) => ({ model: 'box-seat', at: [x, 0.6], rot: 0, deco: true })),
     ...[0.73, 2.18, 5.09, 6.55].map((x) => ({ model: 'box-seat', at: [x, 2.3], rot: 180, deco: true })),
     { id: 'myseat', model: 'box-seat', at: [3.64, 0.6], rot: 0, name: '내 자리',
@@ -36,7 +36,7 @@ G.registerRoom('15-tomurai', 0, {
       look: '얇은 나무 도시락과 질그릇 찻병. 노인은 젓가락을 든 채 이야기에 빠져 있다.' },
     { id: 'watch', model: 'pocket-watch', at: [3.62, 2.62], y: 0.81, rot: 0, if: 'watch', opts: { time: '08:40' }, name: '노인의 회중시계',
       look: '니켈 회중시계, 8시 40분. 유리에 7시 자리에서 가운데로 비스듬한 흠집이 하나 있다. 뒤 뚜껑은 열어 보이지 않는다.' },
-    { id: 'oldman', model: 'common:person', at: [4.35, 1.87], rot: -90, solid: false,
+    { id: 'oldman', model: 'common:person', at: [4.35, 1.56], rot: -95, solid: false,
       opts: { top: 'coat', topColor: '#3a3632', bottom: 'pants', bottomColor: '#2e2b28', hair: 'short', hairColor: '#b8b4ac', hat: 'bowler', hatColor: '#2a2724', height: 1.78 },
       name: '맞은편 노인',
       look: '뚱뚱하고 덩치 큰 노인. 코밑의 짧은 콧수염이 붙인 것처럼 보인다. 말하다 말고 자꾸 가슴께를 누른다.',
@@ -56,7 +56,7 @@ G.registerRoom('15-tomurai', 0, {
         answer: ['H', '성묘'], maxTries: 3, button: '대답해 본다',
         prompt: '노인이 웃는다. "학생 양반, 내가 <b>어디서 내려 무얼 하러 가는</b> 사람 같소?"<br><small>칸을 누르면 보기가 바뀐다.</small>',
       } },
-    { model: 'common:person', at: [6.3, 0.7], rot: 0, solid: false, opts: { top: 'coat', topColor: '#4a4238', bottomColor: '#2e2b28', hat: 'cap', hatColor: '#3a342c', height: 1.62, ghost: true, ghostColor: '#8a8478' }, name: '다른 승객', look: '앞쪽 칸의 행상. 꾸벅꾸벅 졸고 있다.' },
+    { model: 'common:person', at: [7.0, 0.63], rot: -90, solid: false, opts: { seatedDoze:true, top: 'jacket', topColor: '#4a4238', bottomColor: '#2e2b28', hat: 'cap', hatColor: '#3a342c', height: 1.62 }, name: '다른 승객', look: '앞쪽 칸의 행상. 꾸벅꾸벅 졸고 있다.' },
   ],
   solution: 'H / 성묘. 승차권은 ‘H역 행’. 기관고를 그만두었으니 출근이 아니고, 집이 없으니 귀향도 아니다. 선향·흰 초·염주·공물은 문병이 아니라 성묘 차림이다.',
   hints: [

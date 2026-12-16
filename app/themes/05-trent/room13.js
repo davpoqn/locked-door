@@ -77,7 +77,7 @@ G.registerRoom('05-trent', 13, {
         { label: '마로가 경사판을 연다', if: '!desk.open', set: 'desk.open', say: '마로가 경사판을 내리고 우물 뒤에서 봉투를 꺼내 탁자에 놓았다.' },
         { label: '맨 윗서랍을 열어 달라고 한다', if: '!desk.drawer', set: 'desk.drawer', say: '마로가 잠시 망설이다 서랍을 열었다. "보여 드려야겠지요."' },
       ] },
-    { id: 'keybox', model: 'key-box-pink-key', at: [1.75, 0.55], y: 0.76, rot: 0, if: 'desk.drawer', take: 'pinkkey', name: '열쇠 상자',
+    { id: 'keybox', model: 'key-box-pink-key', at: [1.75, 0.91], y: 0.76, rot: 0, if: 'desk.drawer', state: { onFlap: 'desk.open' }, take: 'pinkkey', name: '열쇠 상자',
       look: '서랍에서 꺼낸 작은 열쇠 상자. 안에 분홍 테이프를 단 작은 열쇠 하나.' },
     { id: 'ticket', model: 'harris-ticket', at: [1.885, 0.162], y: 1.0805, rot: 81, name: '"조지 해리스" 명의 선실표',
       look: '월요일 정오 사우샘프턴발 아브르행 배의 갑판 선실표. 예약자 이름 George Harris. 마로가 일주일 전 런던에서 잡았고, 그 밤 맨더슨이 건넸다. 쓰지 않은 채 남았다.' },

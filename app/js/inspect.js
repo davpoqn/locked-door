@@ -595,6 +595,52 @@ G.Inspect = (() => {
     lens.removeAttribute('data-photo');
     lens.hidden=true;
   }
+  // The sleeping traveller is below standing portrait height. The players
+  // are animated beside the dais, outside its mesh. Photograph the actual
+  // room once in these two cases without moving the player's camera.
+  const scenePrints=new WeakMap();
+  function sceneFrame(space,p,band){
+    const {scene,entries,renderer:r}=space.debug;
+    const e=entries.find(it=>it.p===p),g=e?.group;
+    if(!g?.visible||!e.visible||e.behindDoor||!r||r.getContext().isContextLost())return '';
+    const prior=scenePrints.get(g);
+    if(prior)return prior;
+    const head=g.userData.npc?.B?.head;
+    if(!band&&!head)return '';
+    const center=band?g.localToWorld(new V(.24,1.48,0)):head.getWorldPosition(new V());
+    if(!band)center.y+=.035;
+    const half=band?2.05:.335;
+    const cam=new THREE.OrthographicCamera(-half,half,half,-half,band?3.9:.14,band?9:2.8);
+    cam.position.copy(center).addScaledVector(g.getWorldDirection(new V()),band?6:1);
+    cam.position.y+=band?1.85:.09;
+    cam.lookAt(center);
+    const size=448,rt=new THREE.WebGLRenderTarget(size,size);
+    const previous=r.getRenderTarget(),shadows=r.shadowMap.autoUpdate,highlights=[];
+    const pixels=new Uint8Array(size*size*4);
+    try{
+      // Keep the tap highlight on the live object, out of the photograph.
+      g.traverse(m=>{
+        if(m.userData.hull&&m.material===(m.userData.glow||G.Toon.glowMat)){
+          highlights.push([m,m.material]);m.material=m.userData.ink||G.Toon.inkMat;
+        }
+      });
+      r.shadowMap.autoUpdate=false;
+      r.setRenderTarget(rt);r.render(scene,cam);
+      r.readRenderTargetPixels(rt,0,0,size,size,pixels);
+    }finally{
+      for(const [m,material] of highlights)m.material=material;
+      r.setRenderTarget(previous);r.shadowMap.autoUpdate=shadows;
+      rt.dispose();
+    }
+    if(!pixels.some((n,i)=>i%4!==3&&n>30))return '';
+    const pic=document.createElement('canvas');pic.width=pic.height=size;
+    const ctx=pic.getContext('2d'),data=ctx.createImageData(size,size),row=size*4;
+    for(let y=0;y<size;y++)data.data.set(pixels.subarray(y*row,(y+1)*row),(size-1-y)*row);
+    ctx.putImageData(data,0,0);
+    const url=pic.toDataURL('image/jpeg',.95);
+    scenePrints.set(g,url);
+    return url;
+  }
   // A portrait shader may cost more than the rest of the room on its first
   // use. Take the already lit face from this frame if it is fully in front
   // of the camera. Never use another person's pixels through an obstruction.
@@ -665,10 +711,15 @@ G.Inspect = (() => {
       if(!active())return;
       slot.frame=requestAnimationFrame(()=>{
         if(!active())return;
-        let portrait='';
-        try{portrait=portraitFrame(scene,prop)}catch{/* fall through to the journal */}
+        const band=room.themeId==='14-main'&&room.n===1&&id==='band';
+        const seated=room.themeId==='15-tomurai'&&room.n===0&&prop.opts?.seatedDoze;
         try{
-          const src=portrait||scene.evidencePhoto?.(id);
+          let src;
+          if(band||seated)src=sceneFrame(scene,prop,band);
+          else {
+            try{src=portraitFrame(scene,prop)}catch{/* fall through to the journal */}
+            if(!src)src=scene.evidencePhoto?.(id);
+          }
           if(src)img.src=src;else fallback();
         }catch{fallback()}
         // Retain the field's close-up finish without baking it into the

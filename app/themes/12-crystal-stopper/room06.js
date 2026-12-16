@@ -68,6 +68,7 @@ JOHN HOWARD — … — STOURBRIDGE
     { id: 'swin', model: 'casement-window', at: [5.8, 4.3], rot: -90, opts: { shutters: false }, name: '응접실 옆창',
       look: '응접실 옆으로 난 창. 그해 가을 습격의 밤, 나는 이 창을 열고 « Par ici ! »를 외쳤다.' },
     { model: 'casement-window', at: [2.9, 6.0], rot: 180, opts: { shutters: false }, deco: true },
+    {model:'enghien-verriere',at:[2.9,2.6],deco:true,solid:false,opts:{width:5.8,gap:[.55,1.45]}},
   ],
   solution: '낱말은 CRISTAL. 결론은 통짜 / 속이 비었다 / 긁힘이 없다. 우리가 쥔 견본은 빛이 고르게 지나는 통짜였다(방 5). 쪽지대로라면 주문품은 머리 속을 파내 아무도 의심 못 할 빈 곳을 남겼다. 송장은 "견본 그대로"라 했으니 모양도 금박도 크기도 같다. 다른 것은 견본이 오가며 얻은 줄기 밑동 긁힘뿐이다.',
   hints: [

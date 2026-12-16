@@ -8,7 +8,7 @@ G.registerRoom('13-kokushikan', 2, {
   place: '큰 홀과 대계단실',
   intro: '현관 막다른 곳의 큰 홀, 그 오른쪽 아치 너머가 대계단실이다. 말굽 모양 계단 위 회랑에서 갑옷 두 기가 큰 그림을 막아서 있다.',
   size: [20, 13], height: 9, view: 'top',
-  floor: '#6e2a2e', floorTile: 0.5, floorStyle: 'tile', wall: '#4a4a32', walls: { e: '#c9bfae', n: '#c9bfae' }, skirting: 0x3a2a1a,
+  floor: '#644338', floorTile: 0.78, floorStyle: 'tile', wall: '#4a4a32', walls: { e: '#c9bfae', n: '#c9bfae' }, skirting: 0x3a2a1a,
   mood: 'lamp',
   ambience: ['clock', 'wind'],
   lights: [
@@ -18,7 +18,7 @@ G.registerRoom('13-kokushikan', 2, {
   flags: { l1: true, l2: true, l3: true, l4: true },
   start: [4.0, 11.6],
   startItems: ['kenshi'],
-  partitions: [{ from: [8, 0], to: [8, 13], gaps: [[5.5, 9.5]], h: 3.2 }],
+  partitions: [{ from: [8, 0], to: [8, 13], gaps: [[5.5, 9.5]], full: true }],
   items: {
     kenshi: { name: '검시 카드(구마시로)', icon: '📋', look: '관자놀이의 무늬는 현관 위 후리야기 가문 문장과 같다 — 28잎 올리브관. 사후 여덟 시간, 몸 위 한 치의 푸른 빛.' },
     yfilter: { name: '노란 K2 필터', model: 'yellow-filter', look: '하타타로에게 빌린 건판 촬영용 황색 필터. 손에 든 채 무엇을 조사하면 이 노란 유리 너머로 본다.' },
@@ -92,6 +92,7 @@ G.registerRoom('13-kokushikan', 2, {
       look: '계단 위 회랑의 머리 위 등.', actions: [{ label: '돌린다', toggle: 'l4', say: '딸깍. 머리 위 등.' }] },
     { id: 'sw3', model: 'rotary-switch', at: [8.0, 11.2], rot: 90, state: { on: 'l3' }, name: '계단 밑 스위치 ③',
       look: '서쪽 계단 다리 밑 받침벽에 따로 붙은 스위치 하나. ‘시삼네스’ 옆 수평등 ③.', actions: [{ label: '돌린다', toggle: 'l3', say: '딸깍. 수평등.' }] },
+    {model:'hall-arcade',at:[8,7.5],rot:90,deco:true,solid:false},
   ],
   solution: '그림 윗부분 가리기 / 고대 시계실. 수평등 ③만 켜진 밤에는 점묘 띠가 하얗게 일어나 계단 위 고대 시계실 옻칠 철문에 얼굴이 뜹니다. 깃발은 그 띠를 꼭 맞게 가렸습니다. 그 문으로 밤에 몰래 가려던 사람이 얼굴이 뜨지 않게 갑옷을 올린 것입니다.',
   hints: [

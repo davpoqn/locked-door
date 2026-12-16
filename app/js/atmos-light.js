@@ -83,6 +83,42 @@ G.AtmosLight=(()=>{
         m.material=copies.get(old);swaps.push([m,old,m.material]);
       });
     }
+    // La Mortepierre: only the shelf below the lantern is gravel. The
+    // extra terrain beyond its edges is a night valley seen from 50 m up.
+    // Keep the same ray surface and avoid another transparent layer.
+    if(c.themeId==='12-crystal-stopper'&&c.n===8){
+      const land=roomG.children.find(m=>m.userData.outer);
+      if(land?.material.colorWrite && land.geometry.type==='PlaneGeometry'){
+        const tile=texture(512,(x,n)=>{
+          const grad=x.createLinearGradient(0,0,0,n);
+          grad.addColorStop(0,'#202c42');grad.addColorStop(.5,'#131b2a');grad.addColorStop(1,'#202d46');
+          x.fillStyle=grad;x.fillRect(0,0,n,n);
+          for(let i=0;i<1400;i++){
+            const y=r()*n;
+            x.fillStyle=i%3?'#0d19246a':'#46526536';
+            x.beginPath();x.ellipse(r()*n,y,2+r()*16,2+r()*9,-.3,0,TAU);x.fill();
+          }
+          // A narrow moonlit bend beyond the rock ledge.
+          for(let i=0;i<n;i++){
+            const y=296+19*Math.sin(i*.025)-i*.086;
+            x.fillStyle='#32435b';x.fillRect(i,y,1,7);
+            x.fillStyle='#909db668';x.fillRect(i,y+r()*6,1,1.2);
+          }
+        });
+        const ravine=own(new T.MeshBasicMaterial({map:tile}));
+        swaps.push([land,land.material,ravine]);land.material=ravine;
+      }
+    }
+    // The cemetery's limestone wall is behind the railings, in the
+    // shade of the trees. Preserve its block pattern and the aisle.
+    if(c.themeId==='13-kokushikan'&&c.n===11){
+      for(const wall of roomG.children){
+        if(!wall.userData.wall||wall.position.z!==5||wall.geometry?.parameters?.height!==1.2||!wall.material?.map)continue;
+        const shaded=own(wall.material.clone());
+        shaded.color.setHex(0x5a606b);
+        swaps.push([wall,wall.material,shaded]);wall.material=shaded;
+      }
+    }
     // Sash pattern is projected toward the interior with an oblique penumbra.
     // Avoid floor holes, closed blinds and internal partitions.
     const add={transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false};

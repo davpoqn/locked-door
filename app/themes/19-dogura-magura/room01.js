@@ -35,8 +35,8 @@ G.registerRoom('19-dogura-magura', 1, {
       actions: [{ label: '철격자를 흔든다', say: '아래 한 구석만 조금 휜다. 빠져나갈 틈은 없다. 틈에 마른 오동잎 한 장이 끼어 있었다.' }] },
     { model: 'ward7-wall', at: [3.64, 2.73], rot: -90, opts: { window: false }, deco: true },
     { model: 'ward7-wall', at: [2.73, 3.64], rot: 180, opts: { glass: 'dawn' }, deco: true },
-    { model: 'ward7-wall', at: [0, 0.91], rot: 90, opts: { window: false, knock: true }, deco: true },
-    { id: 'westwall', model: 'ward7-wall', at: [0, 2.73], rot: 90, opts: { window: false, knock: true }, name: '창 없는 서쪽 벽',
+    { model: 'ward7-wall', at: [0, 0.91], rot: 90, opts: { window: false, knock: true, cast: 'dawn', half: 1 }, deco: true },
+    { id: 'westwall', model: 'ward7-wall', at: [0, 2.73], rot: 90, opts: { window: false, knock: true, cast: 'dawn', half: 0 }, name: '창 없는 서쪽 벽',
       look: '창 없는 서쪽 벽, 침대가 붙은 쪽. 두꺼운 콘크리트 한 겹 너머에서 맨손으로 두드리는 소리와 쉰 목소리가 난다. “오라버니……”',
       looks: [{ if: 'has:shinbun', text: '신문 기사가 떠오른다. 서벽 이마 높이에 하얗게 긁힌 자리가 있고, 짧은 머리카락 한 올이 끼어 있다.' }],
       actions: [

@@ -34,11 +34,11 @@
     mood: 'lamp',
     ambience: ['clock'],
     lights: [
-      { at: [2.0, 2.4, 1.6], color: '#ffd27a', power: 1.0, range: 4.5, if: '!lit' },   // QA 11/27: 조감에서 화면이 거의 검어(평균 밝기 7/255) 계단과 사람이 보이게 올림
-      { at: [2.0, 1.7, 1.3], color: '#ffd27a', power: 1.1, range: 4, if: 'lit' },
+      { at: [2.0, 2.4, 1.6], color: '#f2d7a2', power: 0.40, range: 3.6, if: '!lit' },
+      { at: [2.0, 1.7, 1.3], color: '#ffd27a', power: 0.82, range: 3.8, if: 'lit' },
       { at: [2.2, 1.8, 0.5], color: '#9fb0c0', power: 0.25, range: 2.5, if: 'mid&!top' },
     ],
-    start: [2.0, 1.3],
+    start: [1.86, 1.08], eye: 1.68,
     startItems: [],
     partitions: walls,
     items: {
@@ -63,30 +63,30 @@
         actions: [{ label: '점검구를 열어 본다', if: '!hatch&has:candle', set: 'hatch', say: '빗장을 풀고 쇠문을 당기자 안에서 찬 쇠 냄새와 모래 냄새가 올라왔다.' }] },
 
       // ── 계단 밑 ──
-      { id: 'kazama0', model: 'common:person', at: [1.42, 1.42], rot: 135, solid: false, opts: KAZAMA, if: '!mid', name: '가자마',
+      { id: 'kazama0', model: 'common:person', at: [1.26, 1.48], rot: 124, solid: false, opts: KAZAMA, if: '!mid', name: '가자마',
         look: '노인은 문에 등을 기댄 채 목소리를 낮춘다. "저는 태어나서 처음으로 유령을 보았습니다." 촛불 빛에 수염 끝이 떨린다. "올라가면서 처음부터 말씀드리지요. 위는… 보시면 압니다."',
         looks: [{ if: '!lit', text: '계단실은 캄캄하다. 촛불을 앞으로 내밀어 발밑을 밝혀야 오를 수 있겠다.' }, { if: '!lit&!has:candle', text: ' 그런데 내 손엔 촛불이 없다. 등대 구내에서 흙바닥의 성냥갑을 주워 가자마의 손촛대에 불을 붙여 왔어야 했다.' }],
         actions: [{ label: '가자마를 따라 오른다', if: 'lit', set: 'mid', say: '주철 디딤판이 발밑에서 깡, 깡 울린다. 목소리가 높은 탑 안에 부딪혀 웅얼거리는 메아리가 뒤를 따라온다. 50단쯤 올랐을 때 가자마가 걸음을 늦추며 입을 열었다.' }],
         use: { candle: { set: 'lit', say: '촛불을 가자마의 발밑으로 내밀었다. 첫 디딤판의 미끄럼막이 무늬가 번들거리며 떠오른다. 그 위는 어둠 속으로 감겨 올라간다.' } } },
-      { id: 'mita0', model: 'common:person', at: [2.5, 1.09], rot: 180, solid: false, opts: MITA, if: '!mid', name: '미타무라',
+      { id: 'mita0', model: 'common:person', at: [2.88, 1.11], rot: -78, solid: false, opts: MITA, if: '!mid', name: '미타무라',
         look: '무전 기사가 계단 밑에서 꼭대기 쪽 어둠을 올려다본다. "저는 그 땅울림에 놀라 무전실을 뛰쳐나왔습니다. 관사에서 뛰어나오던 가자마 씨와 마주쳤고, 이 입구까지 왔을 때 꼭대기 쪽에서 가느다란 신음 소리가 들렸어요. 바람 소리가 아니라 분명히 사람 목소리였습니다."' },
       { id: 'azu0', model: 'common:person', at: [1.51, 1.85], rot: 90, solid: false, opts: AZU, if: '!mid', name: '아즈마야 소장',
         look: '"사람이 다치면 그 소리가 날 수도 있지." 소장은 원통에 손을 대 본다. "속이 빈 쇠통이로군. 추가 다니는 길이야."' },
 
       // ── 중간쯤(5층) ──
-      { id: 'kazama1', model: 'common:person', at: [1.42, 1.42], rot: 135, solid: false, opts: KAZAMA, if: 'mid&!top', name: '가자마(50단쯤)',
+      { id: 'kazama1', model: 'common:person', at: [1.26, 1.48], rot: 124, solid: false, opts: KAZAMA, if: 'mid&!top', name: '가자마(50단쯤)',
         look: '쉬어 가던 가자마가 잿빛 해무 낀 창을 올려다본다. “오늘 밤 전 비번이라 선잠이 들었다가 유리 깨지는 소리에 눈을 떴습니다. 지붕 쪽이었어요. 거의 동시에, 아니 바로 뒤에 기계가 부서지는 듯한 쇳소리가…….<br><br>현관으로 뛰어나가 보니 등실은 캄캄했지요. 도모다 군을 두 번 불렀습니다. 대답 대신 탑 밑동에서 쿵, 큰 땅울림이 났어요. 그래서 달려왔습니다.”',
         actions: [
           { label: '꼭대기까지 오른다', if: 'mid&!top', set: 'top', say: '계단이 좁아지고 벽이 얇아진다. 위에서 찬 바람이 내려오고, 무언가 쉿쉿 새는 소리가 들린다. 마지막 바퀴에 접어들었을 때 발밑이 미끈거렸다.' },
           { label: '계단 밑으로 돌아간다', if: 'mid&!top', unset: 'mid', say: '촛불을 가리고 입구까지 내려왔다. 미타무라에게 그때 들은 소리를 물어보자.' },
         ] },
-      { model: 'common:person', at: [2.5, 1.09], rot: 180, solid: false, opts: MITA, if: 'mid&!top', deco: true },
+      { model: 'common:person', at: [2.88, 1.11], rot: -78, solid: false, opts: MITA, if: 'mid&!top', deco: true },
       { model: 'common:person', at: [1.51, 1.85], rot: 90, solid: false, opts: AZU, if: 'mid&!top', deco: true },
 
       // ── 꼭대기(10층) ──
-      { id: 'kazama2', model: 'common:person', at: [1.42, 1.42], rot: 135, solid: false, opts: KAZAMA, if: 'top', name: '가자마(꼭대기)',
+      { id: 'kazama2', model: 'common:person', at: [1.26, 1.48], rot: 124, solid: false, opts: KAZAMA, if: 'top', name: '가자마(꼭대기)',
         look: '디딤판에 검붉은 피가 고여, 챌판을 타고 한 칸씩 아래로 뚝, 뚝 떨어진다. 바로 위가 등실이다. 가자마는 그 위를 보지 않으려 한다. "제가 등실에 들어섰을 때… 깨진 창 밖 회랑에, 큰 삶은 문어 같은 것이 있었습니다. 물에 젖어 끈적끈적한, 빨갛고 흐물흐물한 것이요. 그것이 난간을 넘어 바다 쪽으로 뛰어들었습니다."' },
-      { id: 'mita2', model: 'common:person', at: [2.5, 1.09], rot: 180, solid: false, opts: MITA, if: 'top', name: '미타무라(꼭대기)',
+      { id: 'mita2', model: 'common:person', at: [2.88, 1.11], rot: -78, solid: false, opts: MITA, if: 'top', name: '미타무라(꼭대기)',
         look: '깨진 유리 틈에서 바람이 울자 미타무라가 고개를 젓는다. “땅울림에 놀라 무전실을 뛰쳐나왔을 때 들은 건 이 소리가 아닙니다.<br><br>계단 밑에 이르니 꼭대기에서 신음이 들렸어요. 그게 잦아드니 웃는 것도 같고 우는 것도 같은…… 꼭 장난감 풍선 피리 같은 소리가 끊겼다 이어졌지요.<br><br>안개 경적처럼 낮지도 않았어요. 발정 난 고양이 같기도 했는데, 등대엔 고양이가 없습니다.”' },
       { id: 'azu2', model: 'common:person', at: [1.51, 1.85], rot: 90, solid: false, opts: AZU, if: 'top', name: '아즈마야 소장(꼭대기)',
         look: '소장이 가자마의 말을 곱씹는다. "이 바다엔 큰 물문어가 있긴 하지. 하지만 물문어는 빨갛지 않아. 문어가 빨개지는 건 삶은 다음이야." 그리고 나를 돌아본다. "들어가기 전에 차례를 맞춰 보세. 그날 밤 무엇이 먼저 울렸나?"',

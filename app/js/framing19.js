@@ -5,15 +5,23 @@ G.Framing19 = (() => {
   const valid = p => p && Number.isFinite(p.x+p.y+p.z);
   const short = a => Math.atan2(Math.sin(a), Math.cos(a));
 
+  // A few props are seen only through a gap at the end of the approach.
+  // These are fractions of the live bounds measured from the centre, never
+  // a second hit target. Check the real sight line again after a state change.
+  const unmasked={
+    '10-toudaiki:3:tank':[-.28,0,-.34],
+    '14-main:17:mid':[.28,0,0]
+  };
+
   // A wall decoration can have air in the middle. Do not centre on a hole,
   // or move the sight line from the tapped surface onto a second object.
   // Broad-phase on measured local bounds before touching any triangles.
-  function lineOfSight(entry, eye, target) {
+  function lineOfSight(entry, eye, target, margin=.04) {
     const root=entry.group?.parent;
     if (!root || !entry.box) return false;
     const ray=new THREE.Ray(eye,target.clone().sub(eye).normalize());
     const cast=new THREE.Raycaster(eye.clone().applyMatrix4(root.matrixWorld),
-      ray.direction.clone().transformDirection(root.matrixWorld), .02, eye.distanceTo(target)+.04);
+      ray.direction.clone().transformDirection(root.matrixWorld), .02, eye.distanceTo(target)+margin);
     const meshes=[];
     for(const g of root.children){
       const other=g.userData.spaceEntry;
@@ -46,7 +54,24 @@ G.Framing19 = (() => {
         Math.max(Math.abs(dx*cy-dz*sy)/aspect,Math.abs(dy*cp-f*sp))/(depth*v);
     };
   }
-  function aim({room,n,entry:e,point,x,z,eye,yaw,pitch,zoom,aspect}) {
+
+  // The band's players belong to the animated cast, outside the dais mesh.
+  // Use its low score racks as sight lines. The taller centre rack masks
+  // its player's eyes even from straight on. Keep the original contact
+  // point for walking and for approaches obstructed by other furniture.
+  function bandView(entry, origin, point, wide) {
+    const stage=entry.group;
+    const local=point.clone().sub(stage.position).applyQuaternion(stage.quaternion.clone().invert());
+    const left=[-.58+.14*wide,.88,.83],right=[.94-.14*wide,.96,.83];
+    const racks=local.x>.48 ? [right,left] : [left,right];
+    if(local.x<-.98)racks.unshift([-1.28,1,.69]);
+    for(const [x,height,z] of racks){
+      const rack=new THREE.Vector3(x,.45+height+.078,z).applyQuaternion(stage.quaternion).add(stage.position);
+      if(lineOfSight(entry,origin,rack,.12))return rack;
+    }
+  }
+
+  function aim({room,n,entry:e,point,x,z,eye,yaw,pitch,pitchMax=.94,zoom,aspect}) {
     if(!/^(0[1-9]|1[0-9])-/.test(room?.theme)||!valid(point)||!valid(e?.center)||
       !valid(e.box?.min)||!valid(e.box.max)||!(aspect>0)||!Number.isFinite(x+z+eye+yaw+pitch+zoom+aspect))return;
     const origin=new THREE.Vector3(x,eye,z);
@@ -63,8 +88,18 @@ G.Framing19 = (() => {
     // Both states of the book on the desk share a narrow visible edge.
     // Keep its hit point, but still enlarge it like other small evidence.
     const keepHit=aperture || model==='yaneura-no-yugi';
+    const wide=clamp((aspect-.6)/.65,0,1);
+    const rack=room.theme==='14-main' && +n===1 && model==='band-dan' && bandView(e,origin,point,wide);
+    const seated=room.theme==='15-tomurai' && +n===0 && actor && e.opts?.seatedDoze;
     let focus=point;
-    if(front){
+    if(rack){
+      focus=rack;
+    }else if(seated){
+      // The sleeping passenger's animated bounds still include the standing
+      // rig. Frame the space between cap and folded hands from the seat.
+      center.set(0,.94+.04*wide,.11).applyQuaternion(e.group.quaternion).add(e.group.position);
+      focus=center;
+    }else if(front){
       // The landing is just 1.5 m from the panel. In landscape prioritise
       // the closer and strike over the bottom step. A side approach can
       // still be necessary when the landing route is obstructed.
@@ -75,7 +110,6 @@ G.Framing19 = (() => {
       // Bias the portrait towards the chest. On a wide screen at arm's
       // length leave extra clearance for the hat above the nominal proxy.
       const near=clamp((.9-Math.hypot(center.x-x,center.z-z))/.68,0,1);
-      const wide=clamp((aspect-.6)/.65,0,1);
       center.y=min.y+h*(.728+.054*near+wide*(.057+.025*near));
       focus=center;
     }else if(!keepHit && !trail && !e.foot && span<2.55 && e.box.containsPoint(point.clone().lerp(center,.1))){
@@ -84,16 +118,28 @@ G.Framing19 = (() => {
       if(candidate.distanceToSquared(origin)>.015 && lineOfSight(e,origin,candidate))focus=candidate;
     }
 
+    const edge=unmasked[room.theme+':'+n+':'+e.id];
+    if(edge){
+      const peek=e.center.clone().add(new THREE.Vector3(w*edge[0],h*edge[1],d*edge[2]));
+      // An open-backed seat or loop of rope may have air at this depth.
+      // Follow the ray to the back of its bounds, respecting the first hit.
+      if(lineOfSight(e,origin,peek,span) && (!lineOfSight(e,origin,focus) ||
+          (point.distanceToSquared(peek)<span*span*.36 && focus===point)))focus=peek;
+    }
     const horizontal=Math.hypot(x-focus.x,z-focus.z);
     if(horizontal<.001 && Math.abs(focus.y-eye)<.01)return;
     const direction=horizontal<.02 ? yaw : yaw+short(Math.atan2(x-focus.x,z-focus.z)-yaw);
-    const elevation=clamp(Math.atan2(focus.y-eye,horizontal),-1.34,.94);
+    const elevation=clamp(Math.atan2(focus.y-eye,horizontal),-1.34,pitchMax);
     const extent=projected(origin,direction,elevation,aspect);
     let fit=0;
     for(const X of [min.x,max.x])for(const Y of [min.y,max.y])for(const Z of [min.z,max.z])
       fit=Math.max(fit,extent(X,Y,Z));
     let scale=zoom;
-    if(aperture){
+    if(rack){
+      scale=(1.48-.48*wide)*clamp(horizontal/1.72,.72,1.23);
+    }else if(seated){
+      scale=(1.94-.41*wide)*clamp(horizontal/1.48,.58,1.18);
+    }else if(aperture){
       scale=Math.min(1.58,Math.max(1.24,.86/fit));
     }else if(actor){
       // Tall portraits leave air around hats. Wide screens need more
@@ -108,8 +154,8 @@ G.Framing19 = (() => {
       scale=Math.min(span<.25 ? 2.65 : compact ? 2.22 : 1.56,.86/fit);
     }else scale=1.09;
     const hit=extent(point.x,point.y,point.z);
-    if(!actor && !front && hit>.84 && focus!==point)return {yaw,pitch,zoom:1};
-    if(!actor && !front)scale=Math.min(scale,.84/hit);
+    if(!actor && !front && !rack && hit>.84 && focus!==point)return {yaw,pitch,zoom:1};
+    if(!actor && !front && !rack)scale=Math.min(scale,.84/hit);
     return {yaw:direction,pitch:elevation,zoom:clamp(scale,1,2.65)};
   }
   return {aim};

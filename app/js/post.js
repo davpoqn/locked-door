@@ -24,7 +24,7 @@ G.Post=(()=>{
   const dialFace='<svg class="mail-clock" aria-hidden="true" viewBox="0 0 96 96" stroke="currentColor" fill="none"><circle cx="48" cy="48" r="44" stroke-width="3"/>'+
     Array.from({length:12},(_,i)=>'<path d="M48 8v6" stroke-width="3" transform="rotate('+i*30+' 48 48)"/>').join('')+
     '<path d="M48 19V48L29 59" stroke-linecap="round" stroke-width="5"/><circle cx="48" cy="48" r="4" fill="currentColor"/></svg>';
-  let card,prior,baseline;
+  let card,prior,baseline,framed;
   function start(){
     const data=G.Save.data,t=book();
     // The office and post stop share a theme id. Do not carry the office key
@@ -69,6 +69,7 @@ G.Post=(()=>{
       $('screen-play').appendChild(card);
     }
     card.hidden=!text||G.UI.blocking()||G.Menu?.isOpen||G.Space.magOn||G.Inspect.open;
+    if(!text)framed=null;
     if(card.hidden)return;
     if(prior!==text+office){
       prior=text+office;
@@ -77,6 +78,24 @@ G.Post=(()=>{
       b.textContent=office?'그만하기':'서재로';
       b.onclick=()=>office?G.Tutorial.skip():G.Play.leave();
     }
+  }
+  // Play.tick follows the field draw. Measure the incoming guide while it
+  // is invisible, frame its subject once, then reveal it after the next draw.
+  // A later drag, opening the bag or rotating the phone never recentres it.
+  function coach(c,text,target,office=false){
+    tip(text,office);
+    if(card.hidden)return;
+    if(!target||!G.Space.practiceFocus){
+      framed=null;card.style.visibility='';return;
+    }
+    if(framed?.room===c&&framed.target===target){
+      if(card.style.visibility)card.style.visibility='';
+      return;
+    }
+    card.style.visibility='hidden';
+    if(G.Space.exploring)return;
+    framed={room:c,target};
+    if(!G.Space.practiceFocus(target))card.style.visibility='';
   }
   function field(m,office=false){
     if(!m.look)return '화면을 끌어 '+(office?'사무소를':'정류장을')+' 둘러보세요.';
@@ -92,7 +111,8 @@ G.Post=(()=>{
     if(!isCase(c)||!mail())return;
     const m=mail();
     if(c.n===2)track(c,m);
-    tip(guide(c,m));
+    const target=c.n===2?(field(m)?null:m.stamp?'entry':'slip'):m.checked?'ledger':'clock';
+    coach(c,guide(c,m),target);
   }
   const sheet=(title,html,actions,after,cls='')=>{
     if(card)card.hidden=true;
@@ -310,5 +330,5 @@ G.Post=(()=>{
       },100);
     };
   }
-  return {isCase,hasKey,start,interact,tick,notes,help,exit,track,tip,field,confident};
+  return {isCase,hasKey,start,interact,tick,notes,help,exit,track,tip,coach,field,confident};
 })();

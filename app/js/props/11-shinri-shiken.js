@@ -1940,7 +1940,9 @@
           Dr.add(B(.4,.05,.02,m,-s*.235,sign*.525,0,{ink:false}));
         }
         Dr.add(B(.4,1,.004,0,-s*.235,0,.006,{mat:GLASS,ink:false}));
-        Dr.position.set(s * 0.475, 1.15, D / 2 + 0.01); if (o.open) Dr.rotation.y = s * 1.3; g.add(Dr);
+        // A recessed leaf leaves a clear lip for the reading slide. The
+        // front of the stile is now z=.375 in the study, books start at .383.
+        Dr.position.set(s * 0.475, 1.15, D / 2 - .045); if (o.open) Dr.rotation.y = s * 1.3; g.add(Dr);
       });
       return g;
     },

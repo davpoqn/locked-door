@@ -48,11 +48,11 @@ G.registerRoom('18-furenzoku', 11, {
       opts: { top: 'jacket', topColor: '#6b5a44', bottom: 'pants', bottomColor: '#5a4c3a', hair: 'short', hairColor: '#151312', hat: 'hunting', hatColor: '#5a4c3a', height: 1.8 },
       name: '가미야마 도요', look: 'Movado를 들여다보며 계류에서 올라온다.',
       actions: [{ label: '무엇을 쟀느냐고 묻는다', say: '"별채 창으로 나가 계류를 타고 샛길로 폭포 웅덩이 벼랑 위까지, 그리고 되돌아오기. 왕복 24분이오. 탕 쪽문으로 나가도 같소."' }] },
-    { id: 'k1', model: 'common:person', at: [5.6, 3.2], rot: 180, solid: false, if: '!has:timetable',
+    { id: 'k1', model: 'common:person', at: [5.6, 3.2], rot: -42, solid: false, if: '!has:timetable',
       opts: { top: 'coat', topColor: '#3a3632', bottom: 'pants', bottomColor: '#2e2b28', hair: 'short', hairColor: '#7a7570', hat: 'bowler', hatColor: '#2a2724', height: 1.66 },
       name: '히라노 경부', look: '"아키코 씨는 핸드백을 든 채, 조리를 신은 채였소. 비가 벼랑 위 발자국을 다 지웠지."',
       actions: [{ label: '진술 목록을 받는다', if: '!got_alibi-list', give: 'alibi-list', say: '"버스로 마을을 떴다는 사람이 셋이오. 우리 시각표는 지난달 것이라 못 믿소. N무라 정류장 판의 여름 시각표를 베껴 와 주시오."' }] },
-    { id: 'k2', model: 'common:person', at: [5.6, 3.2], rot: 180, solid: false, if: 'has:timetable',
+    { id: 'k2', model: 'common:person', at: [5.6, 3.2], rot: -42, solid: false, if: 'has:timetable',
       opts: { top: 'coat', topColor: '#3a3632', bottom: 'pants', bottomColor: '#2e2b28', hair: 'short', hairColor: '#7a7570', hat: 'bowler', hatColor: '#2a2724', height: 1.66 },
       name: '히라노 경부', look: '베껴 온 시각표를 진술 목록 옆에 펼친다.',
       lock: {

@@ -2727,6 +2727,9 @@
       const key = grp(tor(0.006, 0.0014, C.brass, 0, 0, 0, { rx: PI / 2, ink: false, ts: 10 }), B(0.0025, 0.0018, 0.026, C.brass, 0, 0, 0.018, { ink: false }), B(0.004, 0.0018, 0.005, C.brass, 0.003, 0, 0.029, { ink: false }));
       key.add(tor(0.011, 0.002, 0xe08a9a, 0, 0.0, -0.012, { rx: PI / 2, ink: false, ts: 12, s: [1, 1.6, 1] }));
       key.position.set(0.05, 0.037, 0.0); key.rotation.y = 0.5; g.add(key);
+      // When both the top drawer and the writing leaf are open, rest the
+      // box on the leaf. Otherwise it sits directly on the drawer bottom.
+      if(o.onFlap)for(const part of g.children)part.position.y+=.053;
       return g;
     },
   });

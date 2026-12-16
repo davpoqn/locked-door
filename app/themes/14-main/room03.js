@@ -56,7 +56,7 @@
     props: [
       ...walls,
       // ── 서쪽 줄기 ──
-      { id: 'police', model: 'common:person', at: [1.6, 17.5], rot: 180, opts: { top: 'coat', topColor: '#26303a', bottom: 'pants', bottomColor: '#26303a', hat: 'kepi', hatColor: '#26303a', ghost: true, height: 1.7 }, name: '쫓아오는 순사',
+      { id: 'police', model: 'common:person', at: [1.6, 17.5], rot: 180, opts: { top: 'coat', topColor: '#26303a', bottom: 'pants', bottomColor: '#26303a', hat: 'kepi', hatColor: '#26303a', height: 1.7 }, name: '쫓아오는 순사',
         look: '박태일 부장과 순사 하나. 패검을 왼손에 움켜쥐고 뛴다. 내가 나 모퉁이를 도는 순간 저들은 가 모퉁이를 돌 것이다.' },
       { id: 'ga', model: 'golmok-jeondeung', at: [0.5, 16.9], rot: 0, opts: { lit: true }, name: '가 모퉁이 전봇대',
         look: '가 모퉁이. 여기 서면 서쪽 줄기가 나 모퉁이까지 곧게 보인다. 내 집 정문도, 외채집 대문 넷도.' },

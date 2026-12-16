@@ -252,6 +252,16 @@
     x.strokeStyle = 'rgba(240,232,210,.45)'; x.lineWidth = 2;
     for (let i = 0; i < 40; i++) { const y = r() * h; x.beginPath(); x.moveTo(0, y); for (let k = 0; k <= 8; k++) x.lineTo(k * w / 8, y + Math.sin(k + i) * 6); x.stroke(); }   // 흐름돌(유석) 주름
     speck(x, w, h, 400, '#5f584a', 1.5, seed + 1, 0.08, 0.3);
+    if(key==='cave'){
+      // Overlapping flows in the cave keep the paper-white trail legible.
+      x.fillStyle='#2c2925b8';x.fillRect(0,0,w,h);
+      for(let i=0;i<65;i++){
+        const px=r()*w,py=r()*h;
+        x.beginPath();x.moveTo(px,py);
+        for(let j=1;j<8;j++)x.lineTo(px+j*3+r()*7,py+j*4+r()*3);
+        x.strokeStyle=i%3?'#211e1a52':'#b6a78b44';x.lineWidth=.5+r()*2;x.stroke();
+      }
+    }
   }, side ? { side: THREE.DoubleSide } : undefined);
   const mudMat = (key, base, seed, wet) => tmat('mud-' + key, 256, 256, (x, w, h) => {
     x.fillStyle = base; x.fillRect(0, 0, w, h);

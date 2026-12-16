@@ -99,7 +99,7 @@
       const police = o.hat === 'kepi' || /순경|순사|경관|순찰|경찰관/.test(name);
       const plain = /영감|노인|주인|머슴|하인|장수|안마|번인|갱부|운반부|인부|기관수|직원|역무원|배달/.test(name);
       s.top = police && has(meta.tops, 'police') ? 'police' : cu === 'jp' && plain && has(meta.tops, 'kimono') ? 'kimono' : 'suit';
-      s.hair = old > 0.5 && has(meta.hair, 'receding') ? 'receding' : pick(r('hair'), ['short', 'slick']);
+      s.hair = pick(r('hair'), ['short', 'slick']);
       s.beard = old > 0.5 ? pick(r('beard'), [null, 'moustache', 'full']) : (r('beard2') < 0.22 ? 'moustache' : null);
       s.hat = police ? 'police' : o.hat === 'bowler' || o.hat === 'top' ? o.hat : null;
     } else {
@@ -120,6 +120,8 @@
       return !!got;
     };
     prefer('top');
+    // A long overcoat would go through the cushion when the knees bend.
+    if(o.seatedDoze && has(meta.tops,'suit'))s.top='suit';
     const topDef = meta.tops[s.top] || {};
     s.bottom = topDef.bottom === false ? null : (s.top === 'kimono' ? (has(meta.bottoms, 'hakama') && k === 'm' && !/머슴|하인|갱부|운반부|인부/.test(name) ? 'hakama' : null) : has(meta.bottoms, 'trousers') ? 'trousers' : null);
     s.shoes = s.top === 'kimono' && has(meta.shoes, 'zori') ? 'zori' : has(meta.shoes, 'boots') ? 'boots' : null;
@@ -139,6 +141,7 @@
     s.height = o.height || (k === 'm' ? 1.72 : 1.58);
     if (s.height < 1.35) s.morph.npc_soft = 1;   // 아이
     s.glasses = !!(look.glasses != null ? look.glasses : o.glasses);
+    s.silhouette=!!o.silhouette;
     s.ghost = o.ghost ? (o.ghostColor || '#9fc3ff') : null;
     Object.keys(look).forEach((key) => {
       const v = look[key];
@@ -146,6 +149,14 @@
       else if (key === 'accs') s.accs = [].concat(v).filter((x) => has(meta.accs, x));
       else if (!TBL[key] && !['sex', 'cult', 'old', 'note', 'want', 'ghost'].includes(key)) s[key] = v;
     });
+    // Preserve the undertaker's explicitly described bald crown. Other
+    // mature characters keep their assigned grey or silver hair colours.
+    if (k==='m' && (s.hair==='receding'||s.hair==='bald'&&!(who?.theme==='15-tomurai'&&who.id==='owner'))) {
+      const cut=pick(hash((who?.theme||'')+'|'+(s.colors.npc_hair||name)),['short','slick','curly']);
+      s.hair=has(meta.hair,cut)?cut:'short';
+    }
+    if(k==='m'&&old>=.54&&!look.colors?.npc_hair&&!o.hairColor)
+      s.colors.npc_hair=old>.74?'#b6afa2':'#746f67';
     return s;
   }
 
@@ -186,6 +197,96 @@
     if (mat.shadeColor && mat.shadeColor.isVector4) mat.shadeColor.set(c.r * 0.62, c.g * 0.58, c.b * 0.62, mat.shadeColor.w);
     // MToon 은 속성을 바꿔도 셰이더 값(uniforms)은 updateVRMMaterials 때만 옮긴다 → 복제본은 그 호출이 없으니 여기서 한 번 옮긴다
     if (mat.updateVRMMaterials) { mat.shouldApplyUniforms = true; mat.updateVRMMaterials(0); }
+  }
+
+  // Reshape the existing hair shell, retaining UVs, bone weights and morphs.
+  // Elevate bare crowns, deepen temples in front of the ear, taper behind
+  // the pinna. Under a hat the top stays within the original mesh envelope.
+  const combed = new WeakMap();
+  function comb(source,style,hatted){
+    let cache=combed.get(source);
+    if(!cache){cache=[];combed.set(source,cache)}
+    const index=hatted?1:0;
+    if(cache[index])return cache[index];
+    const hair=source.clone(),p=hair.attributes.position;
+    const ease=t=>(t=Math.max(0,Math.min(1,t)),t*t*(3-2*t));
+    const peak=(u,c,w)=>Math.exp(-(((u-c)/w)**2));
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i)+.007;
+      const angle=Math.atan2(x,-z),a=Math.abs(angle);
+      const front=1-ease((a-.54)/.70),nape=ease((a-1.76)/.51);
+      const high=ease((y-1.655)/.101);
+      const curl=style==='curly'?.0035:.0018;
+      const wave=Math.sin(14*angle+39*y+1.1*Math.sin(angle*4));
+      const ridge=curl*wave*(1-ease((y-1.71)/.04));
+      // The old ear cut rose to the top of the temple, leaving a strip
+      // of scalp between the hat band and sideburns.
+      const temple=.055*peak(a,1.56,.38)+.046*peak(a,1.96,.29);
+      const taper=.020*nape+.021*peak(a,1.07,.28);
+      const part=peak(angle,.39,.22);
+      const fringe=front*(style==='slick'?.013:style==='crop'?.016:.009)*(.95-.58*part);
+      const dip=(temple+taper+fringe)*(1-ease((y-1.679)/.068));
+      const lift=hatted?0:(style==='crop'?.009:.013)*high*(1-.34*part);
+      // Ease the apex under flat uniform caps, keeping the band in place.
+      const yy=y+lift-dip-(hatted?.009*ease((y-1.69)/.057):0);
+      const below=hatted?1-ease((yy-1.64)/.044):1;
+      const width=1+below*((style==='crop'?.062:.047)+ridge*8+.056*peak(a,1.93,.37));
+      const sweep=hatted?0:-.009*high*(style==='slick'?1:.65);
+      // Lay the lowered points back against the skull. Pulling them straight
+      // down drove mid-temple vertices inside the skin below a police cap.
+      const border=ease((a-.88)/.46);
+      const r=Math.hypot(x,z);
+      const cover=.103+.009*nape-.018*ease((1.624-yy)/.056);
+      const crown=style==='crop'&&!hatted?.10*border*peak(yy,1.697,.036):0;
+      const k=width+crown+border*(1-ease((yy-1.662)/.034))*Math.max(0,cover/Math.max(r,.025)-width);
+      p.setXYZ(i,x*k+sweep,yy+ridge*below,z*k-.007);
+    }
+    hair.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(p.count*3),3));
+    hair.computeVertexNormals();
+    cache[index]=hair;
+    return hair;
+  }
+
+  // The neck mesh includes a small shoulder root. Keep only this covered
+  // edge inside high collars, preserving all exposed neck and hand vertices.
+  const collarFits=new WeakMap();
+  // The outer points of four lapels extend 11–14 cm forward despite
+  // their neighbours sitting on the shoulder. Seat those points beside
+  // the neck so the edge no longer projects through the chin in profile.
+  function lapel(source,robe){
+    if(collarFits.has(source))return collarFits.get(source);
+    const p=source.attributes.position;
+    let geo=source;
+    for(let j=0,count=source.index?.count??p.count;j<count;j++){
+      const i=source.index?source.index.getX(j):j;
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      // The kimono has a second, high-necked layer crossing the
+      // V-shaped white collar. Fold its front edge beneath the lining.
+      if(robe&&Math.abs(x)<.086&&y>1.425&&y<1.51&&z<-.019){
+        if(geo===source)geo=source.clone();
+        geo.attributes.position.setZ(i,-.015);
+        continue;
+      }
+      if(y<1.426||y>1.48||Math.abs(x)>.115||z>-.103)continue;
+      if(geo===source)geo=source.clone();
+      const tip=z>-.12;
+      geo.attributes.position.setXYZ(i,x,y-(tip?.008:.004),tip?-.053:-.028);
+    }
+    collarFits.set(source,geo);
+    return geo;
+  }
+  function collar(source){
+    if(collarFits.has(source))return collarFits.get(source);
+    const geo=source.clone(),p=geo.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i);
+      if(y>1.481||Math.abs(x)>.16)continue;
+      const r=Math.max(0,Math.abs(x)-.048);
+      p.setX(i,x-Math.sign(x)*r*.45);
+      p.setY(i,y-r*.88);
+    }
+    collarFits.set(source,geo);
+    return geo;
   }
 
   // The stock robe binds individual cuffs to the upper arm. Reuse the
@@ -280,7 +381,7 @@
     // 기본 색(json) 위에 이 사람 색
     const colors = Object.assign({}, meta.defaults || {}, (top && top.colors) || {}, (bot && bot.colors) || {}, (sho && sho.colors) || {}, (hair && hair.colors) || {}, (hat && hat.colors) || {}, s.colors);
     const matCache = new Map();
-    const ghostMat = s.ghost ? new THREE.MeshBasicMaterial({ color: new THREE.Color(s.ghost), transparent: true, opacity: 0.42, depthWrite: false, skinning: true }) : null;
+    const ghostMat = s.ghost ? new THREE.MeshBasicMaterial({ color: new THREE.Color(s.ghost), transparent: !s.silhouette, opacity: s.silhouette?1:.42, depthWrite: s.silhouette, skinning: true }) : null;
     const hulls = [], listening=[];
     // The r128 vertex path has eight position slots. Reserve one for
     // blinking and leave already dense identity morphs alone.
@@ -291,6 +392,12 @@
       const part = partOf(m);
       if (part) m.visible = part.startsWith('Skin_') ? !hide.has(part) : want.has(part);
       if (!m.visible) return;
+      if (s.k==='m' && /^Hair_(short|slick|curly|crop)$/.test(part))
+        m.geometry=comb(m.geometry,s.hair,!!hat);
+      if(part==='Skin_core'&&s.k==='m'&&hide.has('Skin_torso')&&s.top!=='kimono')
+        m.geometry=collar(m.geometry);
+      if(s.k==='m'&&/^Top_(tailcoat|kimono|happi|hanbok_m)$/.test(part))
+        m.geometry=lapel(m.geometry,part==='Top_kimono'&&[].concat(m.material).some(mt=>mt.name==='npc_top'));
       m.userData.noMeasure = true; m.castShadow = true; m.receiveShadow = false;
       const robe=cafe&&part==='Top_kimono'&&[].concat(m.material).some(mt=>mt.name==='npc_top');
       if(robe)m.geometry=fitYukata(m);
@@ -361,6 +468,17 @@
     }
     const k = s.height / (meta.height || 1.7);
     model.scale.setScalar(k);
+    const doze=holder.userData.doze;
+    if(doze){
+      for(const side of ['L','R']){
+        const leg=model.getObjectByName('J_Bip_'+side+'_UpperLeg');
+        const shin=model.getObjectByName('J_Bip_'+side+'_LowerLeg');
+        if(leg&&shin){leg.rotation.x=1.49;shin.rotation.x=-1.38}
+      }
+      // Model centre of the thigh is 8 cm above the top of the upholstery.
+      const thigh=model.getObjectByName('J_Bip_L_UpperLeg');
+      if(thigh)model.position.y=.50-thigh.getWorldPosition(new V()).y;
+    }
     holder.add(model);
     const seed = hash(JSON.stringify(s.morph));
     const wide = s.k === 'f' || /kimono|happi|coat|hanbok/.test(s.top) || s.morph.npc_heavy > .3;
@@ -374,7 +492,7 @@
     const turn=preview ? 0 : holder.userData.hostTurn||0;
     if(turn)model.rotation.y+=turn;
     const idle = {
-      reading,cafe,
+      reading,cafe,doze,storyteller:holder.userData.storyteller,
       side: reading ? 1 : seed < .5 ? 1 : -1, pace: 1.27 + seed * .44,
       drop: wide ? 1.26 : 1.33,
       bend: s.top === 'police' ? .215 : .26 + seed * .095,
@@ -398,13 +516,17 @@
     '06-big-bow/3/aunt':.79
   };
   function make(o = {}, who = null) {
+    if (o.masque && G.CastMotion && !o._npcPreview) return G.CastMotion.guest(o);
     const holder = new THREE.Group();
     if (o._npcPreview) holder.userData.npcPreview = true;
     else if(who)holder.userData.hostTurn=welcomeTurns[who.theme+'/'+G.Play?.cur?.n+'/'+who.id];
+    holder.userData.doze=o.seatedDoze&&!o._npcPreview;
+    holder.userData.storyteller=!o._npcPreview&&who?.theme==='15-tomurai'&&who.id==='oldman'&&G.Play?.cur?.n===0;
     if(who?.theme==='16-d-zaka' && /^akechi2?$/.test(who.id) && G.Play?.cur?.n===9)holder.userData.studyHost=true;
     if(who?.theme==='16-d-zaka'&&who.id==='akechi'&&G.Play?.cur?.n===1)holder.userData.cafeHost=true;
     const s0 = { h: o.height || (o.bottom === 'skirt' ? 1.58 : 1.72) };
     // 자리 상자(안 보임): 방이 크기를 재고 부딪힘을 잡는 데 쓴다(팔 벌린 T자 모양으로 재지 않게)
+    if(holder.userData.doze)s0.h=1.20;
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, s0.h, 0.32), hullOff);
     box.position.y = s0.h / 2; box.userData.npcBox = true; holder.add(box);
     const kind = (who && G.NpcLooks && G.NpcLooks[who.theme] && ((G.NpcLooks[who.theme][who.id] || G.NpcLooks[who.theme][who.name] || {}).sex)) || o.sex || (o.bottom === 'skirt' ? 'f' : 'm');
@@ -441,6 +563,15 @@
   const flex = [1.12, 1.42, .86], fingerWeight = { Index: .82, Middle: 1, Ring: 1.13, Little: 1.22 };
   const thumbTurn = [.39, .16, .12], thumbFold = [.16, .18, .105], thumbRoll = [-.32, -.045, 0];
   function arm(upper, lower, wrist, rest, sg, idle, breath, shift, settle) {
+    if(idle.doze || (idle.storyteller && sg===1)){
+      // A passenger rests both forearms over his knees. Across the aisle
+      // the old man checks his inside pocket while he speaks.
+      const nap=idle.doze;
+      if(upper)upper.rotation.set(.21+.012*breath,0,sg*(nap?1.34:1.274));
+      if(lower)lower.rotation.set(0,-sg*(nap?1.03:1.70+.08*settle),sg*(nap?.58:1.015+.03*shift));
+      if(wrist&&rest){wrist.quaternion.copy(rest);wrist.rotateY(-sg*.24);wrist.rotateX(.15*sg)}
+      return;
+    }
     // 팔꿈치가 몸통보다 약간 뒤에 있고 손은 그보다 앞으로 온다. 긴 소매는 옆선에서 띄운다.
     const lead = sg === idle.side;
     const lift = lead ? .12 * settle : 0;
@@ -508,6 +639,12 @@
         }
       }
     }
+    if(idle.doze){
+      const nod=(.5+.5*Math.sin(t*1.15))**4;
+      B.spine.rotation.x=.071+.013*br;
+      B.chest.rotation.x=.038+.027*nod;
+      wantY=.038*shift;wantX=-.23-.24*nod;attention=0;
+    }
     n.focus+=(attention-n.focus)*(1-Math.exp(-dt*4));
     const emphasis=(idle.reading ? .20 : .11)*n.focus*(.94+.06*br);
     for(const [mesh,index] of n.listening)mesh.morphTargetInfluences[index]=emphasis;
@@ -525,7 +662,7 @@
       pose(n, dt, t, h.userData.npcPreview ? null : eye, h);
       n.blinkT -= dt; if (n.blinkT < 0) { n.blink = 0.16; n.blinkT = 2.4 + Math.random() * 3.5; }
       let bv = 0; if (n.blink > 0) { n.blink -= dt; bv = Math.sin(Math.max(0, n.blink) / 0.16 * Math.PI); }
-      (h.userData.blink || []).forEach(([m, i]) => { m.morphTargetInfluences[i] = bv; });
+      (h.userData.blink || []).forEach(([m, i]) => { m.morphTargetInfluences[i] = n.idle.doze?1:bv; });
     }
   }
 

@@ -61,17 +61,21 @@
   #touch-focus.inspect-pulse.show{animation:focus-static .18s linear forwards}
 }
 /* 본편. 물건, 조작 안내, 기록이 서로 다른 칸을 쓴다. */
-#inspect.observing19,#modal[data-observe19]{
+#inspect.observing19,#modal[data-observe19],#lens.observing19{
   --edgeT:max(8px,env(safe-area-inset-top));--edgeB:max(10px,env(safe-area-inset-bottom));
   --edgeL:max(10px,env(safe-area-inset-left));--edgeR:max(10px,env(safe-area-inset-right));
   --usable:calc(100vh - var(--edgeT) - var(--edgeB));
   --page:min(48vw,490px);
+  --innerW:calc(100vw - var(--edgeL) - var(--edgeR));
+  --record-cap:var(--usable);
+}
+#inspect.observing19,#modal[data-observe19]{
   padding:var(--edgeT) var(--edgeR) var(--edgeB) var(--edgeL);
   font-family:"Gowun Batang","AppleMyungjo",serif;word-break:keep-all;
   overscroll-behavior:contain;
 }
 @supports(height:100dvh){
-  #inspect.observing19,#modal[data-observe19]{--usable:calc(100dvh - var(--edgeT) - var(--edgeB))}
+  #inspect.observing19,#modal[data-observe19],#lens.observing19{--usable:calc(100dvh - var(--edgeT) - var(--edgeB))}
 }
 #inspect.observing19{display:grid;grid-template-columns:minmax(0,1fr) var(--page);grid-template-rows:minmax(0,1fr);gap:8px;z-index:46}
 #inspect.observing19.peek{pointer-events:auto}
@@ -103,7 +107,7 @@
 #inspect.observing19 .insp-note,#modal[data-observe19] .modal-box{
   width:100%;max-height:var(--usable);min-height:0;margin:0;align-self:center;
 }
-#modal[data-observe19] .modal-box{width:var(--page)}
+#modal[data-observe19] .modal-box{width:var(--page);max-height:var(--record-cap)}
 #inspect.observing19 .modal-head,#modal[data-observe19] .modal-head{
   padding:4px 6px 4px 15px;flex:0 0 auto;gap:3px;row-gap:0;align-items:center;
 }
@@ -137,7 +141,14 @@
   overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:6px
 }
 #inspect.observing19 .modal-actions{max-height:min(calc(var(--usable)*.30),160px)}
-#modal[data-observe19] #modal-actions{max-height:min(calc(var(--usable)*.27),160px)}
+#modal[data-observe19] #modal-actions{
+  max-height:min(calc(var(--usable)*.32),160px);
+  /* Indicate more questions below even when the platform hides scrollbars. */
+  background:linear-gradient(#f2ebda,#f2ebda) top/100% 8px local no-repeat,
+    linear-gradient(#f2ebda,#f2ebda) bottom/100% 8px local no-repeat,
+    linear-gradient(#5e360f44,transparent) top/100% 6px scroll no-repeat,
+    linear-gradient(transparent,#5e360f44) bottom/100% 6px scroll no-repeat
+}
 #inspect.observing19 .btn,#modal[data-observe19] #modal-actions .btn{
   word-break:keep-all;overflow-wrap:normal;white-space:normal;min-height:44px;line-height:1.4;
   min-width:44px;max-width:100%;padding:6px 9px;flex:1 0 auto;
@@ -145,7 +156,7 @@
 body.obs-tall #lens.observing19{display:block}
 #lens.observing19{
   display:block;pointer-events:auto;touch-action:none;cursor:zoom-in;
-  width:min(36vw,55vh,360px);left:calc(25% + env(safe-area-inset-left)*.35)
+  aspect-ratio:1
 }
 #lens.observing19:focus-visible{outline:3px solid #ffe197;outline-offset:4px}
 #lens.observing19::after{box-shadow:inset 0 0 20px #26160077}
@@ -221,9 +232,14 @@ html[lang=ko] body :is(#inspect.observing19,#modal[data-observe19]) :is(b,strong
 @media(orientation:portrait){
   #inspect.observing19{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   #inspect.observing19 .insp-note{max-height:calc(var(--usable)*.48);width:100%}
+  /* One shared boundary keeps the paper outside the photograph on rotation. */
+  #modal[data-observe19],#lens.observing19{
+    --photo:min(calc(var(--innerW)*.61),calc(var(--usable)*.34),374px);
+    --record-cap:calc(var(--usable) - var(--photo) - 17px)
+  }
   #modal[data-observe19]{align-items:flex-end;justify-content:center}
   #modal[data-observe19] .modal-box{
-    align-self:flex-end;width:min(100%,580px);max-height:calc(var(--usable)*.62);
+    align-self:flex-end;width:min(100%,580px)
   }
   #modal[data-observe19] #modal-actions,#inspect.observing19 .modal-actions{
     max-height:min(calc(var(--usable)*.20),130px)
@@ -231,13 +247,36 @@ html[lang=ko] body :is(#inspect.observing19,#modal[data-observe19]) :is(b,strong
   /* Three rows of questions need 3 × 44px plus the gaps and insets. */
   #modal[data-observe19][data-portrait] #modal-actions{max-height:min(calc(var(--usable)*.20),160px)}
   #lens.observing19{
-    left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 2px);transform:translateX(-50%);
-    width:min(58vw,calc((100vh - max(8px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)))*.34),374px)
+    left:calc(var(--edgeL) + var(--innerW)*.5);top:calc(var(--edgeT) + 2px);
+    transform:translateX(-50%);width:var(--photo)
+  }
+}
+@media(orientation:landscape){
+  /* The old tall-dialog rule centres the paper over the lens. Keep both
+     columns stable while the question list or an answer is scrolled. */
+  #modal[data-observe19],#lens.observing19{
+    --page:min(calc(var(--innerW)*.58),538px);
+    --photo-space:calc(var(--innerW) - var(--page));
+    --photo:min(calc(var(--photo-space) - 24px),calc(var(--usable) - 118px),calc(var(--usable)*.64),360px)
+  }
+  #modal[data-observe19]{justify-content:flex-end;align-items:center}
+  #lens.observing19{
+    width:var(--photo);
+    left:calc(var(--edgeL) + var(--photo-space)*.5);
+    top:calc(var(--edgeT) + var(--usable)*.5);transform:translate(-50%,-50%)
+  }
+  /* In landscape the previous/next pair uses the space below the portrait.
+     The text column then keeps its height when a response becomes a page. */
+  #modal[data-observe19] #modal-pager{
+    position:fixed;left:calc(var(--edgeL) + var(--photo-space)*.5);
+    top:calc(var(--edgeT) + (var(--usable) + var(--photo))*.5 + 10px);
+    transform:translateX(-50%);background:#f2ebda;color:#553916;
+    padding:2px;gap:9px;border-radius:10px;box-shadow:0 2px 6px #0005;white-space:nowrap
   }
 }
 @media(orientation:landscape) and (max-height:460px){
-  #inspect.observing19,#modal[data-observe19]{--page:min(50vw,404px)}
-  #lens.observing19{transform:translate(-50%,-50%);top:50%}
+  #inspect.observing19{--page:min(50vw,404px)}
+  #modal[data-observe19] #modal-actions{max-height:min(calc(var(--usable)*.36),107px)}
 }
 @media(prefers-reduced-motion:reduce){
   #inspect.observing19,#inspect.observing19 .insp-stage,#inspect.observing19 #insp-body{animation:none;transition:none}

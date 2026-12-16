@@ -158,7 +158,7 @@ G.registerRoom('01-yellow-room', 4, {
     { id: 'veil', model: 'veilleuse', at: [2.0, 1.75], y: 0.72, if: '@1805|@2200', state: { lit: '@2200' }, name: '야간등',
       look: '작은 야간등. 빛은 탁자 둘레 1 m 남짓이다.',
       looks: [{ if: '@2200', text: '켜져 있다. 방바닥 구석까지는 보이지 않는다. 탁자와 의자는 서 있다.' }] },
-    { id: 'veilB', model: 'veilleuse', at: [2.4, 2.05], rot: 60, if: '@0030|@1026', opts: { broken: true }, name: '깨진 야간등',
+    { id: 'veilB', model: 'veilleuse', at: [2.32, 1.55], y: .011, rot: 60, if: '@0030|@1026', opts: { broken: true }, name: '깨진 야간등',
       look: '탁자와 함께 떨어져 깨진 야간등. 기름이 깔개에 번졌다.' },
     { id: 'toilette', model: 'toilette-table', at: [3.15, 0.27], rot: 0, state: { chair: 'tt.chair&@1026' }, name: '화장대',
       look: '다리 넷짜리 화장대. 숨을 곳이 없고, 방 안에서 이것만 넘어지지 않았다.',

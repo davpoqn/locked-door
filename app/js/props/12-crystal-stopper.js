@@ -203,6 +203,60 @@
   // =====================================================================
   // 방 0. 앙기앵 빌라 마리테레즈 — 현관홀·식당·배선실 (I)
   // =====================================================================
+  // Joinery above the old waist-high boiserie. Clear panes over solid
+  // partitions keep the sight lines into the other half of the villa.
+  R('enghien-verriere', {
+    name:'빌라의 유리 상부 칸막이',room:'앙기앵 빌라와 서재',kind:'wall',size:[4.6,3.2,.16],
+    desc:'식당과 서재의 채광을 위한 유리창과 출입구 위의 고정창.',
+    build(o={}){
+      const root=grp(), height=3.2, low=1.1, lintel=2.22;
+      const width=o.width, start=-width/2;
+      const [a,b]=o.gap.map(v=>v+start);
+      function rail(w,h,x,y,d,c){
+        root.add(B(w,h,d,c,x,y,0,{ink:false}));
+      }
+      const walnut=0x493221, honey=0x826143, shadow=0x352419;
+      rail(width,.17,0,height-.085,.155,walnut);
+      rail(width,.035,0,height-.182,.171,honey);
+      rail(width,.095,0,lintel,.124,walnut);
+      rail(width,.017,0,lintel-.042,.137,honey);
+      function bay(left,right,base){
+        const w=right-left,h=(base===low?lintel-.046:height-.2)-base;
+        if(w<=.06)return;
+        const x=(left+right)*.5,y=base+h*.5;
+        const panes=Math.max(1,Math.round(w/.59));
+        const tex=T.canvasTex('enghien-lead-'+panes+'-'+(base===low?0:1),panes*112,224,(c,W,H)=>{
+          c.fillStyle='rgba(120,145,139,.12)';c.fillRect(0,0,W,H);
+          for(let i=0;i<panes;i++){
+            const at=i*112;
+            c.fillStyle='rgba(203,165,97,.42)';c.fillRect(at,0,112,25);
+            c.lineWidth=2;c.strokeStyle='#49382b';
+            c.strokeRect(at+9,8,94,H-16);
+            c.beginPath();c.moveTo(at,25);c.lineTo(at+112,25);c.stroke();
+            c.beginPath();c.moveTo(at+38,25);c.lineTo(at+56,6);c.lineTo(at+74,25);c.lineTo(at+56,44);c.closePath();
+            c.fillStyle='rgba(66,106,95,.86)';c.fill();c.stroke();
+            c.fillStyle='rgba(255,237,200,.13)';c.fillRect(at+12,10,2,H-22);
+          }
+        });
+        const pane=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+        pane.userData.imprint=true;pane.position.set(x,y,0);root.add(pane);
+        for(let i=1;i<panes;i++)rail(.025,h,left+w*i/panes,y,.046,walnut);
+        if(base===low){
+          rail(w,.055,x,low+.027,.144,shadow);
+          rail(w,.021,x,low+.049,.155,honey);
+        }
+      }
+      bay(start,a,low);bay(b,-start,low);bay(start,-start,lintel+.046);
+      for(const [x,sg] of [[a,-1],[b,1]]){
+        rail(.086,height-.19,x+sg*.043,(height-.19)*.5,.156,walnut);
+        rail(.019,height-.19,x+sg*.071,(height-.19)*.5,.174,honey);
+        rail(.11,.21,x+sg*.055,.105,.17,shadow);
+      }
+      root.traverse(m=>{m.userData.noPick=true});
+      return root;
+    }
+  });
+
   R('gas-bracket', {
     name: '가스등 벽 브래킷', room: '앙기앵 빌라 현관홀 / 앙기앵 서재', kind: 'wall', size: [0.13, 0.33, 0.33],
     desc: '원작 I: 현관홀에 켜진 가스등(bec de gaz) — 밖에서 보면 "움직이지 않는 불빛". 고증 추정: 1900년대 놋쇠 벽 브래킷, 꼭지 밸브, 오어 맨틀(bec Auer)을 덮은 젖빛 튤립 유리. 장미판 중심 높이 1.9m. 상태: o.lit(기본 켜짐) 이면 맨틀이 초록기 도는 흰빛으로 빛난다. o.lit=false 면 꺼짐.',
@@ -312,8 +366,8 @@
       g.add(B(0.22, 0.12, 0.16, C.walnut, -0.3, 1.39, 0.22, { t: 0.003 }), B(0.16, 0.08, 0.12, C.leatherR, 0.38, 1.37, 0.24, { t: 0.003 }));
       g.add(B(0.14, 0.012, 0.1, C.green, 0.0, 1.343, 0.28, { t: 0.002 })); // 마개 받침
       g.add(B(0.18, 0.002, 0.14, 0x9a8e74, -0.02, 1.339, 0.12, { ink: false })); // 성물함이 빠진 먼지 자국
-      if (!o.empty && !o.open) { /* 닫혀 있으면 안의 마개는 보이지 않는다 */ }
-      if (!o.empty && o.open) { const st = stopperG({ scratch: true, faded: true }); st.position.set(0, 1.349, 0.28); g.add(st); }
+      // The room supplies its own pickable stopper on the velvet pad.
+      if (!o.empty && o.open && !o.separate) { const st = stopperG({ scratch: true, faded: true }); st.position.set(0, 1.349, 0.28); g.add(st); }
       // 문짝
       const leafW = W / 2;
       [-1, 1].forEach((a) => {
@@ -464,7 +518,9 @@
     name: '여섯 패널 문(아래 왼쪽 패널 구멍)', room: '마티뇽 가 침실 / 도브레크 침실', kind: 'wall', size: [1.13, 2.4, 0.1],
     desc: '원작 II·IV: 문 가로대 사이 작은 패널 6개 중 아래 왼쪽 하나가 쇠못 2개로만 액자처럼 끼워져 있다 — 빼면 약 15~18×40cm 구멍. 팔과 어깨는 들어가 아래 빗장은 닿지만 위 빗장은 안 닿는다. 보슈레가 마티뇽 가·샤토브리앙 가·도브레크 침실 문에 미리 만든 것. 고증 추정: 폭 0.95·높이 2.3m 참나무 칠 문, 3열 2단 패널(아래 단 0.17×0.40m), 놋쇠 손잡이, 위(2.0m)·아래(0.15m) 빗장. 상태: o.open 이면 아래 왼쪽 패널이 빠져 어두운 구멍과 쇠못이 보인다, o.bolted(기본 켜짐) 빗장 질림.',
     build: (o = {}) => {
-      const g = grp(); const W = 0.95, H = 2.3, col = 0xd8d0bc, colD = 0xbab09a;
+      // Recesses stay darker than the aged oak even under the bright villa
+      // entrance light. Leave the removable panel, nails and bolts intact.
+      const g = grp(); const W = 0.95, H = 2.3, col = 0x96714f, colD = 0x563d2b;
       g.add(B(W + 0.18, 0.1, 0.05, col, 0, H + 0.05, 0.025, { t: 0.003 }), B(0.09, H, 0.05, col, -W / 2 - 0.045, H / 2, 0.025, { t: 0.003 }), B(0.09, H, 0.05, col, W / 2 + 0.045, H / 2, 0.025, { t: 0.003 }));
       const z = 0.045, st = 0.12, mu = 0.08, pw = (W - 2 * st - 2 * mu) / 3;
       g.add(B(st, H, 0.04, col, -W / 2 + st / 2, H / 2, z, { t: 0.003 }), B(st, H, 0.04, col, W / 2 - st / 2, H / 2, z, { t: 0.003 }));
@@ -1661,6 +1717,24 @@
       }
       const ivy = tx('ivy-curtain', 128, 256, (c, w, h) => { c.clearRect(0, 0, w, h); const rr = rnd(5); for (let i = 0; i < 260; i++) { c.fillStyle = ['#2f4a24', '#3a5a2a', '#4a6a32'][i % 3]; c.beginPath(); c.ellipse(rr() * w, rr() * h, 6, 4, rr() * 3, 0, 7); c.fill(); } c.strokeStyle = '#3a2a1a'; c.lineWidth = 2; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(10 + i * 22, 0); c.lineTo(14 + i * 22, h); c.stroke(); } });
       const dz = 2.6 - 3.6 + 0.62;
+      // The path faces the reverse of this ruin. Carry the curtain round
+      // the exterior lip as well, in the same state as the inside leaf.
+      const strands=tx('ivy-overhang',256,384,(c,w,h)=>{
+        const rand=rnd(914);
+        for(let i=0;i<27;i++){
+          const x=w*(i+.5)/27,f=rand()*6,len=h*(.48+.52*rand());
+          for(let y=0;y<len;y+=8+rand()*5){
+            const u=x+7*Math.sin(y*.025+f);
+            c.fillStyle='#423d2a';c.fillRect(u-1,y,2,13);
+            c.save();c.translate(u,y);c.rotate((rand()-.5)*2.4);
+            c.fillStyle=['#4c6237','#3a4e2c','#536938','#63713e'][Math.floor(rand()*4)];
+            c.beginPath();c.moveTo(0,18);c.lineTo(-9,2);c.lineTo(-5,-5);
+            c.lineTo(0,0);c.lineTo(6,-6);c.lineTo(10,2);c.closePath();c.fill();
+            c.restore();
+          }
+        }
+      });
+      g.add(plane(o.open?.32:1.52,2.19,amat('ivy-overhang',strands),o.open?-.62:0,1.135,-1.59,{ry:PI}));
       if (o.open) g.add(plane(0.45, 1.75, amat('ivy-curtain', ivy), -0.55, 0.875, dz + 0.02, { ry: 0.5 }));
       else g.add(plane(1.05, 1.8, amat('ivy-curtain', ivy), 0, 0.9, dz + 0.02));
       g.add(S(0.6, C.ivy, 0, 2.3, dz - 0.2, { s: [1.6, 0.5, 0.8], ink: false }));
@@ -2060,7 +2134,15 @@
     desc: '원작 X: 벽난로(cheminée) 대리석 선반 위 파이프들과 뜯지 않은 노란 봉지 — 도브레크가 점심 전에 소탁자의 물건을 모두 옮겨 놓았다. 뤼팽은 파이프 하나를 집어 호박 물부리를 도브레크 입에 물리고 봉지의 띠를 찢었다. 원작 XI: 뤼팽은 커튼 사이로 "벽난로 대리석 위의 담배 봉지"를 봤다. 고증 추정: 흰 카라라 대리석 루이 16세풍 벽난로(선반 1.1m), 위에 금테 거울(1.2×1.4m), 선반 위 해포석 파이프 둘·노란 봉지·책·필기함·설탕절임 과일 상자. 상태: o.packet(기본 켜짐)=false 면 봉지 없음(가져간 뒤), o.moved(기본 켜짐)=false 면 소탁자 물건이 아직 옮겨지지 않음.',
     build: (o = {}) => {
       const g = louisMantel({ col: C.marble, garniture: false }); const top = 1.1;
-      g.add(B(1.24, 1.44, 0.05, C.gilt, 0, top + 0.78, 0.025, { t: 0.003 }), B(1.1, 1.3, 0.01, MIRROR, 0, top + 0.78, 0.055, { ink: false }));
+      const silver=tx('nice-mantel-reflection',192,224,(ctx,w,h)=>{
+        const shade=ctx.createLinearGradient(0,0,w,h);
+        for(const [u,c] of [[0,'#44433e'],[.22,'#746659'],[.3,'#928276'],[.33,'#aea18c'],[.35,'#827563'],[.68,'#786958'],[1,'#343332']])shade.addColorStop(u,c);
+        ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+        ctx.fillStyle='#1d1c1933';ctx.fillRect(0,h*.7,w,h*.3);
+        ctx.fillStyle='#fff0c936';ctx.fillRect(16,0,25,h*.74);ctx.fillRect(47,0,21,h*.74);
+        ctx.strokeStyle='#ffefca77';ctx.lineWidth=2;ctx.strokeRect(6,6,w-12,h-12);
+      });
+      g.add(B(1.24,1.44,.05,C.gilt,0,top+.78,.025,{t:.003}),B(1.1,1.3,.01,0,0,top+.78,.055,{mat:tmat('nice-mantel-reflection',silver),ink:false}));
       g.add(ext(shape([[-0.62, 0], [0.62, 0], [0.4, 0.08], [0, 0.14], [-0.4, 0.08]]), 0.05, C.gilt, 0, top + 1.55, 0.03, { t: 0.003 }));
       const p1 = pipeG(); p1.position.set(-0.35, top, 0.22); p1.rotation.y = 0.3; g.add(p1);
       const p2 = pipeG(); p2.position.set(-0.18, top, 0.16); p2.rotation.y = 2.8; g.add(p2);

@@ -74,6 +74,7 @@ G.registerRoom('13-kokushikan', 1, {
         answer: ['현관 큰 문 위', '28'], maxTries: 3,
         prompt: '구마시로가 검시 카드를 손가락으로 두드린다. "상처 무늬와 <b>같은 관</b>은 어디 있소? 잎은 몇 장이오?"',
       } },
+    {model:'chapel-plinth',at:[9,3.8],deco:true,solid:false},
   ],
   solution: '현관 큰 문 위 / 28. 4분의 1에 7개이니 한 바퀴 28. 현관 위 돌의 올리브관이 28잎으로 FRCO를 감쌉니다. 분수 띠는 월계수 24잎, 장미창은 12궁, 정문과 나무껍질 정자에는 관이 없습니다.',
   hints: [

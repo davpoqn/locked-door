@@ -230,6 +230,59 @@
     speck(x, w, h, 120, '#1d2a32', 1.5, 4, 0.1, 0.3);
     x.fillStyle = 'rgba(160,150,120,.18)'; x.fillRect(w * 0.3, h * 0.4, w * 0.4, h * 0.3);   // 닳아 바랜 자리
   });
+  // The opening takes place on a March morning. Both window rows have one
+  // continuous view across five bays. The transom, latch and blind are real
+  // geometry in front of it, not painted into each individual window.
+  function ruralView(side) {
+    const key='coach-morning-'+side;
+    return MC[key]||(MC[key]=new THREE.MeshBasicMaterial({map:tex(key,2048,256,(ctx,w,h)=>{
+      const r=rng(side>0?19360318:19340211);
+      function poly(color,points) {
+        ctx.fillStyle=color;ctx.beginPath();
+        points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+        ctx.closePath();ctx.fill();
+      }
+      const sky=ctx.createLinearGradient(0,0,0,h);
+      sky.addColorStop(0,'#7e97a1');sky.addColorStop(.42,'#e3cfab');
+      sky.addColorStop(.58,'#bdb192');sky.addColorStop(1,'#635336');
+      ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+      for(let i=0;i<3;i++){
+        const ridge=[[0,h]];
+        for(let x=0;x<=w+8;x+=8)ridge.push([x,75+i*23+Math.sin(x*.014+i*2+side)*(18-i*4)+Math.sin(x*.049+side)*5+r()*4]);
+        poly(['#959e9b','#747f79','#59685c'][i],ridge.concat([[w,h]]));
+      }
+      for(let i=0;i<200;i++){
+        const x=w*r(),y=138+r()*12,a=4+r()*10,b=10+r()*26;
+        poly(i%3?'#4c5c4f':'#40514a',[[x-a,y],[x,y-b],[x+a,y]]);
+      }
+      for(let i=0;i<17;i++){
+        const x=w*r(),y=146+r()*8,b=22+r()*42;
+        ctx.fillStyle=i%2?'#baab8b':'#928871';ctx.fillRect(x,y-11,b,12);
+        poly('#464b47',[[x-6,y-10],[x+7,y-22],[x+b-8,y-22],[x+b+6,y-10]]);
+        ctx.fillStyle='#544635';ctx.fillRect(x+6,y-10,8,10);
+        for(let j=20;j<b-8;j+=11)ctx.fillRect(x+j,y-9,6,5);
+      }
+      for(let i=0;i<4;i++)for(let j=-1;j<13;j++){
+        const x=j*190-i*35,y=151+i*25;
+        poly(['#938c68','#a89971','#75765b','#c1b79b'][Math.floor(r()*4)],
+          [[x,y],[x+190,y],[x+155,y+25],[x-35,y+25]]);
+        ctx.fillStyle='rgba(232,223,203,.48)';ctx.fillRect(x,y,188,2.5);
+        ctx.fillStyle='rgba(66,58,39,.48)';ctx.fillRect(x,y+2.5,188,2);
+      }
+      for(let i=0;i<2300;i++){
+        ctx.fillStyle=r()<.55?'rgba(245,240,221,.22)':'rgba(65,60,44,.18)';
+        ctx.fillRect(r()*w,154+r()*101,r()*25+2,r()*1.3+.3);
+      }
+      for(let x=92;x<w;x+=509){
+        ctx.fillStyle='#594d40';ctx.fillRect(x,20,5,189);ctx.fillRect(x-14,27,33,4);
+        ctx.strokeStyle='rgba(49,53,48,.8)';ctx.beginPath();ctx.moveTo(x-508,25);
+        ctx.quadraticCurveTo(x-260,79,x+2,25);ctx.stroke();
+      }
+      const light=ctx.createLinearGradient(0,0,0,h);
+      light.addColorStop(0,'rgba(251,237,208,.12)');light.addColorStop(.54,'rgba(245,230,201,.24)');light.addColorStop(1,'rgba(53,39,26,.25)');
+      ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
+    })}));
+  }
   R('coach-bay', {
     name: '3등 객차 객실 한 박스 구간(1.455m)', room: '0 열차 객실(액자) / 終', kind: 'floor', size: [1.455, 2.49, 2.9],
     desc: '원작 A 「こう時候がよくなりますと」 東京의 대학생과 노인이 마주 앉은 열차 칸. 원작은 차종을 적지 않아 1930년대 東海道線의 강제 3등차 スハ32系(1932~)로 정했다(고증 추정). 차체 폭 2.9m·실내 폭 2.7m, 박스 피치 1.455m, 폭 0.6m 좁은 창이 한 박스에 둘(창턱 0.78m, 창 높이 0.75m), 니스 칠한 티크색 판벽, 크림색 둥근 천장(꼭대기 2.45m), 놋쇠 받침의 그물 선반(網棚, 높이 1.85m), 천장 가운데 유리 공 전등. x 방향이 차량 길이 방향이며 여러 개를 이어 칸을 만든다. 상태: o.open 이면 아래 창을 0.3m 들어 올려 연다. o.lit 이면 전등이 켜진다.',
@@ -240,6 +293,15 @@
       const frames = [], glassL = [], rackR = [], netL = [], brk = [];
       [-1, 1].forEach((s) => {
         const z = s * (inW / 2 + wt / 2);
+        if(Number.isInteger(o.bay)){
+          const plane=new THREE.PlaneGeometry(L-.06,wH-.006),uv=plane.attributes.uv;
+          for(let i=0;i<uv.count;i++)uv.setX(i,(o.bay+.5-s*(uv.getX(i)-.5)*.959)/5);
+          const vista=new THREE.Mesh(plane,ruralView(s));
+          vista.rotation.y=s>0?PI:0;
+          vista.position.set(0,sill+wH/2,s*1.395);
+          vista.userData.noPick=vista.userData.noMeasure=true;
+          g.add(vista);
+        }
         g.add(B(L, sill, wt, 0xffffff, 0, sill / 2, z, { mat: wm }));
         [[0, 0.128], [-L / 2 + 0.032, 0.064], [L / 2 - 0.032, 0.064]].forEach(([px, pw]) => g.add(B(pw, wH, wt, 0xffffff, px, sill + wH / 2, z, { mat: wm })));
         g.add(B(L, top - sill - wH, wt, 0xffffff, 0, (sill + wH + top) / 2, z, { mat: wm }));
@@ -2117,7 +2179,7 @@
   R('staff-timetable', {
     name: '444호 화물 열차 운전 시각표 카드', room: '1 444호 운전실 / 7 機関庫 事務室', kind: 'hand', size: [0.1, 0.002, 0.17],
     desc: '기관수가 운전실에 끼워 두는 운전 시각표 카드(게임 창작 — 열차 번호 「上リ 第八二四列車」는 가공, 시각은 원작과 도표에 맞춤): Ｙ發 … Ｂ 5.10 通過 … Ｈ着 5.30, 「Ｄ50 444　長田」. 그을음 손자국, 셀룰로이드 덮개.',
-    build: () => {
+    build: (o = {}) => {
       const g = grp();
       const t = tex('staff-card', 200, 340, (x, w, h) => {
         paperBase(x, w, h, { bg: '#ebe4cc', n: 80, seed: 101, stains: [[0.7, 0.8, 0.2, 'rgba(30,25,20,.35)']] });
@@ -2129,6 +2191,20 @@
       g.add(B(0.1, 0.0015, 0.17, 0xebe4cc, 0, 0.00075, 0, { t: 0.0008 }));
       g.add(S(0.1, 0.17, t, 0, 0.0016, 0, { rx: -PI / 2 }));
       g.add(B(0.102, 0.0004, 0.172, 0, 0, 0.0019, 0, { mat: gmat(0xf0f4f0, 0.15), ink: false }));
+      if(o.clipped){
+        const holder=grp(),arm=grp(holder);
+        // The side plate sits above eye height. The metal bracket turns
+        // the card out towards the cab steps and angles its top forward.
+        holder.rotation.x=.48;
+        arm.add(B(.018,.028,.09,0x63543e,.042,0,-.052,{ry:-.838,ink:false}));
+        arm.add(B(.045,.019,.027,0x514432,0,0,-.017,{ink:false}));
+        g.rotation.x=PI/2;holder.add(g);
+        holder.add(B(.108,.18,.005,0x41352c,0,0,-.0025,{t:.0005}));
+        for(const side of [-1,1])
+          holder.add(B(.006,.179,.005,0x7b694a,side*.052,0,.0025,{ink:false}));
+        holder.add(B(.041,.008,.007,0x8c7950,0,.084,.0035,{ink:false}));
+        return arm;
+      }
       return g;
     },
   });

@@ -14,7 +14,7 @@ G.registerRoom('03-koki', 3, {
   mood: 'lamp',
   ambience: ['drip'],
   lights: [   // QA 11/27: 방 조명이 쌓이던 엔진 버그를 고치니 화면이 거의 검어(평균 밝기 8~11/255) 늘 켜진 등의 세기 2배, 닿는 거리 1.8배
-    { at: [3.0, 1.9, 3.2], color: '#d9b46c', power: 1.8, range: 9 },
+    { at: [3.0, 1.9, 3.2], color: '#c9ab7e', power: 1.28, range: 7.2 },
     { at: [10.5, 1.9, 3.2], color: '#d9b46c', power: 1.8, range: 9 },
     { at: [7.0, 1.6, 2.2], color: '#ffd27a', power: 0.5, range: 2.2, if: 'seal.lit' },
   ],
@@ -73,7 +73,7 @@ G.registerRoom('03-koki', 3, {
       look: '누름돌만 한, 모서리가 둥근 탄괴. 마루야마 기사가 쓰러져 있던 자리 발치에서 조금 떨어져 있었다. 천반을 올려다보아도 무너진 자국은 없다. 낙반이 아니다.' },
 
     // ── 계장 ──
-    { id: 'kakari', model: 'common:person', at: [3.6, 2.2], rot: 90, opts: { top: 'jacket', topColor: '#3a3a36', bottomColor: '#2e2d2a', hat: 'cap', hatColor: '#2a2926', height: 1.68 }, name: '갱내 계장',
+    { id: 'kakari', model: 'common:person', at: [3.6, 2.2], rot: -119, opts: { top: 'jacket', topColor: '#3a3a36', bottomColor: '#2e2d2a', hat: 'cap', hatColor: '#2a2926', height: 1.68 }, name: '갱내 계장',
       look: `<p>기사 출신의 계장. 평소엔 배짱 좋은 사람인데 오늘은 연신 침을 뱉는다. "마루야마 군은 시계처럼 일하는 사람이었네. 8분마다 꼬박꼬박 시료를 뽑았지."</p><div class="paper"><b>현장 기록</b>(계장의 연필 메모)
 10시 30분　도포 완료. 마루야마 군 지휘.
 10시 35분경　마루야마 군, 통풍관을 이음매에서 절단. 배기 분석 시작.

@@ -610,13 +610,56 @@
       // 드럼
       add(g, Y(0.28, 0.28, 0.36, 0xd8cfb8, 0.5, top + 0.3, -0.6, { rx: HP, seg: 20 }), Y(0.18, 0.18, 0.14, C.silver, 0.95, top + 0.55, -0.45, { seg: 16 }), rod([0.95, top, -0.45], [0.95, top + 0.48, -0.45], 0.01, C.nickel));
       add(g, rod([0.15, top, -0.75], [0.15, top + 0.95, -0.75], 0.01, C.nickel), Y(0.2, 0.2, 0.006, C.gold, 0.15, top + 0.96, -0.75, { seg: 18 }));
-      // 콘트라베이스(세워 둠)
-      g.add(M(lumpGeo(0.3, 4, 1, 1.25, 0.32, 1, 0.08), 0x7a3e1c, 1.6, top + 0.55, -0.85, { t: 0.004 }));
-      add(g, rod([1.6, top + 0.9, -0.85], [1.6, top + 1.85, -0.85], 0.025, C.ebony), rod([1.6, top + 0.15, -0.85], [1.6, top, -0.85], 0.006, C.nickel));
-      // 보면대와 의자
-      [-0.4, 0.4, 1.0, 1.6].forEach((x, i) => {
-        const z = 0.35 + (i % 2) * 0.1;
-        add(g, rod([x, top, z], [x, top + 1.05, z], 0.008, C.ironL), S(0.36, 0.26, 0.012, 0x2a2622, x, top + 1.12, z, { rx: -0.35 }), B(0.4, 0.04, 0.4, C.walnut, x, top + 0.45, z - 0.55));
+      g.add(tor(.272,.015,0x935c35,.5,top+.3,-.414,{ink:false,ts:32}));
+      g.add(tor(.249,.005,0x493428,.5,top+.3,-.416,{ink:false,ts:32}));
+      // 콘트라베이스의 잘록한 옆판과 지판, 줄받침, 현과 줄감개
+      const bass=new THREE.Group(), body=new THREE.Shape();
+      body.moveTo(0,.16);
+      body.bezierCurveTo(-.31,.16,-.36,.39,-.24,.57);
+      body.bezierCurveTo(-.16,.63,-.16,.77,-.23,.8);
+      body.bezierCurveTo(-.31,1.04,-.11,1.02,-.04,1.18);
+      body.lineTo(.04,1.18);
+      body.bezierCurveTo(.11,1.02,.31,1.04,.23,.8);
+      body.bezierCurveTo(.16,.77,.16,.63,.24,.57);
+      body.bezierCurveTo(.36,.39,.31,.16,0,.16);
+      bass.add(M(new THREE.ExtrudeGeometry(body,{depth:.16,bevelSize:.012,bevelThickness:.014,bevelSegments:2,curveSegments:7}),0x9d491f,0,0,-.08,{t:.004}));
+      bass.add(rod([0,0,0],[0,.18,0],.009,C.nickel),rod([0,1.13,0],[0,1.89,.02],.034,0x7f391b));
+      bass.add(S(.078,.99,.024,C.ebony,0,1.31,.113,{rx:-.047}),S(.122,.029,.067,0xd5a65e,0,.60,.123),S(.066,.245,.018,C.ebony,0,.335,.105));
+      bass.add(ball(.054,0x723c1c,0,1.91,.029));
+      for(let i=0;i<4;i++){
+        const x=.014*(i-1.5);
+        bass.add(rod([x,.435,.118],[x,.613,.158],.002,C.silver,{seg:4}),rod([x,.613,.158],[x,1.814,.108],.002,C.silver,{seg:4}));
+        bass.add(sY(.016,.016,.055,C.gold,(i%2?1:-1)*.05,1.73+.038*i,.03,{rz:HP,ink:false}));
+      }
+      for(const a of [-1,1]){
+        const curve=new THREE.CatmullRomCurve3([[.12,.51],[.15,.53],[.115,.638],[.105,.709],[.13,.725]].map(([x,y])=>new THREE.Vector3(a*x,y,.097)));
+        bass.add(M(new THREE.TubeGeometry(curve,12,.008,5,false),C.ebony,0,0,0,{ink:false}));
+      }
+      bass.position.set(1.55,top,-.65);bass.rotation.y=-.27;g.add(bass);
+      // 브러시 자국이 남은 금속 보면대 뒷판. 연주자는 관객 반대쪽에서 악보를 읽는다.
+      const music=TX('band-brass',384,256,(ctx,w,h)=>{
+        const paint=ctx.createLinearGradient(0,0,w,h);
+        paint.addColorStop(0,'#344847');paint.addColorStop(.5,'#17292a');paint.addColorStop(1,'#243435');
+        ctx.fillStyle=paint;ctx.fillRect(0,0,w,h);
+        for(const pad of [6,17]){
+          ctx.strokeStyle=pad===6?'#ca955e':'#8b6944';ctx.lineWidth=pad===6?6:3;
+          ctx.strokeRect(pad,pad,w-2*pad,h-2*pad);
+        }
+        ctx.translate(w/2,h*.77);ctx.strokeStyle='#c79964';ctx.lineWidth=4;
+        for(let i=-4;i<=4;i++){
+          ctx.save();ctx.rotate(i*.235);ctx.beginPath();ctx.moveTo(0,-10);
+          ctx.lineTo(-11,-108);ctx.lineTo(0,-145);ctx.lineTo(11,-108);ctx.closePath();ctx.stroke();ctx.restore();
+        }
+      });
+      [-1.28,-.58,.012,.94].forEach((x, i) => {
+        const z = .69 + (i % 2) * .14, height=[1,.88,1.09,.96][i];
+        add(g, rod([x, top+.035, z], [x, top + height, z], 0.012, C.ironL), S(.394,.268,.016,0x2a2622,x,top+height,z,{rx:-.29}), B(0.4, 0.04, 0.4, C.walnut, x, top + 0.45, z - 0.55));
+        g.add(vsheet(.39,.263,music,x,top+height+.003,z+.011,{rx:-.29}));
+        for(let j=0;j<3;j++){
+          const a=j*PI*2/3;
+          g.add(rod([x,top+.115,z],[x+.165*Math.sin(a),top+.012,z+.165*Math.cos(a)],.011,C.ironL));
+        }
+        g.add(sY(.021,.021,.062,C.gold,x,top+.58,z,{ink:false}));
         [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => g.add(B(0.03, 0.44, 0.03, C.walnutD, x + sx * 0.17, top + 0.22, z - 0.55 + sz * 0.17, { t: 0.003 }))));
         g.add(B(0.4, 0.4, 0.03, C.walnut, x, top + 0.67, z - 0.74));
       });

@@ -42,7 +42,7 @@ G.registerRoom('15-tomurai', 1, {
     { id: 'backhead', model: 'd50-backhead', at: [11.75, 4.5], y: 1.924, rot: -90, state: { open: 'fire' }, opts: { watch: true }, name: '화실 후판',
       look: '압력계 12.5. 시계 걸이에 오사다의 회중시계가 걸렸다. 유리에 7시 자리에서 가운데로 비스듬한 흠집.',
       actions: [{ label: '화구 문을 연다', if: '!fire', set: 'fire', say: '화구 문을 열자 붉은 불빛이 쏟아졌다. 스기모토가 허리를 굽혀 골든 배트 담배에 불을 붙인다.' }] },
-    { id: 'card', model: 'staff-timetable', at: [11.7, 4.0], y: 3.4, rot: -90, take: 'staffcard', name: '운전 시각표 카드', look: '후판 옆에 끼운 셀룰로이드 카드. 그을음 손자국이 났다.' },
+    { id: 'card', model: 'staff-timetable', at: [11.7, 3.01], y: 2.18, rot: 228, opts: { clipped: true }, take: 'staffcard', name: '운전 시각표 카드', look: '후판 옆에 끼운 셀룰로이드 카드. 그을음 손자국이 났다.' },
     { id: 'can', model: 'oil-can', at: [10.6, 3.6], y: 1.924, rot: 30, take: 'oilcan', name: '기름통', look: '운전실 바닥의 기름통. 스기모토는 이것을 들고 바퀴를 보러 내려간다.' },
     { id: 'gloves', model: 'cap-gloves', at: [11.1, 5.3], y: 2.57, rot: 0, if: 'signal', name: '스기모토의 모자와 장갑', look: '그을린 감색 제모와 기름에 전 면장갑. 방금 스기모토가 말없이 벗어 놓았다.' },
     { id: 'log0', model: 'run-log', at: [11.1, 3.45], y: 2.57, rot: 90, if: '!signal', opts: { upto: '02-11' }, name: '승무 일지',

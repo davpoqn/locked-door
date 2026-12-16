@@ -41,7 +41,7 @@ G.registerRoom('18-furenzoku', 9, {
     { model: 'ishi-doro', at: [11.5, 4.0], rot: 0, opts: { lit: true }, deco: true },
     { model: 'azumaya', at: [14.4, 1.7], rot: 20, opts: { lit: true }, deco: true },
     { model: 'pond-edge', at: [9.0, 1.6], rot: 0, deco: true },
-    { id: 'hitomi', model: 'common:person', at: [9.2, 8.6], rot: -90, solid: false, if: '!path_open',
+    { id: 'hitomi', model: 'common:person', at: [9.2, 8.6], rot: -34, solid: false, if: '!path_open',
       opts: { top: 'jacket', topColor: '#4a4238', bottom: 'pants', bottomColor: '#2e2b28', hair: 'short', hairColor: '#151312', height: 1.72 },
       name: '극작가 히토미 고로쿠', look: '싸움 명인이라는 정직한 사내. 그 밤 꽃병을 쳐든 피카이치에게 매달린 사람이다.',
       actions: [{ label: '그 밤 일을 묻는다', say: '“홀엔 가즈마, 가미야마, 단고, 미야케, 야시로 군과 나, 남자 여섯이었소. 전날 밤에도 우리가 그녀를 감쌌소.<br><br>그런데 우릴 두고 식당 문으로, 캄캄한 바깥으로 뛰었지.”' }],
@@ -52,7 +52,7 @@ G.registerRoom('18-furenzoku', 9, {
         prompt: '히토미: "발자국으로 보면 <b>누가 먼저</b> 나갔고, 그녀는 <b>어디로</b> 달아났다가 <b>어디로 돌아왔소</b>?"<br><small>칸을 누르면 보기가 바뀐다.</small>',
         then: { give: 'kakuto-card', say: '히토미가 수첩 한 장을 찢어 준다. "그 밤 내가 본 대로 적었소. 시작은 정말 하찮은 말 한마디였지."' },
       } },
-    { id: 'kose', model: 'common:person', at: [9.2, 8.6], rot: -90, solid: false, if: 'path_open',
+    { id: 'kose', model: 'common:person', at: [9.2, 8.6], rot: -34, solid: false, if: 'path_open',
       opts: { top: 'jacket', topColor: '#4a4a3e', bottom: 'pants', bottomColor: '#3a3a30', hair: 'short', hairColor: '#151312', height: 1.55 },
       name: '고세 박사', look: '소나무 쪽 어둠을 오래 본다. "사람이 무서울 때는 사람 쪽으로 달리는 법이지요. 작년 늦가을 시집온 뒤로 그 사람은 이 정원을 날마다 거닐었다던데."',
       lock: {

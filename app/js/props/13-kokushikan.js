@@ -225,13 +225,160 @@
     },
   });
 
+  // The projecting chapel and the arch are architectural finishes. No
+  // stand-alone pickable meshes or additional stops in the forecourt.
+  function chapelStone(){
+    return tmat('front-masonry',T.canvasTex('kokushi-travertine',768,768,(x,w,h)=>{
+      const r=(()=>{let s=1928;return ()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)})();
+      x.fillStyle='#75695a';x.fillRect(0,0,w,h);
+      for(let k=0;k<12;k++)for(let j=-1;j<4;j++){
+        const y=64*k,u=j*192+(k%2)*96;
+        x.fillStyle=['#a49077','#9e8873','#ad9781','#968573','#97836e'][Math.floor(5*r())];
+        x.fillRect(u+1,y+1,190,62);
+        x.fillStyle='rgba(236,222,198,.34)';x.fillRect(u+3,y+2,186,2);
+        x.fillStyle='rgba(68,50,36,.24)';x.fillRect(u+2,y+59,188,3);
+        for(let l=0;l<60;l++){
+          x.fillStyle=l%3?'rgba(55,49,38,.065)':'rgba(227,216,169,.14)';
+          x.fillRect(u+r()*187,y+r()*60,2+r()*6,r()*2+1);
+        }
+      }
+      const shade=x.createLinearGradient(0,0,0,h);
+      shade.addColorStop(0,'rgba(44,33,26,.38)');shade.addColorStop(.15,'rgba(44,33,26,.03)');
+      shade.addColorStop(.7,'rgba(65,52,33,.01)');shade.addColorStop(1,'rgba(44,40,26,.36)');
+      x.fillStyle=shade;x.fillRect(0,0,w,h);
+    }));
+  }
+  // Only plain, immutable masonry in these two decorative groups. Assemble
+  // like-coloured stones before uploading them, preserving both normals and
+  // the orientation of the voussoirs seen from the far end of the hall.
+  function masonry(group){
+    const sets=new Map();
+    for(const m of group.children){
+      if(!m.isMesh||m.children.length||m.material.map||m.material.transparent||!m.geometry.index)continue;
+      const bucket=sets.get(m.material)||[];
+      bucket.push(m);sets.set(m.material,bucket);
+    }
+    for(const [material,parts] of sets){
+      if(parts.length<2)continue;
+      const vertices=[],normals=[],uvs=[],indices=[],v=new THREE.Vector3();
+      for(const m of parts){
+        const {position,normal,uv}=m.geometry.attributes,offset=vertices.length/3;
+        m.updateMatrix();
+        for(let i=0;i<position.count;i++){
+          v.fromBufferAttribute(position,i).applyMatrix4(m.matrix);vertices.push(v.x,v.y,v.z);
+          v.fromBufferAttribute(normal,i).applyQuaternion(m.quaternion);normals.push(v.x,v.y,v.z);
+          uvs.push(uv.getX(i),uv.getY(i));
+        }
+        for(const i of m.geometry.index.array)indices.push(i+offset);
+        group.remove(m);
+      }
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+      geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+      geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+      geo.setIndex(indices);
+      group.add(M(geo,material,0,0,0,{ink:false}));
+    }
+    group.traverse(m=>{m.userData.noPick=true});
+    return group;
+  }
+  R('chapel-plinth',{
+    name:'예배당 정면 석조 기단',room:'앞뜰과 분수',kind:'wall',size:[5.2,9.9,1.4],
+    desc:'예배당 하부 쌓은 돌, 빗물받이 턱과 모서리 돌기둥.',
+    build(){
+      const g=grp(),stone=chapelStone(),trim=0xa8967d,shade=0x695744;
+      const block=(w,h,d,x,y,z,c)=>g.add(B(w,h,d,c,x,y,z,{ink:false}));
+      g.add(B(5.2,4.64,.032,0xffffff,0,2.55,.028,{mat:stone,ink:false}));
+      for(const [h,y,d,c] of [[.29,.155,.092,shade],[.12,.355,.13,trim],[.04,.439,.093,shade],[.11,4.69,.093,shade],[.17,4.83,.155,trim],[.04,4.942,.118,shade]])
+        block(5.24,h,d,0,y,d*.5+.013,c);
+      for(const s of [-1,1]){
+        g.add(B(.035,4.64,1.39,0xffffff,2.61*s,2.55,-.68,{mat:stone,ink:false}));
+        // Return the plinth around the buttress. The side wall starts
+        // above grade, unlike the painted backing wall of the nave.
+        for(const [h,y,w,c] of [[.29,.155,.078,shade],[.12,.355,.08,trim],[.04,.439,.052,shade]])
+          block(w,h,1.384,s*(2.64-w/2),y,-.68,c);
+        for(const y of [.19,.51,1.18,2.08,3.07,4.1])
+          block(.04,.018,1.37,2.611*s,y,-.674,shade);
+        for(const x of [s*2.39,s*.785]){
+          const outer=Math.abs(x)>2;
+          block(outer?.33:.2,4.13,.092,x,2.53,.089,shade);
+          block(outer?.27:.155,4.13,.096,x,2.53,.099,trim);
+          block(outer?.46:.31,.5,.159,x,.69,.106,trim);
+          block(outer?.44:.3,.075,.183,x,.96,.11,shade);
+          block(outer?.48:.31,.15,.184,x,4.54,.11,trim);
+          block(outer?.5:.33,.043,.194,x,4.45,.11,shade);
+          for(let i=0;i<8;i++)block(outer?.29:.17,.017,.016,x,1.21+i*.428,.148,0x85705b);
+        }
+        block(.3,4.92,.16,2.39*s,7.34,.067,shade);
+        block(.22,4.92,.17,2.39*s,7.34,.079,trim);
+      }
+      return masonry(g);
+    }
+  });
+  R('hall-arcade',{
+    name:'대계단실의 석조 아치',room:'큰 홀과 대계단',kind:'wall',size:[4.7,9,.32],
+    desc:'아치 위는 벽으로 막혀 있고 아래는 큰 홀과 계단실이 이어진다.',
+    build(){
+      const g=grp(),arch=new THREE.Shape(),r=2,y=2.12;
+      arch.moveTo(-r,9);arch.lineTo(-r,y);arch.absarc(0,y,r,PI,0,true);arch.lineTo(r,9);arch.closePath();
+      const cut=new THREE.ExtrudeGeometry(arch,{depth:.13,bevelEnabled:false,curveSegments:30});
+      g.add(M(cut,0x68523b,0,0,-.065,{ink:false}));
+      for(let i=0;i<21;i++){
+        const edge=i===10,a=i*PI/21+.003;
+        const geo=new THREE.RingGeometry(r-.01,r+(edge?.41:.28),5,1,a,PI/21-.006);
+        for(const side of [-1,1]){
+          const m=M(geo,edge?0xd1b38a:i%2?0xb1966d:0xa78e69,0,y,.073*side,{ink:false});
+          if(side<0)m.rotation.y=PI;
+          g.add(m);
+        }
+      }
+      for(const s of [-1,1]){
+        const center=s*2.15;
+        // Reveal on both hall faces, springer course and the narrow fillet
+        // at the junction between limestone and painted panelling.
+        for(const face of [-1,1]){
+          g.add(B(.045,1.69,.035,0xc5a675,center+s*.09,1.12,face*.132,{ink:false}));
+          g.add(B(.04,4.31,.046,0x886c48,2.319*s,2.47,face*.086,{ink:false}));
+          for(const y of [.65,1.06,1.47,1.88])g.add(B(.305,.012,.008,0x675034,center,y,face*.132,{ink:false}));
+        }
+        for(const [w,h,z,d,col] of [[.31,2.12,1.06,.26,0xaa916f],[.38,.22,.11,.36,0x675034],[.35,.077,.24,.34,0xc3a77d],[.37,.12,2.08,.37,0xc0a076],[.4,.05,2.15,.4,0x806343],[.32,.07,1.99,.3,0x846846]]){
+          g.add(B(w,h,d,col,center,z,0,{ink:false}));
+        }
+      }
+      g.add(B(4.8,.17,.26,0x987649,0,4.68,0,{ink:false}));
+      return masonry(g);
+    }
+  });
+
+  function fountainWater(){
+    return tmat('basin-reflections',T.canvasTex('kokushi-basin',512,512,(c,w,h)=>{
+      const gradient=c.createRadialGradient(245,260,32,256,256,256);
+      for(const [p,col] of [[0,'#344746'],[.25,'#788e89'],[.65,'#71867e'],[.93,'#546965'],[1,'#273c3b']])gradient.addColorStop(p,col);
+      c.fillStyle=gradient;c.fillRect(0,0,w,h);
+      for(let i=0;i<550;i++){
+        const y=(i*127.49)%h,u=(i*69.5)%w;
+        c.strokeStyle=i%3?'rgba(211,222,207,.23)':'rgba(40,50,43,.17)';
+        c.lineWidth=1+(i%4)*.45;c.beginPath();c.moveTo(u,y);
+        c.bezierCurveTo(u+7,y+2,u+12,y-4,u+17+(i%14),y+1);c.stroke();
+      }
+      for(let i=0;i<42;i++){
+        c.beginPath();c.arc(256,256,60+i*4.5,i*1.28,i*1.28+.37+(i%5)*.11);
+        c.strokeStyle=i%3?'rgba(217,219,181,.23)':'rgba(29,51,54,.22)';c.lineWidth=1.5;c.stroke();
+      }
+    }));
+  }
+
   R('surprise-fountain', {
     name: '깜짝 분수(파르나스 군상 분수와 디딤돌 4개)', room: '前庭', kind: 'floor', size: [7.75, 3.32, 7.75],
     desc: '원작 一-一·五-二·六-一: 刈込垣 앞 "パルナス群像"의 수압 장난 분수. 꼭대기 黄銅 군상, 水盤 사방에 踏み石 4개, 밟은 쪽 상의 머리 위로 물줄기가 약 10초 솟고 "突如奇妙な音響"이 난다. 고증 추정: 水盤 지름 6m 석회암, 가운데 받침 위 뮤즈 넷이 사방을 보고 꼭대기에 리라를 든 아폴론. 踏み石은 1=북(본관 쪽 정면) 2=남 3=동 4=서. 상태: o.jet(번호 또는 배열)의 물줄기가 솟는다, o.mist 면 북쪽(2층 창)으로 흐르는 물안개, o.prints 면 踏み石 위 서리 녹은 진흙 발자국.',
     build: (o = {}) => {
       const g = grp();
-      g.add(lathe([[0, 0], [3.0, 0], [3.08, 0.08], [3.08, 0.5], [3.0, 0.56], [2.86, 0.56], [2.86, 0.12], [0, 0.12]], C.lime, 0, 0, 0, { seg: 40, edges: false }));
-      g.add(Y(2.85, 2.85, 0.02, null, 0, 0.44, 0, { mat: WATER, ink: false, seg: 40 }));
+      // Turned lip, recessed drum and two chamfers. Keep the stepping
+      // stones, water line and outer radius exactly where they were.
+      g.add(lathe([[0,0],[3,0],[3.08,.08],[3.08,.12],[3.018,.155],
+        [3.018,.405],[3.08,.46],[3.08,.508],[3.026,.56],[2.89,.56],
+        [2.86,.538],[2.86,.12],[0,.12]], C.lime,0,0,0,{seg:64,edges:false}));
+      g.add(Y(2.85, 2.85, 0.02, null, 0, 0.44, 0, { mat: fountainWater(), ink: false, seg: 48 }));
       g.add(lathe([[0.62, 0], [0.62, 0.45], [0.46, 0.58], [0.3, 1.15], [0.44, 1.3], [0.58, 1.42], [0.58, 1.52], [0, 1.52]], C.limeD, 0, 0.12, 0, { seg: 20 }));
       const top = 1.64, jets = [].concat(o.jet || []);
       // 뮤즈 넷(북·남·동·서)

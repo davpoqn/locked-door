@@ -287,7 +287,7 @@
       const win = o.window != null ? !!o.window : [2, 5, 8].includes(L);
       if (door) holes.push({ a: 0, w: 1.0, y0: 0, y1: 2.1 });
       if (win) [0, PI].forEach((a) => holes.push({ a, w: 0.45, y0: 1.3, y1: 2.2 }));
-      const mi = plasterMat('tower-in', '#d8d3c4', THREE.BackSide), mo = towerMat(), mr = plasterMat('tower-rev', '#cfcab9');
+      const mi = plasterMat('tower-in', '#837f77', THREE.BackSide), mo = towerMat(), mr = plasterMat('tower-rev', '#90897b');
       ringWall(g, RI, rb, rt, H, holes, mi, mo);
       holes.forEach((h) => reveal(g, h, RI, towerR(3 * L + (h.y0 + h.y1) / 2), mr));
       if (L === 0) {

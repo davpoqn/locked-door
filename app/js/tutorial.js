@@ -51,7 +51,12 @@ G.Tutorial=(()=>{
   function tick(c){
     if(!active||c?.themeId!==id||c.n!==1)return;
     const m=book().office19;
-    G.Post.track(c,m);G.Post.tip(guidance(c.st,m),true);
+    G.Post.track(c,m);
+    const {st}=c;
+    const target=st.flags.door_open||st.held==='key'?'door':
+      st.flags.drawer||G.Post.field(m,true)?null:
+      !st.seen.letter?'letter':!st.seen.vase?'vase':!st.seen.clock?'clock':'desk';
+    G.Post.coach(c,guidance(st,m),target,true);
   }
   function offer(){
     if(G.Save.data.postLesson==='done')return false;

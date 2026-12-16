@@ -78,7 +78,7 @@ G.registerRoom('16-d-zaka', 4, {
       opts: { top: 'jacket', topColor: '#151312', bottom: 'pants', bottomColor: '#eeeae0', hair: 'short', hairColor: '#151312', height: 1.64 },
       name: '고바야시 형사', look: '검은 알파카 상의에 흰 바지. 말단 회사원 같은 차림인데, 검사도 서장도 안중에 없다.',
       actions: [{ label: '지문 가루를 빌린다', if: '!got_powder', give: 'powder', say: '"유일한 물건은 저 검은 스위치요. 끈 건 범인, 켠 건 아케치 군이지."' }] },
-    { id: 'ishi', model: 'common:person', at: [3.0, 0.85], rot: 180, solid: false,
+    { id: 'ishi', model: 'common:person', at: [3.0, 0.85], rot: -55, solid: false,
       opts: { top: 'jacket', topColor: '#5a5a58', bottom: 'pants', bottomColor: '#4a4a48', hair: 'short', glasses: true, height: 1.66 },
       name: '경찰 의사', look: '양복 차림. "손으로 목을 졸렸소. 오른손. 한 시간이 안 됐소."' },
     { id: 'report', model: 'shunin-techou', at: [1.35, 3.42], y: 0.9, rot: 180, if: 'has:teigaku', name: '조서',

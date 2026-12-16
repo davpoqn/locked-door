@@ -46,7 +46,13 @@ G.UI = (() => {
   let turning = null;   // 버튼을 누른 그 순간의 수첩 주인. 그 버튼이 같은 물건 창을 다시 열면 장을 넘긴다
   let stash = null;     // 자물쇠 창처럼 같은 물건(_id)에 딸린 창이 열린 동안 맡겨 둔 그 물건의 수첩. 풀고 돌아오면 이어서 넘긴다
   let turningH = 0;     // 그때의 수첩 높이. 넘기는 동안 수첩이 줄어들지 않게(글이 짧은 장이어도 크기 그대로)
-  const hold = (h) => { const b = $('modal').querySelector('.modal-box'); b.style.minHeight = h ? Math.max(parseFloat(b.style.minHeight) || 0, h) + 'px' : ''; };
+  // Keep the page steady while turning, but let its height follow the new
+  // available column when the device rotates in the middle of a conversation.
+  let heldHeight = 0;
+  const hold = (h) => {
+    heldHeight = h ? Math.max(heldHeight,h) : 0;
+    $('modal').querySelector('.modal-box').style.minHeight = h ? 'min('+heldHeight+'px,var(--record-cap,100vh))' : '';
+  };
   const MAX_PAGES = 12;
   function pager() {
     let pg = $('modal-pager');
@@ -95,7 +101,8 @@ G.UI = (() => {
     Object.assign(leaf.style, { top: body.offsetTop + 'px', left: body.offsetLeft + 'px', width: body.offsetWidth + 'px', height: body.offsetHeight + 'px' });
     if (dir > 0) { leaf.innerHTML = body.innerHTML; boxEl.appendChild(leaf); leaf.scrollTop = body.scrollTop; book.at = next; paint(); }
     else { book.at = next; leaf.innerHTML = book.pages[next] || ''; glue(leaf); boxEl.appendChild(leaf); pager(); }
-    const done = () => { if (!leaf.isConnected) return; leaf.remove(); if (dir < 0 && book) paint(); };
+    const done = () => { window.removeEventListener('resize',done); if (!leaf.isConnected) return; leaf.remove(); if (dir < 0 && book) paint(); };
+    window.addEventListener('resize',done,{once:true});
     leaf.addEventListener('animationend', done);
     setTimeout(done, 700);
     if (G.Sound) G.Sound.play('page');

@@ -204,12 +204,56 @@
     if (o.dust) { x.fillStyle = 'rgba(160,156,146,.35)'; x.fillRect(0, 0, w, h); speck(x, w, h, 300, '#b8b4aa', 2, n + 7, 0.1, 0.3); }
   });
   // 콘크리트(7호실의 「青黒い混凝土」): 거푸집 널 자국, 기공, 얼룩
+  // Both halves of the blank west wall share one soft wash from the frosted
+  // east window. Bake it into the formwork, with no floating transparent mesh.
+  function wardDaylight(x,w,h,phase,half) {
+    const night=phase==='night';
+    x.save();
+    x.translate(-half*w,0);
+    const dim=x.createLinearGradient(0,0,0,h);
+    dim.addColorStop(0,night?'#0c172ead':'#171d285b');
+    dim.addColorStop(.53,night?'#14233864':'#221d170d');
+    dim.addColorStop(1,'#0a101984');
+    x.fillStyle=dim;x.fillRect(0,0,2*w,h);
+    x.translate(w*(night?1.34:.97),h*(night?.48:.60));
+    x.transform(1,.094,-.24,1,0,0);
+    const shade=night?'#8cbae5':'#ffdfa0';
+    const halo=x.createRadialGradient(0,0,0,0,0,422);
+    halo.addColorStop(0,shade+'3d');halo.addColorStop(1,shade+'00');
+    x.fillStyle=halo;x.fillRect(-422,-422,844,844);
+    // Broad penumbra from frosted glass. The narrow dark bands follow the
+    // actual grille and sill. No pixel filtering or shadow-map dependence.
+    x.fillStyle=shade;
+    for(let i=0;i<16;i++){
+      const blur=2*i-15;
+      x.globalAlpha=night?.012:.018;
+      x.fillRect(-175-blur*2,-130-blur,350+4*blur,260+2*blur);
+      x.globalAlpha=night?.005:.009;
+      for(let j=0;j<8;j++)x.fillRect(-168+43*j+blur,-118-blur,35,236+blur*2);
+    }
+    x.restore();
+  }
   const concreteMat = (key, base, seed, o = {}) => tmat('concrete-' + key, 512, 512, (x, w, h) => {
     const r = rng(seed); x.fillStyle = base; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(${r() < 0.5 ? '20,28,28' : '120,130,128'},${0.05 + r() * 0.07})`; x.fillRect(0, i * h / 14, w, h / 14); x.fillStyle = 'rgba(15,20,20,.16)'; x.fillRect(0, i * h / 14, w, 2); }
     speck(x, w, h, 900, '#2a3132', 1.3, seed + 1, 0.15, 0.45);
     speck(x, w, h, 300, '#8a9392', 1.1, seed + 2, 0.1, 0.3);
     for (let i = 0; i < 8; i++) { const gx = r() * w, g2 = x.createLinearGradient(0, 0, 0, h); g2.addColorStop(0, 'rgba(30,36,36,0)'); g2.addColorStop(0.4, `rgba(30,36,36,${0.06 + r() * 0.1})`); g2.addColorStop(1, 'rgba(30,36,36,0)'); x.fillStyle = g2; x.fillRect(gx, 0, 4 + r() * 18, h); }
+    if(o.cast){
+      wardDaylight(x,w,h,o.cast,o.half);
+      // One 3.64 m run of concrete. Draw in continuous wall coordinates
+      // for both halves so the contact stain cannot repeat at the seam.
+      x.save();x.translate(-o.half*w,0);
+      const cove=x.createLinearGradient(0,h*.69,0,h);
+      cove.addColorStop(0,'#101c2100');cove.addColorStop(.83,'#17252c45');cove.addColorStop(1,'#101d26aa');
+      x.fillStyle=cove;x.fillRect(0,h*.69,2*w,h*.31);
+      for(const edge of [0,2*w]){
+        const grad=x.createLinearGradient(edge,0,edge===0?68:2*w-68,0);
+        grad.addColorStop(0,'#101b2199');grad.addColorStop(1,'#1b272c00');
+        x.fillStyle=grad;x.fillRect(edge===0?0:2*w-68,0,68,h);
+      }
+      x.restore();
+    }
     if (o.knock) {   // 손으로 두드리고 머리를 부딪친 자리(6호실 쪽 벽) — 핏자국은 없다
       for (let i = 0; i < 20; i++) { x.fillStyle = 'rgba(70,80,80,.25)'; x.beginPath(); x.ellipse(w * (0.4 + r() * 0.2), h * (0.52 + r() * 0.12), 3 + r() * 8, 2 + r() * 6, r() * 3, 0, 7); x.fill(); }
     }
@@ -283,7 +327,8 @@
     name: '7호실 콘크리트 벽(창)', room: '1 7호실 / 4 6호실', kind: 'wall', size: [1.82, 3.6, 0.2],
     desc: '「青黒い混凝土」 벽(구간 1). 세 면에 하나씩 크고 세로로 긴 磨硝子 창, 바깥쪽에 검은 철격자와 철망으로 2중 막았다. 젖빛유리라 얼굴은 악귀 같은 그림자로만 비친다. 창 0.9×1.8m·창턱 1.05m, 벽 두께 15cm, 거푸집 널 자국·시멘트 걸레받이(고증 추정). 상태: o.window = false 면 창 없는 벽(6호실과의 두꺼운 콘크리트 한 겹 벽, 침대가 놓이는 쪽), o.knock 이면 두드린 자국(핏자국 없음), o.bent 면 철격자 아래 한 구석이 조금 휜다(아래쪽 한 구석만), o.glass = "dawn"/"day"/"night" 로 유리 빛.',
     build: (o = {}) => {
-      const g = grp(), W = 1.82, H = 3.6, D = 0.15, cm = concreteMat(o.knock ? 'ward-k' : 'ward', '#56605f', o.knock ? 12 : 11, { knock: o.knock });
+      const key=o.cast?'ward-'+o.cast+o.half:o.knock?'ward-k':'ward';
+      const g = grp(), W = 1.82, H = 3.6, D = 0.15, cm = concreteMat(key, '#56605f', o.knock ? 12 : 11, o);
       // Continue the same timber formwork across panels and the sill. The
       // window holes are real cutouts, so the crooked bars are still visible.
       const face=new THREE.MeshPhongMaterial({color:0xe9f1fc,emissive:0x171e21,map:cm.map,specular:0x070706,shininess:9,userData:{fieldwork:true}});
@@ -515,6 +560,9 @@
         pipe(0.022, h, sx * W / 2, h / 2, sz * L / 2);
         g.add(BL(0.028, K.whitePO, sx * W / 2, h + 0.01, sz * L / 2));
         g.add(B(0.08, 0.01, 0.08, K.iron, sx * W / 2, 0.005, sz * L / 2));   // 바닥 고정 쇠
+        for(const y of [.026,.355,h-.061])
+          g.add(C(.029,.031,.027,K.iron,sx*W/2,y,sz*L/2,{seg:12,ink:false}));
+        g.add(C(.032,.028,.014,K.whitePO,sx*W/2,h-.035,sz*L/2,{seg:12,ink:false}));
       });
       [[-1, 0.98, 0.62], [1, 0.74, 0.58]].forEach(([sz, y1, y2]) => {
         [y1, y2].forEach((y) => pipe(0.014, W, 0, y, sz * L / 2, { rz: PI / 2 }));
@@ -1069,7 +1117,18 @@
       const panel = (p) => {
         [-1, 1].forEach((s) => { p.add(C(0.012, 0.012, ph + 0.15, K.whitePO, s * pw / 2, (ph + 0.15) / 2, 0, { seg: 8 })); p.add(BL(0.018, K.whitePO, s * pw / 2, ph + 0.16, 0)); });
         [0.18, ph + 0.1].forEach((y) => p.add(C(0.009, 0.009, pw, K.whitePO, 0, y, 0, { rz: PI / 2, seg: 8 })));
-        p.add(B(pw - 0.03, ph - 0.12, 0.004, 0xf0eee6, 0, 0.18 + (ph - 0.08) / 2, 0, { edges: false }));
+        // Cotton sleeves wrap both rails. No light slit through the cloth.
+        const cotton=tmat('ward-cotton',128,320,(ctx,w,h)=>{
+          const grad=ctx.createLinearGradient(0,0,w,0);
+          for(const [u,c] of [[0,'#ac9b82'],[.06,'#d2c7b0'],[.28,'#e8dfcd'],[.4,'#ddd2be'],[.67,'#ede2ce'],[.93,'#d9ceba'],[1,'#ac9b82']])grad.addColorStop(u,c);
+          ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+          ctx.fillStyle='#6f57371a';
+          for(let i=0;i<h;i+=3)ctx.fillRect(0,i,w,.6);
+          ctx.strokeStyle='#816a514f';ctx.lineWidth=1;
+          ctx.strokeRect(5,9,w-10,h-18);
+          ctx.setLineDash([2,2]);ctx.strokeRect(7,11,w-14,h-22);
+        });
+        p.add(TB(pw-.022,ph-.08,.014,cotton,0,.18+(ph-.08)/2,0,{ink:false}));
       };
       const mid = grp(); panel(mid); g.add(mid);
       [-1, 1].forEach((s) => { const p = piv(g, s * pw / 2, 0, 0, { ry: s * ang }); const q = grp(); panel(q); q.position.x = s * pw / 2; p.add(q); });

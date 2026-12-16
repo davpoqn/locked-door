@@ -47,7 +47,7 @@ G.registerRoom('17-nisen-douka', 6, {
         { label: '"10엔쯤 내 주지 않겠나?"', if: 'decoded&!got_juuen', give: 'juuen',
           say: '아래층 시계가 아홉 시를 친다. “자네, 10엔쯤……”<br>친구는 묻지도 않고 전당포에서 받은 10엔 지폐를 내준다. 전 재산의 반이다.' },
       ] },
-    { id: 'anma', model: 'common:person', at: [1.45, 1.3], rot: 130, solid: false, if: '!got_tenji',
+    { id: 'anma', model: 'common:person', at: [1.45, 1.3], rot: 63, solid: false, if: '!got_tenji',
       opts: { top: 'jacket', topColor: '#1f2228', bottom: 'pants', bottomColor: '#1f2228', hat: 'cap', hatColor: '#1f2228', hair: 'buzz', height: 1.62 },
       name: '안마사(맹아학교 학생)',
       look: '예전부터 오던 젊은 단골. 맹아학교 학생으로 말이 많다. 손끝으로 종이 위의 점을 짚어 가며 막힘없이 읽는다.',

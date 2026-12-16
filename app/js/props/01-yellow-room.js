@@ -2448,9 +2448,23 @@
     name: '성 모퉁이의 갓돌(borne)', room: RM.court, kind: 'floor', size: [0.5, 0.65, 0.5],
     desc: '27장 « la borne qui est au coin du château » — 수직 탈출의 첫 발판. 고증 추정: 마차 바퀴를 막는 사암 모퉁이 돌, 높이 0.65 m, 닳고 이끼.',
     build: () => {
-      const g = grp(lathe([[0, 0], [0.25, 0], [0.25, 0.05], [0.22, 0.4], [0.18, 0.58], [0.1, 0.64], [0, 0.65]], C.sandstone, 0, 0, 0, { seg: 18 }));
-      g.add(ell(0.08, 0.02, 0.05, 0x4a5a32, 0.15, 0.1, 0.17, { ink: false, ry: 0.6 }));
-      g.add(ell(0.04, 0.02, 0.03, 0x8a7a5a, -0.12, 0.5, 0.12, { ink: false }));
+      const sandstone=tex('borne-sandstone',512,256,(ctx,w,h)=>{
+        const r=rng(251), band=ctx.createLinearGradient(0,0,0,h);
+        for(const [y,c] of [[0,'#a59478'],[.26,'#85765d'],[.58,'#675d4d'],[.8,'#4a4935'],[1,'#29271f']])band.addColorStop(y,c);
+        ctx.fillStyle=band;ctx.fillRect(0,0,w,h);
+        for(let i=0;i<270;i++){
+          const y=80+r()*170;
+          ctx.fillStyle=r()<.5?'#181e163a':'#c8b08f27';ctx.beginPath();
+          ctx.ellipse(w*r(),y,7+24*r(),r()*3,.05+r()*.15,0,7);ctx.fill();
+        }
+        for(let i=0;i<10500;i++){
+          const u=w*r(),v=r()*h;
+          ctx.fillStyle=v>h*.64+12*Math.sin(u*.05)+r()*28?(r()<.6?'#1f271876':'#73804370'):(r()<.53?'#35291c70':'#ebd6ad71');
+          ctx.fillRect(u,v,.55+2*r(),.5+1.5*r());
+        }
+      });
+      const mat=new THREE.MeshPhongMaterial({map:sandstone,specular:0x060503,shininess:8,userData:{fieldwork:true}});
+      const g=grp(lathe([[0,0],[.25,0],[.25,.05],[.22,.4],[.18,.58],[.10,.64],[0,.65]],C.sandstone,0,0,0,{seg:24,mat,t:.003}));
       return g;
     },
   });

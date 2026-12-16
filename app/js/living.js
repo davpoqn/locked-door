@@ -43,12 +43,17 @@ window.G.Living=(()=>{
   }
   function start(c,d){
     clear();
-    if(!c||!d?.roomG||c.themeId==='00-tutorial'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    if(!c||!d?.roomG||c.themeId==='00-tutorial')return;
+    const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const ballroom=c.themeId==='14-main'&&c.n===1;
+    if(still&&(!ballroom||!G.CastMotion))return;
     const room=d.room, W=d.W,D=d.D, key=profile(c.themeId,room),title=room.title||'';
     const root=new T.Group(),run=[],reset=[],resources=new Set(),textures=new Map();
     root.name='Room weather';d.roomG.add(root);
     const s=active={room,root,run,reset,resources,t:0,key,burst:-1};
     const own=v=>{resources.add(v);return v};
+    if(ballroom)G.CastMotion?.stage(d,root,own,still?null:run);
+    if(still)return;
     let seed=(parseInt(c.themeId,10)*907+Number(c.n)*271+11)>>>0;
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
     const find=re=>d.entries.find(e=>e.visible&&re.test(model(e)));
@@ -313,7 +318,7 @@ window.G.Living=(()=>{
     for(const fn of s.run)fn(s.t);
   }
   function solve(c,d,p){
-    const s=active;if(!s||s.room!==d.room)return;
+    const s=active;if(!s||s.room!==d.room||!s.flash)return;
     const e=p&&d.entries.find(x=>x.p===p||x.p.lock===p||(p?.id&&(x.id===p.id||x.p.lock?.id===p.id)));
     const x=e?.center.x??c.st.fpx??c.st.px,z=e?.center.z??c.st.fpz??c.st.py;
     if(!Number.isFinite(x+z))return;

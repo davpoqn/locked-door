@@ -58,14 +58,14 @@ G.registerRoom('06-big-bow', 8, {
     { model: 'coal-scuttle', at: [3.8, 4.5], rot: 0, deco: true },
 
     // ── 사람 ──
-    { id: 'crowl', model: 'common:person', at: [2.31, 1.66], rot: -90, opts: { top: 'jacket', topColor: '#4a3a2a', bottom: 'pants', bottomColor: '#2e2a26', hair: 'buzz', hairColor: '#5a4a3a', skin: '#d8b48a', height: 1.6 }, name: '피터 크롤',
+    { id: 'crowl', model: 'common:person', at: [2.31, 1.66], rot: -66, opts: { top: 'jacket', topColor: '#4a3a2a', bottom: 'pants', bottomColor: '#2e2a26', hair: 'buzz', hairColor: '#5a4a3a', skin: '#d8b48a', height: 1.6 }, name: '피터 크롤',
       look: '작고 머리 큰 구두장이. 채식, 금주, 공화주의, 무신론 — 그런데 자기는 "유행(Fad)이 없다"고 자부한다. 입버릇 « I am only a plain man, and I want to know. »',
       looks: [{ if: 'talk2', text: '피터 크롤이 작업대를 짚는다. “꼭 1년 전, 톰이 여기서 콘스턴트 씨를 두고 이랬지.<br><br>« Crowl, that man’ll do mischief. I don’t like these kid-glove philanthropists… »<br>크롤, 저 사람 사고를 칠걸세. 난 저렇게 손에 흙 한 점 안 묻히는 자선가가 싫어…….<br><br>헌데 금방 마음을 바꿨지. 그 뒤론 둘도 없는 친구였어. 질투는 오래 안 갔다고.” 덴질이 낮게 휘파람을 분다.' }],
       actions: [
         { label: '톰이 콘스턴트 씨를 어떻게 여겼는지 묻는다', if: '!talk2', set: 'talk2', say: '크롤 씨가 망치를 내려놓는다.' },
         { label: '그로드먼 씨 장화를 맡기고 나온다', if: 'heard.known', solve: true, say: '장화를 맡기고 가게를 나섰다. 처마 밑에서 그 "편집자"가 덴질에게 무어라 속삭이는 게 보였다.' },
       ] },
-    { id: 'tom', model: 'common:person', at: [3.2, 1.2], rot: -90, opts: { top: 'coat', topColor: '#262428', hair: 'long', hairColor: '#141210', height: 1.86 }, name: '톰 모틀레이크',
+    { id: 'tom', model: 'common:person', at: [3.2, 0.82], rot: -69, opts: { top: 'coat', topColor: '#262428', hair: 'long', hairColor: '#141210', height: 1.86 }, name: '톰 모틀레이크',
       look: '키 크고 넓은 이마 위로 검은 갈기 머리를 빗어 넘긴 노동 지도자. 비에 젖은 외투, 침울한 얼굴. 거만해졌다는 말을 제일 싫어한다. 1월 21일 클럽에서 콘스턴트 씨 초상화를 제막한다고 한다.',
       looks: [{ if: 'talk1', text: '덴질이 "제시 다이먼드 양은 그레이스 달링 같은 여자야, 잘 있나?" 하자 톰이 « She\'s dead! » 하고 내뱉었다. 덴질이 새파래졌다. 톰은 신문을 턱으로 가리켰다. "신문에 다 났잖아, 구명정 얘기. 그 여자 얘긴 꺼내지도 마. 고마워할 사람도 아니야." 그러고는 동전을 뿌려 아이들을 흩어 놓고 비 속으로 나갔다.' }],
       actions: [{ label: '덴질이 제시 이야기를 꺼내는 걸 듣는다', if: '!talk1', set: 'talk1', say: '덴질이 담배 연기를 뿜으며 톰 쪽으로 몸을 기울였다.' }] },

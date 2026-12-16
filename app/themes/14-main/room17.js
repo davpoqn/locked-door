@@ -5,7 +5,9 @@
   const seats = [];
   [0.9, 2.6, 4.3, 6.0, 7.7, 9.4].forEach((z) => {
     seats.push({ model: 'ideung-jwaseok', at: [0.65, z], rot: 0, deco: true });
-    if (z !== 0.9) seats.push({ model: 'ideung-jwaseok', at: [2.15, z], rot: 0, deco: true });
+    // The two interactable seats are built below. A second, reversed copy
+    // in this bay makes the upholstery flicker and intercepts the centre ray.
+    if (z !== 0.9 && z !== 6.0) seats.push({ model: 'ideung-jwaseok', at: [2.15, z], rot: 0, deco: true });
     seats.push({ model: 'gaekcha-chang', at: [0, z], rot: 90, state: { curtain: 'och_open' }, opts: { view: 'country' }, deco: true });
     seats.push({ model: 'gaekcha-chang', at: [2.8, z], rot: -90, opts: { view: 'country' }, deco: true });
   });
@@ -46,7 +48,7 @@
           then: { set: 'seated', say: '맨 구석 통로 쪽. 구멍과 삼등 도어가 일직선이다. 개성역의 혼잡한 플랫폼에서 캡을 눌러쓴 키 작은 사나이가 올라탔다. 그는 빈자리를 다 지나쳐 내 맞은편에 앉았다.' },
         } },
       { id: 'door', model: 'samdeung-doa', at: [1.4, 12.0], rot: 180, opts: { open: true }, name: '삼등실로 통하는 도어', look: '유리 끼운 미닫이. 너머 삼등칸은 입추의 여지가 없다.' },
-      { id: 'och', model: 'common:person', at: [1.75, 0.45], rot: 0, if: 'seated', opts: { top: 'jacket', topColor: '#3a3428', bottom: 'pants', bottomColor: '#3a3428', hat: 'cap', hatColor: '#2a2420', skin: '#9a6a44', ghost: true, height: 1.5 }, name: '맞은편의 사나이',
+      { id: 'och', model: 'common:person', at: [1.75, 0.45], rot: 0, if: 'seated', opts: { top: 'jacket', topColor: '#3a3428', bottom: 'pants', bottomColor: '#3a3428', hat: 'cap', hatColor: '#2a2420', skin: '#9a6a44', height: 1.5 }, name: '맞은편의 사나이',
         look: '볕에 탄 까만 얼굴, 왼뺨의 지렁이 같은 칼자국. 팔뚝시계를 보더니 묻는다. "이 차가 경성역에 닿는 것은 두 시 몇 분입니까?" 그 손이 양복저고리 속으로 들어가려는 순간, 신문 구멍으로 총구가 나갔다. "오첨지! 손을 움직여서는 안 된다!"',
         lock: {
           id: 'och', log: '오첨지를 살폈다. 그는 백남철을 기다렸고, 포켓에서는 모젤과 단도가 나왔으며, 오첨지와 오상억은 아버지와 아들이다.', type: 'choice', labels: ['"두 시 몇 분?"이 말하는 것', '포켓에서 나온 것', '오첨지와 오상억'],

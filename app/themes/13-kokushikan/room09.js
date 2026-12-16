@@ -64,7 +64,7 @@ G.registerRoom('13-kokushikan', 9, {
         then: { give: 'crestnote', say: 'crestless stone — 문장 없는 돌. 열지 않는 방 벽난로의 그 돌이다.' },
       } },
     { model: 'acanthus-candlestick', at: [2.4, 5.0], y: 0.86, rot: 0, opts: { lit: true }, deco: true },
-    { id: 'chizuko', model: 'common:person', at: [1.2, 6.0], rot: 60,
+    { id: 'chizuko', model: 'common:person', at: [1.04, 6.0], rot: 55,
       opts: { top: 'coat', topColor: '#151214', bottom: 'skirt', bottomColor: '#151214', hair: 'bun', hairColor: '#3a3632', height: 1.58 },
       name: '구가 시즈코',
       look: '“그 밤 발코니 아래 발자국 말씀이군요. 뒷계단 벽장에서 작은 원예 장화와 큰 덧신이 나왔다지요. 장화는 에키스케 것, 덧신은 레베즈 씨 것이고요. <br>갑옷에 딸린 가죽신이요? 갑옷을 손질하던 에키스케만 신었습니다.”' },
