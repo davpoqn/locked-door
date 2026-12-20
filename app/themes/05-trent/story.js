@@ -210,7 +210,7 @@ G.registerStory('05-trent', (K) => {
 
     { cap: '밤 열한 시 십오 분, 집사는 서재에서 주인을 봤다고 했다. 잠시 뒤 위층으로 향하는 발소리가 났다.', svg: () => page(library()) },
 
-    { cap: '이튿날 아침, 맨더슨은 정원 헛간 옆에서 숨진 채 발견되었다. 집은 밤새 잠겨 있었는데.', svg: () => page(`
+    { cap: '이튿날 아침, 맨더슨은 정원 헛간 옆에서 숨진 채 발견되었다. 아침에 확인한 문들은 안에서 잠겨 있었다.', svg: () => page(`
         <linearGradient id="sb-trent-morn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93a9c8"/><stop offset=".7" stop-color="#e6d6b4"/><stop offset="1" stop-color="#f1e3c0"/></linearGradient>
         <rect width="1600" height="900" fill="url(#sb-trent-morn)"/><circle cx="1380" cy="300" r="260" fill="url(#sb-lamp)" opacity=".5"/>
         ${poplar(380, 600, 330, '#55704a')}${poplar(440, 600, 280, '#55704a')}${poplar(1500, 600, 320, '#55704a')}

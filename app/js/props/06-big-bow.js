@@ -1147,6 +1147,18 @@
   // =====================================================================
   // 5. 2층 앞 침실(밀실) — 12월 4일 09:00
   // =====================================================================
+  // Reuse the U-shaped socket and the two bent screws in the exhibit.
+  function upperKeeper(torn) {
+    const g=grp(bx(.054,.03,.005,C.iron,0,.012,-.013,{ink:false}));
+    g.add(tube([[-.014,0,-.012],[-.014,0,.007],[0,0,.014],[.014,0,.007],[.014,0,-.012]],.0042,C.ironLt,{seg:14,ink:false}));
+    for(const s of [-1,1]){
+      const x=s*.018;
+      g.add(cy(.004,.004,.003,0xa59373,x,.012,-.009,{rx:H,ink:false,seg:10}));
+      if(torn)g.add(tube([[x,.012,-.013],[x,.012,-.025],[x+s*.007,.008,-.033],[x+s*.011,-.002,-.036]],.002,0x8e7957,{seg:8,ink:false}));
+    }
+    return g;
+  }
+
   R('bedroom-door', {
     name: '침실 문 — 새 싸구려 장부 자물쇠·안쪽 열쇠·문 위 수직 빗장', room: RM.bed, kind: 'wall', size: [0.96, 2.13, 0.19],
     desc: '원작 1·2·3·10장: 아래 판자와 위 판자가 있는 나무 문. 자물쇠는 처음엔 없다가 하숙인 불평으로 단 "new but cheap" 장부 자물쇠, 열쇠는 안쪽에 꽂혀 열쇠 구멍이 막힘. 빗장은 문 맨 위 "The bolt slid upward", 핀이 상인방의 쇠 받이쇠(staple)에 들어감, 빗장은 낡고 나무는 삭음. 부서진 뒤: "the woodwork enclosing the bolt of the lock splintered, the panels bent upward, the large upper bolt tore off its iron staple", 받이쇠는 "resting on the pin", 문은 안쪽으로 꽝 열림. 고증 추정: 76×198 cm, 두께 3.5 cm 전나무 4판 문에 참나무 결 갈색 칠, 갈색 사기 손잡이와 놋쇠 열쇠 구멍판, 문틀 안쪽 깊이 14 cm(반 장 벽돌 칸막이), 위쪽 걸쇠 쪽에 길이 24 cm 무쇠 통빗장과 문틀 머리의 U자 쇠 받이쇠. 방 안쪽(+z)에서 본 모습(갤러리 쪽은 뒷면). 경첩은 −x 쪽, 부서지면 90° 열려 옆 옷장에 부딪힌다. 옵션: o.locked(자물쇠 잠김: 열렸을 때 걸쇠혀가 보임), o.bolted(빗장 올림), o.broken(부서져 열림 — 장부 구멍 쪼개짐·받이쇠가 핀에 얹힘), o.key(기본 true, false면 열쇠 없음).',
@@ -1171,16 +1183,36 @@
       L.add(cy(0.008, 0.008, 0.22, C.ironLt, bxp, dh - 0.12 + up, bz, { seg: 8 }));
       L.add(bx(0.01, 0.01, 0.03, C.ironLt, bxp, dh - 0.16 + up, bz + 0.012));
       L.add(bl(0.009, C.ironLt, bxp, dh - 0.16 + up, bz + 0.03));
-      const staple = grp(bx(0.05, 0.03, 0.006, C.iron, 0, 0.012, -0.012), bx(0.03, 0.006, 0.026, C.iron, 0, 0, 0), bx(0.012, 0.0065, 0.012, 0x0c0c0c, 0, 0, 0.002, { ink: false }));
-      [-0.017, 0.017].forEach((sx) => staple.add(cy(0.002, 0.002, 0.012, 0x555555, sx, 0.012, -0.018, { rx: H, ink: false, seg: 5 })));
+      const staple = upperKeeper(o.broken);
       if (o.broken) {
-        staple.position.set(bxp, dh + up + 0.0, bz); staple.rotation.z = 0.12; L.add(staple);
-        const r = rng(14);
-        for (let i = 0; i < 5; i++) g.add(bx(0.006 + r() * 0.006, 0.05 + r() * 0.08, 0.008, C.dealDk, dw / 2 + 0.006, 0.9 + r() * 0.12, lin - 0.02 + r() * 0.03, { rz: (r() - 0.5) * 0.5, ry: r() * 0.6, t: 0.001 }));
-        for (let i = 0; i < 3; i++) g.add(bx(0.03 + r() * 0.03, 0.006, 0.006, C.dealDk, -dw / 2 + bxp + (r() - 0.5) * 0.04, dh + 0.003, lz + bz + 0.005 + r() * 0.01, { ry: r() * 0.8, t: 0.001 }));
-        [-0.017, 0.017].forEach((sx) => g.add(bx(0.004, 0.004, 0.003, 0x0c0c0c, -dw / 2 + bxp + sx, dh + 0.012, lin + 0.0015, { ink: false })));
-        g.add(bx(0.03, 0.12, 0.01, C.dealDk, dw / 2 + 0.01, 0.95, lin - 0.004, { rz: 0.06 }));
+        staple.position.set(bxp, dh + up - .016, bz); staple.rotation.z = 0.12; L.add(staple);
+        // Newly exposed timber follows the grain rather than a spray of boxes.
+        const side=dw/2,keeperX=bxp-side;
+        const cut = shape([[side-.011,.858],[side+.014,.885],[side+.008,.79],[side+.047,.904],
+          [side+.061,.877],[side+.042,.958],[side+.059,1.112],[side+.024,1.036],
+          [side+.019,1.121],[side+.003,1.016],[side-.01,1.026]]);
+        const raw = new THREE.Mesh(new THREE.ShapeGeometry(cut),T.mat(0xd8b588));
+        raw.position.z=lin+.021;g.add(raw);
+        g.add(bx(.024,.049,.004,0x382517,side+.009,.916,lin+.022,{ink:false}));
+        g.add(tube([[side+.035,.905,lin+.024],[side+.026,.985,lin+.024],[side+.041,1.054,lin+.024]],.0018,0x794828,{ink:false,seg:5}));
+        const notch=shape([[-.062,0],[-.028,.018],[-.049,.035],[-.008,.025],[.022,.048],[.017,.024],[.057,.026],[.033,0]]);
+        const mark=new THREE.Mesh(new THREE.ShapeGeometry(notch),T.mat(0xdcbc88));
+        mark.position.set(keeperX,dh,lin+.001);g.add(mark);
+        [-.018,.018].forEach((sx)=>g.add(cy(.0035,.0035,.002,0x301c12,keeperX+sx,dh+.012,lin+.002,{rx:H,seg:10,ink:false})));
+        // The splinters remain beside the jamb, inside the door's footprint.
+        for(let i=0;i<4;i++){
+          const shard=new THREE.Mesh(new THREE.ShapeGeometry(shape([[0,0],[.019,.006],[.058+i*.006,.004],[.033,-.004]])),T.mat(i%2?0xb28a62:0xd7b58a));
+          shard.rotation.x=-H;shard.rotation.z=i*.65;
+          shard.position.set(side-.08-i*.049,.003,lin+.04+i*.06);g.add(shard);
+        }
         L.rotation.y = -1.52;
+        // Only the detached view faces the lock side of the open leaf.
+        g.addEventListener('added',function oblique(){
+          g.removeEventListener('added',oblique);
+          if(g.userData.spaceEntry||!g.userData.propDef)return;
+          g.rotation.y=1.36;
+          g.position.applyAxisAngle(new THREE.Vector3(0,1,0),1.36);
+        });
       } else {
         staple.position.set(-dw / 2 + bxp, dh + 0.025, lz + bz); g.add(staple);
         g.add(bx(0.012, 0.16, 0.012, C.brass, dw / 2 + 0.006, 0.95, lin - 0.02));
@@ -1206,11 +1238,10 @@
       g.add(bx(0.01, 0.01, 0.03, C.ironLt, bxp, 0.1 + up, fz + 0.03)); g.add(bl(0.009, C.ironLt, bxp, 0.1 + up, fz + 0.048));
       const r = rng(21);
       for (let i = 0; i < 18; i++) g.add(bx(0.012, 0.004, 0.004, 0x6a4a30, 0.02 + (r() - 0.5) * 0.12, 0.03 + r() * 0.23, fz + 0.001, { ink: false }));
-      const staple = grp(bx(0.05, 0.03, 0.006, C.iron, 0, 0.012, -0.012), bx(0.03, 0.006, 0.026, C.iron, 0, 0, 0), bx(0.012, 0.0065, 0.012, 0x0c0c0c, 0, 0, 0.002, { ink: false }));
-      [-0.017, 0.017].forEach((sx) => staple.add(cy(0.002, 0.002, 0.016, 0x555555, sx, 0.012, -0.02, { rx: H, ink: false, seg: 5 })));
-      const pinTop = 0.015 + 0.24 + up;
+      const staple = upperKeeper(o.broken);
+      const pinTop = 0.015 + 0.14 + 0.10 + up;
       if (o.broken || o.loose) {
-        staple.position.set(bxp, pinTop + 0.003, fz + 0.016); staple.rotation.z = 0.15; staple.rotation.x = -0.2; g.add(staple);
+        staple.position.set(bxp, pinTop - 0.006, fz + 0.016); staple.rotation.z = 0.15; staple.rotation.x = -0.2; g.add(staple);
         [-0.017, 0.017].forEach((sx) => g.add(bx(0.004, 0.003, 0.004, 0x0c0c0c, bxp + sx, ly - 0.001, fz + 0.002, { ink: false })));
         if (o.broken) for (let i = 0; i < 5; i++) g.add(bx(0.008 + r() * 0.02, 0.004, 0.006, C.deal, bxp + (r() - 0.5) * 0.06, ly - 0.004, fz + (r() - 0.5) * 0.03, { rz: (r() - 0.5) * 0.6, ry: r(), t: 0.0008 }));
       } else { staple.position.set(bxp, ly - 0.004, fz + 0.016); g.add(staple); }
@@ -2391,10 +2422,17 @@
       g.add(bx(0.24, 0.006, 0.045, C.iron, 0.16, y + 0.003, -0.08));
       g.add(cy(0.008, 0.008, 0.22, C.ironLt, 0.17, y + 0.014, -0.08, { rz: H, seg: 8 }));
       g.add(bx(0.03, 0.03, 0.01, C.ironLt, 0.12, y + 0.02, -0.055));
-      const st = grp(bx(0.05, 0.006, 0.03, C.iron, 0, 0.003, 0), bx(0.03, 0.026, 0.006, C.iron, 0, 0.013, 0.012));
-      st.position.set(0.18, y, 0.08); g.add(st);
-      [-0.017, 0.017].forEach((sx, i) => g.add(cy(0.002, 0.002, 0.02, 0x555555, 0.18 + sx, y + 0.008, 0.06, { rx: H + (wimp ? 0 : (i ? 0.5 : -0.4)), ink: false, seg: 5 })));
-      if (!wimp) { const r = rng(7); for (let i = 0; i < 4; i++) g.add(bx(0.02 + r() * 0.02, 0.005, 0.006, C.dealDk, 0.18 + (r() - 0.5) * 0.05, y + 0.004, 0.08 + (r() - 0.5) * 0.03, { ry: r() * 2, t: 0.0008 })); }
+      const st=upperKeeper(!wimp);
+      st.position.set(.18,y+.005,.081);g.add(st);
+      if(wimp){
+        for(const sign of [-1,1])st.add(cy(.002,.002,.023,0x8e7957,sign*.018,.012,-.025,{rx:H,ink:false,seg:9}));
+      }else{
+        for(const sign of [-1,1]){
+          const chip=shape([[-.019,-.004],[.003,-.003],[.023,.006],[-.006,.003]]);
+          const m=new THREE.Mesh(new THREE.ShapeGeometry(chip),T.mat(0xd8b588));
+          m.rotation.x=-H;m.rotation.z=sign*.4;m.position.set(.18+sign*.019,y+.001,.057);g.add(m);
+        }
+      }
       [['EXHIBIT 4', 'lock & key', -0.15, 0.06], ['EXHIBIT 5', 'upper bolt', 0.16, -0.15], ['EXHIBIT 6', 'staple', 0.18, 0.15]].forEach(([a, b, xx, zz]) => { const t = tex('ex-' + a, 128, 64, (x, w, h) => { paperBg(x, w, h, '#efe6cc', 0.1); say(x, a, w / 2, 26, 16, { style: 'bold', align: 'center' }); say(x, b, w / 2, 48, 13, { align: 'center', style: 'italic' }); }); g.add(card(0.07, 0.035, t, xx, y + 0.002, zz, { rx: -H })); });
       if (wimp) { const t = tex('ex-floor', 128, 48, (x, w, h) => { paperBg(x, w, h, '#f0d8c8', 0.1); say(x, 'on the floor?', w / 2, 30, 16, { style: 'italic', align: 'center', col: '#7a2a22' }); }); g.add(card(0.07, 0.026, t, 0.02, y + 0.002, 0.17, { rx: -H })); }
       return g;

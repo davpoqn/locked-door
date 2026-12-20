@@ -296,14 +296,14 @@ G.registerStory('17-nisen-douka', (K) => {
           <text x="305" y="338" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="36" fill="${INK}">잠깐 실례.</text>` })) },
 
     // 4. 그날(2) — 점심시간, 옆방의 가죽 가방이 비었다
-    { cap: '점심시간, 아무도 없던 옆방. 가죽 가방 속 급료 5만 엔이 사라졌다.', sfx: 'thud', svg: () => page(office({ robbed: true,
+    { cap: '점심시간, 아무도 없던 옆방. 급료가 든 가죽 가방이 입을 벌리고 있었다.', sfx: 'thud', svg: () => page(office({ robbed: true,
         people: sit({ x: 700, y: 742, h: 300, flip: true, arm: 'M.08 -.57L.16 -.46L.1 -.66' }, `${specs(0.06, -0.715)}<path d="M.1 -.66L.14 -.74" stroke="${LIGHT}" stroke-width=".012"/>`)
           + suit({ x: 1190, y: 742, h: 290, pose: 'shock', arm: true }),
         desk: `${ashtray(560, 604, false)}<ellipse cx="626" cy="602" rx="40" ry="7" fill="#f3ece0" filter="url(#sb-cut)"/><ellipse cx="618" cy="597" rx="18" ry="5" fill="#5a321e"/>`,
         fx: `<text x="1370" y="520" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="150" fill="${RED}" opacity=".32">?</text>` })) },
 
     // 5. 그날(3) — 이레 뒤 여관 앞, 체포. 그러나 5만 엔은 없다
-    { cap: '이레 만에 신사는 잡혔다. 5만 엔은 어디로 갔을까?', dark: true, svg: () => page(`
+    { cap: '이레 만에 신사는 잡혔다. 사라진 급료는 어디로 갔을까?', dark: true, svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-night)"/>${(() => { const r = rnd(9); return Array.from({ length: 30 }, () => `<circle cx="${Math.round(r() * 1600)}" cy="${Math.round(150 + r() * 200)}" r="${n1(1.2 + r() * 1.6)}" fill="#fff7dd" opacity="${n1(0.4 + r() * 0.5)}"/>`).join(''); })()}
         ${inn(110, 770, 900)}${lantern(410, 520)}
         <rect y="770" width="1600" height="130" fill="#2c2620"/><rect x="420" y="780" width="420" height="26" fill="#75716b"/><rect x="420" y="806" width="420" height="10" fill="#1a1612"/>

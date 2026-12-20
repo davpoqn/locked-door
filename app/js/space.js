@@ -264,11 +264,13 @@ G.Space = (() => {
         if(leaf){leaf.rotation.y=-1.3;leaf.updateMatrixWorld(true)}
         const frame=G.Framing19?.aim?.({room,n:G.Play.cur?.n,entry:t.e,point:p.clone(),
           x:u,z:v,eye:FP.stand.y,yaw:t.yaw,pitch:t.pitch,pitchMax,zoom:t.zoom,aspect:camera.aspect});
-        if(frame&&[frame.yaw,frame.pitch,frame.zoom].every(Number.isFinite)&&
-            !blockedPortrait(t,frame)){
-          const delta=frame.yaw-FP.yaw;
-          t.yaw=FP.yaw+Math.atan2(Math.sin(delta),Math.cos(delta));
-          t.pitch=clamp(frame.pitch,PITCH[0],pitchMax);
+        if(frame&&[frame.yaw,frame.pitch,frame.zoom].every(Number.isFinite)){
+          const pitch=clamp(frame.pitch,PITCH[0],pitchMax);
+          if(!blockedFraming(t,frame.yaw,pitch)){
+            const delta=frame.yaw-FP.yaw;
+            t.yaw=FP.yaw+Math.atan2(Math.sin(delta),Math.cos(delta));
+            t.pitch=pitch;
+          }
           t.zoom=clamp(frame.zoom,1,2.65);
         }
       }catch(error){
@@ -281,15 +283,19 @@ G.Space = (() => {
     }
     FP.walkT=FP.walkAmp=0;
   }
-  // 복도 모퉁이에서 보이는 사람을 눌렀을 때, 얼굴을 향하는 구도가
-  // 칸막이 뒤로 넘어가면 실제로 짚은 지점을 유지한다. 위치는 바꾸지 않는다.
-  function blockedPortrait(t,frame){
-    if(!t.point||t.e.p.model!=='common:person')return false;
-    const p=new V(0,0,-1).applyEuler(new THREE.Euler(frame.pitch,frame.yaw,0,'YXZ'));
+  // 침대 위 인물과 종이 아래 탁자처럼 확대 중심이 다른 대상이나
+  // 허공으로 바뀌면 실제로 짚은 면을 유지한다. 시선만 바꾸고 걷지 않는다.
+  function blockedFraming(t,yaw,pitch){
+    if(!t.point||Math.abs(yaw-t.yaw)+Math.abs(pitch-t.pitch)<1e-6)return false;
+    const p=new V(0,0,-1).applyEuler(new THREE.Euler(pitch,yaw,0,'YXZ'));
     const at=project(p.add(camera.position));
     if(at.behind)return true;
-    const front=pickAt(at.x,at.y,true).e;
-    return front&&front!==t.e&&front.def.kind==='wall';
+    if(t.e.p.model==='common:person'){
+      const front=pickAt(at.x,at.y,true).e;
+      return front&&front!==t.e&&front.def.kind==='wall';
+    }
+    const hit=pickAt(at.x,at.y);
+    return hit.e!==t.e||!!bareSurface(hit);
   }
   function detailHinge(entry){
     if(entry?.p.model!=='benjo-ana'||entry.behindDoor||!entry.visible||!obs.active||
@@ -452,6 +458,9 @@ G.Space = (() => {
       tracked.set(e.pointerId,hit);
       obs.touching=true;
       gesture.down(e.pointerId,e.clientX,e.clientY,hit.id);
+      // 왼손부터 짚은 경우에도 오른손은 시선·배율 전용이다. 두 손을
+      // 어느 순서로 떼더라도 이미 시작한 동작을 조사로 바꾸지 않는다.
+      if(G.Input.stickHeld?.())gesture.suppressTap();
     }
     function moveField(e){
       if(!room||G.UI.blocking()||G.Menu?.isOpen)return resetField();
@@ -1399,6 +1408,11 @@ G.Space = (() => {
         break;
       case '5.4.rug':g.scale.set(.86,1,.87);break;
       case '5.5.board':g.position.y=0;break;   // built-in mount height
+      // 휘발유 통을 관통하지 않도록 작업대의 비어 있는 끝에 놓는다.
+      case '5.10.book':g.position.set(6.1,.861,1.71);break;
+      // 벽지 두께까지 포함한 마감면에 벽난로 뒷판과 전단을 맞춘다.
+      case '6.5.grate':g.position.x-=.013;break;
+      case '6.11.reward':g.position.x+=.017;break;
       case '6.9.heap':g.position.z+=.25;break;
       // Only visible after lifting the papers. Rest the timetable at the
       // lip of the sofa, clear of its opaque cushion and the loose papers.
@@ -1406,6 +1420,8 @@ G.Space = (() => {
       case '7.2.front':case '7.3.shopfront':g.rotation.y=Math.PI;g.position.z-=.025;break;
       case '7.3.crawl': // reveal the joists through the opened .91 m hatch
         g.scale.setScalar(.46);g.position.set(4.75,-.17,3.185);break;
+      // 찻잔과 작은 접시 사이의 빈 지면에 두고 탁자와의 겹침을 뺀다.
+      case '7.4.threat':g.position.set(3.495,.754,2.32);g.rotation.y=0;break;
       case '7.12.cutend':g.position.set(6.61,.035,4.05);break;
       case '7.12.refP':g.position.set(12.08,.606,7);break;
       case '8.2.astra0':g.position.y=.58;break;
@@ -1419,10 +1435,11 @@ G.Space = (() => {
       case '8.5.tatami':g.scale.z=.91;g.position.z-=.117;break; // expose the entry sill
       case '9.9.wills':g.position.y=.675;break;
       case '10.3.astra0':g.position.set(3.17,0,2.62);break;
-      case '10.3.glass':g.scale.set(.62,1,.63);g.position.z+=.19;break;
+      case '10.3.glass':g.scale.set(.62,1,.63);g.position.z+=.19;g.position.y=.034;break;
       // Keep the hand axe in the same dark corner, visible from the aisle
       // beside Azumaya. Its appearance still depends on placing the candle.
-      case '10.3.axeprop':g.position.x-=.26;g.position.z+=.17;break;
+      case '10.3.axeprop':g.position.x-=.225;g.position.z+=.39;g.position.y=.031;break;
+      case '10.8.sewing':g.position.y=.056;break;
       case '12.12.specs':g.position.set(2.56,.786,2.93);g.scale.setScalar(1.38);break;
       case '13.1.rose':g.position.y=0;break;
       case '13.4.wall':g.position.x=4.534;break;
@@ -1435,6 +1452,7 @@ G.Space = (() => {
       case '15.1.can':g.position.set(10.53,1.93,3.22);break;
       case '15.3.postend':g.position.set(13.68,.365,7.98);break;
       case '15.5.crumbp':g.position.y=.011;break;
+      case '15.5.prints':g.position.y=.0165;break;
       // 하숙방의 벽 책더미는 아래쪽이 90cm 깊다. 벼루와 고발 메모가
       // 책 속에 묻히지 않도록 각각 받침을 안쪽에 두고 실제 높이에 얹는다.
       case '16.9.yama':{
@@ -1460,6 +1478,9 @@ G.Space = (() => {
         break;
       }
       case '16.9.bojima':g.position.x=1.705;break;
+      // 다다미의 골과 검은 테두리보다 위에 신문 지면과 쪽지를 놓는다.
+      case '17.4.paper':case '17.4.yohaku':
+      case '17.9.yohaku':case '17.9.bouten':g.position.y=.0535;break;
       case '17.9.satsu':g.position.z=1.25;g.position.y=.052;break;
       case '18.3.dust':g.position.x+=.39;break;
       case '19.3.tokei':g.position.set(.35,.219,2.18);break;
@@ -2801,7 +2822,8 @@ G.Space = (() => {
         const txt = (moving?'› ':'')+nameOf(shown.p);
         fieldLabel(lab,txt);
         lab.hidden = sp.behind;
-        if(obs.active&&['bradshaw','daubrecq-spectacles','benjo-ana'].includes(shown.p.model)){
+        if(obs.active&&['bradshaw','daubrecq-spectacles','benjo-ana','threat-letter','will-copy',
+            'glass-shards','hand-axe','hoof-prints','shinbun-shinshi','shinbun-yohaku','bouten-kaidoku'].includes(shown.p.model)){
           const box=shown.box;
           for(const x of [box.min.x,box.max.x])for(const z of [box.min.z,box.max.z]){
             const p=project(roomG.localToWorld(new V(x,box.max.y,z)));

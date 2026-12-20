@@ -840,14 +840,50 @@
     name: '깨진 유리 조각과 바닥 얼룩', room: '3 등실(바다 쪽 바닥)', kind: 'floor', size: [1.4, 0.03, 0.9],
     desc: '2절 「点々としておびただしいガラスのかけや血海のほかに、なんとなくぬらぬらした穢らしい色の液体が、ところかまわずベタベタと」. 리놀륨 위에 흩어진 창유리 조각(얇고 푸르스름함)과 렌즈 프리즘 덩어리(두껍다), 끈적하고 탁한 누런 잿빛 액체 자국(번들거림), 짙은 핏자국 몇 군데(시신은 만들지 않는다 — 설계서 참조). 액체는 5절에서 양수로 다시 읽힌다. 냄새 「生臭いような臭気」는 엔진 텍스트. 상태: o.stains === false 이면 유리만.',
     build: (o = {}) => {
-      const g = grp();
-      g.add(M(shardsGeo(56, 1.36, 0.8, 11, 0.012, 0.05), 0, 0, 0, 0, { mat: MC.shard || (MC.shard = T.mat(K.glass, { transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })), ink: false }));
-      const r = rng(19);
-      for (let i = 0; i < 6; i++) g.add(lump(0.03 + r() * 0.05, 0.012 + r() * 0.02, 0.025 + r() * 0.04, 0, (r() - 0.5) * 1.2, 0.01, (r() - 0.5) * 0.7, 120 + i, { mat: gmat(K.prism, 0.5), ink: false }));
-      if (o.stains !== false) {
-        g.add(decal(0.7, 0.5, stainTex('fluid', '#6b6248', 26, 5, true), -0.3, 0.004, 0.05, { rx: -PI / 2 }));
-        g.add(decal(0.4, 0.32, stainTex('fluid2', '#5f5a44', 14, 6, true), 0.4, 0.005, -0.25, { rx: -PI / 2, rz: 0.7 }));
-        g.add(decal(0.36, 0.3, stainTex('blood-floor', '#3b0d0b', 12, 7), 0.5, 0.006, 0.25, { rx: -PI / 2, rz: 1.2 }));
+      const g=grp(),r=rng(19);
+      // Transparent groups need an explicit order. A free camera otherwise
+      // reverses the dark stain and the film on the pane when it orbits.
+      const layer=(m,n)=>{m.renderOrder=n;m.castShadow=false;g.add(m);};
+      if(o.stains!==false){
+        layer(decal(.64,.42,stainTex('dry-below','#521813',24,7),.115,.0016,.035,{rx:-PI/2}),1);
+        layer(decal(.27,.17,stainTex('dry-specks','#491b19',12,9),-.32,.002,-.12,{rx:-PI/2}),1);
+      }
+      const mat=MC.shard||(MC.shard=T.mat(K.glass,{transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false}));
+      layer(M(shardsGeo(56,1.30,.78,11,.012,.05),0,0,.001,0,{mat,ink:false}),2);
+      for(let i=0;i<6;i++){
+        const z=(i%2?1:-1)*(.19+r()*.14);
+        layer(lump(.03+r()*.05,.012+r()*.02,.025+r()*.04,0,(r()-.5)*1.2,.012,z,120+i,{mat:gmat(K.prism,.56),ink:false}),2);
+      }
+      // A single broad shard crosses the stain. Broken edges and highlights
+      // stop at its outline. Only the upper liquid covers the fracture.
+      const shard=tex('flat-shard',512,320,(x,w,h)=>{
+        const edge=new Path2D('M 30 185 L 128 41 L 261 58 L 492 14 L 394 244 L 309 222 L 205 301Z');
+        const glass=x.createLinearGradient(52,75,452,227);
+        glass.addColorStop(0,'rgba(145,197,204,.6)');glass.addColorStop(.49,'rgba(173,214,223,.26)');
+        glass.addColorStop(.55,'rgba(222,248,255,.47)');glass.addColorStop(1,'rgba(97,161,178,.42)');
+        x.fillStyle=glass;x.fill(edge);x.strokeStyle='#436673';x.lineWidth=7;x.stroke(edge);
+        x.clip(edge);x.strokeStyle='#e1f2f5';x.lineWidth=6;x.stroke(edge);
+        x.strokeStyle='rgba(237,255,254,.7)';x.lineWidth=2.7;
+        x.stroke(new Path2D('M 260 58 L 252 103 L 223 144 L 225 194 M 252 103 L 307 136 M 52 185 L 201 281'));
+      });
+      layer(decal(.54,.33,shard,.045,.009,.016,{rx:-PI/2}),3);
+      if(o.stains!==false){
+        const film=tex('upper-film',384,256,(x,w,h)=>{
+          const shape=new Path2D('M 24 139 Q 60 62 128 112 T 209 93 C 224 22 351 71 322 116 Q 290 119 257 164 T 165 160 Q 127 151 87 174 Q 35 191 24 139Z');
+          const smear=x.createLinearGradient(48,70,68,167);
+          smear.addColorStop(0,'rgba(167,156,116,.86)');smear.addColorStop(.51,'rgba(151,136,81,.55)');
+          smear.addColorStop(1,'rgba(133,119,83,.96)');
+          x.fillStyle=smear;x.fill(shape);x.strokeStyle='rgba(90,79,51,.75)';x.lineWidth=2.5;x.stroke(shape);
+          x.strokeStyle='rgba(255,236,172,.88)';x.lineWidth=4;
+          x.stroke(new Path2D('M 40 130 Q 61 94 108 111 M 223 89 Q 240 63 281 77 M 202 173 Q 229 184 246 159'));
+          for(let i=0;i<20;i++){
+            const cx=12+r()*350,cy=18+r()*210;
+            x.beginPath();x.ellipse(cx,cy,2+7*r(),2+4*r(),r(),0,7);x.fill();
+          }
+        });
+        // Keep the liquid off Mitamura's shoes at the edge of the landing.
+        layer(decal(.395,.246,film,-.018,.011,-.048,{rx:-PI/2}),4);
+        layer(decal(.18,.15,stainTex('film-drops','#8c7e53',13,6,true),.39,.007,-.21,{rx:-PI/2}),4);
       }
       return g;
     },
@@ -860,17 +896,27 @@
       const g = grp(), st = 0x5a5c5e;
       const s = new THREE.Shape();
       s.moveTo(0.31, 0.03); s.lineTo(0.365, 0.03); s.lineTo(0.37, -0.02); s.lineTo(0.4, -0.095);
-      s.quadraticCurveTo(0.33, -0.12, 0.26, -0.1); s.lineTo(0.3, -0.02); s.closePath();
+      // Two chips, 30 mm apart, match the two fibres on the severed end.
+      s.quadraticCurveTo(.383,-.102,.351,-.107);s.lineTo(.347,-.098);s.lineTo(.342,-.108);
+      s.lineTo(.321,-.109);s.lineTo(.317,-.101);s.lineTo(.312,-.109);
+      s.quadraticCurveTo(.28,-.108,.26,-.1);s.lineTo(.30,-.02);s.closePath();
       g.add(ext(s, 0.03, st, 0, 0.002, 0, { rx: -PI / 2, t: 0.003 }));
       g.add(C(0.0145, 0.0135, 0.38, K.oak, 0.15, 0.016, -0.005, { rz: PI / 2, seg: 10, t: 0.003 }));
       g.add(C(0.016, 0.016, 0.03, 0x6a5232, -0.035, 0.016, -0.005, { rz: PI / 2, seg: 10, t: 0.003 }));
       g.add(B(0.012, 0.004, 0.03, 0x3a2a1a, 0.338, 0.0335, 0.0, { ink: false }));
-      g.add(S(0.15, 0.06, tex('axe-blood', 128, 64, (x, w, h) => {
-        x.fillStyle = '#5a5c5e'; x.fillRect(0, 0, w, h);
-        x.strokeStyle = '#8c8f90'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, h - 4); x.quadraticCurveTo(w / 2, h + 6, w, h - 10); x.stroke();
-        speck(x, w, h, 30, '#3b0d0b', 9, 3, 0.6, 0.95);
-        x.fillStyle = '#1e1e20'; [20, 52, 90].forEach((px) => x.fillRect(px, h - 6, 5, 6));
-      }), 0.33, 0.0325, 0.085, { rx: -PI / 2 }));
+      const blade=tex('axe-edge',560,180,(x)=>{
+        x.scale(4000,4000);x.translate(-.26,-.065);
+        const path=new Path2D('M .26 .100 Q .28 .108 .312 .109 L .317 .101 L .321 .109 L .342 .108 L .347 .098 L .351 .107 Q .383 .102 .400 .095 L .390 .071 L .272 .077 Z');
+        x.clip(path);x.fillStyle='#969592';x.fill(path);
+        x.lineWidth=.003;x.strokeStyle='#d5d0bc';x.stroke(path);
+        const r=rng(88);x.fillStyle='rgba(72,19,12,.82)';
+        for(let i=0;i<58;i++){x.beginPath();x.ellipse(.27+r()*.115,.089+r()*.025,.001+r()*.006,.001+r()*.004,r(),0,7);x.fill();}
+        for(const u of [.317,.347]){
+          x.beginPath();x.moveTo(u-.005,.110);x.lineTo(u,.098);x.lineTo(u+.005,.110);
+          x.strokeStyle='#261d18';x.lineWidth=.002;x.stroke();
+        }
+      });
+      g.add(decal(.14,.045,blade,.33,.0326,.0875,{rx:-PI/2}));
       return centerXZ(g);
     },
   });
@@ -884,7 +930,12 @@
       g.add(C(0.0105, 0.0105, 0.03, 0xd8cfb0, -0.335, 0.012, -0.06, { rz: PI / 2, ry: 0.5, seg: 10, ink: false }));
       [[-1, 0.02], [0, 0], [1, -0.02]].forEach(([d, dz]) => g.add(tube([[0.3, 0.012, 0.04], [0.33, 0.013 + d * 0.004, 0.045 + dz], [0.36, 0.01, 0.05 + dz * 2.5]], 0.004, 0x5a4632, { ts: 10 })));
       for (let i = 0; i < 6; i++) g.add(tube([[0.35, 0.01, 0.05], [0.37 + (i % 3) * 0.006, 0.008, 0.03 + i * 0.008]], 0.0012, 0x8a7656, { ink: false }));
-      [0.24, 0.27].forEach((x) => g.add(B(0.004, 0.006, 0.02, 0x14100c, x, 0.02, 0.055, { ry: 0.5, ink: false })));
+      // Two raised ridges at the same spacing as the axe. The frayed
+      // strands splay apart at the very end, rather than at the winch.
+      for(const sign of [-1,1]){
+        g.add(tube([[.315,.014,.042+sign*.009],[.325,.017,.046+sign*.015],[.342,.014,.05+sign*.015]],
+          .0024,0xd0aa74,{ts:6,rs:6,ink:false}));
+      }
       return centerXZ(g);
     },
   });

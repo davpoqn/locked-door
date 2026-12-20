@@ -147,7 +147,8 @@ G.AtmosLight=(()=>{
     clear();
     if(!c||!d?.roomG||!d.room?.size||!d.entries||c.themeId==='00-tutorial')return;
     const {roomG,room,entries}=d,[w,z]=room.size;
-    const sideLight=['02-leavenworth','04-injuu','08-yaneura','11-shinri-shiken','16-d-zaka'].includes(c.themeId);
+    const sideLight=['02-leavenworth','04-injuu','05-trent','06-big-bow','08-yaneura','09-greene',
+      '10-toudaiki','11-shinri-shiken','15-tomurai','16-d-zaka','17-nisen-douka'].includes(c.themeId);
     const layer=new T.Group(),owned=new Set(),swaps=[],beams=[],lamps=[];
     layer.name='Diffuse light';roomG.add(layer);
     const r=rng(c.themeId+'/'+c.n);
@@ -171,7 +172,13 @@ G.AtmosLight=(()=>{
     if(apertures[c.themeId]&&!room.outdoor){
       const fits=apertures[c.themeId],views=entries.filter(e=>e.group&&fits[e.p.model]);
       if(views.length){
-        const mat=own(new T.MeshBasicMaterial({map:texture(512,(x,n)=>panorama(x,n,c,room.mood)),fog:false}));
+        // Time reconstruction can move in both directions. Repaint the same
+        // sheet on a change of daylight, never allocate a texture per phase.
+        const timed=room.moodBy&&(c.themeId==='05-trent'||c.themeId==='06-big-bow');
+        const mood=timed?room.moodBy[c.st?.phase]||room.mood:room.mood;
+        const map=texture(512,(x,n)=>{x.save();panorama(x,n,c,mood);x.restore()});
+        const mat=own(new T.MeshBasicMaterial({map,fog:false}));
+        if(timed)live.windowLight={map,mood};
         // Mounted behind the moving sashes, in the effects layer only.
         // The French doors onto the clue path in 5.4 stay unobstructed.
         for(const e of views){
@@ -406,6 +413,13 @@ G.AtmosLight=(()=>{
     for(const [e,pane] of live.panes)pane.visible=!!(e.visible&&e.group?.visible);
     for(const [l,old,value] of live.bounce)if(l.intensity===old)l.intensity=value;
     const mood=d.room.moodBy?.[c.st?.phase]||d.room.mood,day=mood==='day';
+    const view=live.windowLight;
+    if(view&&view.mood!==mood){
+      const cv=view.map.image,x=cv.getContext('2d');
+      x.clearRect(0,0,cv.width,cv.height);
+      x.save();panorama(x,cv.width,c,mood);x.restore();
+      view.mood=mood;view.map.needsUpdate=true;
+    }
     for(const {e,plane,dust,x,y,seed,sideLight,paper} of beams){
       const on=e.visible&&!(e.opts?.closed||e.opts?.shut||e.opts?.shutters||e.opts?.boarded);
       plane.visible=dust.visible=on;

@@ -671,3 +671,96 @@
   #modal.reading-desk.lockbox:not(.fw-modal) .modal-body>.dial-entry:has(.lock-row:not(.indexed-row) .dial:not(.num):nth-child(2):last-child){padding-inline:1px}
   #modal.reading-desk.lockbox .dial-entry .lock-row:not(.indexed-row) .lock-slots:has(.dial:not(.num):nth-child(2):last-child){column-gap:5px}
 }
+
+/* Second group of volumes. Reuse the original controls and focus order.
+   Names, full measurements and instructions can still expand and scroll. */
+#modal.case-volume .wb-open:not([data-tool=rebuild]) .fw-foot :is([data-undo]:disabled),
+#modal.case-volume .wb-open .fw-foot.unused-actions [data-clear]{display:none}
+#modal.case-volume .wb-open .fw-foot:not(:has([data-record-page])) [data-classic]{margin-inline-start:auto}
+#modal.case-volume .wb-open .case-month:empty{display:none}
+#modal.case-volume .wb-open .case-month .fw-roller{padding:2px 5px;margin:3px 0}
+#modal.case-volume .wb-open .case-month .fw-roller button{min-width:44px;min-height:44px}
+#modal.case-volume .wb-open .case-month .w-summary{font-family:"Gowun Batang",Batang,serif;margin:4px;word-break:keep-all}
+#modal.case-volume .wb-open .fw-calendar .w-month{margin-block:0;row-gap:2px}
+#modal.case-volume .wb-open .fw-calendar .w-month button{touch-action:pan-y}
+#modal.case-volume.lockbox .wb-open.wb-tower>.f-lab{
+  display:block;min-width:0;max-width:100%;width:100%;box-sizing:border-box;margin:0;
+  align-self:center;overflow-y:auto;overscroll-behavior:contain
+}
+#modal.case-volume.lockbox .wb-open.wb-tower .f-lab .f-model{min-width:0}
+#modal.case-volume.lockbox .wb-open.wb-tower .f-lab .f-model svg{max-height:120px}
+#modal.case-volume.lockbox .wb-open .fw-field .fw-stop small,
+#modal.case-volume.lockbox .wb-open .fw-calendar .w-month b{font-family:"Gowun Batang",Batang,serif}
+#modal.case-volume.lockbox .wb-open .fw-field :is(.fw-bank,.fw-plan,.fw-stop,.fw-links,.fw-tabs,.fw-rack),
+#modal.case-volume.lockbox .wb-open .fw-trail .fw-stop>div{touch-action:pan-y}
+@media(orientation:landscape) and (min-width:510px){
+  #modal.case-volume.lockbox .wb-open.wb-tower{
+    grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(0,1fr)
+  }
+  #modal.case-volume.lockbox .wb-open.wb-tower>.wb-file{
+    grid-area:1/2;max-height:35vh;overflow-y:auto;padding:0 4px
+  }
+  #modal.case-volume.lockbox .wb-open.wb-tower>.wb-file:not(.open) .wb-content{display:none}
+  #modal.case-volume.lockbox .wb-open.wb-tower>.f-lab{grid-area:1/1/3/2;max-height:100%}
+  #modal.case-volume.lockbox .wb-open.wb-tower>.wb-tray{grid-area:2/2;min-height:0}
+  #modal.case-volume.lockbox .wb-open.wb-tower .fw-tip{margin:2px 4px}
+  #modal.case-volume.lockbox .wb-open.wb-tower .fw-top{padding:2px 6px}
+  #modal.case-volume.lockbox .wb-open.wb-tower .fw-field{margin-block:0}
+  #modal.case-volume.lockbox .wb-open .fw-calendar{margin-block:0}
+  #modal.case-volume.lockbox .wb-open .wb-file .case-month>.fw-roller strong{font:700 17px/1.4 "Gowun Batang",Batang,serif}
+  #modal.case-volume.lockbox .wb-open .case-month button{touch-action:manipulation}
+  #modal.case-volume.lockbox .wb-open .fw-panel .fw-cells{padding:3px;gap:3px}
+  #modal.case-volume.lockbox .wb-open .fw-panel .fw-cells button{padding:4px}
+  #modal.case-volume.lockbox .wb-open .fw-panel .fw-cells svg{width:auto;max-height:50px;max-width:100%;display:block;margin:auto}
+}
+@media(orientation:portrait) and (max-height:660px){
+  #modal.case-volume.lockbox .wb-open.wb-tower>.wb-file:not(.open) .wb-content{display:none}
+  #modal.case-volume.lockbox .wb-open.wb-tower>.f-lab .f-model svg{max-height:18vh}
+  #modal.case-volume.lockbox .wb-open.wb-tower .fw-field{margin-block:0}
+  #modal.case-volume.lockbox .wb-open .fw-field.fw-place :is(.fw-plan,.fw-bank){padding:4px;gap:4px;margin-block:3px}
+}
+/* Keep a continuous vertical scroll lane on the evidence board. The linking
+   gesture travels horizontally from one side to the other. */
+#modal.case-volume.lockbox .wb-open .fw-link .fw-links button,
+/* These data-slot rows only accept taps. Other trays need drag-and-drop. */
+#modal.case-volume.lockbox .wb-open .fw-press :is(.wb-ledger,.wb-stamps) button{touch-action:pan-y}
+#modal.case-volume.lockbox .wb-open .fw-cipher .fw-stop>div:has(button:nth-child(4):last-child){
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:3px
+}
+#modal.case-volume.lockbox .wb-open .fw-cipher,
+#modal.case-volume.lockbox .wb-open .fw-cipher .fw-stop,
+#modal.case-volume.lockbox .wb-open .fw-cipher .fw-stop>div{margin-block:0}
+#modal.case-volume.lockbox .wb-open .fw-cipher .fw-stop>small{padding-block:1px}
+#modal.case-volume.lockbox .wb-open .fw-cloth .fw-tabs:has(button:nth-child(4):last-child){
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:3px
+}
+#modal.case-volume.lockbox .wb-open .fw-place .fw-bank:has(button:nth-child(6):last-child){
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:4px
+}
+#modal.case-volume.lockbox .wb-open .fw-place .fw-bank:has(button:nth-child(6):last-child) button{
+  padding-inline:2px;white-space:normal
+}
+@media(orientation:landscape) and (min-width:510px){
+  #modal.case-volume.lockbox .wb-open .fw-place :is(.fw-plan,.fw-bank){
+    margin-block:2px;padding-block:3px;row-gap:2px
+  }
+  #modal.case-volume.lockbox .wb-open .fw-field:is(.fw-timeline,.fw-press,.fw-stamp,.fw-link,.fw-place,.fw-cloth){
+    margin-block:0
+  }
+  #modal.case-volume.lockbox .wb-open .fw-field:is(.fw-timeline,.fw-press,.fw-link) :is(.fw-links,.fw-rack,.fw-bank,.fw-tabs){margin-block:1px}
+  #modal.case-volume.lockbox .wb-open .fw-link .fw-links>div{row-gap:2px}
+  #modal.case-volume.lockbox .wb-open .fw-link .fw-links{grid-template-columns:46% 46%}
+  #modal.case-volume.lockbox .wb-open .fw-stamp .fw-pages{margin-block:2px}
+  #modal.case-volume.lockbox .wb-open .fw-stamp :is(.fw-bank,.fw-stamps){margin-block:1px;padding-block:3px}
+  #modal.case-volume.lockbox .wb-open .fw-stamp .fw-stamps:has(button:nth-child(5)){
+    grid-template-columns:repeat(3,minmax(0,1fr))
+  }
+}
+@media(orientation:portrait) and (max-height:660px){
+  #modal.case-volume.lockbox .wb-open .fw-link,
+  #modal.case-volume.lockbox .wb-open .fw-link .fw-links{margin-block:0}
+  #modal.case-volume.lockbox .wb-open .fw-link .fw-links{grid-template-columns:46% 46%}
+  #modal.case-volume.lockbox .wb-open .fw-link .fw-links>div{row-gap:2px}
+  #modal.case-volume.lockbox .wb-open .fw-eclipse label{margin-block:2px;display:block}
+  #modal.case-volume.lockbox .wb-open .fw-eclipse :is(.st-beam,.fw-set){margin-block:3px}
+}

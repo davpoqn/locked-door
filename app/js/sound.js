@@ -14,7 +14,7 @@ G.Sound = (() => {
     answerUntil=ctx&&duration>0?ctx.currentTime+duration:-1;
     // The UI page would cover the return stroke or duplicate the slip
     // already in the answer buffer. Protect only the brief answer window.
-    answerPaper=/^(verdict|paper|slip|book|trace|strips|lever|receipts|punch|tube|drape|beads|ink|sleeve|tide|filament)$/.test(kind);
+    answerPaper=/^(verdict|paper|slip|book|trace|strips|lever|receipts|punch|tube|drape|beads|ink|sleeve|tide|filament|wireSlip|snowPress|lensSeat)$/.test(kind);
     if(turn&&duration>0)settle(ctx.currentTime);
   }
   // The UI can close while its recorded page is still landing. Hand over
@@ -595,7 +595,7 @@ G.Sound = (() => {
       if(name==='tick'&&garden(G.Play?.cur)&&G.Play.cur.st?.held==='tpl_boot'&&document.querySelector?.('.fw-print .fw-sole')){
         hiss(t+.003,.092,'bandpass',1320,.91,.009,.073,.154,516);return;
       }
-      if((name==='wrong'||name==='tick'||name==='page'||name==='thud')&&G.Foley?.panelSound?.(name))return;
+      if((name==='wrong'||name==='tick'||name==='page'||name==='thud'||name==='pop')&&G.Foley?.panelSound?.(name))return;
       SOUNDS[name](t + 0.01);
     } catch (e) { /* 소리 장치 없음 */ }
   }
@@ -765,10 +765,38 @@ G.Sound = (() => {
       });
     },
     train(L) {   // 먼 기차: 40~100초마다 한 번 지나간다. 낮은 굉음이 부풀었다 잦아들고, 이음매 덜컹·덜컹, 가끔 기적
-      const bus = filt(L, 'lowpass', 900, 0.5); bus.connect(L.g);
+      // One train bed survives a trip through adjacent rooms. A carriage
+      // hears its own axle joints, never the scheduled wayside whistle.
+      const wayside=gain(L,1),bus=filt(L,'lowpass',900,.5);chain(bus,wayside,L.g);
       const s = src(L, 'brown'), lp = filt(L, 'lowpass', 160, 0.7), g = gain(L, 0.0001); chain(s, lp, g, L.g);
       L.p = ctx.currentTime + rnd(10, 25); L.end = 0;
+      let inside=false;
       L.tick = (t1) => {
+        const room=G.Play?.cur,now=ctx.currentTime;
+        const coach=room?.themeId==='15-tomurai'&&room.n===0;
+        if(coach!==inside){
+          inside=coach;
+          wayside.gain.setTargetAtTime(coach?0:1,now,.09);
+          g.gain.cancelScheduledValues(now);
+          g.gain.setTargetAtTime(coach?.144:.0001,now,.38);
+          lp.frequency.setTargetAtTime(coach?343:160,now,.22);
+          L.axle=now+rnd(.76,1.22);L.p=now+rnd(10,25);L.end=0;L.cl=Infinity;
+        }
+        if(coach){
+          every(L,'axle',t1,()=>rnd(1.21,1.47),t=>{
+            // The second bogie transfers less energy to the seat frame.
+            const force=rnd(.56,1.12);
+            for(const dt of [0,rnd(.129,.177)]){
+              const k=(dt?.65:1)*force;
+              tone(t+dt,'sine',118,74,.006,.144,.052*k,null,L.g);
+              // The wooden seat transfers a short, higher knock even if
+              // the low end of the wheel is lost on a small speaker.
+              tone(t+dt+.002,'sine',337,276,.005,.087,.043*k,null,L.g);
+              hiss(t+dt,.135,'lowpass',rnd(1020,1610),.73,.006,.11,.087*k,420,L.g);
+            }
+          });
+          return;
+        }
         if (L.p < t1 && L.p > L.end) {
           const t = Math.max(L.p, ctx.currentTime + 0.05), dur = rnd(14, 20);
           L.st = t; L.dur = dur; L.end = t + dur; L.cl = t + 1.5;
@@ -783,6 +811,7 @@ G.Sound = (() => {
           }
           L.p = L.end + rnd(40, 80);
         }
+        if(L.cl<now-.05)L.cl=now+.08;
         while (L.cl < t1 && L.cl < L.end - 1) {   // 대차 하나가 이음매를 지날 때 덜컹·덜컹(두 번)
           const k = Math.sin(Math.PI * (L.cl - L.st) / L.dur), pk = 0.045 * Math.max(0.05, k);
           [0, 0.16].forEach((dt) => { tone(L.cl + dt, 'sine', 95, 60, 0.003, 0.09, pk, null, bus); hiss(L.cl + dt, 0.06, 'lowpass', 700, 0.7, 0.002, 0.04, pk * 0.5, 0, bus); });
@@ -831,8 +860,26 @@ G.Sound = (() => {
     tram(L) {   // 노면 전차: 20~50초마다 한 대 지나간다. 멀리서 부푸는 바퀴 굴러가는 소리, 레일 이음매 덜컹, 땡땡(두세 번)
       const bus = filt(L, 'lowpass', 2600, 0.5); bus.connect(L.g);
       const s = src(L, 'brown'), lp = filt(L, 'lowpass', 260, 0.7), g = gain(L, 0.0001); chain(s, lp, g, L.g);
-      L.q = ctx.currentTime + rnd(4, 12);
+      L.q = ctx.currentTime + (G.Play?.cur?.themeId==='17-nisen-douka'?rnd(1.86,3.36):rnd(4,12));
       L.tick = (t1) => every(L, 'q', t1, () => rnd(20, 50), (t) => {
+        if(G.Play?.cur?.themeId==='17-nisen-douka'){
+          // A short streetcar coasts past. The bell belongs to the street,
+          // never to a puzzle or a tap on the shop counter.
+          const roll=rnd(3.5,4.8),wheel=rnd(330,383);
+          g.gain.setTargetAtTime(.086,t,.54);
+          g.gain.setTargetAtTime(.0001,t+roll*.58,.55);
+          hiss(t,roll,'bandpass',wheel,.84,roll*.36,roll*.64,.065,211,bus);
+          for(let k=.18;k<roll-.38;k+=rnd(.47,.65)){
+            const weight=.027*Math.sin(Math.PI*k/roll);
+            hiss(t+k,.118,'bandpass',931,1.09,.009,.083,weight,463,bus);
+          }
+          if(G.Play.cur.n!==8){
+            const bell=rnd(913,977);
+            for(const [ratio,d,v] of [[1,.63,.012],[2.37,.215,.0036]])
+              tone(t+.69,'sine',bell*ratio,0,.005,d,v,null,bus);
+          }
+          return;
+        }
         const dur = rnd(5, 8);
         g.gain.setTargetAtTime(0.06, t, dur * 0.2); g.gain.setTargetAtTime(0.0001, t + dur * 0.55, dur * 0.15);
         for (let k = 0.4; k < dur * 0.9; k += rnd(0.28, 0.4)) {   // 이음매
@@ -845,8 +892,17 @@ G.Sound = (() => {
     },
     steam(L) {   // 증기: 40~80초마다 한 번. 칙·칙 소리가 점점 빨라지다 잦아들고, 반쯤은 높은 기적 한 번
       const bus = filt(L, 'lowpass', 2400, 0.5); bus.connect(L.g);
-      L.s = ctx.currentTime + rnd(6, 16);
-      L.tick = (t1) => every(L, 's', t1, () => rnd(40, 80), (t) => {
+      const depot=()=>G.Play?.cur?.themeId==='15-tomurai'&&[1,2].includes(G.Play.cur.n);
+      L.s = ctx.currentTime + (depot()?rnd(1.36,2.48):rnd(6,16));
+      L.tick = (t1) => every(L,'s',t1,()=>depot()?rnd(13,26):rnd(40,80),t=>{
+        if(depot()){
+          // Stationary pressure vent. No accelerating departure or whistle
+          // while looking at a parked engine in the shed.
+          const span=rnd(.68,1.27);
+          hiss(t,span,'bandpass',1530,.8,.04,span-.04,.052,544,bus);
+          hiss(t+.046,span,'lowpass',606,.64,.08,span-.08,.048,254,bus);
+          return;
+        }
         let k = 0, iv = rnd(0.65, 0.8);
         for (let i = 0; i < 14; i++) {
           const v = Math.sin(Math.PI * (i + 1) / 15) * 0.9 + 0.1;   // 가운데가 가장 센 소리
@@ -911,6 +967,47 @@ G.Sound = (() => {
       case '08-yaneura':
         if(n===2||n===3||n===6){level=name==='clock'?.68:.88;cut=name==='clock'?1160:1860}
         else if(n!==0&&street){level=.81;cut=1680}
+        break;
+      case '05-trent':
+        if(name==='sea'&&n!==1&&n!==3&&n!==14){level=n===8?.85:.7;cut=n===8?2380:1280}
+        else if(name==='crowd'){level=n===16?.88:.71;cut=n===16?2150:1420}
+        else if(name==='clock'){level=n===0?.84:.76;cut=n===0?3410:2900}
+        else if(name==='wind'){level=n===7?.73:.91;cut=n===7?1700:4930}
+        break;
+      case '06-big-bow':
+        if(name==='wind'&&n===2){level=.68;cut=1110}
+        else if(name==='clock'){level=n===2||n===3?.65:.84;cut=n===2||n===3?1880:3140}
+        else if(name==='crowd'){level=n===4?.91:n===5?.62:.8;cut=n===4?3840:n===5?1260:2130}
+        else if(name==='gaslamp'){level=.86;cut=3450}
+        else if(name==='bell'){level=.73;cut=n===4?2260:1170}
+        break;
+      case '09-greene':
+        if(n===3){level=name==='wind'?.89:.63;cut=name==='wind'?3640:1200}
+        else if(name==='clock'){level=n===5?.55:.74;cut=n===5?1320:2360}
+        else if(name==='wind'){level=n===7?.64:.76;cut=n===7?980:1740}
+        else if(name==='crowd'||name==='hum'){level=.79;cut=1900}
+        break;
+      case '10-toudaiki':
+        if(name==='sea'){level=n===4?1:n===1||n===7?.91:.73;cut=n===4?8290:n===1||n===7?5320:n===3?2180:1310}
+        else if(name==='foghorn'){level=.7;cut=1770}
+        else if(name==='wind'&&n===3){level=.7;cut=1720}
+        else if(name==='gaslamp'||name==='hum'){level=.83;cut=2450}
+        break;
+      case '15-tomurai':
+        if(n===0&&name==='train'){
+          // Contact through the coach floor, not a window in the carriage.
+          a.pan=0;
+        }else if(name==='train'){level=n===6||n===7?.55:.86;cut=n===6||n===7?690:1690}
+        else if(name==='steam'){level=n===7?.62:.88;cut=n===7?1280:2390}
+        else if(name==='crowd'){level=n===0?.68:.82;cut=n===0?1170:2310}
+        else if(name==='clock'){level=.79;cut=2840}
+        else if(name==='wind'&&n===2){level=.76;cut=1540}
+        break;
+      case '17-nisen-douka':
+        if(name==='tram'){level=n===8?.68:.9;cut=n===8?1210:2340}
+        else if(name==='crowd'){level=n===7?.97:n===2?.87:.69;cut=n===7?3390:n===2?2950:1380}
+        else if(name==='clock'){level=.78;cut=2870}
+        else if(name==='hum'&&n===6){level=.64;cut=1390}
         break;
       case '11-shinri-shiken':
         if(name==='clock'){level=n===8?.57:.87;cut=n===8?1770:3960}

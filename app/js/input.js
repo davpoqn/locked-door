@@ -149,5 +149,7 @@ G.Input = (() => {
   }
   function clear() { keys.clear();release(); }
 
-  return { on, dir, fp, clear, observeGesture };
+  // 스틱 한가운데 손끝을 둬도 두 손으로 조작 중이다. 속도가
+  // 0인 상태와 스틱에서 완전히 손을 뗀 상태를 구분한다.
+  return { on, dir, fp, clear, observeGesture, stickHeld:()=>owner!==null };
 })();

@@ -63,7 +63,9 @@ G.Locks = (() => {
     G.Guidance?.focus(G.Play.cur, L.id);
     const s = state(L);
     const yellow=G.Yellow?.page(G.Play.cur,L);
-    const wave=G.WavePuzzles?.page(G.Play.cur,L);
+    const second=G.Wave2Puzzles?.page(G.Play.cur,L);
+    const lab=second?G.Wave2Puzzles:G.WavePuzzles;
+    const wave=second||lab?.page(G.Play.cur,L);
     const sheet=wave?.[2]||yellow?.[2];
     if(sheet)classic=false;
     // The two reordered finales retain all compatible picks from build 181.
@@ -119,11 +121,11 @@ G.Locks = (() => {
     G.UI.modal({
       // A witness or location in the title can itself be one of the choices.
       title: wave?.[0] || yellow?.[0] || (ownerAtOpen?.themeId && G.Guidance?.place ? G.Guidance.place(ownerAtOpen,obj,obj.name) : obj.name),
-      html: wave ? G.WavePuzzles.html() : sheet ? G.Yellow.html() : `<p>${prompt}</p><div data-desk-pins>${G.Inquiry.pinned(G.Play.cur)}</div><div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
+      html: wave ? lab.html() : sheet ? G.Yellow.html() : `<p>${prompt}</p><div data-desk-pins>${G.Inquiry.pinned(G.Play.cur)}</div><div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
       desk: { classic },
       actions: [{ label: mode ? '추리 확인' : phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => confirm?.() }],
       close: () => { closed=true; clearTimeout(settle); desk?.dispose(); G.Save.persist(); },
-      focus: obj, cls: wave ? 'lockbox wave-lab' : sheet ? 'lockbox yr-modal' : mode ? (yellow?'yr-device ':'')+ 'lockbox fw-modal'+(mode==='route'?' route-desk':'') : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
+      focus: obj, cls: wave ? (second?'lockbox wave-lab wave-two':'lockbox wave-lab') : sheet ? 'lockbox yr-modal' : mode ? (yellow?'yr-device ':'')+ 'lockbox fw-modal'+(mode==='route'?' route-desk':'') : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
       after: (body) => {
         const lockEl = body.querySelector('.padlock'), slotsEl = body.querySelector('.lock-slots');
 
@@ -282,7 +284,7 @@ G.Locks = (() => {
         const liveBoard=mode&&!['study','shadow','rail','rebuild'].includes(mode);
         const revising=()=>liveBoard&&!!(s.rechecks||s.total||s.wrong);
         if(wave){
-          desk=G.WavePuzzles.bind(body.querySelector('.wp-sheet'),ownerAtOpen,L,s,actions);
+          desk=lab.bind(body.querySelector('.wp-sheet'),ownerAtOpen,L,s,actions);
         }else if(sheet){
           const root=body.querySelector('.yr-sheet');
           desk=G.Yellow.bind(root,ownerAtOpen,L,s,actions,

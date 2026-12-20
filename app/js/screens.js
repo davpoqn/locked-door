@@ -1333,6 +1333,16 @@ G.Play = (() => {
     if (!lines.length) return;
     const previous = save.journal.find(x => x.k === k);
     if (previous) {
+      // Re-reading an edited, static observation must not append the earlier
+      // wording as a second witness statement. Preserve evolving observations.
+      if (/^(05|06|09|10|15|17)-/.test(themeId) && typeof p.look === 'string' &&
+          !p.looks?.length && lines.length===1 && !previous.text?.includes('\n')) {
+        if (previous.text!==lines[0]) {
+          previous.text=lines[0];
+          previous.updatedAt=Date.now();
+        }
+        return;
+      }
       // 판 181 이전의 잘린 기록도 복구한다. 상태가 바뀌어 사라진 옛 증언은 지우지 않는다.
       let text = previous.text || '';
       if (text.endsWith('…')) {

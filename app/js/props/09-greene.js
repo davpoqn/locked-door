@@ -1897,21 +1897,54 @@
   // 방 3(돌 발코니)을 만들며 더한 소품: 눈 덮인 앞길과 덧신 자국 두 줄
   R('snow-walk', {
     name: '눈 덮인 앞길(덧신 자국 두 줄)', room: '돌 발코니', kind: 'floor', size: [1.8, 0.01, 5.6],
-    desc: '원작 VIII·XVI: 11/11 밤 곱고 젖은 눈 위의 덧신 자국 — "each clung to the extreme edge of the walk", 겹친 자국이 하나도 없다. 고증 추정: 폭 1.8m 청어뼈 벽돌 보도 한 구간(5.6m)에 젖은 눈, 길 양 끝에 붙은 자국 두 줄(−x 줄은 −z 쪽으로, +x 줄은 +z 쪽으로 걸음). 상태: o.tracks(기본 켜짐) 자국, o.tracks=false 면 눈만.',
-    build: (o = {}) => rug(o.tracks === false ? 'snowwalk' : 'snowwalk-t', 1.8, 5.6, C.snow, (x, W, H) => {
-      x.fillStyle = '#c9c3b8'; x.fillRect(0, 0, W, H);
-      x.fillStyle = '#eef0f2'; x.fillRect(4, 0, W - 8, H);
-      const r = rnd(77); for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(150,156,168,${0.05 + r() * 0.08})`; x.beginPath(); x.ellipse(r() * W, r() * H, 6 + r() * 14, 3 + r() * 6, r() * 3, 0, 7); x.fill(); }
-      if (o.tracks === false) return;
-      const print = (cx, cy, dir, side) => {
-        x.save(); x.translate(cx + side * 7, cy); if (dir > 0) x.rotate(Math.PI);
-        x.fillStyle = 'rgba(120,128,140,.55)'; x.beginPath(); x.ellipse(0, -6, 11, 19, 0, 0, 7); x.fill();
-        x.fillStyle = 'rgba(96,104,116,.6)'; x.beginPath(); x.ellipse(0, 20, 9, 9, 0, 0, 7); x.fill();
-        x.strokeStyle = 'rgba(80,88,100,.45)'; x.lineWidth = 1.5; for (let k = -18; k < 8; k += 5) { x.beginPath(); x.moveTo(-8, k); x.lineTo(8, k); x.stroke(); }
-        x.restore();
-      };
-      let s = 1; for (let y = 30; y < H - 20; y += 46) { print(W * 0.14, y, -1, s); s = -s; }
-      s = -1; for (let y = 52; y < H - 20; y += 46) { print(W * 0.86, y, 1, s); s = -s; }
-    }),
+    desc: '원작 VIII·XVI. 폭 1.8m, 길이 5.6m의 앞길. 집이 있는 북쪽은 −z, 대문은 +z. 동쪽 줄은 집으로, 서쪽 줄은 대문으로 간다. tracks=false는 눈만.',
+    build: (o = {}) => {
+      const tracks=o.tracks!==false,key=tracks?'frost-soles':'frost';
+      const surface=tx(key,576,1792,(x,w,h)=>{
+        // +z is canvas down. At 320 px/m the measured 31.5 × 12 cm
+        // impressions are 100.8 × 38.4 pixels. Neither trail crosses the other.
+        x.fillStyle='#c0c8ce';x.fillRect(0,0,w,h);
+        const r=rnd(77);
+        for(let i=0;i<760;i++){
+          x.fillStyle=i%2?'rgba(68,89,104,.032)':'rgba(255,255,248,.046)';
+          x.beginPath();x.ellipse(r()*w,r()*h,16+r()*36,11+r()*25,r()*3,0,7);x.fill();
+        }
+        for(let i=0;i<16000;i++){
+          x.fillStyle=i%2?'rgba(65,76,88,.20)':'rgba(245,250,252,.46)';
+          x.fillRect(w*r(),h*r(),1+r()*2,1+r());
+        }
+        for(let i=0;i<h;i+=4){
+          x.fillStyle='rgba(101,85,76,.6)';
+          x.fillRect(0,i,2+r()*5,4);x.fillRect(w,i,-2-r()*5,4);
+        }
+        if(!tracks)return;
+        const tread=new Path2D('M -17 -16 C -18 -37 -10 -50.4 2 -50.4 C 15 -50.4 19.2 -37 19.2 -19 Q 19 -7 15 4 Q 10 12 14 23 Q 19 50.4 0 50.4 Q -17 50.4 -14 23 C -12 8 -19.2 1 -17 -16Z');
+        for(const east of [-1,1]){
+          for(let i=0;i<9;i++){
+            const side=i%2?1:-1;
+            x.save();x.translate(w/2+east*255+side*10,94+i*194+(east>0?30:0));
+            if(east<0)x.rotate(PI);
+            x.scale(side*east,1);x.rotate(.056+r()*.035);
+            x.strokeStyle='#edf2f5';x.lineWidth=4;x.stroke(tread);
+            const depth=x.createLinearGradient(-18,-20,16,26);
+            depth.addColorStop(0,'#2f3f4a');depth.addColorStop(.62,'#657882');depth.addColorStop(1,'#8999a4');
+            x.fillStyle=depth;x.fill(tread);x.clip(tread);
+            x.strokeStyle='#374957';x.lineWidth=3;x.stroke(tread);
+            x.strokeStyle='#95a6af';x.lineWidth=1.65;
+            for(let y=-44;y<11;y+=5){
+              x.beginPath();x.moveTo(-16,y);x.lineTo(0,y-5);x.lineTo(17,y);x.stroke();
+            }
+            x.fillStyle='#4d606b';x.beginPath();x.ellipse(0,32,12,14,0,0,7);x.fill();
+            x.strokeStyle='#8799a7'; for(let y=24;y<44;y+=5){x.beginPath();x.moveTo(-10,y);x.lineTo(10,y);x.stroke();}
+            x.restore();
+          }
+        }
+      });
+      // The old box sat 1 mm below the image. Once the entire 5.6 m walk
+      // fits in the viewer its lid can win the depth test in horizontal bands.
+      const snow=flat(1.8,5.6,tmat(key,surface,{color:0xb6c0cc,side:THREE.DoubleSide}),0,.009,0);
+      snow.userData.imprint=true;
+      return grp(snow);
+    },
   });
 })();

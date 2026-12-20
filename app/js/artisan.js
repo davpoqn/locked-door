@@ -268,15 +268,30 @@ G.Artisan = (() => {
     stone: [0xc1d7e5,0x645f50,0xffdeaa,1.06,1.08,.96,1],
     ink:   [0xc1d8e3,0x776251,0xffead1,1.14,1.12,.94,1],
     cedar: [0xb0c5d4,0x995431,0xffca8c,1.12,1.04,.91,.85],
-    lane:  [0x93accd,0x694650,0xffbf85,1.18,1.11,.92,.95]
+    lane:  [0x93accd,0x694650,0xffbf85,1.18,1.11,.92,.95],
+    coach: [0xb1c6d5,0x715b4c,0xffdfb8,1.00,1.02,.96,.89],
+    chalk: [0xc4dfe9,0x797968,0xffecc4,1.08,1.06,.94,.82],
+    gas:   [0x94a2b1,0x7d5644,0xffc280,1.12,1.09,.93,.68],
+    frost: [0xbfdaed,0x68798a,0xffeed3,1.07,1.08,.90,.74],
+    slate: [0x8fa6c3,0x465066,0xacc5da,1.12,1.15,.86,.59],
+    salt:  [0xa1c7d3,0x496575,0xc2daf0,1.13,1.12,.91,.77],
+    nickel:[0xb5cdd7,0x71604a,0xffdfb5,1.08,1.06,.91,.73],
+    soot:  [0xa8bbcd,0x655854,0xffd9a8,1.13,1.12,.94,.76],
+    rush:  [0xc7d6da,0x987953,0xffe5b6,1.07,1.05,.93,.68]
   };
   // Keyed by the authored room number. Injuu and Yaneura start at zero.
   const byRoom={
     '02-leavenworth':[null,'vellum','silk','silk','vellum','shed','vellum','shed'],
     '04-injuu':['brass','straw','silk','straw','straw','beam','quay','quay','moon','vellum','brass','straw','shed','brass'],
+    '05-trent':['ink','chalk','frost','chalk','vellum','silk','silk','vellum','silk','vellum','nickel','shed','silk','gas','slate','nickel','gas'],
+    '06-big-bow':[null,'slate','slate','gas','quay','frost','ink','gas','shed','slate','gas','ink','gas'],
     '08-yaneura':['lane','straw','beam','beam','brass','coral','beam','straw','brass','coral'],
+    '09-greene':['frost','silk','silk','frost','gas','vellum','ink','slate','silk','silk'],
+    '10-toudaiki':['nickel','salt','salt','nickel','salt','shed','nickel','salt','gas'],
     '11-shinri-shiken':[null,'stone','straw','stone','straw','stone','ink','straw','ink','vellum'],
-    '16-d-zaka':[null,'cedar','lane','brass','cedar','moon','moon','lane','lane','vellum','cedar']
+    '15-tomurai':['coach','soot','soot','nickel','ink','shed','slate','ink','rush','chalk','rush','soot','soot'],
+    '16-d-zaka':[null,'cedar','lane','brass','cedar','moon','moon','lane','lane','vellum','cedar'],
+    '17-nisen-douka':['ink','vellum','quay','rush','rush','shed','gas','lane','nickel','chalk']
   };
   function reflectedLight(take,sky,ambient,sun,hand,t){
     const {surface,moodBy,key}=take;
@@ -287,6 +302,13 @@ G.Artisan = (() => {
     else if(mood==='lamp')which='brass';
     else if(mood==='dusk')which=key==='4.7'?'coral':key==='11.9'?'brass':'shed';
     else if(mood==='day'&&key==='2.5')which='vellum';
+    // Read the existing puzzle state only. The club gas, bedroom lamps,
+    // archive candle and lighthouse beam must be legible when extinguished.
+    const phase=st?.phase;
+    if(key==='6.10'||key==='6.12'||key==='9.1'||key==='9.7')
+      which=mood==='night'?'slate':phase==='day'?'frost':'gas';
+    if(key==='6.3')which=mood==='night'?'slate':mood==='dusk'?'quay':'gas';
+    if(key==='10.0'&&st?.flags?.out)which='salt';
     // With the faulty bulb fitted, light should come from the doorway.
     // Keep the actual switch and point light entirely under room control.
     const outage=key==='16.4'&&st?.flags?.oldin&&!st.flags.rejoin;
@@ -297,6 +319,27 @@ G.Artisan = (() => {
     sun.color.lerp(t.setHex(c),.46);
     sky.intensity*=h;ambient.intensity*=f;sun.intensity*=k;
     if(hand)hand.intensity*=near;
+    if(key==='6.10'&&mood==='night'){
+      // Leave enough cool sidelight to find the chairs and exit.
+      sky.intensity*=.68;sun.intensity*=.59;
+      if(hand)hand.intensity*=.36;
+    }
+    if((key==='9.1'&&mood==='night')||(key==='9.7'&&phase==='dark')){
+      sky.intensity*=.83;sun.intensity*=.76;
+      if(hand)hand.intensity*=.55;
+    }
+    if(key==='5.8'&&mood==='night'){
+      // The point light from the open doorway should lead the eye.
+      // The near-camera light was bleaching the adjacent wardrobe too.
+      sky.intensity*=.79;sun.intensity*=.76;
+      if(hand)hand.intensity*=.44;
+    }
+    if(key==='10.0'&&st?.flags?.out){
+      // The research desk still has its own lamp.
+      sky.intensity*=.86;
+      if(hand)hand.intensity*=.74;
+    }
+    if(key==='5.14'&&phase==='2230')sun.color.lerp(t.setHex(0xccb896),.32);
     // A full eye-height fill is brighter at night than the roof apertures
     // by day. Keep the practical shaft and knot light as the main sources.
     const roof=key==='8.3'||key==='8.6'||key==='8.2'&&mood==='night';
@@ -2721,6 +2764,10 @@ G.Artisan = (() => {
         }else if(id==='staff-timetable'&&plane&&src.map&&g.width===.1){
           // Only the existing lettering texture. The bracket stays in shadow.
           tone(m,'timetable',null,t=>{t.emissiveMap=t.map;t.emissive.setHex(0x191612)});
+        }else if((roomNo===4||roomNo===6)&&(id==='shinbun-shinshi'||id==='shinbun-yohaku')&&plane&&src.map){
+          // Matte newsprint in the strip of direct sunlight. Keep the page,
+          // the margin and the original ink on the same face and UVs.
+          tone(m,'newsprint',roomNo===4?0xc8c7c2:0xd1cecb);
         }else if(id==='keisan-dai'&&rgb===0xe8e2d2&&g.width===1.18){
           tone(m,'desk pad',0x9b8f79);
         }else if(id==='keisan-dai'&&rgb===0xece6d2&&g.width===.2){
@@ -2747,8 +2794,61 @@ G.Artisan = (() => {
       13:['screened-nook','catafalque','sanetsu-bier'],
       14:['sammyeongyeong','gaekcha-chang','yang-deulchang','golmok-dam','eunhaeng-namu'],
       15:['coach-bay','d50-loco','d50-tender','staff-timetable','shrub','pine-tree'],
-      17:['keisan-dai','kyuryo-bukuro','time-card','nikai-mado'],19:['iron-bed']
+      17:['keisan-dai','kyuryo-bukuro','time-card','nikai-mado','shinbun-shinshi','shinbun-yohaku'],19:['iron-bed']
     };
+    // A transparent pane is rendered into the depth map as a solid panel.
+    // Exclude only undecorated glass from the caster pass. Mullions, lamp
+    // housings and the impact drawing on the lighthouse lens stay in place.
+    const glass={
+      5:/window$|^cut-glass-decanter$|^teeth-glass-bowl$|^instrument-cabinet$/,
+      6:/^(paraffin-lamp|medicine-shelf|sulfonal-phial)$/,
+      9:/^ada-(sash-window|french-doors)$|^citrocarbonate-set$/,
+      10:/^(lab-window|lantern-room|lamp-apparatus)$/,
+      15:/^(coach-bay|glass-showcase|greenhouse-bay|staff-timetable|station-clock)$/,
+      17:/^(hashira-dokei|teigaku-dentou)$/
+    }[theme];
+    const clearPanes=glass?new WeakMap():null;
+    function clarity(root,p){
+      const name=p.model.split(':').pop();
+      const bed=theme===15&&(name==='track-curve'||name==='track-straight');
+      const paintwork=theme===5&&roomNo===8&&(name==='connecting-door'||name==='built-in-wardrobe');
+      if(!bed&&!paintwork&&!glass.test(name))return;
+      const panes=[];
+      root.traverse(m=>{
+        if(!m.isMesh||m.userData.hull||m.userData.ink)return;
+        const src=m.material;
+        if(paintwork){
+          if(src?.isMeshToonMaterial&&!src.map&&src.color.getHex()===0xe9e4d6)
+            tone(m,'eggshell',name==='connecting-door'?0xb4aa93:0xbdb5a1);
+          return;
+        }
+        if(!bed){
+          if(src?.transparent&&src.opacity<.55&&!src.alphaTest&&!src.map&&!src.alphaMap)panes.push(m);
+          return;
+        }
+        // Only the repeated ballast sheet, never the sleepers or frost.
+        // The bed is continuous. Its 5 m construction seams were outlined
+        // in black in the middle of the stones, even between abutting beds.
+        const sheet=src?.map;
+        if(sheet?.wrapS!==T.RepeatWrapping||sheet.image?.width!==256||sheet.image.height!==256)return;
+        if(m.geometry.type==='ExtrudeGeometry')for(const edge of m.children)
+          if(edge.isLineSegments&&edge.userData.ink)edge.visible=false;
+        tone(m,'track-bed',null,mt=>{
+          const key='stone/'+sheet.id;
+          if(!sheets.has(key)){
+            const x=paint(256,256);
+            x.drawImage(sheet.image,0,0);
+            x.fillStyle='rgba(91,85,79,.26)';x.fillRect(0,0,256,256);
+            const tex=map(x);
+            tex.wrapS=sheet.wrapS;tex.wrapT=sheet.wrapT;
+            tex.repeat.copy(sheet.repeat);tex.minFilter=T.LinearMipmapLinearFilter;
+            sheets.set(key,tex);
+          }
+          mt.map=sheets.get(key);
+        });
+      });
+      if(panes.length)clearPanes.set(root,panes);
+    }
     function apply(root,p,opts=p.opts){
       // Each one-metre slab already has a six-by-six joint pattern.
       // The additional contour made every sixth joint a thick black stripe.
@@ -2765,6 +2865,7 @@ G.Artisan = (() => {
       interior(root,p);
       craftFinish(root,p);
       localColour(root,p,opts);
+      if(glass)clarity(root,p);
     }
     function applyBase(root,p,opts){
       const id=p.model.split(':').pop();
@@ -2866,20 +2967,25 @@ G.Artisan = (() => {
             shininess:plate?19:metal?54:matte?8:32,userData:{studio:true,surface:kind}});
           // Room-local materials only. Printed diagrams, glass, decals, ink
           // and skin have already left this path. No new texture or batch.
-          if(roomFinish){
+          if(roomFinish&&!plate){
             if(kind==='oak'||kind==='upright'){
-              const dry=roomFinish==='beam'||roomFinish==='shed'||roomFinish==='stone'||roomFinish==='lane';
-              const lacquer=roomFinish==='cedar'||roomFinish==='silk';
+              const dry=roomFinish==='beam'||roomFinish==='shed'||roomFinish==='stone'||roomFinish==='lane'
+                ||roomFinish==='salt'||roomFinish==='soot'||roomFinish==='rush';
+              const lacquer=roomFinish==='cedar'||roomFinish==='silk'||roomFinish==='gas';
               mtl.specular.setHex(dry?0x0f0b09:lacquer?0x342217:0x1a1612);
               mtl.shininess=dry?12:lacquer?44:26;
               if(dry)mtl.color.lerp(new T.Color(0x9b8b79),.09);
-              else if(roomFinish==='ink'||roomFinish==='vellum'){
+              else if(roomFinish==='ink'||roomFinish==='vellum'||roomFinish==='nickel'){
                 // Keep pale papers separated from the horizontal writing surface.
                 mtl.color.multiplyScalar(kind==='oak'?.90:1.04);
               }
             }else if(kind==='iron'||kind==='brass'){
               mtl.specular.setHex(kind==='iron'?0x354453:0x564126);
               mtl.shininess=kind==='iron'?34:44;
+              if(roomFinish==='soot'||roomFinish==='salt'){
+                mtl.specular.setHex(kind==='iron'?0x1b222a:0x392e1c);
+                mtl.shininess=17;
+              }
             }else if(kind==='cloth'){
               mtl.specular.setHex(0x030302);mtl.shininess=6;
             }
@@ -2896,6 +3002,10 @@ G.Artisan = (() => {
       stock.clear();sheets.clear();
     }
     function batch(root,only){
+      // Space sets its default cast flags after the material pass. Set the
+      // glass exception here, before grouping by shadow state and material.
+      const panes=clearPanes?.get(root);
+      if(panes)for(const m of panes)m.castShadow=false;
       // The annular walk boundary uses 1 mm partitions. Their standard
       // 30 mm caps break through the 30 mm linoleum by 1 mm. Leave all
       // walls and collision meshes in place. Skip trim *before* merging
@@ -3002,15 +3112,22 @@ G.Artisan = (() => {
       mat.bumpScale=rm.floorStyle==='boards'?.014:rm.floorStyle==='tile'?.009:.023;
       if(rm.theme==='01-yellow-room'&&mat.userData.firedClay)mat.bumpScale=.003;
       const surface=byRoom[rm.theme]?.[G.Play?.cur?.n];
-      if(surface&&rm.floorStyle==='boards'){
+      if((rm.theme==='10-toudaiki'||rm.theme==='15-tomurai'||rm.theme==='17-nisen-douka')&&rm.floorStyle==='gravel'){
+        // The colour grain already resolves individual stones at eye
+        // height. A full-strength relief flashes on a moving horizon.
+        mat.bumpScale=.003;
+        mat.color.multiplyScalar(.86);
+        mat.specular.setHex(0x090907);mat.shininess=9;
+      }else if(surface&&rm.floorStyle==='boards'){
         const dry=surface==='beam'||surface==='shed';
         const waxed=surface==='silk'||surface==='cedar'||surface==='vellum';
         mat.bumpScale=dry?.011:.007;
         mat.specular.setHex(dry?0x090807:waxed?0x241b12:0x131210);
         mat.shininess=dry?12:waxed?41:23;
       }else if(surface&&rm.outdoor&&rm.floorStyle==='earth'){
-        mat.bumpScale=.014;
-        mat.specular.setHex(surface==='lane'?0x706964:0x67716c);
+        const track=rm.theme==='15-tomurai';
+        mat.bumpScale=track?.004:.014;
+        mat.specular.setHex(track?0x11100f:surface==='lane'?0x706964:0x67716c);
       }
     }
   }

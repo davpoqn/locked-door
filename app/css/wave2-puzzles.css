@@ -1,0 +1,20 @@
+/* The paper layout and the controls' touch area come from wave1-puzzles.css.
+   Scale the number of text columns, never the Korean typeface. */
+#modal.wave-two .wp-readout {
+  text-align:center; color:#174d50; font-weight:700; text-wrap:balance;
+}
+#modal.wave-two .wp-tool { grid-template-columns:repeat(auto-fit,minmax(min(100%,7.6rem),1fr)) }
+#modal.wave-two .wp-tool .wp-slot { justify-content:center; align-items:center; text-wrap:balance; padding:5px 6px }
+#modal.wave-two .wp-tool .wp-slot:is(:last-child:nth-child(odd)) { flex-direction:column; gap:1px }
+
+#modal.wave-two .wp-tool button:not(.wp-slot) {background:#e9d8b2}
+#modal.wave-two .wp-sheet:is([data-model=change],[data-model=layers],[data-model=snow]) .wp-slot,
+#modal.wave-two .wp-sheet:is([data-model=script],[data-model=mantel]) .wp-slot:nth-child(odd):nth-last-of-type(1),
+#modal.wave-two .wp-sheet .wp-extra {
+  grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap;column-gap:.5em; align-items:center; justify-content:center
+}
+#modal.wave-two .wp-sheet[data-model=layers] .wp-tool button:last-child {grid-column:1/-1}
+#modal.wave-two .wp-sheet[data-model=script] .wp-slot:nth-child(3){grid-column:1/-1; flex-direction:row;flex-wrap:wrap;gap:7px}
+#modal.wave-two .wp-board svg {background:radial-gradient(ellipse at center,#fcf0cf,#e6cfa1)}
+#modal.wave-two .wp-board svg text {pointer-events:none}
+#modal.wave-two .wp-tool button:disabled {color:#655c49; opacity:.85}

@@ -245,29 +245,40 @@
   }
   // 동전: 竜二銭銅貨(지름 31.8mm, 약 14.3g, 두께 약 2mm) — 각인 문구·도안 배치는 고증 추정(원작은 「普通の二銭銅貨」만 적음)
   function coinFace(kind, seed = 1) {
-    return TX('coin-' + kind + '-' + seed, 256, 256, (x, w, h) => {
+    return TX('coin-' + kind + '-' + seed, 512, 512, (x, w, h) => {
+      x.scale(2,2);
       const base = kind === 'one' ? '#7c5a3a' : '#8a5c3a';
-      const gr = x.createRadialGradient(110, 100, 10, 128, 128, 128); gr.addColorStop(0, '#a77150'); gr.addColorStop(1, base);
+      const gr = x.createRadialGradient(110, 100, 10, 128, 128, 128); gr.addColorStop(0, '#c88858');gr.addColorStop(.58,'#b4764a');gr.addColorStop(.95,base);gr.addColorStop(1,'#dfa368');
       x.fillStyle = gr; x.beginPath(); x.arc(128, 128, 128, 0, 7); x.fill();
       x.strokeStyle = 'rgba(50,28,14,.75)'; x.lineWidth = 5; x.beginPath(); x.arc(128, 128, 120, 0, 7); x.stroke();
       x.fillStyle = 'rgba(60,34,18,.7)'; for (let i = 0; i < 72; i++) { const a = (i / 72) * PI * 2; x.beginPath(); x.arc(128 + Math.cos(a) * 110, 128 + Math.sin(a) * 110, 2.4, 0, 7); x.fill(); }
       x.fillStyle = 'rgba(55,30,15,.85)'; x.textAlign = 'center'; x.textBaseline = 'middle';
       const arcText = (t, r, a0, step, sz, up) => { Array.from(t).forEach((c, i) => { const a = a0 + i * step; x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(a + (up ? HP : -HP)); x.font = `bold ${sz}px ${MIN}`; x.fillText(c, 0, 0); x.restore(); }); };
       if (kind === 'dragon') {
-        arcText('대일본', 92, -HP - 0.42, 0.42, 24, true);
-        arcText('메이지10년', 92, -HP + 0.62, 0.26, 18, true);
-        arcText('NES OWT', 92, HP - 0.55, 0.18, 17, false);
-        x.strokeStyle = 'rgba(55,30,15,.85)'; x.lineWidth = 7; x.lineCap = 'round';
-        x.beginPath(); for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * PI * 3.4 - 0.6, r = 56 - t * 40; const px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
-        x.lineWidth = 2.5; for (let i = 0; i < 26; i++) { const t = i / 26, a = t * PI * 3.4 - 0.6, r = 56 - t * 40; const px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r; x.beginPath(); x.arc(px, py, 3, 0, PI); x.stroke(); }
-        x.fillStyle = 'rgba(55,30,15,.85)'; x.beginPath(); x.ellipse(176, 110, 13, 8, -0.5, 0, 7); x.fill(); x.beginPath(); x.arc(128, 128, 9, 0, 7); x.fill();
+        x.shadowColor='rgba(255,204,128,.74)';x.shadowOffsetY=1.7;
+        arcText('대일본',91,-HP-.40,.40,23,true);
+        arcText('메이지10년',91,-HP+.77,.255,18,true);
+        arcText('NES OWT',91,HP-.63,.21,18,false);
+        x.lineCap='round';x.lineJoin='round';
+        // Coiled relief. The same die is used on the ordinary comparison coin.
+        x.strokeStyle='#482c20';x.lineWidth=2.3;x.beginPath();x.arc(128,128,74,0,7);x.stroke();
+        const coil=new Path2D('M 87 172 C 59 153 65 86 119 72 C 175 60 211 128 169 169 C 145 192 98 178 97 145 C 96 122 106 105 126 102');
+        x.lineWidth=17;x.stroke(coil);x.shadowOffsetY=0;
+        x.strokeStyle='#cb8d5f';x.lineWidth=12;x.stroke(coil);
+        x.strokeStyle='#613722';x.lineWidth=8;x.setLineDash([2.6,3.4]);x.stroke(coil);x.setLineDash([]);
+        x.strokeStyle='#4b2b1a';x.lineWidth=3.6;
+        x.stroke(new Path2D('M 113 104 L 100 94 L 103 87 M 100 94 L 92 96 M 130 104 L 134 88 L 144 82 M 134 88 L 130 80 M 144 121 C 162 111 172 126 166 133 M 141 135 Q 150 149 135 157 M 111 159 L 126 152 L 116 147 M 111 159 L 119 167 M 167 164 L 159 150 L 162 143 M 159 150 L 153 142'));
+        x.fillStyle='#47291a';
+        x.fill(new Path2D('M 102 114 L 111 100 L 126 93 L 138 108 L 151 110 L 148 121 L 129 121 L 138 128 L 145 124 L 144 132 L 128 133 L 116 120 L 106 124 Z'));
+        x.fillStyle='#efbb7c';x.beginPath();x.arc(129,110,3,0,7);x.fill();
+        x.beginPath();x.arc(153,132,5.8,0,7);x.fill();x.stroke();
       } else if (kind === 'kiku') {
         x.save(); x.translate(128, 56); for (let i = 0; i < 16; i++) { x.rotate(PI / 8); x.beginPath(); x.ellipse(0, -10, 3.4, 9, 0, 0, 7); x.fill(); } x.restore();
-        x.font = `bold 64px ${MIN}`; x.fillText('2', 128, 112); x.fillText('전', 128, 176);
+        x.font = `bold 56px ${MIN}`; x.fillText('2전',128,128);
         x.strokeStyle = 'rgba(55,30,15,.8)'; x.lineWidth = 3;
         [-1, 1].forEach((s) => { x.beginPath(); x.arc(128 + s * 6, 140, 76, s > 0 ? -0.9 : PI - 0.9 * -1, s > 0 ? 1.4 : PI - 1.4); x.stroke(); for (let i = 0; i < 6; i++) { const a = (s > 0 ? -0.6 : PI + 0.6) + s * i * 0.3; x.beginPath(); x.ellipse(128 + s * 6 + Math.cos(a) * 76, 140 + Math.sin(a) * 76, 4, 9, a, 0, 7); x.fill(); } });
       } else if (kind === 'one') {
-        x.font = `bold 58px ${MIN}`; x.fillText('1', 128, 108); x.fillText('전', 128, 166);
+        x.font = `bold 54px ${MIN}`; x.fillText('1전',128,128);
         arcText('대일본', 96, -HP - 0.36, 0.36, 22, true);
         x.strokeStyle = 'rgba(55,30,15,.8)'; x.lineWidth = 3; x.beginPath(); x.arc(128, 136, 70, 0.3, PI - 0.3); x.stroke();
       }
@@ -1266,28 +1277,63 @@
     desc: '원작 下: 언뜻 보통 2전 동화와 똑같지만 「銅貨の周囲に一本の筋がついている」, 조사하니 둘로 갈라지고 「丁度宝丹の容器の様に、ネジになって」 위아래로 열린다. 속이 빈 동화 용기 안에 접은 薄葉 암호 종이. 실물은 竜二銭銅貨(지름 31.8mm, 두께 약 2mm) — 각인 배치는 고증 추정. 상태: o.open 이면 두 쪽으로 갈라져 나란히 놓인다(왼쪽: 菊面을 밑에 둔 아랫쪽 — 암나사 홈과 빈 속, 둥글게 만 종이띠 / 오른쪽: 뒤집은 윗쪽 — 수나사 턱). o.paper=false 면 종이띠를 꺼냈다.',
     build: (o = {}) => {
       const g = new THREE.Group(), Rr = 0.0159, cu = C.copper;
-      if (!o.open) {
-        add(g, qY(Rr, Rr, 0.001, cu, 0, 0.0005, 0), qY(Rr, Rr, 0.001, 0x8e5e3c, 0, 0.0015, 0));
-        g.add(M(new THREE.TorusGeometry(Rr, 0.00006, 4, 64), 0x2a180c, 0, 0.001, 0, { rx: HP, ink: false }));
-        add(g, disc(Rr * 0.995, coinFace('dragon', 3), 0, 0.00205, 0), disc(Rr * 0.995, coinFace('kiku', 3), 0, -0.00002, 0, { down: true }));
-        return at(g, 0, 0.003, 0);
+      // The inventory entry supplies no options. Read the existing flags only
+      // for this room. Explicit catalogue variants always override progress.
+      const play=G.Play?.cur, here=play?.themeId===ID;
+      const flags=here&&play.n===4?play.st?.flags:null;
+      const extracted=!!flags?.got_angou||(here&&play.n===9);
+      const open=o.open??extracted,seam=o.seam??!!flags?.seam;
+      // The ink bottle reaches .39 m, the writing surface reaches .3302.
+      // Preserve the room anchor for the save, the label and camera target.
+      g.addEventListener('added',function restOnDesk(){
+        g.removeEventListener('added',restOnDesk);
+        if(!g.userData.spaceEntry)return;
+        for(const c of g.children)c.position.y-=.0595;
+        g.userData.itemAt.y-=.0595;
+      });
+      if (!open) {
+        const rim={ink:false,seg:72};
+        add(g,qY(Rr,Rr,.00096,cu,0,.00048,0,rim),qY(Rr,Rr,.00096,0x8e5e3c,0,.00152,0,rim));
+        g.add(M(new THREE.TorusGeometry(Rr-.00002,seam?.000118:.000063,6,72),0x301b0f,0,.001,0,{rx:HP,ink:false}));
+        if(seam)g.add(M(new THREE.TorusGeometry(Rr,.000045,5,68,PI*.72),0xeab87a,0,.00115,0,{rx:HP,ry:0,rz:-PI*.7,ink:false}));
+        add(g,disc(Rr*.995,coinFace('dragon',3),0,.00205,0,{seg:72}),disc(Rr*.995,coinFace('kiku',3),0,-.00002,0,{down:true,seg:72}));
+        if(seam)g.addEventListener('added',function rake(){
+          g.removeEventListener('added',rake);
+          if(g.userData.spaceEntry||!g.userData.propDef)return;
+          g.rotation.x=-.45;g.position.applyAxisAngle(new THREE.Vector3(1,0,0),-.45);
+        });
+        return at(g,0,.003,0);
       }
       const ri = 0.0137, wallH = 0.0007, floorH = 0.0003;
+      const turned=TX('machined-copper',256,256,(x)=>{
+        const radial=x.createRadialGradient(112,101,4,128,128,129);
+        radial.addColorStop(0,'#96674a');radial.addColorStop(.77,'#774a32');
+        radial.addColorStop(1,'#321b13');x.fillStyle=radial;x.fillRect(0,0,256,256);
+        const r=rng(81);
+        for(let j=5;j<127;j+=3){
+          x.strokeStyle=j%2?'rgba(246,203,142,.25)':'rgba(56,24,12,.45)';
+          x.beginPath();x.arc(128,128,j,r()*.45,6.3+r()*.34);x.stroke();
+        }
+        for(let k=0;k<3;k++){
+          x.strokeStyle='#b88755';x.lineWidth=2;
+          x.beginPath();x.arc(128,128,110+k*6,1.85*k,1.85*k+2.72);x.stroke();
+        }
+      });
       const low = new THREE.Group();
-      add(low, qY(Rr, Rr, floorH, cu, 0, floorH / 2, 0), disc(Rr * 0.995, coinFace('kiku', 3), 0, -0.00002, 0, { down: true }));
+      add(low, qY(Rr,Rr,floorH,cu,0,floorH/2,0,{seg:56,ink:false}), disc(Rr * 0.995, coinFace('kiku', 3), 0, -0.00002, 0, { down: true }));
       low.add(M(new THREE.CylinderGeometry(Rr, Rr, wallH, 48, 1, true), T.mat(cu, { side: THREE.DoubleSide }), 0, floorH + wallH / 2, 0, { ink: false }));
       low.add(M(new THREE.CylinderGeometry(ri, ri, wallH, 48, 1, true), T.mat(0x7a4c2e, { side: THREE.DoubleSide }), 0, floorH + wallH / 2, 0, { ink: false }));
       const rim = new THREE.Mesh(new THREE.RingGeometry(ri, Rr, 48), T.mat(0xa06a44, { side: THREE.DoubleSide })); rim.rotation.x = -HP; rim.position.y = floorH + wallH; low.add(rim);
-      low.add(disc(ri, 0x3a2414, 0, floorH + 0.00002, 0));
+      low.add(disc(ri,turned,0,floorH+.00009,0));
       [0.2, 0.45, 0.7].forEach((f) => low.add(M(new THREE.TorusGeometry(ri, 0.00005, 4, 48), 0x5a3a22, 0, floorH + wallH * f, 0, { rx: HP, ink: false })));
-      if (o.paper !== false) low.add(paperCoil(0.0128, 0.0088, floorH));
+      if (o.paper ?? !extracted) low.add(paperCoil(0.0128, 0.0088, floorH));
       low.position.x = -0.0175; g.add(low);
       const lid = new THREE.Group();
-      add(lid, qY(Rr, Rr, 0.0008, 0x8e5e3c, 0, 0.0004, 0), disc(Rr * 0.995, coinFace('dragon', 3), 0, -0.00002, 0, { down: true }));
+      add(lid, qY(Rr,Rr,.0008,0x8e5e3c,0,.0004,0,{seg:56,ink:false}), disc(Rr * 0.995, coinFace('dragon', 3), 0, -0.00002, 0, { down: true }));
       lid.add(M(new THREE.CylinderGeometry(ri - 0.0002, ri - 0.0002, 0.0005, 48, 1, true), T.mat(0x9a6440, { side: THREE.DoubleSide }), 0, 0.00105, 0, { ink: false }));
       [0.25, 0.65].forEach((f) => lid.add(M(new THREE.TorusGeometry(ri - 0.0001, 0.00006, 4, 48), 0x6a4426, 0, 0.0008 + 0.0005 * f, 0, { rx: HP, ink: false })));
       const lr = new THREE.Mesh(new THREE.RingGeometry(ri - 0.0012, ri - 0.0002, 48), T.mat(0xa06a44, { side: THREE.DoubleSide })); lr.rotation.x = -HP; lr.position.y = 0.0013; lid.add(lr);
-      lid.add(disc(ri - 0.0012, 0x3a2414, 0, 0.0008 + 0.00002, 0));
+      lid.add(disc(ri-.0012,turned,0,.00089,0));
       lid.position.x = 0.0175; g.add(lid);
       return at(g, -0.0175, 0.002, 0);
     },

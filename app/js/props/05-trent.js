@@ -1810,9 +1810,18 @@
       [[0.1725, 0], [0.5125, 1]].forEach(([y, r]) => {
         for (let i = 0; i < 9; i++) {
           const isPat = r === 1 && i === 0;
-          if (isPat && o.patent === false) continue;
-          const col = isPat ? C.patent : cols[(i + r * 4) % cols.length];
           const x = -L / 2 + 0.2 + i * 0.3;
+          if (isPat) {
+            // In 5.7 the interactive pair already occupies this slot. The
+            // detached shelf still carries all eighteen pairs when inspected.
+            if(o.patent!==false)g.addEventListener('added',function fillEnd(){
+              g.removeEventListener('added',fillEnd);
+              if(g.userData.spaceEntry)return;
+              const item=patentPair({});item.position.set(x,y,D/2+.02);g.add(item);
+            });
+            continue;
+          }
+          const col = cols[(i + r * 4) % cols.length];
           [-1, 1].forEach((s) => { const sh = shoe({ simple: true, col, trees: true, L: 0.265, W: 0.088 }); sh.position.set(x + s * 0.055, y, D / 2 + 0.02); g.add(sh); });
         }
       });
@@ -1820,10 +1829,98 @@
     },
   });
 
-  R('patent-leather-shoes', {
+  // Dress shoes are examined from above and underneath. The cross-sections
+  // run from the heel to the toe. Stitches and highlights follow the leather.
+  function patentPair(o) {
+    const state=o.magnify?'open':'relaxed';
+    const leather=tx('vamp-'+state,384,768,(x,w,h)=>{
+      const sheen=x.createLinearGradient(0,0,w,0);
+      [[0,'#0e0d10'],[.13,'#22212b'],[.28,'#393845'],[.39,'#242430'],
+       [.53,'#15151c'],[.74,'#33313b'],[.91,'#141418'],[1,'#101012']].forEach(s=>sheen.addColorStop(...s));
+      x.fillStyle=sheen;x.fillRect(0,0,w,h);
+      const stroke=(d,c,n)=>{x.strokeStyle=c;x.lineWidth=n;x.stroke(new Path2D(d));};
+      x.lineCap='round';
+      // Reflected light on the shared polished surface. No separate toe cap.
+      stroke('M 94 650 Q 74 540 104 480','#51505a',18);
+      stroke('M 95 667 Q 74 540 104 480','#7d7d86',4);
+      stroke('M 279 660 Q 303 612 290 567','#676675',6);
+      x.fillStyle='#110f11';x.beginPath();x.ellipse(192,158,60,112,0,0,7);x.fill();
+      x.strokeStyle='#514441';x.lineWidth=7;x.stroke();
+      for(const dir of [1,-1]){
+        x.save();if(dir<0){x.translate(w,0);x.scale(-1,1);}
+        const seam='M 251 148 Q 232 239 247 310 L 246 410 Q 303 437 323 367';
+        stroke(seam,'#100d0e',9);x.setLineDash([5,6]);stroke(seam,'#756657',2);
+        x.setLineDash([]);x.restore();
+      }
+      for(let i=0;i<5;i++){
+        const y=268+i*30;
+        for(const u of [157,227]){
+          x.fillStyle='#75634c';x.beginPath();x.arc(u,y,8,0,7);x.fill();
+          x.fillStyle='#09080a';x.beginPath();x.arc(u,y,6,0,7);x.fill();
+        }
+        const tie='M 157 '+y+' Q 191 '+(y+7)+' 227 '+(y+1);
+        stroke(tie,'#08080b',9);stroke(tie,'#58535b',2);
+      }
+      x.setLineDash([4,6]);stroke('M 144 410 H 240','#b9a083',3);x.setLineDash([]);
+      stroke('M 164 408 L 182 410 L 193 415 L 216 409','#170f0e',o.magnify?16:4);
+      if(o.magnify){
+        stroke('M 164 406 L 183 409 L 193 414 L 218 408','#b47c50',5);
+        stroke('M 156 412 Q 174 443 186 421 M 210 402 L 226 426','#f8d59e',4);
+      }
+      x.setLineDash([9,8]);stroke('M 375 364 L 375 740 M 8 637 L 8 742',o.magnify?'#ecd1aa':'#806c58',6);
+    });
+    const cuts=[[-132,3,53],[-127,19,69],[-114,30,76],[-91,34,77],[-69,33,76],
+      [-46,31,78],[-23,33,83],[1,37,80],[21,40,68],[37,43,53],[55,44,43],
+      [74,43,39],[97,39,38],[115,32,36],[126,21,30],[131,11,23],[133,2,15]];
+    const pos=[],uv=[],indices=[],cols=21;
+    cuts.forEach(([z,w,h],i)=>{
+      for(let j=0;j<cols;j++){
+        const u=j/(cols-1),t=PI*u,k=pos.length/3;
+        pos.push(-w*Math.cos(t)/1000,(14+(h-14)*Math.pow(Math.sin(t),.72))/1000,z/1000);
+        uv.push(u,1-(z+132)/265);
+        if(i>0&&j>0)indices.push(k-cols-1,k-1,k,k-cols-1,k,k-cols);
+      }
+    });
+    const skin=new THREE.BufferGeometry();
+    skin.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    skin.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));skin.setIndex(indices);skin.computeVertexNormals();
+    const left=cuts.map(([z,w])=>[-(w+1)/1000,-z/1000]);
+    const contour=shape([...left,...left.map(([x,y])=>[-x,y]).reverse()]);
+    const g=grp();
+    g.addEventListener('added',function restOnShelf(){
+      g.removeEventListener('added',restOnShelf);
+      if(g.userData.spaceEntry)for(const foot of g.children)foot.position.y+=.003;
+    });
+    for(const side of [-1,1]){
+      const foot=grp();
+      foot.add(M(skin,tmat('vamp-'+state,leather),0,0,0,{ink:false}));
+      foot.add(ext(contour,.006,0x38241b,0,.011,0,{rx:-PI/2,t:.0009,bevel:.00065}));
+      const heel=shape([[-.028,-.021],[-.031,.008],[-.023,.028],[0,.032],[.023,.028],[.031,.008],[.028,-.021]]);
+      foot.add(ext(heel,.008,0x261914,0,.004,-.097,{rx:-PI/2,t:.0008,bevel:.0004}));
+      foot.add(dome(.039,.008,.05,0x473025,0,.008,.067,{rx:PI,ink:false,ws:18,hs:5}));
+      if(o.trees!==false)foot.add(S(.012,C.walL,0,.078,-.081,{ink:false,s:[1,1.15,1.8]}));
+      // Red grit caught in the recessed waist, below the leather but off the shelf.
+      for(let j=0;j<6;j++){
+        const flake=new THREE.DodecahedronGeometry(.003+j%2*.0008,0);
+        foot.add(M(flake,j%2?0xad5032:0x8e3d24,(j%3-1)*.011,.006,-.055+.008*j,{rz:j,ink:false,s:[1,.78,1.26]}));
+      }
+      foot.position.x=side*.0525;foot.rotation.y=-side*.04;foot.scale.x=side;
+      if(side>0&&o.magnify){
+        g.addEventListener('added',function soleUp(){
+          g.removeEventListener('added',soleUp);
+          if(g.userData.spaceEntry||!g.userData.propDef)return;
+          foot.rotation.z=PI;foot.position.y=.089;
+        });
+      }
+      g.add(foot);
+    }
+    return g;
+  }
+
+R('patent-leather-shoes', {
     name: '맨더슨의 에나멜 구두 한 켤레(터진 vamp)', room: '맨더슨의 방', kind: 'hand', size: [0.21, 0.09, 0.28],
     desc: '원작 5·11장의 핵심 물증. 가장 가벼운 끈 달린 야회용 구두, 아주 얇은 밑창, 토캡 없음, 많이 신은 낡은 구두를 아주 최근에 닦아 구두골에 끼워 두었다. 두 짝 모두 vamp — 두 끈 날개가 갑피에서 솟는 지점 — 아래의 가로 보강 바느질이 끊기고 가죽이 1/8인치도 안 되게 터졌다(힘이 빠지면 가장자리가 다시 붙어 감정가만 알아본다). 갑피와 밑창을 잇는 땀이 앞코와 바깥쪽에서 당겨져 이음선에 드러난다. 뒤축과 발등 사이 각진 곳(밑창 허리)에 붉은 자갈. "the shoes had been worn by someone for whom they were too small." 고증 추정: 검은 에나멜 가죽 옥스퍼드(길이 26.5cm, 좁고 앞코 둥근 같은 구두골), 비단 끈, 호두나무 구두골. 상태: o.trees(기본 켜짐) = false 이면 구두골을 뺀다, o.magnify 이면 터진 자리와 당겨진 땀을 더 굵게 보여 준다(돋보기).',
-    build: (o = {}) => pair({ col: C.patent, patent: true, split: true, gravel: true, trees: o.trees !== false, laced: 'bow', L: 0.265, W: 0.088, H: 0.066, laceCol: 0x0e0e10, soleCol: 0x2a1e16 }, 0.105),
+    build: (o = {}) => patentPair(o),
   });
 
   R('washing-stand', {
@@ -2317,6 +2414,75 @@
       g.add(plane(W - 0.02, H - 0.02, tmat('crate-side', st), 0, H / 2, D / 2 + 0.002));
       [-1, 1].forEach((s) => { g.add(B(0.05, H + 0.004, D + 0.004, 0xb09a6a, s * (W / 2 - 0.025), H / 2, 0, { t: 0.002 })); g.add(B(W + 0.004, 0.025, 0.01, C.iron, 0, s > 0 ? H - 0.03 : 0.03, D / 2 + 0.004, { ink: false })); });
       for (let i = 0; i < 3; i++) g.add(B(W - 0.02, 0.004, 0.16, 0xc8b080, 0, H + 0.002, -0.17 + i * 0.17, { ink: false }));
+      return g;
+    },
+  });
+
+  // Garage itinerary. Keep the desk footprint and pick volume of the former
+  // paper prop. The reader supplies the total and the night speed.
+  R('road-guide-book', {
+    name:'도로 안내서', room:'차고', kind:'hand', size:[0.25,0.012,0.34],
+    desc:'차고 작업대에 놓인 자동차 도로 안내서. 연필로 사우샘프턴 쪽 페이지를 표시했다.',
+    build:()=>{
+      const g=grp(), cloth=0x294740;
+      const route=tx('road-itinerary',700,1100,(x,w,h)=>{
+        const random=rnd(193);
+        const paper=x.createLinearGradient(0,0,w,0);
+        [[0,'#ae8b56'],[.05,'#d9bf90'],[.14,'#f1dfb9'],[.83,'#f6eaca'],[1,'#dec498']].forEach(stop=>paper.addColorStop(...stop));
+        x.fillStyle=paper;x.fillRect(0,0,w,h);
+        for(let j=0;j<7500;j++){
+          x.fillStyle=j%2?'rgba(123,80,42,.12)':'rgba(255,247,227,.32)';
+          x.fillRect(random()*w,random()*h,1+random()*3,.8+random());
+        }
+        const line=(path,c,width)=>{
+          x.lineWidth=width;x.strokeStyle=c;x.stroke(new Path2D(path));
+        };
+        const type=(words,px,py,size,ink,align='left')=>{
+          x.font='700 '+size+'px "Gowun Batang", "AppleMyungjo", Batang, serif';
+          x.textAlign=align;x.textBaseline='middle';x.fillStyle=ink;x.fillText(words,px,py);
+        };
+        const ink='#242722',green='#144740',rust='#883820';
+        x.strokeStyle=green;x.lineWidth=4;x.strokeRect(52,32,615,1036);
+        x.lineWidth=1.5;x.strokeRect(61,41,597,1018);
+        type('도로 안내서',355,118,75,green,'center');
+        line('M 98 184 H 623 M 98 193 H 623',green,2);
+        const towns=['말스톤','비숍스브리지','솔즈베리','사우샘프턴'];
+        const miles=['5마일','99마일','22마일'];
+        // One continuous route, with a mileage halfway between each pair
+        // of stops. Never break a place name or separate a unit.
+        for(let n=0;n<3;n++){
+          const y=260+n*238;
+          line('M 128 '+y+' v 238',green,11);
+          line('M 128 '+y+' v 238','#eee2c4',3);
+          line('M 154 '+(y+119)+' h 176','#945b3a',2);
+          type(miles[n],598,y+119,70,rust,'right');
+        }
+        towns.forEach((name,n)=>{
+          const y=260+n*238;
+          x.fillStyle='#f6e8c3';x.beginPath();x.arc(128,y,19,0,Math.PI*2);x.fill();
+          x.strokeStyle=green;x.lineWidth=6;x.stroke();
+          x.fillStyle=green;x.beginPath();x.arc(128,y,7,0,Math.PI*2);x.fill();
+          type(name,180,y,69,ink);
+        });
+        // Graphite at the marked destination, clear of all numerals.
+        x.lineCap='round';
+        line('M 169 1027 Q 350 1010 545 1029 M 255 1030 Q 406 1020 514 1031','rgba(55,57,60,.72)',3);
+        line('M 589 927 L 639 927 L 639 976','#a78f66',2);
+        x.fillStyle='#ceb58a';x.beginPath();x.moveTo(589,927);x.lineTo(639,927);x.lineTo(639,977);x.fill();
+      });
+      // A green cloth cover, binding and the dog-eared leaf. The three
+      // outlines coincide with the old sheets and tape in room coordinates.
+      g.add(B(.21,.0015,.33,cloth,.02,.00075,0,{ry:-.06,t:.001,edges:false}));
+      g.add(B(.21,.008,.33,0xc3a477,-.02,.0055,.005,{ry:.08,t:.001,edges:false}));
+      g.add(flat(.2058,.3234,tmat('road-itinerary',route),-.02,.01045,.005,{rz:.08}));
+      g.add(B(.004,.004,.33,cloth,-.02-.103*Math.cos(.08),.009,.005+.103*Math.sin(.08),{ry:.08,ink:false}));
+      g.addEventListener('added',function readPage(){
+        g.removeEventListener('added',readPage);
+        if(g.userData.spaceEntry||!g.userData.propDef)return;
+        // Face only the isolated page to the existing hand camera.
+        g.rotation.set(.69,.355,0,'YXZ');
+        g.position.applyEuler(g.rotation);
+      });
       return g;
     },
   });

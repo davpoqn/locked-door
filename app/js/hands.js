@@ -4,6 +4,91 @@ G.Hands=(()=>{
   // A short question, independent of the discovered entries and of L.answer.
   // Keep the full testimony, rules, notes and illustrations in their original nodes.
   const questions={
+    '05.0.wire':'부검 전에 닿는 열차는 몇 시에 도착하나? (24시간제)',
+    '05.1.road':'역에서 바다까지 무엇을 차례로 지나나?',
+    '05.2.habits':'평소 차림과 어디가 달라졌나?',
+    '05.3.route':'총성은 어디서 났고 그는 어떤 길로 헛간에 왔나?',
+    '05.4.returned':'마틴이 본 귀가 모습은 평소와 같았나?',
+    '05.5.exit':'계단과 걸쇠로 짚어 본 출구는 어디인가?',
+    '05.6.loan':'책상에서 가져간 돈은 몇 파운드 몇 실링인가?',
+    '05.7.impostor':'밤 11시 반에 방에 들어온 사람은 누구였나?',
+    '05.8.balcony':'방 안에서 무엇이 보였고 그는 어디로 나갔나?',
+    '05.9.telegram':'옥스퍼드에 보낼 전보에서 빠진 영어 여섯 글자는?',
+    '05.10.depart':'아침 6시 30분에 닿으려면 늦어도 몇 시에 떠나야 하나? (24시간제)',
+    '05.11.manuscript':'그 밤의 죽음과 위장은 어떤 순서로 벌어졌나?',
+    '05.12.reread':'오늘 들은 말과 앞서 쓴 추측은 맞아떨어지나?',
+    '05.13.trap':'덫의 각 조각은 무슨 역할을 했나? 같은 역할도 가능하다.',
+    '05.14.third':'멍과 총구의 거리로 본 그 순간은 어땠나?',
+    '05.15.who':'누가 어떤 길로 돌아왔고 왜 쏘았나?',
+    '05.16.final':'그 밤의 흔적은 각각 누구의 손에서 나왔나?',
+    '06.1.rise':'이모가 일어난 시각은 몇 시 몇 분인가?',
+    '06.2.door4':'누가 어디로 나갔고 집에는 누가 남았나?',
+    '06.3.shut':'문과 빗장의 상태로 본 다른 출입구는?',
+    '06.4.win':'밤사이 바깥에서 창까지 오를 수 있었나?',
+    '06.5.sorted':'누가 언제 손댔고 무엇은 그대로였나?',
+    '06.6.board':'각 주장과 모순되는 증거는? 한 증거를 여러 번 써도 된다.',
+    '06.7.denzil':'그날 아침의 행선지와 글쓴이의 사정은?',
+    '06.8.heard':'엿들은 말은 각각 누구를 가리켰나?',
+    '06.9.window':'가장 이른 귀가와 가장 늦은 출발 시각은?',
+    '06.10.dark':'누가 불을 껐고 톰은 어디로 나갔나?',
+    '06.11.door':'이모가 늦잠을 잔 사이 침실에 들어갈 수 있었나?',
+    '06.12.judge':'문을 연 순간과 첫 투고를 어떻게 설명할까?',
+    '09.0.plan':'서쪽 진입로와 동쪽 강가의 방 주인은 각각 누구인가?',
+    '09.1.rebut':'손의 위치와 두 총성 사이의 간격은 맞아떨어지나?',
+    '09.2.ada1':'에이다가 쓰러질 무렵 방 안에서 무슨 일이 있었나?',
+    '09.3.report':'눈길의 두 줄은 어떤 신발로 언제 찍혔나?',
+    '09.4.chester':'총을 쏜 자리와 덧신의 주인은 어떻게 이어지나?',
+    '09.5.inside':'아침에 자국을 낸 사람은 어느 길로 움직였나?',
+    '09.6.panel':'위에서 몇 번째 줄, 왼쪽에서 몇 번째 칸이 열리나?',
+    '09.6.device':'렉스가 총에 맞았을 때 장치는 어떻게 움직였나?',
+    '09.7.reader':'누가 어떻게 서재에 드나들며 책을 읽었나?',
+    '09.8.two':'그날 밤 두 방과 복도에서는 무슨 일이 있었나?',
+    '09.9.pages':'네 사건과 수법이 맞는 쪽은? 맞는 쪽이 없으면 ‘없음’.',
+    '09.9.name':'만하임 부인이 감싸려던 사람의 이름은?',
+    '09.9.final':'연표에서 빠진 일과 지금 가는 곳은 어떻게 이어지나?',
+    '10.0.log':'섬광의 주기와 빛이 멈춰 있던 시간은 각각 몇 초인가?',
+    '10.1.roster':'증언에 따르면 그 시각 각자는 어디에 있었나?',
+    '10.2.order':'두 사람이 들은 다섯 소리의 순서는? 같은 소리는 한 번만.',
+    '10.3.memo':'자국과 끊어진 밧줄은 그날의 일을 어떻게 설명하나?',
+    '10.4.origin':'바위는 어디에서 어떻게 30 m 위 등실로 올라갔나?',
+    '10.5.ledger':'밧줄과 끈을 자른 때와 남은 토막은?',
+    '10.6.tsurube':'추와 바위를 움직이면 빛과 소리의 순서가 맞나?',
+    '10.7.who':'땅울림 때 끈을 당긴 사람은? 한글 세 글자로 적는다.',
+    '10.8.truth':'탑 위에서 본 것과 아래에서 들은 것은 무엇이었나?',
+    '15.0.where':'노인은 어디서 내려 무엇을 하러 가나?',
+    '15.1.down':'칠칠일이 되는 날은 몇 월 며칠인가?',
+    '15.2.what':'오늘 새벽 444호는 어디서 무엇을 쳤나?',
+    '15.3.route':'새끼의 양 끝과 돼지의 위치는 어디였나?',
+    '15.4.days':'사고가 난 아침과 돼지를 훔친 밤은 무슨 요일이었나?',
+    '15.4.why':'B읍을 거듭 찾을 만한 행사는 어느 줄인가?',
+    '15.5.how':'그날 밤 문을 열고 돼지를 꾀어낸 방법은?',
+    '15.6.poison':'어떤 독을 썼고 왜 돼지를 선로에 묶었나?',
+    '15.7.fruit':'미끼의 열매는 무엇이고 어디에 쓰이나?',
+    '15.7.train':'11일 새벽 4시 47~49분에 묶었다면 어느 열차를 노렸나?',
+    '15.7.shop':'어느 장의사가 그 영수증을 발행했나?',
+    '15.8.match':'미끼와 가게 물건은 어디까지 일치하나?',
+    '15.8.flowers':'꽃은 어디서 왔고 언제 샀나?',
+    '15.9.mood':'딸의 마음이 바뀐 때와 기다리던 기관사는?',
+    '15.10.where':'편지와 기관고 기록을 견주면 딸은 어디로 갔나?',
+    '15.11.train':'오늘 새벽 육교 밑을 지난 사고 열차는?',
+    '15.12.truth':'누가 누구를 오게 하려 했고 노인은 누구인가?',
+    '15.12.down':'이 화환의 칠칠일은 몇 월 며칠인가?',
+    '17.0.who':'그 신사는 누구며 무엇을 두고 갔나?',
+    '17.1.amount':'한 다발에 100장이라면 모두 몇 엔이 사라졌나?',
+    '17.2.yado':'어느 손님의 방에서 어디를 살펴야 할까?',
+    '17.2.report':'그 사내는 언제 들어와 어떤 차림으로 돈을 옮겼나?',
+    '17.3.up':'방금 2층에 다녀간 사람은 누구고 지금은 어디에 있나?',
+    '17.4.kimi':'누가 어디에서 온 동전을 책상에 놓았나?',
+    '17.4.count':'글자의 가짓수와 묶음 수, 묶음 안의 차례는?',
+    '17.5.route':'종이가 옥중에서 왔다면 어떤 길을 거쳤나?',
+    '17.6.first':'첫 일곱 묶음을 점자로 읽으면 어떤 세 글자가 되나?',
+    '17.6.msg':'어디에서 무엇을 누구 이름으로 받아야 하나?',
+    '17.7.henso':'그 가게 점원처럼 보이려면 어떻게 꾸며야 하나?',
+    '17.7.plan':'내일 갈 구와 물건을 받을 때 댈 이름은?',
+    '17.8.shelf':'정면에서 본 20단과 10단 꾸러미는 각각 어디에 있나?',
+    '17.8.name':'어떤 이름을 대고 어떻게 셈해야 하나?',
+    '17.9.final':'암호와 보자기 속 돈은 어떤 사연으로 이어지나?',
+    '17.9.jodan':'붙여 쓴 해독문에서 여덟 글자마다 뽑은 네 글자는?',
     '02.1.gryce1':'총을 쏜 자리에서 무슨 일이 있었나?',
     '02.2.night':'문단속 전후에 일곱 사건이 어떤 순서로 일어났나?',
     '02.3.third':'열쇠와 꼬인 띠는 어떻게 화격자에 들어갔나?',
@@ -66,7 +151,70 @@ G.Hands=(()=>{
     '16.10.talk':'이유 없이 대답이 늦어진 말은 몇 번인가?',
     '16.10.final':'격자가 닫힌 그 밤 무슨 일이 있었나?'
   };
-  const inWave=c=>/^(02|04|08|11|16)-/.test(c?.themeId||'');
+  const second=c=>/^(05|06|09|10|15|17)-/.test(c?.themeId||'');
+  const inWave=c=>second(c)||/^(02|04|08|11|16)-/.test(c?.themeId||'');
+  function arrangeVolume(work,paper,c,prop){
+    const clean=[];
+    const field=work.querySelector('.fw-field'),foot=work.querySelector('.fw-foot');
+    // Re-opening a desk can restore an answer without a matching undo stack.
+    // Never remove Clear when that happens, or when a model has its own state.
+    const undo=foot?.querySelector('[data-undo]');
+    if(undo&&work.dataset.tool!=='rebuild'){
+      const state=c.st.locks?.[prop.lock.id];
+      const filled=values=>Array.isArray(values)&&values.some(x=>x!=null&&x!=='');
+      const sync=()=>{
+        const used=filled(state?.hand)||filled(state?.draft)||
+          state?.cross||state?.model186||state?.tower186||!undo.disabled;
+        foot.classList.toggle('unused-actions',!used&&!work.querySelector('.i186,.f-lab,.fw-plan,.fw-links,.fw-stamp'));
+      };
+      const changes=new MutationObserver(sync);
+      changes.observe(undo,{attributes:true,attributeFilter:['disabled']});
+      const count=work.querySelector('.fw-top small');
+      if(count)changes.observe(count,{childList:true});
+      sync();clean.push(()=>changes.disconnect());
+    }
+    // The lighthouse is itself a playable instrument. Do not bury its handles
+    // inside the question's scroll region on either orientation.
+    const tower=paper.querySelector('.f-lab');
+    if(tower){
+      paper.after(tower);
+      // Keep the numbered choices adjacent to the dial, then explain how
+      // to retry below. Reuse the same live feedback and status elements.
+      const tip=work.querySelector('.fw-tip');
+      if(tip&&field)field.after(tip);
+    }
+    // A month redraw replaces both the arrows and the calendar. Put the
+    // original, already-bound arrows on the reading leaf on a wide screen.
+    if(field?.classList.contains('fw-calendar')&&field.querySelector('.w-month')){
+      const landscape=matchMedia('(orientation:landscape) and (min-width:510px)');
+      const controls=document.createElement('div');controls.className='case-month';
+      paper.querySelector('.wb-fold').after(controls);
+      const layout=()=>{
+        if(!field.isConnected)return;
+        const roller=field.querySelector('.fw-roller'),status=field.querySelector('.w-summary');
+        const focused=document.activeElement;
+        if(landscape.matches&&roller&&status){
+          controls.replaceChildren(roller,status);
+          G.Typeset?.apply(status);
+        }else if(!landscape.matches&&controls.childElementCount){
+          if(roller)controls.replaceChildren();
+          else field.prepend(...controls.children);
+        }
+        if(focused?.isConnected&&focused!==document.activeElement)focused.focus({preventScroll:true});
+      };
+      const observer=new MutationObserver(layout);
+      observer.observe(field,{childList:true});layout();
+      if(landscape.addEventListener){
+        landscape.addEventListener('change',layout);
+        clean.push(()=>landscape.removeEventListener('change',layout));
+      }else{
+        landscape.addListener(layout);
+        clean.push(()=>landscape.removeListener(layout));
+      }
+      clean.push(()=>observer.disconnect());
+    }
+    active.stopVolume=()=>clean.forEach(f=>f());
+  }
   function prepareQuestion(modal,c,prop){
     if(!inWave(c)||!prop?.lock||modal.classList.contains('wave-lab'))return;
     const title=questions[c.themeId.slice(0,2)+'.'+c.n+'.'+prop.lock.id];
@@ -78,6 +226,7 @@ G.Hands=(()=>{
     const text=full.querySelector(':scope>p');
     if(!text)return;
     modal.classList.add('reading-desk');
+    if(second(c))modal.classList.add('case-volume');
     // The old short-prompt exception hides its fold when there are no pins.
     // These pages always use a question, including an empty notebook.
     paper.classList.remove('brief-question');
@@ -103,7 +252,7 @@ G.Hands=(()=>{
     if(!tray)return;
     // Keep the original controls, listeners and live error messages in the
     // same workbench. Paired models own the controls in their tray.
-    if(!work.classList.contains('side-guide')&&!work.classList.contains('paired-desk')&&
+    if(!work.classList.contains('side-guide')&&!work.classList.contains('paired-desk')&&!work.classList.contains('wb-tower')&&
         !work.classList.contains('wb-comparison')&&work.dataset.tool!=='rebuild'){
       const top=tray.querySelector(':scope>.fw-top'),tip=tray.querySelector(':scope>.fw-tip');
       if(top&&tip){
@@ -113,6 +262,7 @@ G.Hands=(()=>{
     }
     const tip=work.querySelector('.fw-tip');
     if(tip)G.Typeset?.apply(tip);
+    if(second(c))arrangeVolume(work,paper,c,prop);
     // A sketch and its legend need a single reading surface. Separate
     // scrollers on a short phone left just a sliver of the street visible.
     const legend=work.querySelector(':scope>.wb-instructions');
@@ -219,7 +369,8 @@ G.Hands=(()=>{
   function detach(){
     fold(false);
     active?.stopGuide?.();
-    if(active)document.getElementById('modal')?.classList.remove('reading-desk');
+    active?.stopVolume?.();
+    if(active)document.getElementById('modal')?.classList.remove('reading-desk','case-volume');
     active?.button.remove();
     active=null;
   }
@@ -251,6 +402,7 @@ G.Hands=(()=>{
     const root=document.createElement('dialog');
     root.className='hand-sheet';
     if(inWave(c))root.classList.add('case-pages');
+    if(second(c))root.classList.add('case-volume');
     root.setAttribute('aria-label','추리 수첩');
     const scrolls=Array.from(document.querySelectorAll('#modal-body,.wb-tray,.wb-file,.fw-field,.modal-actions,.wb-instructions,.wb-content,.dial-paper,.dial-entry,.case-spread'))
       .map(el=>[el,el.scrollLeft,el.scrollTop]);
@@ -258,6 +410,7 @@ G.Hands=(()=>{
     const tabs=[['notes','사진 보드']];
     if(cards.length)tabs.push(['cards','단서 카드']);
     if(st.inv.length)tabs.push(['items','가방']);
+    if(second(c)&&!rows.length&&tabs.length>1)tabs.shift();
     const back=!desk&&returnAction(c,prop);
     root.innerHTML='<header><button type="button" data-return>'+(desk?'‹ 문제로':'‹ 돌아가기')+'</button><strong tabindex="-1" autofocus>'+esc(G.Space.nameOf(prop))+'</strong></header>'+
       (tabs.length>1?'<nav>'+tabs.map(([id,title])=>'<button type="button" data-tab="'+id+'">'+title+'</button>').join('')+'</nav>':'')+
@@ -279,7 +432,7 @@ G.Hands=(()=>{
     for(const b of root.querySelectorAll('[data-tab]'))b.onclick=()=>showTab(b.dataset.tab);
     const prior=active.reading;
     const target=initial||prior?.tab;
-    showTab(tabs.some(([id])=>id===target)?target:'notes');
+    showTab(tabs.some(([id])=>id===target)?target:tabs[0][0]);
     const inventory=st.inv.slice();
     for(const b of root.querySelectorAll('[data-try]'))b.onclick=()=>{
       if(c!==G.Play.cur||sheet?.root!==root||desk)return;

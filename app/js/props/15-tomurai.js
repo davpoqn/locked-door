@@ -1585,8 +1585,11 @@
     build: () => {
       const g = grp(), r = rng(13);
       const ridges = [], stumps = [], twigs = [], ties = [];
-      ridges.push(bg(4, 0.02, 4, 0, 0.01, 0));
-      [-1.0, 1.0].forEach((z) => {
+      // The farm patch shares its northern 0.90 m with the walking trail.
+      // Keep both rows of stumps, but end the soil at the edge of the path.
+      const farm=G.Play?.cur?.themeId===ID&&G.Play.cur.n===5;
+      ridges.push(bg(4,.02,farm?3.1:4,0,.01,farm?.45:0));
+      (farm?[-.58,1]:[-1,1]).forEach((z) => {
         ridges.push(xf(new THREE.CylinderGeometry(0.45, 0.45, 4, 8, 1, false, 0, PI).rotateZ(PI / 2).scale(1, 0.35, 1), 0, 0, z));
         for (let i = 0; i < 5; i++) {
           const x = -1.6 + i * 0.8 + (r() - 0.5) * 0.1, hh = 0.5 + r() * 0.2;
@@ -1847,16 +1850,72 @@
 
   R('hoof-prints', {
     name: '울타리 문 앞 진흙 발자국', room: '5 네 번째 피해 농가', kind: 'floor', size: [2.4, 0.03, 1.6],
-    desc: '빈 우리 開き扉 앞의 진흙 바닥(게임 창작 — 원작 F의 수법 「この低い柵の開き扉を開けると…そいつへ干菓子をくれてやるんです。喜んで従いて来ます」를 흔적으로 보여 준다): 우리에서 나와 野道 쪽(+x)으로 이어지는 갈라진 발굽 자국 줄, 그 옆을 나란히 걷는 사람의 下駄가 아닌 구두 발자국(외투에 바지 차림 — G), 발자국 사이에 떨어진 붉고 푸른 과자 부스러기 한 점.',
+    desc: '빈 우리 開き扉 앞의 진흙 바닥(게임 창작 — 원작 F의 수법 「この低い柵の開き扉を開けると…そいつへ干菓子をくれてやるんです。喜んで従いて来ます」를 흔적으로 보여 준다): 우리에서 나와 野道 쪽(+x)으로 이어지는 갈라진 발굽 자국 줄, 그 옆을 나란히 걷는 사람의 下駄가 아닌 구두 발자국(외투에 바지 차림 — G), 과자 부스러기는 별도의 조사 대상이다.',
     build: () => {
-      const g = grp();
-      g.add(B(2.4, 0.01, 1.6, K.mud, 0, 0.005, 0, { ink: false }));
-      const hoof = [], shoe = [], r = rng(8);
-      for (let i = 0; i < 9; i++) { const x = -1.05 + i * 0.26, z = -0.25 + (i % 2) * 0.12; [-0.022, 0.022].forEach((d) => hoof.push(sg(0.022, x, 0.011, z + d, 1.3, 0.25, 0.8, 6))); }
-      for (let i = 0; i < 6; i++) { const x = -0.9 + i * 0.38, z = 0.25 + (i % 2) * 0.16; shoe.push(sg(0.055, x, 0.011, z, 2.1, 0.2, 0.9, 8)); shoe.push(sg(0.035, x + 0.13, 0.011, z, 1.1, 0.2, 1.0, 8)); }
-      g.add(MG(hoof, 0x2a221a, { edges: false })); g.add(MG(shoe, 0x2e261e, { edges: false }));
-      g.add(B(0.02, 0.006, 0.015, 0xc0504a, 0.3, 0.013, 0.02, { ink: false, ry: 0.5 }));
-      g.add(B(0.012, 0.006, 0.012, 0x5a7aa8, 0.32, 0.013, 0.035, { ink: false }));
+      // The gate is west. Both kinds of toes lead east (+x). No heel may
+      // lead a toe and no shoe, wheel or drag line joins the two lanes.
+      const mud=tmat('hoof-mud',960,640,(x,w,h)=>{
+        const r=rng(18);
+        x.fillStyle='#69513a';x.fillRect(0,0,w,h);
+        for(let i=0;i<1600;i++){
+          x.fillStyle=i%3?'rgba(43,32,22,.12)':'rgba(171,137,99,.17)';
+          x.beginPath();x.ellipse(w*r(),h*r(),3+r()*23,1+r()*8,3*r(),0,7);x.fill();
+        }
+        for(let i=0;i<14000;i++){
+          x.fillStyle=i%2?'rgba(23,14,8,.33)':'rgba(240,199,153,.29)';
+          x.fillRect(w*r(),h*r(),1+2*r(),1+r());
+        }
+        const mark=(path,rim)=>{
+          x.lineJoin='round';x.lineWidth=rim+2;x.strokeStyle='#483528';x.stroke(path);
+          x.save();x.translate(0,1.4);x.lineWidth=rim;x.strokeStyle='#ad8966';x.stroke(path);x.restore();
+          const depth=x.createLinearGradient(0,-12,0,14);
+          depth.addColorStop(0,'#1a110d');depth.addColorStop(.7,'#31231b');depth.addColorStop(1,'#493525');
+          x.fillStyle=depth;x.fill(path);
+        };
+        const clove=new Path2D('M -15 6 Q -14 1 -4 1 L 19 2 Q 17 8 5 14 Q -14 20 -15 6Z');
+        for(let i=0;i<9;i++){
+          x.save();x.translate(60+i*104+r()*5,212+(i%2)*54+r()*6);x.rotate((r()-.5)*.25);
+          for(const side of [-1,1]){
+            x.save();x.scale(1,side);x.rotate(.07);mark(clove,2.6);x.restore();
+          }
+          x.restore();
+        }
+        const sole=new Path2D('M -9 -13 Q 2 -22 23 -21 C 55 -21 60 2 43 15 Q 22 28 -7 12Z');
+        const heel=new Path2D('M -25 -13 L -25 13 C -58 29 -60 -29 -25 -13Z');
+        for(let i=0;i<6;i++){
+          x.save();x.translate(93+153*i,417+(i%2)*62+r()*8);
+          x.scale(1,i%2?1:-1);x.rotate(.08+r()*.1);
+          mark(sole,3);mark(heel,3);
+          x.strokeStyle='#664d39';x.lineWidth=1.7;
+          for(let j=6;j<39;j+=7){x.beginPath();x.moveTo(j,-14);x.quadraticCurveTo(j-4,0,j,12);x.stroke();}
+          x.restore();
+        }
+        // Feather the edge only. Keep the path wide enough for the last heel.
+        x.globalCompositeOperation='destination-in';
+        const fade=(u,v,f)=>{
+          const g=x.createLinearGradient(0,0,u,v);
+          g.addColorStop(0,'transparent');g.addColorStop(f,'#fff');
+          g.addColorStop(1-f,'#fff');g.addColorStop(1,'transparent');
+          x.fillStyle=g;x.fillRect(0,0,w,h);
+        };
+        fade(w,0,.065);fade(0,h,.28);
+        x.globalCompositeOperation='destination-out';
+        for(let i=0;i<150;i++){
+          const x0=w*r(),y0=(i%2?h:0)+(i%2?-1:1)*r()*115;
+          x.fillStyle='rgba(0,0,0,.27)';x.beginPath();
+          x.ellipse(x0,y0,14+r()*90,5+r()*34,(r()-.5)*.8,0,7);x.fill();
+        }
+      },{transparent:true,depthWrite:false});
+      const bed=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.6),mud);
+      bed.rotation.x=-PI/2;bed.position.y=.002;bed.receiveShadow=true;
+      bed.userData.imprint=true;
+      const g=grp();g.add(bed);
+      g.addEventListener('added',function settle(){
+        g.removeEventListener('added',settle);
+        // The old slab was raised to clear the mulberry patch. The rim is
+        // clear now and the texture must sit below the separate crumbs.
+        if(g.userData.spaceEntry)bed.position.y-=g.position.y;
+      });
       return g;
     },
   });

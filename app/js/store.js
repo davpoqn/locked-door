@@ -99,12 +99,11 @@ G.Store = (() => {
       if (!current()) return null;
       if (G.Shop?.adFree(book)) return true;
       loaded[kind] = false;
-      hold(true);
-      return await present(kind,current,book);
+      return await present(kind,current,book,startupLimit);
     } catch { return null; }
     finally { showing=false; }
   }
-  function present(kind,current,book) {
+  function present(kind,current,book,setupLimit) {
     return new Promise((resolve) => {
       let rewarded = false, over = false, presenting = false;
       const subs = [];
@@ -113,26 +112,32 @@ G.Store = (() => {
       const on = (ev, fn) => subs.push(Promise.resolve().then(()=>AdMob.addListener(ev,item=>{
         if (presenting && !over) fn(item);
       })));
-      const timeout = setTimeout(()=>fin(null),120000);
+      // A missing listener handle must not pause the game as if an ad were on screen.
+      let timeout = setTimeout(()=>fin(null),setupLimit);
       const fin = (v) => {
         if (over) return;
         over = true;
         clearTimeout(timeout);
         subs.forEach(h=>h.then(x=>x?.remove?.()).catch(()=>{}));
-        hold(false);
+        if (presenting) hold(false);
         setTimeout(() => { if(!G.Shop?.adFree())prepare(kind); }, 500);
         resolve(v);
+      };
+      const show = () => {
+        if (over || !current()) return fin(null);
+        // A concurrent purchase restore can remove this ad during setup.
+        if (G.Shop?.adFree(book)) return fin(true);
+        clearTimeout(timeout);
+        // Keep an earned reward if the native close callback alone goes missing.
+        timeout = setTimeout(()=>fin(rewarded ? true : null),120000);
+        hold(true);
+        presenting = true;
+        return kind === 'stage' ? AdMob.showInterstitial() : AdMob.showRewardVideoAd();
       };
       if (kind === 'stage') {
         on('interstitialAdDismissed', () => fin(true));
         on('interstitialAdFailedToShow', () => fin(null));
-        Promise.all(subs).then(()=>{
-          if (over || !current()) return fin(null);
-          // A concurrent purchase restore can remove this ad during setup.
-          if (G.Shop?.adFree(book)) return fin(true);
-          presenting = true;
-          return AdMob.showInterstitial();
-        }).catch(()=>fin(null));
+        Promise.all(subs).then(show).catch(()=>fin(null));
       } else {
         const reward = item => {
           if (!over && Number.isFinite(item?.amount) && item.amount > 0) rewarded = true;
@@ -141,12 +146,7 @@ G.Store = (() => {
         // 닫힘 알림이 보상 알림보다 먼저 올 때가 있어 잠깐 기다렸다 정한다
         on('onRewardedVideoAdDismissed', () => setTimeout(() => fin(rewarded), 400));
         on('onRewardedVideoAdFailedToShow', () => fin(null));
-        Promise.all(subs).then(()=>{
-          if(over || !current())return fin(null);
-          if(G.Shop?.adFree(book))return fin(true);
-          presenting = true;
-          return AdMob.showRewardVideoAd();
-        }).then(reward,()=>fin(rewarded ? true : null));
+        Promise.all(subs).then(show).then(reward,()=>fin(rewarded ? true : null));
       }
     });
   }
@@ -361,8 +361,9 @@ G.Store = (() => {
     if (!pid || !allPids().includes(pid)) return { error: 'noproduct' };
     const shown=quoted ?? priceText(sku);
     if (!(await within(initIap(),readLimit))) return { error: 'off' };
+    let seq;
     try {
-      const seq=await fetchProducts([pid]);
+      seq=await fetchProducts([pid]);
       if(latest.get(pid)!==seq)return {error:'changed'};
     } catch { return {error:'off'}; }
     const p = products[pid];
@@ -370,7 +371,8 @@ G.Store = (() => {
     if (shown && shown!==p.priceString) return {error:'changed'};
     // The other device may have bought a pack or all books since this page opened.
     if (!(await loadOwned())) return {error:'off'};
-    if (products[pid]!==p || (G.Shop && G.Shop.scope(sku)!==shownScope))return {error:'changed'};
+    // A newer quote may still be pending while the previous product is cached.
+    if (latest.get(pid)!==seq || products[pid]!==p || (G.Shop && G.Shop.scope(sku)!==shownScope))return {error:'changed'};
     if (G.Shop && !G.Shop.canBuy(sku)) return { cancelled: true };
     // Do not create a durable entitlement for a consumable transaction.
     const tracked=pid!==PREFIX+'hint' && typeof mark==='function';

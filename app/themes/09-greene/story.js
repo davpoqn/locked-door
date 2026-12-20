@@ -152,7 +152,7 @@ G.registerStory('09-greene', (K) => {
   // ───────── 장면들 ─────────
   const SCENES = [
     // 1. 때와 곳
-    { cap: '1928년 겨울, 뉴욕 동 53번가. 강가에 잿빛 돌 저택 한 채가 서 있었다.', svg: () => page(`${DEF}
+    { cap: '11월, 뉴욕 동 53번가. 강가에 잿빛 돌 저택 한 채가 서 있었다.', svg: () => page(`${DEF}
         <rect width="1600" height="900" fill="url(#sb-gr-sky)"/>
         ${skyline(1170, 1610, 680, '#262c42', 11)}
         <path d="M0 586H470C440 610 420 640 400 690H0Z" fill="#2a3352"/><path d="M0 578H460V590H0Z" fill="#1f2539"/>
