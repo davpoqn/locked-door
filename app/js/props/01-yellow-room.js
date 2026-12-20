@@ -164,20 +164,7 @@
     x.strokeStyle = 'rgba(40,36,30,.5)'; x.lineWidth = 1;
     for (let c = 1; c < cols; c++) { x.beginPath(); x.moveTo(x0 + c * cw, y0); x.lineTo(x0 + c * cw, y0 + h); x.stroke(); }
   }
-  // 신발 바닥 모양(캔버스): 가운데(cx,cy), 길이 L(px), 폭 W, 앞코가 위(-y)
-  function solePath(x, cx, cy, L, W, pointed, ang = 0) {
-    x.save(); x.translate(cx, cy); x.rotate(ang);
-    const hw = W / 2, hh = W * 0.39;
-    x.beginPath(); x.moveTo(0, L / 2);
-    x.quadraticCurveTo(hh, L / 2, hh, L * 0.35); x.lineTo(W * 0.31, L * 0.1);
-    x.quadraticCurveTo(hw, -L * 0.05, hw, -L * 0.2);
-    if (pointed) x.quadraticCurveTo(hw * 0.85, -L * 0.42, 0, -L / 2); else x.quadraticCurveTo(hw, -L / 2, 0, -L / 2);
-    if (pointed) x.quadraticCurveTo(-hw * 0.8, -L * 0.4, -hw * 0.95, -L * 0.2); else x.quadraticCurveTo(-hw, -L / 2, -hw, -L * 0.2);
-    x.quadraticCurveTo(-hw, -L * 0.05, -W * 0.31, L * 0.1); x.lineTo(-hh, L * 0.35);
-    x.quadraticCurveTo(-hh, L / 2, 0, L / 2);
-    x.restore();
-  }
-  // 같은 모양(THREE.Shape, m 단위, 앞코 +y)
+  // 종이 본의 윤곽(THREE.Shape, m 단위, 앞코 +y)
   function soleShape(L, W, pointed) {
     const s = new THREE.Shape(), hw = W / 2, hh = W * 0.39;
     s.moveTo(0, -L / 2); s.quadraticCurveTo(hh, -L / 2, hh, -L * 0.35); s.lineTo(W * 0.31, -L * 0.1);
@@ -187,69 +174,208 @@
     s.quadraticCurveTo(-hw, L * 0.05, -W * 0.31, -L * 0.1); s.lineTo(-hh, -L * 0.35); s.quadraticCurveTo(-hh, -L / 2, 0, -L / 2);
     return s;
   }
-  // 발자국 줄: 0.5 m × len m, 512 px/m. kind: 'boot'(징 장화) | 'shoe'(뾰족 구두) | 'lady'(긴 여자 구두)
-  function trailTex(key, len, steps, opt) {
-    const W = 256, Hh = Math.round(len * 512);
-    return tex('trail-' + key, W, Hh, (x, w, h) => {
-      x.clearRect(0, 0, w, h);
-      const r = rng(opt.seed || 5);
-      steps.forEach((s, i) => {
-        const L = s.L * 512, Wd = s.W * 512, cx = w / 2 + s.dx * 512, cyy = h - (s.z * 512);
-        x.save();
-        solePath(x, cx, cyy, L, Wd, s.kind !== 'boot', s.ang || 0);
-        if(opt.garden){
-          // 밟힌 흙 안쪽에는 그늘, 앞으로 밀린 진흙 턱에만 비스듬히 빛이 닿는다.
-          x.lineWidth=34;x.strokeStyle='#452b197a';x.stroke();
-          x.lineWidth=19;x.strokeStyle='#936338b3';x.stroke();
-          solePath(x,cx-3,cyy+4,L,Wd,false,s.ang||0);
-          x.lineWidth=9;x.strokeStyle='#c6985cb8';x.stroke();
-          solePath(x,cx,cyy,L,Wd,false,s.ang||0);
-          // The path is already in pixels. Move the grain and heel into the
-          // local coordinates of this particular impression.
-          x.translate(cx,cyy);x.rotate(s.ang||0);
-          const g=x.createLinearGradient(-Wd/2,L/3,Wd/2,-L/3);
-          g.addColorStop(0,'#302216');g.addColorStop(.26,'#976f48');
-          g.addColorStop(.66,'#b08a5a');g.addColorStop(1,'#342216');
-          x.fillStyle=g;x.fill();
-          x.save();x.clip();
-          x.lineWidth=13;x.strokeStyle='#221814b0';x.stroke();
-          x.fillStyle='#291a12a6';x.fillRect(-Wd/2,L*.204,Wd,6);
-          x.fillStyle='#d6a671b3';x.fillRect(-Wd/2,L*.204+6,Wd,3);
-          for(let j=0;j<380;j++){
-            x.fillStyle=j%3?'#1b160e55':'#f1d2a75c';
-            x.fillRect((r()-.5)*Wd,(r()-.5)*L,1+r()*6,1+r()*3);
-          }
-          x.restore();
-          const c=Math.cos(s.ang||0),d=Math.sin(s.ang||0);
-          for(let j=0;j<88;j++){
-            const u=(r()-.5)*1.46*Wd,v=(r()-.5)*1.15*L;
-            if(x.isPointInPath(cx+u*c-v*d,cyy+u*d+v*c))continue;
-            x.fillStyle=j%4?'#8459329c':'#b38f60ab';
-            x.beginPath();x.ellipse(u,v,1+r()*6,1+r()*3,r()*PI,0,PI*2);x.fill();
-          }
+  // 같은 물증을 현장, 확대, 본 대조(fieldwork.sole)에서 같은 방향으로 읽는다.
+  // 아래 좌표는 앞코가 위인 120단위 본이다. 우측 뒤꿈치 바깥 징만 비어 있다.
+  const studs = [[0,-53],[-14,-46],[14,-46],[-19,-29],[19,-29],[-15,-10],[15,-10],[-12,32],[12,32],[-12,51],[12,51]];
+  function bootPath(x) {
+    x.beginPath(); x.moveTo(-20,-44); x.bezierCurveTo(-11,-69,13,-69,21,-44);
+    x.quadraticCurveTo(30,-23,17,2); x.lineTo(13,21); x.lineTo(-14,21); x.lineTo(-18,3);
+    x.quadraticCurveTo(-29,-21,-20,-44); x.closePath();
+    x.moveTo(-15,26); x.lineTo(15,26); x.lineTo(17,52); x.quadraticCurveTo(0,68,-17,52); x.closePath();
+  }
+  function fleck(x,u,v,a,b,angle,color) {
+    x.fillStyle=color; x.beginPath(); x.ellipse(u,v,a,b,angle,0,2*PI); x.fill();
+  }
+  function drop(x,u,v,s,angle=0) {
+    x.save(); x.translate(u,v); x.rotate(angle); x.scale(s,s);
+    fleck(x,0,0,6,11,.05,'#4e120edb');
+    fleck(x,.3,1,5,9,.07,'#9e2016'); fleck(x,1,-3,2,4,.07,'#c54c30');
+    fleck(x,-1,6,3,3,0,'#65110b'); x.restore();
+  }
+  function impression(x,r,s,soil) {
+    const boot=s.kind==='boot',dry=soil==='soot',mud=soil==='rug',right=s.right??(s.dx>0);
+    const dark=dry?'#100f0e':'#26160d',edge=dry?'#49423a':mud?'#c29a67':'#c29a68';
+    const path=()=>{
+      if(boot)return bootPath(x);
+      // 독립된 굽 뒤쪽 바깥 모서리만 닳은 신사 구두.
+      x.beginPath(); x.moveTo(-10,10); x.quadraticCurveTo(-29,-25,0,-60);
+      x.quadraticCurveTo(29,-23,11,9); x.lineTo(8,14); x.lineTo(-9,14); x.closePath();
+      x.moveTo(-15,28); x.lineTo(15,28); x.lineTo(15,43); x.lineTo(6,56);
+      x.quadraticCurveTo(-13,62,-15,49); x.closePath();
+    };
+    x.save(); x.translate(s.dx,s.z); x.rotate(s.ang||0);
+    x.scale((!boot&&!right?-1:1)*s.W/(boot?48:32),s.L/120);
+    x.lineJoin='round';
+    if(s.drag){
+      for(let k=0;k<22;k++){
+        const u=(r()-.5)*32;x.fillStyle=k%3?'#311b1366':'#dcb88865';
+        x.fillRect(u,50,.6+r()*2,18+r()*40);
+      }
+    }
+    path(); x.strokeStyle=dark+'70'; x.lineWidth=7; x.stroke();
+    x.strokeStyle=edge+(dry?'77':'dd'); x.lineWidth=3.3; x.stroke();
+    const grad=x.createLinearGradient(-21,36,15,-34);
+    grad.addColorStop(0,dark); grad.addColorStop(.47,dry?'#2c2724':mud?'#906541':'#92714d');
+    grad.addColorStop(.82,dry?'#1d1a17':mud?'#694321':'#694c32'); grad.addColorStop(1,dark);
+    x.fillStyle=grad; x.fill(); x.save(); x.clip();
+    if(s.press){
+      const dent=x.createLinearGradient(0,-59*s.press,0,57*s.press);
+      dent.addColorStop(0,'#100b05bf');dent.addColorStop(.55,'#26160d00');dent.addColorStop(1,'#e0bc842b');
+      x.fillStyle=dent;x.fillRect(-26,-60,52,120);
+    }
+    x.lineWidth=4; x.strokeStyle=dark+'be'; x.stroke();
+    for(let i=0;i<190;i++){
+      x.fillStyle=i%3?dark+'6b':edge+'87';
+      x.fillRect(r()*52-26,r()*122-61,.65+r()*2.6,.25+r()*1.3);
+    }
+    if(boot){
+      x.lineWidth=1.6; x.strokeStyle=dark;
+      for(let i=0;i<4;i++){
+        const y=i*10-36; x.beginPath(); x.moveTo(-10,y); x.lineTo(0,y+5); x.lineTo(10,y); x.stroke();
+      }
+      for(let i=0;i<3;i++)x.fillRect(-7,35+i*4,14,1.1);
+      for(const [u,v] of studs){
+        if(right&&!s.intact&&u===12&&v===51)continue;
+        fleck(x,u,v+1,3.3,3.35,0,dry?'#796c59':'#e0bd82');
+        fleck(x,u,v,3.2,3.2,0,'#190f08');
+      }
+    }else{
+      x.strokeStyle=dark; x.lineWidth=1.25;
+      for(let j=0;j<3;j++){
+        x.beginPath(); x.moveTo(2+j*2,53); x.lineTo(13,39+j*2); x.stroke();
+      }
+    }
+    x.restore();
+    for(let i=0;i<46;i++){
+      const u=(r()-.5)*56,v=(r()-.5)*131;
+      if(Math.abs(u)<17&&Math.abs(v)<55)continue;
+      fleck(x,u,v,.3+r()*1.7,.4+r(),r()*PI,i%3?dark+'9a':edge+'a5');
+    }
+    if(s.lifted){
+      const fade=x.createLinearGradient(0,-6,0,49);
+      fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000000db');
+      x.globalCompositeOperation='destination-out';x.fillStyle=fade;x.fillRect(-34,-6,68,77);
+    }
+    x.restore();
+  }
+  function trailTex(key,len,steps,opt={}) {
+    // Physical widths vary from 45 to 80 cm. A fixed 50 cm texture cut
+    // one walker off the double track and stretched both heel patterns.
+    const scale=640, width=opt.width||.5;
+    return tex('trail-'+key,Math.round(width*scale),Math.round(len*scale),(x,w,h)=>{
+      const r=rng(opt.seed||5);
+      x.translate(w*.5,h); x.scale(scale,scale);
+      for(const s of steps){
+        impression(x,r,{...s,z:-s.z},opt.soil);
+        if(opt.blood && s.dx>0){
+          drop(x,.205,-s.z+.044,.0029,-.28);
+          drop(x,.214,-s.z+.11,.00135,-.19);
         }
-        else { x.fillStyle = opt.fill; x.fill(); }
-        if (opt.rim) { x.lineWidth = 4; x.strokeStyle = opt.rim; x.stroke(); }
-        x.restore();
-        if (s.kind === 'boot') { // 징 자국
-          x.save(); x.translate(cx, cyy); x.rotate(s.ang || 0); x.fillStyle = opt.nail;
-          const stud=(u,v)=>{
-            if(opt.garden){
-              x.fillStyle='#d9b17d';x.beginPath();x.arc(u-.6,v+1.8,5,0,7);x.fill();
-              x.fillStyle=opt.nail;
-            }
-            x.beginPath();x.arc(u,v,opt.garden?5:3,0,7);x.fill();
-          };
-          for (let k = 0; k < 14; k++) { const t = k / 13; stud((Wd * 0.38) * (k % 2 ? 1 : -1) * (0.75 + 0.25 * Math.sin(t * 3)), -L * 0.42 + t * L * 0.55); }
-          for (let k = 0; k < 5; k++) { if((opt.garden||key==='bush')&&!opt.scuffed&&s.dx>0&&k===3)continue; stud((k - 2) * Wd * 0.14, L * 0.36); }
-          x.restore();
-        } else { // 뒷굽
-          x.save(); x.translate(cx, cyy); x.rotate(s.ang || 0); x.fillStyle = opt.nail; x.fillRect(-Wd * 0.3, L * 0.28, Wd * 0.6, L * 0.2); x.restore();
-        }
-        if (opt.blood && i % 2 === 0) { x.fillStyle = opt.garden?'#ad3020':'rgba(110,20,14,.85)'; for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(cx + (r() - 0.5) * 90, cyy - 60 - r() * 90, (opt.garden?9:3) + r() * 4, 0, 7); x.fill(); } }
-        if (opt.powder) { x.fillStyle = opt.powder; for (let k = 0; k < 40; k++) x.fillRect(cx + (r() - 0.5) * Wd * 1.6, cyy + (r() - 0.5) * L * 1.1, 2, 2); }
-      });
+      }
     });
+  }
+  function traceDecal(width,len,t,x=0,y=.007,z=0,angle=0){
+    const mark=decal(width,len,t,x,y,z,angle);
+    // Preserve relief at grazing angles without a floating billboard.
+    Object.assign(mark.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    mark.userData.imprint=true; mark.renderOrder=6;
+    return mark;
+  }
+
+  // Inspect has already measured and centered the field model when
+  // "added" fires. Include the extra sample in this copy's bounds only.
+  function fitStudy(group,extra,arrange){
+    const box=()=>{
+      const bounds=new THREE.Box3();
+      group.updateMatrixWorld(true);
+      group.traverse(m=>{
+        if(!m.isMesh||m.userData.hull)return;
+        if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+        bounds.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));
+      });
+      const size=bounds.getSize(new THREE.Vector3());
+      return {span:Math.max(.01,size.x,size.y,size.z),center:bounds.getCenter(new THREE.Vector3())};
+    };
+    const before=box();
+    arrange?.();
+    group.add(extra);
+    const after=box(),ratio=before.span/after.span;
+    group.position.sub(after.center).multiplyScalar(ratio).add(before.center);
+    group.scale.multiplyScalar(ratio);
+  }
+  // Full trail for stride and direction, one optical sample for comparison.
+  // Only the isolated PropLib copy gets the lens. The level and evidence
+  // photos retain the original geometry, material, UVs and picking surface.
+  function trailStudy(mark,name,u,v,span=.5){
+    const group=grp(mark);
+    group.addEventListener('added',function prepare(){
+      group.removeEventListener('added',prepare);
+      if(!group.userData.propDef || group.userData.spaceEntry)return;
+      const raw=mark.material.map.image;
+      const {width,height:length}=mark.geometry.parameters;
+      const detail=tex('lens-'+name,880,920,(x,w,h)=>{
+        const r=rng(63),light=name==='soot',dx=530,dy=416,radius=277;
+        const density=808/length;
+        function ground(u,v,rx,ry){
+          x.save();x.translate(u,v);x.scale(rx,ry);
+          const g=x.createRadialGradient(-.09,-.15,.1,0,0,1.15);
+          g.addColorStop(0,light?'#e1bc72':'#b29874');
+          g.addColorStop(.76,light?'#b7904f':'#83664c');
+          g.addColorStop(1,light?'#88633600':'#65463100');
+          x.fillStyle=g;x.fillRect(-1.17,-1.17,2.34,2.34);x.restore();
+        }
+        function grain(cx,cy,rx,ry,n){
+          for(let i=0;i<n;i++){
+            const a=r()*PI*2,k=Math.sqrt(r());
+            fleck(x,cx+Math.cos(a)*rx*k,cy+Math.sin(a)*ry*k,1+r()*4,.65+r()*2,a,i%3?'#35210f40':'#f9e6bd61');
+          }
+        }
+        // The pressure marks on both sides come from the very same map.
+        // A single disturbed strip, with a feathered edge, not separate
+        // little patches that might be mistaken for additional prints.
+        const strip=x.createLinearGradient(25,0,243,0);
+        const soil=light?'#ccaa65':'#9e8565';
+        strip.addColorStop(0,soil+'00');strip.addColorStop(.19,soil);
+        strip.addColorStop(.78,soil);strip.addColorStop(1,soil+'00');
+        x.fillStyle=strip;x.fillRect(25,22,218,876);
+        const ends=x.createLinearGradient(0,22,0,898);
+        ends.addColorStop(0,'#000');ends.addColorStop(.061,'#0000');
+        ends.addColorStop(.94,'#0000');ends.addColorStop(1,'#000');
+        x.globalCompositeOperation='destination-out';x.fillStyle=ends;
+        x.fillRect(25,22,218,876);x.globalCompositeOperation='source-over';
+        grain(134,460,100,425,930);
+        const left=134-width*density/2;
+        x.drawImage(raw,left,56,width*density,808);
+        const ax=134+u*density,ay=864-v*density;
+        const line=(a,b,c,d,l,color)=>{
+          x.beginPath(); x.moveTo(a,b);x.lineTo(c,d);x.lineCap='round';x.lineWidth=l;x.strokeStyle=color;x.stroke();
+        };
+        line(ax+44,ay,dx,dy,5,'#51351b'); line(ax+44,ay,dx,dy,2,'#c9a675');
+        x.beginPath();x.arc(ax,ay,span*density*.44,0,2*PI);
+        x.strokeStyle='#d5bb8d';x.lineWidth=3;x.stroke();
+        line(699,636,801,788,57,'#372117');line(699,636,801,788,47,'#67412a');
+        line(704,633,797,772,8,'#996546');line(790,772,797,781,57,'#b0844c');
+        const metal=x.createLinearGradient(341,128,732,662);
+        ['#654026','#ecd49e','#936238','#432d1c','#d8b57e','#704720'].forEach((c,i)=>metal.addColorStop(i/5,c));
+        for(const [rad,c] of [[299,'#392719'],[294,metal],[281,'#311f13']]){
+          x.fillStyle=c;x.beginPath();x.arc(dx,dy,rad,0,PI*2);x.fill();
+        }
+        x.beginPath();x.arc(dx,dy,radius,0,PI*2);x.clip();
+        ground(dx,dy,353,353);grain(dx,dy,radius,radius,1300);
+        const scale=radius*2/span;
+        x.drawImage(raw,dx-(width/2+u)*scale,dy-(length-v)*scale,width*scale,length*scale);
+        const lens=x.createRadialGradient(dx,dy,radius*.79,dx,dy,radius);
+        lens.addColorStop(0,'#221e1700');lens.addColorStop(1,'#21160fa8');
+        x.fillStyle=lens;x.fillRect(0,0,w,h);
+        x.beginPath();x.arc(dx,dy,radius-16,3.55,4.55);x.strokeStyle='#fff3d068';x.lineWidth=7;x.stroke();
+      });
+      mark.scale.x=length*880/(920*width);
+      mark.rotation.z=0;
+      mark.material.map=detail;
+      if(mark.material.emissiveMap){mark.material.emissiveMap=detail;mark.material.emissive.setHex(0x383026);}
+      mark.material.needsUpdate=true;
+    });
+    return group;
   }
   // 열쇠: 길이 len, 바닥에 눕힘(고리 -x, 날 +x). kind: 'forged' 단조 쇠 열쇠, 'safety' 안전 자물쇠 열쇠, 'cabinet' 놋쇠 머리
   function makeKey(len, bowC, shankC, kind) {
@@ -386,8 +512,12 @@
       });
       for (let i = 0; i < 16; i++) { const a = r() * PI * 2; g.add(ell(0.018, 0.04, 0.018, C.fuchsia, 0.7 + Math.cos(a) * 0.35, 0.7 + r() * 0.6, 0.1 + Math.sin(a) * 0.35, { ink: false })); }
       if (o.trampled) {
-        for (let i = 0; i < 4; i++) g.add(cy(0.012, 0.015, 0.45, C.bark, -0.6 + i * 0.3, 0.12, 0.45, { rz: H * 0.8 + r() * 0.4, rx: 0.3 }));
-        g.add(decal(0.5, 0.9, trailTex('bush', 0.9, [{ kind: 'boot', L: 0.3, W: 0.11, dx: -0.07, z: 0.25 }, { kind: 'boot', L: 0.3, W: 0.11, dx: 0.08, z: 0.6, ang: 0.15 }], { fill: 'rgba(28,20,14,.7)', nail: 'rgba(10,8,6,.9)', rim: 'rgba(60,45,30,.6)' }), -0.45, 0.004, 0.45));
+        // Opening the bush reveals a stationary pair. Leave the heel and
+        // toe areas clear of the snapped twigs.
+        for(let i=0;i<3;i++)g.add(cy(.012,.015,.38,C.bark,-.74+i*.42,.075,.33+i*.024,{rz:H*.8+r()*.4,rx: 0.3}));
+        const pair=[{kind:'boot',L: 0.36,W: 0.148,dx:-.092,z: 0.33,ang:-.08},
+                    {kind:'boot',L: 0.36,W: 0.148,dx: 0.092,z: 0.34,ang: 0.095}];
+        g.add(traceDecal(.5,.9,trailTex('bush',.9,pair),-.4,.008,.45));
       }
       return g;
     },
@@ -431,7 +561,24 @@
       bank.rotation.y = H;
       const g = grp(bank);
       const leaves = tex('ditch-leaves', 256, 128, (x, w, h) => { x.clearRect(0, 0, w, h); const r = rng(31); for (let i = 0; i < 160; i++) { x.fillStyle = ['#8a5a2a', '#6f4a22', '#a0703a', '#4a3a22'][i % 4]; x.beginPath(); x.ellipse(r() * w, r() * h, 3 + r() * 4, 2 + r() * 2, r() * 3, 0, 7); x.fill(); } });
-      g.add(decal(3.9, 0.9, leaves, 0, 0.055, 0));
+      const bed=decal(3.9,.9,leaves,0,.055,0);
+      g.add(bed);
+      // The adjacent scenery uses this mesh too. Never add a second
+      // footprint there. The inspection copy has no spaceEntry.
+      g.addEventListener('added',function assignTrack(){
+        g.removeEventListener('added',assignTrack);
+        const p=g.userData.spaceEntry?.p;
+        if(p && p.id!=='hedge')return;
+        bed.material.map=tex('ditch-scuff',1560,360,(x,w,h)=>{
+          x.drawImage(leaves.image,0,0,w,h);
+          const r=rng(128);
+          for(let i=0;i<92;i++){
+            const u=r()*372+920, v=175+(r()-.5)*88;
+            fleck(x,u,v,13+r()*33,2+r()*6,-.07,i%3?'#4e3925bc':'#b288534a');
+          }
+          impression(x,r,{kind:'boot',L:189,W:76,dx:943,z:180,ang:-1.51,drag:true,right:true});
+        });
+      });
       const r = rng(17);
       for (let i = 0; i < 7; i++) g.add(ell(0.45 + r() * 0.15, 0.6 + r() * 0.2, 0.4, C.hedge, -1.65 + i * 0.55, 1.2 + r() * 0.15, -1.05, { t: 0.01 }));
       return g;
@@ -496,32 +643,91 @@
     name: '징 박힌 장화 자국', room: RM.park, kind: 'floor', size: [0.5, 0.01, 3.0],
     desc: '1·9장: 큰 발의 새 발자국, 밑창에 그을음 같은 검은 자국(숯 굽는 마을 길의 숯가루). 자크가 버린 낡은 장화(godillots)의 징 자국. 상태: o.soot 면 실내(노란 방 깔개·현관)의 검은 그을음 자국, o.blood 면 옆에 핏방울.',
     build: (o = {}) => {
-      const steps = [0, 1, 2, 3].map((i) => ({ kind: 'boot', L: 0.3, W: 0.11, dx: i % 2 ? 0.08 : -0.08, z: 0.35 + i * 0.75, ang: (i % 2 ? 0.08 : -0.06) }));
-      const opt = o.soot ? { fill: 'rgba(22,20,18,.82)', nail: 'rgba(5,5,5,.95)', powder: 'rgba(20,20,20,.5)', seed: 8 } : { fill: 'rgba(30,22,15,.72)', nail: 'rgba(10,8,6,.9)', rim: 'rgba(70,52,34,.55)', seed: 6 };
       if(o.garden){
-        steps.forEach((s,i)=>{
-          s.L=.38;s.W=.18;
-          if(o.scuffed){s.ang=[.76,-.52,.35,-.91][i];s.dx*=.7}
-        });
-        const t=trailTex('garden-'+(o.scuffed?'cross':o.blood?'out':'in'),3,steps,{
-          garden:true,scuffed:o.scuffed,nail:'#190f09',powder:'#ae825480',blood:o.blood,seed:17
-        });
+        // +x is the wall. The short steps turn towards it. The bloodied
+        // run recedes from the window on the rotated strip of ground.
+        const layout=o.scuffed?
+          [[.37,-.025,.78],[.43,.042,-.62],[1.42,-.036,.59],[1.52,.034,-.74],[2.48,-.052,.37],[2.58,.043,-.64]]:
+          o.blood?[[.23,.074,.055],[1.08,-.075,-.05],[1.95,.074,.05],[2.79,-.069,-.06]]:
+          [[.24,-.078,-.074],[.78,.08,.08],[1.31,-.08,-.07],[1.84,.074,.09],[2.36,-.058,.5],[2.76,.064,.79]];
+        const steps=layout.map(([z,dx,ang])=>({kind:o.scuffed?'shoe':'boot',L: 0.35,W: 0.146,dx,z,ang}));
+        if(!o.scuffed){
+          if(o.blood)steps.forEach(s=>s.press=-1);
+          else Object.assign(steps[steps.length-1],{press:1,lifted:true});
+        }
+        const t=trailTex('garden-'+(o.scuffed?'cross':o.blood?'out':'in'),3,steps,{width: 0.54,blood:o.blood,seed:17});
         const mark=new THREE.Mesh(new THREE.PlaneGeometry(.54,3),
-          new THREE.MeshPhongMaterial({map:t,specular:0x342e29,shininess:19,color:0xbdb6ad,emissiveMap:t,emissive:0x978979,transparent:true,depthWrite:false,alphaTest:.03,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,userData:{fieldwork:true}}));
+          new THREE.MeshPhongMaterial({map:t,specular:0x342e29,shininess:19,color:0xbdb6ad,emissiveMap:t,emissive:0x978979,transparent:true,depthWrite:false,alphaTest: 0.03,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,userData:{fieldwork:true}}));
         mark.rotation.x=-H;mark.position.y=.007;mark.userData.imprint=true;
         mark.renderOrder=6;
-        return grp(mark);
+        if(o.scuffed)return trailStudy(mark,'crowd',0,1.47,.63);
+        return o.blood?trailStudy(mark,'running',.074,1.95):trailStudy(mark,'inbound',.074,1.84);
       }
-      opt.blood = !!o.blood;
-      return grp(decal(0.5, 3.0, trailTex('boot' + (o.soot ? 's' : 'm') + (o.blood ? 'b' : ''), 3.0, steps, opt)));
+      if(o.blood && G.Play?.cur?.n===10){
+        // The court and the pond share a model ID. The gravel records
+        // where the man fell, not another trail of the suspect's boots.
+        const t=tex('court-gravel',320,768,(x,w,h)=>{
+          const r=rng(362);
+          for(let i=0;i<130;i++){
+            const u=w*.5+(r()-.5)*192,v=h*.5+(r()-.5)*118;
+            fleck(x,u,v,3+r()*14,2+r()*5,r()*PI,i%4?'#4b2d2677':'#a3826377');
+          }
+          for(let k=0;k<19;k++)drop(x,160+(r()-.5)*88,384+(r()-.5)*44,.5+r()*1.7,r()*PI);
+        });
+        return trailStudy(traceDecal(.5,3,t),'gravel',0,1.5,.61);
+      }
+      const pond=o.blood&&!o.soot;
+      const steps=(pond?[.25,1.01,1.84,2.67,2.68]:[.35,1.1,1.85,2.6]).map((z,i)=>({
+        kind:'boot',L: 0.324,W: 0.132,dx:i%2? 0.079:-.079,z,ang:i%2? 0.08:-.06
+      }));
+      const t=trailTex(pond?'pond':o.soot?'soot':'earth',3,steps,{soil:o.soot?'soot':'earth',blood:o.blood,seed:8});
+      const mark=traceDecal(.5,3,t,0,o.soot? 0.011: 0.007,0,pond?PI:0);
+      return trailStudy(mark,pond?'pond':o.soot?'soot':'earth',.079,pond?1.01:1.1);
     },
   });
 
+  // The attic has a separate dust rubbing under this existing prop ID.
+  // Keep the physical footprint unchanged and refresh it if the candle
+  // is lit while the scene stays mounted.
+  function atticDust(){
+    function rubbing(lit){
+      return tex(lit?'attic-wax':'attic-dust',640,544,(x,w,h)=>{
+        const r=rng(58);
+        const glow=x.createRadialGradient(398,168,14,352,248,382);
+        glow.addColorStop(0,lit?'#e0bd79':'#947450');glow.addColorStop(1,'#37291e00');
+        x.fillStyle=glow; x.fillRect(0,0,w,h);
+        for(let i=0;i<2900;i++)fleck(x,r()*w,r()*h,.8+r()*2.4,.3+r(),r()*PI,'#c7aa7e4e');
+        if(!lit)return;
+        for(const [u,v,a] of [[304,175,.09],[442,340,PI+.06]]){
+          x.save(); x.translate(u,v);x.rotate(a);
+          fleck(x,0,-42,42,72,0,'#694627bd');fleck(x,0,68,34,38,0,'#513b26');
+          // The heel patch was cut from leaf-embossed leather.
+          x.fillStyle='#d5ad67';x.beginPath();x.moveTo(-17,86);
+          x.quadraticCurveTo(-26,50,17,46);x.quadraticCurveTo(23,86,-17,86);x.fill();
+          x.strokeStyle='#493422';x.lineWidth=3;x.beginPath();
+          x.moveTo(-22,91);x.lineTo(12,52);x.moveTo(-7,74);x.lineTo(-10,59);
+          x.moveTo(-6,74);x.lineTo(12,72);x.stroke(); x.restore();
+        }
+        x.save();x.translate(141,295);x.rotate(-.11);
+        x.beginPath();x.ellipse(0,0,50,136,0,0,PI*2);x.clip();
+        for(let i=-48;i<50;i+=10){x.fillStyle='#3b2b1a82';x.fillRect(i,-134,6,268);}
+        x.restore();
+      });
+    }
+    const lit=()=>!!G.Play?.cur?.st?.flags?.candle;
+    let last=lit();
+    const floor=traceDecal(.397,.339,rubbing(last));
+    floor.onBeforeRender=()=>{
+      if(lit()!==last){last=lit();floor.material.map=rubbing(last);}
+    };
+    return grp(floor);
+  }
   R('paper-templates', {
     name: '종이 발자국 본과 가위', room: RM.park, kind: 'hand', size: [0.4, 0.02, 0.34],
     desc: '7장 « un morceau de papier blanc, ouvrit une paire de ciseaux ». 루르타비유가 발자국에 대고 오린 본 2장(징 장화, 뾰족 구두)과 가위. 9장에서 다르작의 발과 같다는 것이 드러난다.',
     build: () => {
       const g = grp();
+      if(G.Play?.cur?.n===5)return atticDust();
       const a = mesh(new THREE.ShapeGeometry(soleShape(0.3, 0.11, false), 16), C.paper, -0.09, 0.002, 0.0, { rx: -H, rz: 0.12, t: 0.001, edges: true });
       const b = mesh(new THREE.ShapeGeometry(soleShape(0.28, 0.095, true), 16), 0xf2ede0, 0.06, 0.004, 0.02, { rx: -H, rz: -0.18, t: 0.001, edges: true });
       g.add(a, b);
@@ -584,8 +790,12 @@
       [-1, 1].forEach((s) => g.add(bx(0.07, wh, 0.06, C.whitewash, s * (ww / 2 + 0.035), yc, 0.03)));
       g.add(bx(ww + 0.24, 0.05, 0.14, C.stone, 0, y0 - 0.025, 0.07));
       if (!o.open) {
-        const st = ironShutterTex(o.blood);
-        [-1, 1].forEach((s) => g.add(frontBox(ww / 2 - 0.01, wh - 0.02, 0.012, 0x5c6458, st, s * ww / 4, yc, 0.008)));
+        // Leave the inside latch clean. The two leaves share a base finish,
+        // but only one exterior leaf carries a stain.
+        [-1, 1].forEach((s) => {
+          const st=ironShutterTex(o.blood && s>0 && G.Play?.cur?.n!==2);
+          g.add(frontBox(ww / 2 - 0.01, wh - 0.02, 0.012, 0x5c6458, st, s * ww / 4, yc, 0.008));
+        });
         g.add(bx(0.22, 0.025, 0.012, C.iron, 0, yc + 0.1, 0.02));
         g.add(bx(0.03, 0.05, 0.02, C.iron, 0.12, yc + 0.1, 0.025));
       }
@@ -600,7 +810,51 @@
         if (o.open) L.rotation.y = s * 1.35;
         g.add(L);
       });
-      if (o.blood) g.add(decal(0.4, 0.12, bloodTex('sill', 3), 0.3, y0 + 0.002, 0.08));
+      if(G.Play?.cur?.n===2){
+        const t=tex(o.blood?'sill-traces':'sill-ash',990,108,(x,w,h)=>{
+          const r=rng(222);
+          // Rear half sits beneath the sash. The near half must remain
+          // readable with the shutters closed, from inside the vestibule.
+          for(let i=0;i<4200;i++)fleck(x,12+r()*(w-24),r()*h,.3+r()*3,.3+r()*1.3,r()-.5,i%7?'#f3f0df9a':'#634d3b79');
+          if(!o.blood)return;
+          for(let i=0;i<108;i++){
+            const u=538+r()*166,v=31+r()*21;
+            x.fillStyle=i%4?'#53341ce0':'#a2764da8';
+            x.beginPath();x.moveTo(u,v);x.lineTo(u+2+r()*6,v);
+            x.lineTo(u+31+r()*22,73+r()*33);x.fill();
+          }
+          fleck(x,667,85,37,14,-.13,'#742017ef');
+          for(let i=0;i<4;i++){
+            const u=642+i*18,v=24+Math.abs(1.6-i)*11;
+            fleck(x,u,v,7,9,.18,'#972716ef');
+            for(let k=0;k<7;k++){
+              x.strokeStyle=k%3?'#6b110ae8':'#bf40259c';x.lineWidth=1+r()*1.8;
+              x.beginPath();x.moveTo(u-6+2*k,v+r()*4);
+              x.quadraticCurveTo(u-4+2*k,52,u-14+2*k,68+r()*10);x.stroke();
+            }
+          }
+        });
+        g.add(traceDecal(1.1,.12,t,0,y0+.002,.078));
+        // The top of the sill is edge-on at the initial inspection angle.
+        // In the isolated copy, show a perpendicular crop of the actual
+        // surface directly below the frame. Both phases share this crop.
+        g.addEventListener('added',function detail(){
+          g.removeEventListener('added',detail);
+          if(g.userData.spaceEntry||!g.userData.propDef)return;
+          const strip=tex(o.blood?'sill-smear-study':'sill-ash-study',768,288,(x,w,h)=>{
+            const r=rng(444);
+            const brass=x.createLinearGradient(0,0,w,h);
+            ['#4d2b17','#edc183','#83623f','#edc183','#603c21'].forEach((c,i)=>brass.addColorStop(i/4,c));
+            x.fillStyle='#302219';x.fillRect(0,0,w,h);
+            x.fillStyle=brass;x.fillRect(4,4,w-8,h-8);
+            x.fillStyle='#392c1e';x.fillRect(12,12,w-24,h-24);
+            x.fillStyle='#948578';x.fillRect(18,18,w-36,h-36);
+            for(let i=0;i<4000;i++)fleck(x,20+r()*(w-40),20+r()*(h-40),1+r()*2,r(),r()*PI,i%2?'#eadbc048':'#4e422e66');
+            x.drawImage(t.image,464,0,314,108,18,18,w-36,h-36);
+          });
+          fitStudy(g,card(1.39,.52,strip,0,y0-.345,.078));
+        });
+      }else if (o.blood) g.add(decal(0.4, 0.12, bloodTex('sill', 3), 0.3, y0 + 0.002, 0.08));
       return g;
     },
   });
@@ -630,6 +884,43 @@
       const g = grp(topBox(1.0, 0.025, 1.0, C.tomette, t, 0, 0.0125, 0));
       if (o.wet) g.add(decal(0.9, 0.8, tex('wet', 256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); const r = rng(5); for (let i = 0; i < 6; i++) { x.fillStyle = 'rgba(40,20,14,.28)'; x.beginPath(); x.ellipse(r() * w, r() * h, 30 + r() * 50, 15 + r() * 30, r() * 3, 0, 7); x.fill(); } }), 0, 0.027, 0));
       if (o.blood) g.add(decal(0.6, 0.3, bloodTex('floor', 7), 0.1, 0.028, -0.1));
+      if(o.wet===false && !o.blood && G.Play?.cur?.n===2){
+        const base=t.image;
+        g.addEventListener('added',function addSock(){
+          g.removeEventListener('added',addSock);
+          const p=g.userData.spaceEntry?.p;
+          if(p ? p.id!=='tiles' : !g.userData.propDef)return;
+          const t=tex('stocking',384,680,(x,w,h)=>{
+            const r=rng(47);
+            fleck(x,281,212,33,27,.19,'#64120a');
+            fleck(x,286,211,24,22,.19,'#9b2b16');
+            fleck(x,311,177,6,6,0,'#64120a');
+            x.beginPath();x.moveTo(113,122);
+            x.bezierCurveTo(138,59,257,85,269,178);
+            x.bezierCurveTo(291,248,220,351,236,476);
+            x.bezierCurveTo(266,648,83,610,136,464);
+            x.bezierCurveTo(173,334,62,217,113,122);
+            x.clip();x.fillStyle='#39231e98';x.fillRect(0,0,w,h);
+            x.lineCap='round';
+            for(let v=72;v<603;v+=10)for(let u=84;u<293;u+=13){
+              const a=u+5*Math.sin(v*.022+u*.003),b=v+3*Math.cos(u*.053);
+              x.strokeStyle=r()<.16?'#c7865982':a>177&&b<325?'#5d170f':'#271a17';
+              x.lineWidth=3+r()*3;
+              x.beginPath();x.moveTo(a-4,b);x.lineTo(a,b+7);x.lineTo(a+4,b);x.stroke();
+            }
+          });
+          // Crop the same tile and its stain together for inspection.
+          // The worn joints still pass under the print at the same points.
+          if(!p){
+            const crop=tex('tile-centre',416,416,(x,w,h)=>{
+              const k=768;
+              x.translate(w/2,h/2);x.drawImage(base,-k/2,-k/2,k,k);
+              x.rotate(.21);x.drawImage(t.image,-.1475*k,-.26*k,.295*k,.52*k);
+            });
+            g.add(traceDecal(.998,.998,crop,0,.027,0));
+          }else g.add(traceDecal(.295,.52,t,0,.027,0,-.21));
+        });
+      }
       return g;
     },
   });
@@ -678,20 +969,33 @@
     name: '세면실 먼지 바닥(장화·꾸러미 자국)', room: RM.vest, kind: 'floor', size: [1.2, 0.03, 1.0],
     desc: '11장: 한동안 닦지 않은 돌바닥 먼지 위에 나란히 놓인 장화 두 짝 자국(걸어온 자국 없음), 숯가루, « l’empreinte fraîche d’un lourd paquet rectangulaire » 와 끈 자국. 문지방 앞 피 한 방울(6장). 절도 동기의 물증.',
     build: () => {
-      const t = tex('lavdust', 480, 400, (x, w, h) => {
-        x.fillStyle = '#8f887a'; x.fillRect(0, 0, w, h);
-        x.strokeStyle = 'rgba(40,36,30,.5)'; x.lineWidth = 3; [[0, 190, w, 190], [230, 0, 230, 190], [140, 190, 140, h], [360, 190, 360, h]].forEach(([a, b, c, d]) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); });
-        x.fillStyle = 'rgba(200,195,180,.55)'; x.fillRect(0, 0, w, h);
-        x.globalCompositeOperation = 'destination-out';
-        solePath(x, 110, 140, 150, 56, false, 0.05); x.fill();
-        solePath(x, 175, 135, 150, 56, false, -0.03); x.fill();
-        x.globalCompositeOperation = 'source-over';
-        x.strokeStyle = 'rgba(120,115,100,.7)'; x.lineWidth = 2; solePath(x, 110, 140, 150, 56, false, 0.05); x.stroke(); solePath(x, 175, 135, 150, 56, false, -0.03); x.stroke();
-        x.fillStyle = 'rgba(25,22,20,.55)'; const r = rng(4); for (let i = 0; i < 160; i++) x.fillRect(80 + r() * 140, 60 + r() * 170, 2 + r() * 3, 2 + r() * 3);
-        x.globalCompositeOperation = 'destination-out'; x.fillRect(270, 210, 170, 120); x.globalCompositeOperation = 'source-over';
-        x.strokeStyle = 'rgba(110,105,92,.8)'; x.lineWidth = 2; x.strokeRect(270, 210, 170, 120);
-        x.strokeStyle = 'rgba(160,155,140,.9)'; x.lineWidth = 4; x.beginPath(); x.moveTo(270, 270); x.lineTo(440, 270); x.moveTo(355, 210); x.lineTo(355, 330); x.stroke();
-        x.fillStyle = 'rgba(105,18,12,.95)'; x.beginPath(); x.arc(70, h - 30, 8, 0, 7); x.fill(); x.beginPath(); x.arc(78, h - 22, 3, 0, 7); x.fill();
+      const t = tex('lavdust',960,800,(x)=>{
+        const r=rng(4);
+        x.scale(2,2); x.fillStyle='#b7aa96'; x.fillRect(0,0,480,400);
+        x.strokeStyle='#584c3880'; x.lineWidth=3;
+        for(const [u,v,a,b] of [[0,212,480,212],[240,0,240,212],[124,212,124,400],[360,212,360,400]]){
+          x.beginPath();x.moveTo(u,v);x.lineTo(a,b);x.stroke();
+        }
+        for(let i=0;i<8700;i++)fleck(x,r()*480,r()*400,.45+r()*1.75,.35+r(),r()*PI,i%3?'#f7e9d942':'#563e3260');
+        // Dust has been pressed into the stone. An alpha hole in an opaque
+        // box used to turn both contact patches black in the close-up.
+        x.fillStyle='#867767'; x.fillRect(249,167,201,144);
+        x.lineWidth=4; x.strokeStyle='#d4c7af'; x.strokeRect(248,166,203,146);
+        x.strokeStyle='#534339'; x.lineWidth=2; x.strokeRect(249,167,201,144);
+        x.fillStyle='#c0ad8e'; x.fillRect(249,232,201,6); x.fillRect(346,167,6,144);
+        x.fillStyle='#473c32'; x.fillRect(249,233,201,2); x.fillRect(347,167,2,144);
+        for(let i=0;i<520;i++)fleck(x,249+r()*201,167+r()*144,r()*2,.35+r(),r()*PI,'#3b30261e');
+        for(const [dx,z,ang] of [[79,145,.05],[170,143,-.03]]){
+          impression(x,r,{kind:'boot',L:176,W:70,dx,z,ang,right:dx>100},'soot');
+          for(let i=0;i<132;i++)fleck(x,dx+(r()-.5)*89,z+(r()-.5)*186,r()*2,r()*1.3,r()*PI,'#1815119c');
+        }
+        // The larger drop stops against the heel. The second has a full
+        // perimeter inside the dust-free patch. Preserve the gap.
+        x.save();x.beginPath();x.rect(142,230,61,42);x.clip();
+        fleck(x,173,229,21,17,.04,'#69150b');fleck(x,172,228,19,14,.04,'#ab291b');
+        fleck(x,168,234,8,1.7,.03,'#d55c37');x.restore();
+        fleck(x,167,121,11,11,0,'#69150b');
+        fleck(x,167,121,9,9,0,'#ad2615');fleck(x,164,118,4.7,3.5,-.48,'#d85934');
       });
       return grp(topBox(1.2, 0.025, 1.0, C.stoneDk, t, 0, 0.0125, 0));
     },
@@ -812,16 +1116,18 @@
     build: () => {
       const r = rng(19), top = [];
       for (let xx = 0; xx <= 512; xx += 24) top.push([xx, 40 + r() * 90]);
-      const t = tex('burnt', 512, 340, (x, w, h) => {
+      const t = tex('burnt', 1024, 680, (x) => {
+        const w=512,h=340; x.scale(2,2);
         x.clearRect(0, 0, w, h);
         const path = () => { x.beginPath(); x.moveTo(0, h); top.forEach(([a, b]) => x.lineTo(a, b)); x.lineTo(w, h); x.closePath(); };
         x.save(); path(); x.clip();
         paperBg(x, w, h, '#e6dcc0', 0.35);
         const gr = x.createLinearGradient(0, 30, 0, 210); gr.addColorStop(0, 'rgba(30,18,8,.95)'); gr.addColorStop(0.35, 'rgba(110,70,30,.55)'); gr.addColorStop(1, 'rgba(110,70,30,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-        x.fillStyle = '#2a2018'; x.font = 'italic 31px Georgia, serif';
-        x.fillText('… presbytère n’a rien perdu de son', 20, 190);
-        x.fillText('charme, ni le jardin de son éclat.', 20, 232);
-        x.font = 'italic 27px Georgia, serif'; x.fillText('23 octobre.', 300, 305);
+        x.fillStyle = '#302116'; x.font = 'italic 32px Georgia, serif';
+        x.fillText('… presbytère n’a rien perdu', 22, 171);
+        x.fillText('de son charme, ni le jardin', 30, 211);
+        x.fillText('de son éclat.', 42, 251);
+        x.font = 'italic bold 34px Georgia, serif'; x.fillText('23 octobre.', 276, 306);
         x.restore();
         x.strokeStyle = 'rgba(15,10,6,.95)'; x.lineWidth = 7; x.beginPath(); top.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke();
       });
@@ -1075,11 +1381,11 @@
       g.add(bx(w - 0.04, 0.1, d - 0.02, C.walnut, 0, cyc + h / 2 + 0.03, d / 2));
       [-1, 0, 1].forEach((i) => g.add(ell(0.035, 0.05, 0.012, C.oakDk, i * 0.045, cyc + h / 2 + 0.14 - Math.abs(i) * 0.03, d / 2 + 0.03, { rz: i * 0.5 })));
       [-1, 1].forEach((s) => g.add(ell(0.03, 0.06, 0.01, C.oakDk, s * 0.12, cyc - 0.05, d + 0.006, { rz: s * 0.3 })));
-      g.add(card(0.17, 0.17, clockDial(), 0, cyc - 0.04, d + 0.002, { alpha: true }));
+      g.add(card(0.21, 0.21, clockDial(), 0, cyc - 0.04, d + 0.002, { alpha: true }));
       const [hh, mm] = String(o.time || '00:30').split(':').map(Number);
       const hand = (len, wid, ang, z) => { const p = grp(bx(wid, len, 0.002, 0x15120e, 0, len / 2 - 0.01, 0, { t: 0.0008 })); p.position.set(0, cyc - 0.04, d + z); p.rotation.z = -ang; return p; };
-      g.add(hand(0.05, 0.007, ((hh % 12) + mm / 60) / 12 * 2 * PI, 0.006));
-      g.add(hand(0.072, 0.005, mm / 60 * 2 * PI, 0.009));
+      g.add(hand(0.062, 0.008, ((hh % 12) + mm / 60) / 12 * 2 * PI, 0.006));
+      g.add(hand(0.09, 0.006, mm / 60 * 2 * PI, 0.009));
       g.add(bl(0.006, C.brass, 0, cyc - 0.04, d + 0.01, { ink: false }));
       const door = bx(0.06, 0.065, 0.008, C.walnut, 0, cyc + 0.125, d + 0.004);
       if (o.cuckoo) { door.position.x = -0.05; door.position.z = d + 0.03; door.rotation.y = 1.3; g.add(ell(0.022, 0.018, 0.03, 0x7a6a4a, 0, cyc + 0.125, d + 0.035)); g.add(cone(0.006, 0.02, C.gold, 0, cyc + 0.128, d + 0.07, { rx: H })); }
@@ -1232,12 +1538,31 @@
     name: '엄지 없는 피 묻은 손자국', room: RM.yellow, kind: 'wall', size: [0.32, 0.42, 0.01],
     desc: '7장 « Quant au pouce, il manque ! », « Nous n’avons que la marque de la paume. » 손가락 길이가 고른 ‘이상한 손’ — 다친 손을 노란 벽에 짚고 닦다 미끄러진 자국과 흐린 자국들. 높이로 범인 키를 잰다(불 1.80 m). 중심 높이 1.62 m.',
     build: () => {
-      const t = tex('handprint', 256, 336, (x, w, h) => {
-        x.clearRect(0, 0, w, h); const r = rng(88), b = 'rgba(110,24,16,.88)';
-        x.fillStyle = b; x.beginPath(); x.ellipse(122, 196, 56, 72, 0.08, 0, 7); x.fill();
-        [0, 1, 2, 3].forEach((i) => { x.beginPath(); x.ellipse(72 + i * 34, 92, 13, 42, (i - 1.5) * 0.06, 0, 7); x.fill(); });
-        x.fillStyle = 'rgba(110,24,16,.45)'; for (let k = 0; k < 8; k++) x.fillRect(78 + k * 12, 250, 7, 30 + r() * 50);
-        x.fillStyle = 'rgba(110,24,16,.25)'; x.beginPath(); x.ellipse(210, 280, 30, 40, 0.3, 0, 7); x.fill(); x.beginPath(); x.ellipse(40, 300, 18, 24, -0.2, 0, 7); x.fill();
+      const t=tex('handprint',512,672,(x)=>{
+        const r=rng(88); x.scale(2,2);
+        // Four pads, no thumb. Vary the pressure, leaving pale seams
+        // between the heel of the hand and the pads above the palm.
+        const pad=(cx,cy,w,h,angle)=>{
+          x.save(); x.translate(cx,cy); x.rotate(angle);
+          for(let k=0;k<15;k++)fleck(x,0,k*3,w*(1-k*.019),h,0,'#62160f12');
+          fleck(x,0,0,w,h,0,'#68140ec7');
+          for(let i=0;i<290;i++){
+            const a=r()*2*PI,b=Math.sqrt(r())*1.04;
+            fleck(x,w*b*Math.cos(a),h*b*Math.sin(a),r()*1.4+.25,r()*.9+.25,a,i%3?'#390e0e5e':'#af49354d');
+          }
+          x.restore();
+        };
+        pad(95,191,29,62,-.22); pad(147,190,32,58,.18); pad(123,146,56,18,.04);
+        for(let i=0;i<4;i++){
+          const u=73+34*i,a=(i-1.5)*.064;
+          pad(u,71+(i%2)*3,12,24,a);pad(u-29*a,110,11,12,a);
+        }
+        for(let i=0;i<82;i++){
+          const u=71+r()*104;
+          x.fillStyle=i%4?'#69120d55':'#4d0d0d7a';x.fillRect(u,218+r()*15,1+r()*2,r()*78);
+        }
+        x.globalCompositeOperation='destination-out';
+        for(let j=0;j<80;j++)fleck(x,68+r()*112,70+r()*180,r()*1.2,2+r()*4,.05,'#0006');
       });
       return grp(card(0.32, 0.42, t, 0, 1.62, 0.004, { alpha: true }));
     },
@@ -1248,6 +1573,37 @@
     desc: '3·7장: 둥근 구멍 두 개 — 벽(손자국 근처, 수평으로 쏜 18시의 총알)과 천장(0시 30분 떨어진 권총이 저절로 발사). 벽용은 o.y(기본 1.70 m). 천장용은 엔진이 x축으로 -90° 돌려 3.2 m에 붙인다.',
     build: (o = {}) => {
       const y = o.y || 1.7;
+      if(y===1.25){
+        const shot=tex('buckshot',224,224,(x)=>{
+          const r=rng(721);
+          for(const [u,v,s] of [[104,104,19],[74,51,11],[170,79,12],[46,141,15],[141,172,13],[96,155,8]]){
+            x.save();x.translate(u,v);x.rotate(r()*.7-.35);
+            for(let i=0;i<5;i++){
+              const a=r()*PI*2;
+              x.save();x.rotate(a);
+              x.beginPath();x.moveTo(s*.57,0);x.lineTo(s*1.4,2);
+              x.lineTo(s*(1.4+r()*1.15),r()*10-5);
+              x.lineWidth=.7+r();x.strokeStyle='#342113bf';x.stroke();
+              x.restore();
+            }
+            const chips=Array.from({length:19},()=>.68+r()*.53);
+            for(const [k,dy,c] of [[1.35,0,'#583727'],[1.21,1.2,'#c1956a'],[.99,-1,'#674431'],[.76,-2,'#1f130e']]){
+              x.beginPath();
+              chips.forEach((v,j)=>{
+                const a=2*PI*j/chips.length;
+                x.lineTo(Math.cos(a)*s*k*v,Math.sin(a)*s*k*v*.91+dy);
+              });
+              x.fillStyle=c;x.fill();
+            }
+            for(let i=0;i<30;i++){
+              const a=r()*2*PI,d=s*(1+r()*.76);
+              fleck(x,d*Math.cos(a),d*Math.sin(a),.3+r(),.4+r(),a,i%2?'#e3be91be':'#5d3724cb');
+            }
+            x.restore();
+          }
+        });
+        return grp(card(.07,.07,shot,0,y,.003,{alpha:true}));
+      }
       const g = grp(card(0.07, 0.07, holeTex(), 0, y, 0.003, { alpha: true }));
       g.add(torus(0.008, 0.0015, 0xd8cdb4, 0, y, 0.004, { seg: 12, t: 0.0008 }));
       return g;
@@ -1657,6 +2013,9 @@
           const cb = tex('cartridges', 160, 96, (x, w, h) => { x.fillStyle = '#b8a26a'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d1a16'; x.textAlign = 'center'; x.font = 'bold 18px Georgia, serif'; x.fillText('CARTOUCHES', w / 2, 38); x.font = '16px Georgia, serif'; x.fillText('à broche — 7 m/m', w / 2, 66); });
           g.add(topBox(0.1, 0.035, 0.06, 0xb8a26a, cb, -0.2, 0.623, D / 2 - 0.12 + dz));
           const wrapC = cloth(0.22, 0.16, T.mat(0x8a7a62, { side: THREE.DoubleSide }), 0.02, 21); wrapC.position.set(0.12, 0.607, D / 2 - 0.15 + dz); g.add(wrapC);
+          // One hair lies across the inside rail only after the drawer opens.
+          const strand=tube([[.391,.751,.243],[.392,.752,.323],[.385,.756,.399],[.376,.791,.441],[.373,.796,.488],[.359,.751,.496],[.315,.723,.496],[.294,.742,.496]],.0023,0xfad07c,{ink:false,rs:5,seg:28});
+          strand.userData.noPick=true;g.add(strand);
         }
       });
       g.add(cy(0.004, 0.004, 0.16, 0xe8e2d4, 0.15, Hh + 0.04, 0.0, { rz: H, ry: 0.4 }));
@@ -1741,7 +2100,8 @@
     desc: '9장: 연못가에서 큰 장화 자국이 끊기고 이어지는 « 말끔한 신사 구두 » 자국 — 다르작의 발자국과 똑같다(라르상이 다르작의 발 본으로 맞춘 구두, 27장). 에피네 큰길 쪽 오솔길로. 15장 갤러리 카펫의 진흙 자국도 같은 구두.',
     build: () => {
       const steps = [0, 1, 2, 3].map((i) => ({ kind: 'shoe', L: 0.28, W: 0.095, dx: i % 2 ? 0.07 : -0.07, z: 0.3 + i * 0.68, ang: i % 2 ? 0.05 : -0.05 }));
-      return grp(decal(0.45, 2.6, trailTex('shoe', 2.6, steps, { fill: 'rgba(32,24,16,.7)', nail: 'rgba(15,10,6,.85)', rim: 'rgba(70,52,34,.5)', seed: 9 })));
+      const t=trailTex('shoe',2.6,steps,{width: 0.45,seed:9});
+      return trailStudy(traceDecal(.45,2.6,t,0,.007,0,PI),'heel',.07,.98,.415);
     },
   });
 
@@ -1750,9 +2110,9 @@
     desc: '23장 « La double piste »: 투박한 장화(자크)와 말끔한 구두가 나란히 안뜰 → 떡갈나무 숲 → 연못가 → 에피네 큰길로. 말끔한 쪽은 여자치고 길고 큰 마티외 부인의 발(27장) — 한쪽 엄지발가락 크기가 다르다.',
     build: () => {
       const steps = [];
-      for (let i = 0; i < 4; i++) steps.push({ kind: 'boot', L: 0.29, W: 0.11, dx: -0.2 + (i % 2 ? 0.07 : -0.07), z: 0.3 + i * 0.68, ang: 0.03 });
-      for (let i = 0; i < 5; i++) steps.push({ kind: 'shoe', L: 0.27, W: 0.085, dx: 0.2 + (i % 2 ? 0.06 : -0.06), z: 0.22 + i * 0.55, ang: -0.04 });
-      return grp(decal(0.8, 2.6, trailTex('double', 2.6, steps, { fill: 'rgba(32,24,16,.7)', nail: 'rgba(12,9,6,.85)', rim: 'rgba(70,52,34,.5)', seed: 12 })));
+      for (let i=0;i<4;i++)steps.push({kind:'boot',L: 0.29,W: 0.11,dx:-.2+(i%2? 0.07:-.07),right:!!(i%2),intact:true,z: 0.3+i*.68,ang: 0.03});
+      for (let i=0;i<5;i++)steps.push({kind:'shoe',L: 0.27,W: 0.085,dx: 0.2+(i%2? 0.06:-.06),right:!!(i%2),z: 0.22+i*.55,ang:-.04});
+      return grp(traceDecal(.8,2.6,trailTex('double',2.6,steps,{width: 0.8,seed:12})));
     },
   });
 
@@ -1765,13 +2125,18 @@
         x.strokeStyle = 'rgba(30,22,15,.55)'; x.lineWidth = 18; x.beginPath(); x.moveTo(110, h);
         for (let y = h; y >= 0; y -= 40) x.lineTo(110 + Math.sin(y / 180) * 14, y); x.stroke();
         x.strokeStyle = 'rgba(15,10,6,.35)'; x.lineWidth = 3; for (let y = 0; y < h; y += 14) { const xx = 110 + Math.sin(y / 180) * 14; x.beginPath(); x.moveTo(xx - 7, y); x.lineTo(xx + 7, y + 6); x.stroke(); }
-        [0, 1, 2, 3].forEach((i) => { solePath(x, 230 + (i % 2 ? 30 : -10), h - 180 - i * 360, 140, 48, true, 0.05); x.fillStyle = 'rgba(32,24,16,.6)'; x.fill(); });
+        const r=rng(91);
+        fleck(x,100,1057,13,36,.05,'#281c1290');
+        for(let j=0;j<5;j++){
+          x.fillStyle='#c7a16b85';x.fillRect(88+r()*4,1036+j*9,18,1.8);
+        }
+        for(let i=0;i<4;i++)impression(x,r,{kind:'shoe',dx:230+(i%2?30:-10),z:h-180-i*360,L:140,W:48,right:!!(i%2),ang: 0.05});
       });
-      return grp(decal(0.6, 3.0, t));
+      return trailStudy(traceDecal(.6,3,t,0,.007,0,PI),'tyre',.028,1.055,.59);
     },
   });
 
-  function godillot(wet) {
+  function godillot(wet,right) {
     const g = grp(), lc = wet ? 0x2a1d14 : C.leather;
     g.add(bx(0.11, 0.025, 0.3, 0x1c1a18, 0, 0.0125, 0));
     g.add(bx(0.085, 0.03, 0.075, 0x1c1a18, 0, 0.015, -0.11));
@@ -1779,15 +2144,50 @@
     g.add(bx(0.095, 0.08, 0.1, lc, 0, 0.065, -0.085));
     g.add(cy(0.05, 0.055, 0.1, lc, 0, 0.15, -0.07, { seg: 12 }));
     g.add(bx(0.04, 0.09, 0.012, lc, 0, 0.14, -0.02, { rx: -0.3 }));
-    [0.1, 0.13, 0.16].forEach((y) => g.add(bx(0.06, 0.004, 0.004, 0x1a1410, 0, y, -0.02 - (y - 0.1) * 0.3, { t: 0.0008 })));
+    // Put studs on the underside, aligned with the plaster impression.
+    for(const [u,v] of studs){
+      if(right && u===12 && v===51)continue;
+      g.add(cy(.0055,.0055,.004,C.steel,u*.00215,.001,-v*.00247,{ink:false,seg:8}));
+    }
     for (let i = 0; i < 6; i++) [-1, 1].forEach((s) => g.add(bl(0.0035, C.steel, s * 0.052, 0.006, -0.12 + i * 0.05, { ink: false })));
-    if (wet) { const r = rng(3); for (let i = 0; i < 5; i++) g.add(ell(0.006, 0.008, 0.006, 0x5a6a6a, (r() - 0.5) * 0.1, 0.05 + r() * 0.1, 0.06 + r() * 0.03, { ink: false })); g.add(ell(0.03, 0.015, 0.03, C.mud, 0.02, 0.03, 0.1)); }
+    if(wet){
+      // Anchor each bead to the ellipsoid of the toe even after the
+      // right boot has been turned up to display its sole.
+      for(const [u,v,s] of [[-.57,.41,.003],[.12,.63,.0036],[.25,.62,.002],[-.32,.23,.004],[.52,.34,.0022]]){
+        const y=.059+.05*Math.sqrt(1-u*u-v*v);
+        g.add(ell(s,s*.84,s*1.25,0x657576,u*.055,y,.04+v*.11,{ink:false}));
+      }
+      g.add(ell(.03,.015,.03,C.mud,.02,.03,.1));
+    }
     return g;
   }
   R('old-boots', {
     name: '자크의 낡은 징 장화(연못에서 건진 것)', room: RM.pond, kind: 'hand', size: [0.3, 0.2, 0.33],
     desc: '1·11·27장 « une vieille paire de godillots »: 자크가 다락 구석에 버려 두었다가 숯 굽는 친구에게 주려고 손수건에 싸 둔 장화. 라르상이 훔쳐 신고 와 세면실에 벗어 두었다가, 도주 때 연못가에서 벗어 돌로 가라앉힌다. 밑창에 숯가루. 상태: o.wet 면 연못에서 건져 젖고 진흙 묻은 모습(11장 라르상이 던진 것).',
-    build: (o = {}) => { const a = godillot(!!o.wet), b = godillot(!!o.wet); a.position.x = -0.07; b.position.set(0.075, 0, 0.01); b.rotation.y = -0.25; return grp(a, b); },
+    build: (o = {}) => {
+      const a=godillot(!!o.wet,true),b=godillot(!!o.wet,false);
+      a.position.x=-.07;b.position.set(.075,0,.01);b.rotation.y=-.25;
+      const pair=grp(a,b);
+      if(o.wet)pair.addEventListener('added',function recovered(){
+        pair.removeEventListener('added',recovered);
+        if(pair.userData.spaceEntry||!pair.userData.propDef)return;
+        // The original depression is .36 by .26 m. In the isolated
+        // examination lay out the removed weight beside the two boots.
+        const slab=grp(),r=rng(71);
+        const outline=shape([[-.18,-.097],[-.156,-.13],[.128,-.13],[.18,-.104],[.18,.086],[.14,.13],[-.151,.13],[-.18,.106]]);
+        const block=extrude(outline,.103,0x70695a,0,.052,0,{rx:-H,t:.0013});
+        slab.add(block);
+        for(let i=0;i<14;i++)slab.add(ell(.004+r()*.022,.001+r()*.002,.003+r()*.008,i%3?0x4d483d:0x92856a,r()*.29-.145,.103,r()*.2-.1,{ink:false}));
+        for(const u of [-.067,-.055,.072]){
+          slab.add(tube([[u,-.002,.113],[u,.004,.132],[u,.098,.132],[u,.106,.117],[u,.106,-.119],[u,.095,-.132],[u,.007,-.132],[u,-.002,-.115],[u,-.002,.113]],.0046,0xb49b71,{ink:false,rs:5,seg:42}));
+        }
+        slab.rotation.y=H;slab.position.set(-.287,0,0);
+        fitStudy(pair,slab,()=>{
+          a.rotation.x=-H;a.position.set(-.07,.15,.10);
+        });
+      });
+      return pair;
+    },
   });
 
   R('larsan-cane', {
@@ -2032,8 +2432,31 @@
     name: '숯 굽는 마을의 검은 길(숯가루)', room: RM.hut, kind: 'floor', size: [1.75, 0.6, 4.0],
     desc: '10장: 숲속 숯 굽는 사람들의 오두막 옆, 그을음으로 검은 좁은 길 — 범인의 장화 밑창 검은 가루가 여기서 왔다(에피네에서 글랑디에로 바로 오는 지름길). 바퀴 홈, 숯 덩이, 숯 자루.',
     build: () => {
-      const t = tex('sootpath', 256, 720, (x, w, h) => { x.clearRect(0, 0, w, h); const r = rng(16); x.fillStyle = 'rgba(25,22,20,.85)'; x.beginPath(); x.moveTo(30, 0); x.lineTo(w - 30, 0); x.lineTo(w - 10, h); x.lineTo(10, h); x.closePath(); x.fill(); x.strokeStyle = 'rgba(5,5,5,.6)'; x.lineWidth = 10; [70, w - 70].forEach((xx) => { x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx + 8, h); x.stroke(); }); for (let i = 0; i < 300; i++) { x.fillStyle = r() > 0.5 ? 'rgba(10,10,10,.6)' : 'rgba(60,50,40,.4)'; x.fillRect(r() * w, r() * h, 2 + r() * 3, 2 + r() * 3); } });
-      const g = grp(decal(1.4, 4.0, t, -0.17, 0.003, 0));
+      const t=tex('sootpath',448,1280,(x,w,h)=>{
+        // Wheel ruts meet at the same points along adjacent sections.
+        const r=rng(16);
+        for(let y=0;y<h;y+=2){
+          const inset=23+9*Math.sin(y*2*PI/h)+9*Math.sin(y*8*PI/h)+r()*8;
+          const g=x.createLinearGradient(0,0,w,0);
+          g.addColorStop(0,'#1e191200');g.addColorStop(.16,'#393631e8');
+          g.addColorStop(.78,'#302f2cf7');g.addColorStop(1,'#16151400');
+          x.fillStyle=g; x.fillRect(inset,y,w-2*inset,2);
+        }
+        for(const u of [118,w-118]){
+          x.beginPath();
+          for(let j=0;j<=64;j++)x.lineTo(u+Math.sin(j*PI/16)*5,j*h/64);
+          for(const [weight,color] of [[29,'#978d78a0'],[18,'#0c0c0bea'],[7,'#1a1715']]){
+            x.lineWidth=weight;x.strokeStyle=color;x.stroke();
+          }
+        }
+        for(let i=0;i<4300;i++){
+          const u=r()*w,v=r()*h,sz=1+r()**4*8;
+          const inRut=Math.abs(Math.abs(u-w*.5)-(w*.5-118))<15;
+          fleck(x,u,v,sz,.55*sz,r()*PI,inRut?'#63544170':'#100f0ed2');
+          if(!inRut&&sz>4)fleck(x,u,v-1,sz*.66,sz*.23,-.5,'#a49f96b0');
+        }
+      });
+      const g=grp(traceDecal(1.4,4,t,-.17,.005));
       const r = rng(22); for (let i = 0; i < 10; i++) g.add(bx(0.03 + r() * 0.04, 0.025, 0.03 + r() * 0.03, 0x161412, -0.7 + r() * 1.1, 0.0125, -1.8 + r() * 3.6, { ry: r() * 3 }));
       g.add(ell(0.25, 0.28, 0.2, 0x6a5a42, 0.58, 0.28, 1.2));
       g.add(cy(0.06, 0.1, 0.08, 0x6a5a42, 0.58, 0.58, 1.2)); g.add(torus(0.065, 0.008, 0xb8a882, 0.58, 0.56, 1.2, { rx: H }));
@@ -2062,7 +2485,7 @@
       g.add(topBox(0.9, 0.006, 3.0, C.carpet, rt, 0, 0.023, 0, { t: 0.002 }));
       if (o.mud) {
         const steps = [0, 1, 2, 3].map((i) => ({ kind: 'shoe', L: 0.28, W: 0.095, dx: i % 2 ? 0.07 : -0.07, z: 0.4 + i * 0.7 }));
-        g.add(decal(0.5, 3.0, trailTex('galmud', 3.0, steps, { fill: 'rgba(62,44,26,.72)', nail: 'rgba(40,28,16,.85)', rim: 'rgba(90,66,40,.45)', seed: 14 }), 0, 0.0265, 0));
+        g.add(traceDecal(.5,3,trailTex('galmud',3,steps,{soil:'rug',seed:14}),0,.027,0));
       }
       return g;
     },
@@ -2559,8 +2982,61 @@
     name: '큰 검은 숄', room: RM.court, kind: 'hand', size: [0.62, 0.1, 0.48],
     desc: '23·27장 « enveloppée dans un grand châle noir qui lui servait autant que possible à dissimuler sa personnalité » — 자크가 본 ‘검은 유령’의 정체(마티외 부인). 산지기와의 밀회 신호로 고양이 울음을 흉내 냈다. 술 달린 검은 모직 숄.',
     build: () => {
-      const t = tex('shawl', 256, 200, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#16161a'; x.fillRect(12, 12, w - 24, h - 24); x.strokeStyle = '#2e2e36'; x.lineWidth = 6; x.strokeRect(22, 22, w - 44, h - 44); x.strokeStyle = '#16161a'; x.lineWidth = 2; for (let i = 0; i < w; i += 5) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 1, 12); x.moveTo(i, h); x.lineTo(i + 1, h - 12); x.stroke(); } });
-      return grp(cloth(0.62, 0.48, T.mat(0xffffff, { map: t, side: THREE.DoubleSide, transparent: true, alphaTest: 0.3 }), 0.1, 31, { peak: 0.8 }));
+      // Match the thread and woven border in both scenes. Only torn
+      // fringe remains at the fence. There is no blood on either piece.
+      const torn=G.Play?.cur?.n===10;
+      const t=tex(torn?'shawl-torn':'shawl',620,480,(x,w,h)=>{
+        const r=rng(204);
+        if(torn)x.translate(0,-153);
+        const weave=()=>{
+          x.fillStyle='#191923'; x.fillRect(14,44,w-28,h-88);
+          for(let i=16;i<w-14;i+=3){
+            x.fillStyle=i%2?'#66657854':'#0909107a';x.fillRect(i,44,1,h-88);
+          }
+          for(let i=45;i<h-44;i+=4){
+            x.fillStyle='#8883912e';x.fillRect(14,i,w-28,1);
+          }
+          for(let j=0;j<6;j++){
+            const d=j*4+18;
+            x.strokeStyle=j===3?'#777182':'#4b4958';x.lineWidth=j===3?3:1;
+            x.strokeRect(d,d+30,w-d*2,h-d*2-60);
+          }
+        };
+        if(torn){
+          x.save(); x.beginPath(); x.moveTo(67,467);x.lineTo(67,360);
+          for(let i=67;i<567;i+=7)x.lineTo(i,332+Math.sin(i/38)*13+r()*36);
+          x.lineTo(567,467);x.closePath();x.clip();weave();x.restore();
+        }else weave();
+        for(let i=torn?67:19;i<(torn?566:604);i+=12){
+          for(const y of torn?[436]:[44,436]){
+            x.save();x.translate(i,y);if(y===44)x.rotate(PI);
+            fleck(x,0,2,5,5,0,'#3f3b46');
+            for(let j=-2;j<=2;j++){
+              x.strokeStyle=j%2?'#201e27':'#4f4a59';x.lineWidth=2;
+              x.beginPath();x.moveTo(0,2);x.quadraticCurveTo(j-4,18,j*2+r()*7,29+r()*12);x.stroke();
+            }
+            x.restore();
+          }
+        }
+        if(torn)return;
+        for(let i=0;i<45;i++)fleck(x,110+r()*170,314+r()*80,4+r()*17,6+r()*12,r()*PI,'#07071165');
+        x.translate(440,395);x.rotate(-.56);
+        x.beginPath();x.moveTo(0,52);
+        for(const side of [1,-1]){
+          if(side<0)x.lineTo(0,-49);
+          for(let j=0;j<5;j++){
+            const k=side>0?j:4-j;
+            const y=side>0?40-j*18:-34+j*18;
+            x.quadraticCurveTo(side*(29+6*Math.sin(k)),y-9*side,side*10,y-18*side);
+          }
+        }
+        x.closePath(); x.fillStyle='#926533'; x.fill();
+        x.strokeStyle='#d7a568';x.lineWidth=2; x.beginPath(); x.moveTo(0,-48);x.lineTo(0,61);
+        for(let y=-26;y<=38;y+=16)for(const d of [-1,1]){x.moveTo(0,y);x.lineTo(d*14,y-12);}
+        x.stroke();
+      });
+      const m=cloth(.62,.48,T.mat(0xffffff,{map:t,side:THREE.DoubleSide,transparent:true,alphaTest: 0.3}),torn? 0.026: 0.1,31,{peak: 0.8,ink:false});
+      return grp(m);
     },
   });
 

@@ -19,12 +19,16 @@ G.Cards = (() => {
   function collected(themeId) {
     const list=box(themeId);
     if(themeId!=='01-yellow-room')return list;
+    const rooms=G.ROOMS?.[themeId];
     const st=G.Save.theme(themeId).states?.[1];
-    const room=G.ROOMS?.[themeId]?.[1];
-    if(!room||!st)return list;
+    // Old saves keep their discovery metadata. Read current wording only
+    // for an existing card with a matching room and ID.
     return list.filter(c=>{
-      const src=room.cards.find(x=>x.id===c.id);
-      return !src||!!(st.seen?.[src.at]&&(!src.if||st.flags?.[src.if]));
+      const src=rooms?.[1]?.cards?.find(x=>x.id===c.id);
+      return !st||!src||!!(st.seen?.[src.at]&&(!src.if||st.flags?.[src.if]));
+    }).map(c=>{
+      const src=rooms?.[c.n]?.cards?.find(x=>x.id===c.id);
+      return src?{...c,title:src.title,text:plain(src.text)}:c;
     });
   }
   const defOf=(themeId,id)=>collected(themeId).find(c=>c.id===id);

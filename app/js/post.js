@@ -50,8 +50,8 @@ G.Post=(()=>{
     delete data.mailStep;baseline=null;save();
     G.Play.start(id,t.mail19.inside?3:2);
   }
-  // Only the committed view changes after a floor trip or a manual drag.
-  // An automatic approach, followed by closing the record, does not count.
+  // Only the committed view changes after walking or a manual drag.
+  // An inspection, followed by closing the record, does not count.
   function track(c,m){
     const {fpx:x,fpz:z,yaw,viewPitch:pitch}=c.st;
     if(!Number.isFinite(x+z+yaw+pitch))return;
@@ -99,13 +99,17 @@ G.Post=(()=>{
   }
   function field(m,office=false){
     if(!m.look)return '화면을 끌어 '+(office?'사무소를':'정류장을')+' 둘러보세요.';
-    if(!m.walk)return '빈 바닥을 눌러 자리를 옮겨 보세요.';
+    if(!m.walk)return '왼쪽 스틱을 밀어 걸어 보세요.';
   }
   function guide(c,m){
-    if(c.n===2)return field(m)||(!m.stamp?'초록 벤치를 찾아 운행표를 누르세요.':'분류실 문을 눌러 들어가세요.');
+    const close=G.Space.practiceClose;
+    if(c.n===2)return field(m)||(!m.stamp?
+      close('slip')?'초록 벤치의 운행표를 눌러 보세요.':'스틱으로 초록 벤치에 다가가세요.':
+      close('entry')?'분류실 문을 눌러 들어가세요.':'스틱으로 분류실 문에 다가가세요.');
+    if(!m.checked&&!close('clock'))return '벽시계 가까이 걸어가세요.';
     if(!m.clock)return '벽시계를 눌러 도착 시각을 살펴보세요.';
-    if(!m.checked)return '벽시계를 다시 눌러 수첩을 펼치세요.';
-    return '책상 서랍을 눌러 보세요.';
+    if(!m.checked)return '벽시계를 눌러 운행표와 대조하세요.';
+    return close('ledger')?'책상 서랍을 눌러 보세요.':'스틱으로 책상에 다가가세요.';
   }
   function tick(c){
     if(!isCase(c)||!mail())return;
@@ -132,9 +136,12 @@ G.Post=(()=>{
         function render(){
           root.classList.toggle('back',side);
           root.dataset.side=side?'back':'front';
-          surface.innerHTML=side?'<div class="mail-back">'+seal()+'<div>우편국 소인</div></div>':printed();
-          note.textContent=!m.zoom?'두 손가락을 벌려 운행표를 확대하세요.':!side?'운행표를 옆으로 밀어 뒤집어 보세요.':'뒷면의 도장을 눌러 수첩에 옮기세요.';
-          action.textContent=!m.zoom?'확대하기':side?'수첩에 옮기기':'뒤집기';
+          const rubbed=m.rubbing||m.stamp;
+          const blank='<span class="mail-seal mail-faint" aria-hidden="true"></span>';
+          surface.innerHTML=side?'<div class="mail-back">'+(rubbed?seal():blank)+'<div>'+(rubbed?'우편국 소인':'눌린 자국')+'</div></div>':printed();
+          note.textContent=!m.zoom?'두 손가락을 벌려 운행표를 확대하세요.':!side?'운행표를 옆으로 밀어 뒤집어 보세요.':
+            !rubbed?'연필로 자국을 떠 보세요.':'도장을 눌러 수첩에 옮기세요.';
+          action.textContent=!m.zoom?'확대하기':!side?'뒤집기':!rubbed?'본뜨기':'수첩에 옮기기';
           G.Typeset?.apply(note);
         }
         function panTo(){
@@ -155,6 +162,14 @@ G.Post=(()=>{
         }
         function stampPage(){
           if(!live(c)||!m.zoom||!side||!root.isConnected)return;
+          if(!m.rubbing&&!m.stamp){
+            m.rubbing=true;save();render();G.Sound?.play('rustle');
+            if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
+              root.querySelector('.mail-seal').animate?.(
+                [{clipPath:'inset(0 0 100% 0)',opacity:.1},{clipPath:'inset(0)',opacity:1}],
+                {duration:440,easing:'ease-out'});
+            return;
+          }
           m.stamp=true;save();G.Sound?.play('tap');G.UI.hide();
         }
         function primary(){if(!m.zoom)zoom(1.35);else if(side)stampPage();else flip()}
@@ -195,7 +210,8 @@ G.Post=(()=>{
     const m=mail();
     if(!m.stamp)return sheet('추리 수첩','<p>아직 옮겨 적은 기록이 없습니다.</p>',[{label:'돌아가기'}]);
     if(!m.clock)return sheet('추리 수첩',seal()+printed(),[{label:'돌아가기'}]);
-    const line=m.checked?'표시한 줄은 다시 고를 수 있어요.':'도착 시각과 맞는 줄을 눌러 표시하세요.';
+    const compare=i=>routeOf(i)===address?'시계와 같은 시각이에요.':'시계와 시각이 달라요. 다시 대조해 보세요.';
+    const line=m.checked?compare(m.choice):'도착 시각과 맞는 줄을 눌러 표시하세요.';
     sheet('추리 수첩','<div class="mail-pair"><div class="mail-evidence">'+dialFace+
       '<strong>도착 '+arrival+'</strong>'+seal()+'</div><div class="mail-choices">'+lines.map(([t,r],i)=>
       '<button type="button" data-row="'+i+'" aria-pressed="'+(m.choice===i)+'"><time>'+t+'</time><span>'+r+'</span></button>').join('')+
@@ -208,7 +224,7 @@ G.Post=(()=>{
           m.checked=true;m.choice=i;save();
           rows.forEach((v,k)=>v.setAttribute('aria-pressed',String(k===i)));
           const p=body.querySelector('.mail-instruction');
-          p.textContent='표시한 줄은 다시 고를 수 있어요.';G.Typeset?.apply(p);G.Sound?.play('rustle');
+          p.textContent=compare(i);G.Typeset?.apply(p);G.Sound?.play('rustle');
         });
       },'mail-notes');
   }
@@ -292,7 +308,7 @@ G.Post=(()=>{
     }else if(c.n===3&&p.id==='clock'){
       m.clock=true;save();
       sheet('벽시계','<div class="mail-evidence">'+dialFace+'<p>'+p.look+'</p></div>',
-        [{label:'수첩 펼치기',primary:true,onClick:()=>notes(c)}]);
+        [{label:'수첩에서 대조하기',primary:true,onClick:()=>notes(c)}]);
     }else if(c.n===3&&p.id==='ledger')drawer(c,p,solve);
     else return false;
     return true;
@@ -301,7 +317,7 @@ G.Post=(()=>{
     sheet('다음 한 걸음','<p>'+guide(c,mail())+'</p>',[{label:'계속 조사'}]);
   }
   function confident(){
-    (G.Save.data.how2||={}).observe19=true;
+    (G.Save.data.how2||={}).walkYellow=true;
   }
   function exit(done){
     if(card)card.hidden=true;
@@ -313,7 +329,7 @@ G.Post=(()=>{
     t.journal=t.journal.filter(e=>e.n!==2&&e.n!==3);save();
     G.FX?.solve();
     sheet('서랍 안의 악보','<div class="mail-score" aria-hidden="true"><i>♩</i><i>♪</i><i>♫</i><i>♩</i><i>♪</i></div>'+
-      '<p>접힌 악보 사이에 편지가 끼워져 있다.</p><div class="paper">첫 무대에 서는 딸에게.\n떨리면 맨 앞줄을 보렴. 아빠가 앉아 있을게.</div><p>첫 음이 울리기 전, 소녀는 맨 앞줄을 보고 웃었다.</p>',
+      '<p>접힌 악보 사이에 편지가 끼워져 있다.</p><div class="paper">첫 무대에 서는 딸에게.\n떨리면 <span style="white-space:nowrap">맨 앞줄을</span> 보렴. 아빠가 앉아 있을게.</div><p>첫 음이 울리기 전, 소녀는 <span style="white-space:nowrap">맨 앞줄을</span> 보고 웃었다.</p>',
       [{label:G.Themes.picksLeft()?'책 고르기':'서재로',primary:true}],null,'mail-end');
     // A fast drawer pull can leave the following touch without a click.
     // Retain the native button action. Retry only a completed single tap on

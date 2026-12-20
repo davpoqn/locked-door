@@ -12,7 +12,7 @@ G.registerRoom('00-tutorial', 1, {
   ambience: ['clock'],
   lights: [{ at: [2.2, 1.9, 1.7], color: '#ffd9a0', power: 1.1, range: 4.5 }],
   items: {
-    key: { name: '놋쇠 열쇠', model: '01-yellow-room:brass-key', look: '손때 묻은 놋쇠 열쇠. 사무소 문 열쇠다. 「손에 들기」 한 뒤 쓸 곳(문)을 누르면 써 본다.' },
+    key: { name: '놋쇠 열쇠', model: '01-yellow-room:brass-key', look: '손때 묻은 놋쇠 열쇠. 사무소 문에 맞을 것 같다.' },
   },
   props: [
     { model: '12-crystal-stopper:study-carpet', at: [2.2, 2.2], rot: 0, deco: true },
@@ -38,11 +38,14 @@ G.registerRoom('00-tutorial', 1, {
       look: '잠긴 문. 놋쇠 열쇠 구멍이 있다.',
       looks: [{ if: 'door_open', text: '문이 열렸다. 복도 끝에 선생님의 서재가 보인다.' }],
       use: { key: { set: 'door_open', consume: true, say: '열쇠를 꽂아 돌리자 철컥, 문이 열렸다.' } },
-      actions: [{ label: '서재로 나간다', if: 'door_open', solve: true, primary: true, say: '문을 열고 복도로 나섰다.' }] },
+      actions: [
+        { label: '놋쇠 열쇠로 열기', if: 'has:key&!door_open', set: 'door_open', drop: 'key', primary: true, say: '열쇠를 꽂아 돌리자 철컥, 문이 열렸다.' },
+        { label: '서재로 나간다', if: 'door_open', solve: true, primary: true, say: '문을 열고 복도로 나섰다.' }
+      ] },
   ],
   hints: [
     '책상 위 쪽지를 읽어 보세요. 서랍 번호가 어디에 있는지 적혀 있습니다.',
     '벽의 뻐꾸기시계가 멈춘 시각이 서랍 번호입니다.',
-    '다이얼 위의 시와 분을 나누어 읽어 보세요. 열쇠를 얻었다면 가방에서 손에 들 수 있어요.',
+    '다이얼 위의 시와 분을 나누어 읽어 보세요. 열쇠를 얻었다면 사무소 문에 써 보세요.',
   ],
 });

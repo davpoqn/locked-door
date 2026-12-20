@@ -82,12 +82,13 @@ G.Casebook = (() => {
     }
     const {done,total}=progress(c);
     const d=data(c), v=d?.voice, ids=(list.find(([k])=>!c.st.deductions?.[k])||list[0])[0].split(' ');
-    const ready=G.Inquiry.entries(c).length>=ids.length;
+    const found=new Set(G.Inquiry.entries(c).map(([key])=>key));
+    const ready=ids.every(id=>found.has(id));
     const linked=list.filter(([k])=>c.st.deductions?.[k]).length;
     const connected=linked>0;
     const complete=!!save(c).cleared[c.n];
     const next=complete?'이 공간의 추리를 마쳤습니다.':linked===list.length?'이곳의 의문을 모두 풀었습니다.':connected?'남은 의문은 선택 조사예요.':
-      ready?'사진을 고정하고 근거 연결을 누르세요.':
+      ready?'사진 보드에서 근거 연결을 눌러 보세요.':
       '현장에서 조사한 사진이 더 필요해요.';
     const talk=v&&known(c,v[0])?'<button type="button" data-ask>'+esc(v[2])+' · '+(c.st.interview?'추가 진술':'증거 제시')+'</button>':'';
     const study=c.st.deductions?.[list[0][0]]?'<button type="button" data-study>'+(c.st.rebuilt?'✓ 다시 보기':'현장 복원')+' · '+G.Rebuild.title(c)+'</button>':'';
@@ -110,18 +111,15 @@ G.Casebook = (() => {
   function seal(c) {
     if (!active(c)||!c.st.lastPair) return '';
     const pair=c.st.lastPair.split(' ');
+    if(!pair.every(id=>known(c,id)))return '';
     return '<div class="cb-chain">'+pair.map(id=>'<span>'+esc(caption(c,id))+'</span>').join('<i></i>')+'</div>';
   }
-  // An optional field marker follows the evidence in 3D, outside the raycast/collision lists.
-  let marks=[], motion=null;
+  // Legacy selections remain in the save, never markers in the scene.
+  let motion=null;
   // 동작 줄이기 설정: 매 프레임 새로 묻지 않고 한 번 만든 질의를 본다(matches 는 설정이 바뀌면 따라 바뀐다)
   const rmq=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reduced=()=>!!rmq?.matches;
-  const _wq=new THREE.Quaternion();
-  function clear() {
-    for(const m of marks)m.mat.dispose();
-    marks=[];motion=null;
-  }
+  function clear(){motion=null}
   function react(p){
     G.Sound?.play(['desk','screen','bench'].includes(p.trace?.[0])?'sift':'pop');
     const e=G.Space?.debug?.entries?.find(e=>e.p===p);
@@ -156,40 +154,11 @@ G.Casebook = (() => {
     }
     motion={start:performance.now(),draw};
   }
-  function setup(c,group,entries) {
-    marks=[];
-    if(!active(c)) return;
-    // Allocate only three markers. Mark every selected item equally until a deduction succeeds.
-    for(let i=0;i<3;i++){
-      const pin=new THREE.Group();
-      const mat=new THREE.MeshBasicMaterial({color:0xeab863,transparent:true,opacity:.86,depthWrite:false});
-      const ring=new THREE.Mesh(new THREE.RingGeometry(.054,.067,18),mat);
-      const dot=new THREE.Mesh(new THREE.CircleGeometry(.019,10),mat);
-      pin.add(ring,dot);pin.visible=false;group.add(pin);
-      marks.push({entries,pin,mat});
-    }
-  }
-  function frame(c,group,camera,time,fp) {
+  function setup(){clear()}
+  function frame(){
     if(motion){
       const f=Math.max(0,(performance.now()-motion.start)/1250);
       motion.draw(f>=1?0:f);if(f>=1)motion=null;
-    }
-    if(!marks.length||!c)return;
-    const st=c.st;
-    const drift=reduced()?0:Math.sin(time/480)*.024;
-    const chosen=st.pinned||[];
-    for(let i=0;i<marks.length;i++){
-      const {entries,pin,mat}=marks[i],id=chosen[i];
-      if(!id){pin.visible=false;continue}
-      const e=entries.find(x=>x.id===id);
-      const linked=Object.keys(st.deductions||{}).some(key=>key.split(' ').includes(id));
-      pin.visible=!!(e && e.visible && e.group.visible && !G.Space.magOn);
-      if(!pin.visible)continue;
-      pin.position.set(e.center.x,e.top+.13+drift,e.center.z);
-      // 조감은 잘라 낸 벽 쪽에 따라 방 전체(pivot)를 돌린다: 방 그룹의 월드 회전을 빼야 고리가 카메라를 본다(안 그러면 북쪽을 자른 방에서 옆으로 누워 안 보였다)
-      pin.quaternion.copy(group.getWorldQuaternion(_wq)).invert().multiply(camera.quaternion);
-      mat.color.setHex(linked?0x89ddc3:0xf3bc67);
-      pin.scale.setScalar(fp ? .74:1.28);
     }
   }
   return {clear,react,data,active,caption,progress,rules,prior,actions,interview,bind,panel,celebrate,seal,setup,frame};

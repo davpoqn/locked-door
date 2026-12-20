@@ -39,6 +39,7 @@ G.Sound = (() => {
   }
   function retire(){
     stopBooks();
+    stopYellow();
     if(pending){
       pending.gain.setValueAtTime(0,ctx.currentTime);
       pending.disconnect();pending=null;
@@ -172,7 +173,8 @@ G.Sound = (() => {
   function makeFoley(name,take=0,count=8) {
     const leaf=count-1,travel=leaf*(.05+leaf*.006)+.32+leaf*.02;
     const rate=44100, seconds={coat:.58,land:.57,brassDust:1.12,keyform:.93,grip:1.86,pass:.54,
-      bookFan:1.39,bookCover:.73,bookLeaves:travel+.04}[name];
+      bookFan:1.39,bookCover:.73,bookLeaves:travel+.04,
+      yellowRub:.69,yellowMatch:.47,yellowDoor:.94}[name];
     const clip=ctx.createBuffer(2,Math.ceil(rate*seconds),rate);
     const l=clip.getChannelData(0),r=clip.getChannelData(1);
     let seed=4829+take*619;
@@ -214,7 +216,54 @@ G.Sound = (() => {
       });
       return true;
     }
-    if(name==='bookFan'){
+    if(name==='yellowRub'){
+      // Seat the sheet, trace forward and back with uneven pencil pressure,
+      // then lift its edge. The pencil still works before page.mp3 decodes.
+      texture('page',.003,1.318+take*.036,.249,.91,.154,.028,.112,-.12);
+      rub(.002,.159,542,277,.216,-.11,.34,.76);
+      for(const [at,d,pan,p] of [[.067,.182,-.11,1],[.239,.151,.117,.84],[.389,.128,-.05,.71]]){
+        const start=at+rand()*.014;
+        rub(start,d,1490+rand()*240,2430,.166*p,pan,.39,.84);
+        rub(start,d,486,966,.14*p,pan,.5,.99);
+        for(let i=0;i<8;i++){
+          const u=(i+rand())/8;
+          rub(start+d*.84*u,.018+rand()*.037,902+rand()*1430,931,.095*p,pan,.2,.81);
+        }
+      }
+      texture('page',.448,6.085+take*.019,.216,.928,.118,.061,.098,.08);
+      rub(.487,.162,980,345,.156,.068,.32,.81);
+    }else if(name==='yellowMatch'){
+      // The thumb pins the tracing to the ground and flattens the curl.
+      // No second page-turn or musical "correct answer" signal.
+      const press=.046+take*.009;
+      texture('page',.002,10.203+take*.026,.18,1.018,.133,.019,.068,.073);
+      rub(.001,.131,1209,473,.18,.08,.23,.74);
+      rub(press,.104,944,254,.295,-.043,.09,.87);
+      mode(press,196+take*6,.036,.115,-.05,.002);
+      mode(press+.005,391+take*12,.024,.073,-.043,.002);
+      mode(press+.012,741,.011,.044,-.033,.002);
+      texture('page',press+.048,1.39+take*.055,.288,.88,.148,.028,.157,-.09);
+      rub(press+.081,.233,706,286,.17,-.098,.31,.83);
+    }else if(name==='yellowDoor'){
+      // Darzac turns his key. A soft turn precedes the catch releasing.
+      // The garden side is dry. The wooden panel rolls away into the hall.
+      const hit=.154+.011*take;
+      texture('key_turn',.001,.073,.129,.84,.081,.012,.065,.054);
+      rub(.002,.19,428,994,.166,.07,.32,.92);
+      mode(.039,581,.016,.034,.055,.002);
+      texture('key_turn',hit-.066,.514,.159,.894,.216,.015,.066,.06);
+      mode(hit,682,.03,.074,.064);
+      mode(hit+.004,1323,.016,.038,.072);
+      rub(hit,.07,1950,592,.185,.054,.07,.93);
+      mode(hit+.009,159,.056,.125,.042,.003);
+      mode(hit+.017,323,.034,.072,.051,.003);
+      const pull=hit+.109;
+      texture('door_open',pull,2.764+take*.1,.674,.786,.138,.107,.253,-.036);
+      rub(pull,.533,245,403,.193,-.023,.34,1.24);
+      rub(pull+.135,.486,494,154,.106,-.105,.19,.98);
+      mode(pull+.06,219,.104,.029,-.046,.057);
+      mode(pull+.092,328,.076,.013,-.083,.039);
+    }else if(name==='bookFan'){
       // Lift the whole row together. The 45 ms visual stagger does not
       // trigger a sound per book. The cloth rub travels across the shelf.
       const shift=take*.012;
@@ -289,12 +338,12 @@ G.Sound = (() => {
     }else if(name==='pass'){
       rub(0,.36,1270,460,.157,-.22,.4);
     }
-    if(name.startsWith('book')){
+    if(name.startsWith('book')||name.startsWith('yellow')){
       // Felted shelf and leather absorb the top edge. Keep the return short
       // and dry, well away from the intro hall's long ringing reflections.
       for(const a of [l,r]){
         let hi=0,lo=0;
-        const k=name==='bookCover'?.19:name==='bookFan'?.23:.284;
+        const k=name==='bookCover'?.19:name==='bookFan'?.23:name==='yellowRub'?.394:.284;
         for(let i=0;i<a.length;i++){
           hi+=k*(a[i]-hi);lo+=.012*(hi-lo);
           a[i]=.52*Math.tanh((hi-lo)*2.1)*Math.min(1,i/120,(a.length-i)/1490);
@@ -378,6 +427,47 @@ G.Sound = (() => {
       src.onended=()=>{if(volumeVoice===head)volumeVoice=null;src.disconnect();bus.disconnect()};
       src.start(head.at);
     }catch{ /* An unavailable audio device cannot interrupt the opening. */ }
+  }
+
+  // Hand-held actions in the first garden. Use the ordinary SFX route
+  // so muting and backgrounding also retire a motion already in progress.
+  let yellowVoice=null;
+  const garden=c=>c?.themeId==='01-yellow-room'&&c.n===1;
+  function stopYellow(){
+    if(!yellowVoice)return;
+    const {src,bus}=yellowVoice,now=ctx.currentTime;
+    yellowVoice=null;
+    bus.gain.setTargetAtTime(0,now,.012);
+    src.stop(now+.065);
+  }
+  function yellowCue(action){
+    const owner=G.Play?.cur;
+    if(!garden(owner)||document.hidden||!unlocked||!ctx||muted()||!['rub','match','door'].includes(action))return false;
+    if(yellowVoice?.owner===owner && yellowVoice.action===action && ctx.currentTime-yellowVoice.at<.32)return false;
+    try{
+      resume();
+      const name={rub:'yellowRub',match:'yellowMatch',door:'yellowDoor'}[action];
+      const take=((lastTake.get(name)??-1)+1)%3;
+      const ready=action==='door'?buffers.door_open&&buffers.key_turn:buffers.page;
+      const key=name+take;
+      let buf=foleyCache.get(key);
+      if(!buf){
+        buf=makeFoley(name,take);
+        if(ready)foleyCache.set(key,buf);
+      }
+      yieldPage();stopYellow();
+      const src=ctx.createBufferSource(),bus=ctx.createGain();
+      src.buffer=buf;src.connect(bus);bus.connect(direct());
+      const head=yellowVoice={action,owner,src,bus,at:ctx.currentTime};
+      src.onended=()=>{if(yellowVoice===head)yellowVoice=null;src.disconnect();bus.disconnect()};
+      src.start(head.at);
+      lastTake.set(name,take);
+      // give()/found() still perform their haptics and visual feedback.
+      // Replace only the paired sound in this synchronous game action.
+      head.replace=action==='rub'?'pop':action==='match'?'thud':null;
+      Promise.resolve().then(()=>{head.replace=null});
+      return true;
+    }catch{return false}
   }
 
   const SOUNDS = {
@@ -490,6 +580,7 @@ G.Sound = (() => {
   function play(name) {
     if (document.hidden || !unlocked || !ctx || muted() || !SOUNDS[name]) return;
     try {
+      if(yellowVoice?.replace===name&&yellowVoice.owner===G.Play?.cur){yellowVoice.replace=null;return}
       resume();
       // Let the visible prop supply the contact. Do not double it with a UI click.
       if(G.Inspect?.open&&G.Foley?.gesture?.(name))return;
@@ -498,6 +589,10 @@ G.Sound = (() => {
       const gap=({page:.334,click:.087,tap:.095,flip:.14,rustle:.23,creak:.31})[name];
       if(gap&&name===lastName&&t-lastAt<gap)return;
       lastName=name;lastAt=t;
+      // The template rotates on dirt, not a toothed metal dial.
+      if(name==='tick'&&garden(G.Play?.cur)&&G.Play.cur.st?.held==='tpl_boot'&&document.querySelector?.('.fw-print .fw-sole')){
+        hiss(t+.003,.092,'bandpass',1320,.91,.009,.073,.154,516);return;
+      }
       SOUNDS[name](t + 0.01);
     } catch (e) { /* 소리 장치 없음 */ }
   }
@@ -899,7 +994,7 @@ G.Sound = (() => {
   }
 
   return {
-    play, bookSound, stopBooks, setMute, stopIntro, setVolume, ambience, measure, spaceForAnswer, yieldPage, KINDS: AMB_KINDS.slice(),
+    play, yellowCue, bookSound, stopBooks, setMute, stopIntro, setVolume, ambience, measure, spaceForAnswer, yieldPage, KINDS: AMB_KINDS.slice(),
     foleyBus:()=>unlocked&&ctx?.state==='running'&&!muted()&&!document.hidden?{ctx,out,buffers}:null,
     get volume() { return vol(); },
     context: () => (unlocked ? ctx : null), tryStart,   // 배경음악(G.Music)이 같은 소리 장치를 쓴다

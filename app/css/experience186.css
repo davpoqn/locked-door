@@ -52,3 +52,45 @@
 @media(max-height:350px){#experience186 button{min-height:53px}}
 #modal .wb-open .fw-tip:empty,#modal .wb-open .i186-help:empty{display:none}
 #modal .dial-paper .xp-dial{font:700 14px/1.5 "Gowun Batang",Batang,serif;color:#254f45;word-break:keep-all;margin:6px 0 0}
+
+/* A removable reading slip in the earned-card tab. Nothing covers the
+   puzzle or the photographs, and the original details stay open on return. */
+.journal-cards .xp-reading ~ .journal-card,
+.journal-cards .xp-pair[hidden]{display:none}
+.journal-cards .xp-compare,.journal-cards .xp-question{
+  font-family:"Gowun Batang",Batang,serif;word-break:keep-all;overflow-wrap:normal;
+  line-height:1.6;letter-spacing:normal;text-align:left;color:#35281c}
+.journal-cards .xp-compare{padding:0 2px 4px;border-bottom:1px solid #baa77f}
+.journal-cards .xp-compare button{
+  font:inherit;font-weight:700;line-height:1.45;text-align:left;white-space:normal;
+  word-break:keep-all;overflow-wrap:normal;min-height:44px;min-width:44px;
+  padding:6px 10px;color:#214f46;background:transparent;border:none;
+  border-radius:3px;cursor:pointer;touch-action:manipulation}
+.journal-cards .xp-compare button:focus-visible{outline:2px solid #815022;outline-offset:-3px}
+.journal-cards .xp-compare .xp-toggle{display:flex;align-items:center;gap:.6em}
+.journal-cards .xp-toggle::before{
+  content:"";width:.82em;height:.65em;border:1.5px solid currentColor;
+  box-shadow:-.23em -.22em #efe6ce,-.28em -.29em currentColor;transform:rotate(-6deg)}
+.journal-cards .xp-pair{outline:none}
+.journal-cards .xp-status{color:#574128}
+.journal-cards .xp-pick,.journal-cards .xp-spread{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:7px}
+.journal-cards .xp-spread{grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr))}
+.journal-cards .xp-pick button,.journal-cards .xp-note{
+  border:1px solid #c8b99b;background:#fbf5e6;color:#3c2c1e;min-width:0}
+.journal-cards .xp-pick [aria-pressed=true]{background:#21534b;color:#fff6d8;border-color:#164036}
+.journal-cards .xp-pick [aria-pressed=true]::before{content:"✓ ";font-family:system-ui,sans-serif}
+.journal-cards .xp-note{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  grid-template-rows:auto 1fr;column-gap:5px;padding:3px 9px 7px;border-top:2px solid #997046}
+.journal-cards .xp-note h4{margin:0;line-height:1.5;text-wrap:pretty}
+.journal-cards .xp-note p{
+  grid-column:1/-1;grid-row:2;align-self:start;line-height:1.65;white-space:pre-line;
+  margin:.18em 0 .22em;text-wrap:pretty;word-break:keep-all;overflow-wrap:normal}
+.journal-cards .xp-note .xp-swap{grid-row:1;grid-column:2;padding:5px;text-decoration:underline;text-underline-offset:.23em}
+.journal-cards .xp-note p:has(.xp-line){white-space:normal}
+.journal-cards .xp-note .xp-line{display:block}
+.journal-cards .xp-note .xp-line:empty{height:.5em}
+.journal-cards .xp-compare .xp-question,.journal-cards .journal-leaf .xp-question{
+  color:#19463f;background:#24554c0f;border-left:3px solid #477265;
+  font-weight:700;padding:5px 10px;text-wrap:pretty;margin:0 0 8px}

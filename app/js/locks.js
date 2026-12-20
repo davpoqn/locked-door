@@ -62,6 +62,9 @@ G.Locks = (() => {
     const L = obj.lock;
     G.Guidance?.focus(G.Play.cur, L.id);
     const s = state(L);
+    const yellow=G.Yellow?.page(G.Play.cur,L);
+    const sheet=yellow?.[2];
+    if(sheet)classic=false;
     // The two reordered finales retain all compatible picks from build 181.
     if(L.from181&&!s.sectionOrder){
       for(const key of ['hand','draft']){
@@ -72,7 +75,7 @@ G.Locks = (() => {
       s.sectionOrder=true;
     }
     if(!classic)G.Direction?.cue(G.Play.cur,'puzzle');
-    const mode = !classic && G.Fieldwork?.modeOf(G.Play.cur, L);
+    const mode = sheet || (!classic && G.Fieldwork?.modeOf(G.Play.cur, L));
     const ownerAtOpen=G.Play.cur;
     const coaching=G.Experience?.guide(ownerAtOpen,L,mode||L.type);
     const studyKey=G.Studies186&&ownerAtOpen?.themeId&&G.Instruments186?.key(ownerAtOpen,L);
@@ -99,7 +102,7 @@ G.Locks = (() => {
       const k=optsOf(i).indexOf((s.hand||s.draft)?.[i]);
       return k<0?null:k;
     });
-    const slots = L.labels.map((lab, i) => {
+    const slots = sheet ? '' : L.labels.map((lab, i) => {
       if (!dial) return `<label class="lock-slot"><span>${lab}</span><input data-i="${i}" maxlength="1" inputmode="text" autocomplete="off"></label>`;
       const section=L.sections?.find(row=>row.at===i);
       const heading=section?'<strong class="lock-divider">'+esc(section.title)+'</strong>':'';
@@ -111,15 +114,15 @@ G.Locks = (() => {
         <div class="dial-win"><div class="dial-reel">${reel}</div>${neutral}</div></div>`;
     }).join('');
 
-    const prompt = (mode||coaching) ? L.prompt.replace(/칸을 누르면 (?:보기|시각|글자|그림 조각|이름)[이가] 바뀐다\.?\s*/g,'').replace(/<br\s*\/?>\s*<small>\s*<\/small>/g,'') : L.prompt;
+    const prompt = yellow?.[1] || ((mode||coaching) ? L.prompt.replace(/칸을 누르면 (?:보기|시각|글자|그림 조각|이름)[이가] 바뀐다\.?\s*/g,'').replace(/<br\s*\/?>\s*<small>\s*<\/small>/g,'') : L.prompt);
     G.UI.modal({
       // A witness or location in the title can itself be one of the choices.
-      title: ownerAtOpen?.themeId && G.Guidance?.place ? G.Guidance.place(ownerAtOpen,obj,obj.name) : obj.name,
-      html: `<p>${prompt}</p><div data-desk-pins>${G.Inquiry.pinned(G.Play.cur)}</div><div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
+      title: yellow?.[0] || (ownerAtOpen?.themeId && G.Guidance?.place ? G.Guidance.place(ownerAtOpen,obj,obj.name) : obj.name),
+      html: sheet ? G.Yellow.html() : `<p>${prompt}</p><div data-desk-pins>${G.Inquiry.pinned(G.Play.cur)}</div><div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
       desk: { classic },
       actions: [{ label: mode ? '추리 확인' : phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => confirm?.() }],
       close: () => { closed=true; clearTimeout(settle); desk?.dispose(); G.Save.persist(); },
-      focus: obj, cls: mode ? 'lockbox fw-modal'+(mode==='route'?' route-desk':'') : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
+      focus: obj, cls: sheet ? 'lockbox yr-modal' : mode ? (yellow?'yr-device ':'')+ 'lockbox fw-modal'+(mode==='route'?' route-desk':'') : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
       after: (body) => {
         const lockEl = body.querySelector('.padlock'), slotsEl = body.querySelector('.lock-slots');
 
@@ -261,6 +264,7 @@ G.Locks = (() => {
           });
         });
         const render = () => {
+          if(sheet)return;
           body.querySelector('.lock-tries').textContent = mode ? '모두 맞으면 바로 이어져요.' : '';
           const list = body.querySelector('.sb-list');
           if (list) list.innerHTML = (s.history || []).map((h, i) => `<div class="sb-row"><span class="sb-n">${i + 1}</span>
@@ -276,7 +280,17 @@ G.Locks = (() => {
         // their own explicit record button.
         const liveBoard=mode&&!['study','shadow','rail','rebuild'].includes(mode);
         const revising=()=>liveBoard&&!!(s.rechecks||s.total||s.wrong);
-        if (mode) {
+        if(sheet){
+          const root=body.querySelector('.yr-sheet');
+          desk=G.Yellow.bind(root,ownerAtOpen,L,s,actions,
+            (i,value)=>value===L.answer[i],attempt=>{
+              if(!current()||solved)return;
+              s.wrong++;s.total++;ownerAtOpen.st.wrong++;
+              s.retryLast=JSON.stringify(attempt);
+              if(s.total===1)G.Direction?.cue(ownerAtOpen,'doubt');
+              G.Save.persist();
+            });
+        }else if (mode) {
           const root = body.querySelector('.fw-work');
           root.hidden = false;
           body.querySelector('.lock-row').style.display = 'none';
@@ -316,7 +330,7 @@ G.Locks = (() => {
             open(obj,true);
           };
         }
-        if(mode)G.Workbench?.mount(body,ownerAtOpen,L,mode);
+        if(mode&&!sheet)G.Workbench?.mount(body,ownerAtOpen,L,mode);
         G.Lesson?.attach?.(body,ownerAtOpen,obj,classic,()=>{
           if(!current()||solved)return false;
           clearTimeout(settle);
@@ -381,10 +395,24 @@ G.Locks = (() => {
             msg.scrollIntoView?.({block:'nearest'});return; }
           const right = choice ? JSON.stringify(picked) === JSON.stringify(L.answer) : val.toUpperCase() === String(L.answer).toUpperCase();
           if (right) {
-            solved = true; if(actions)actions.hidden=false; desk?.win(); delete s.hand; delete s.cross; delete s.draft; delete s.letters; delete s.rechecks; delete s.retryLast;
+            solved = true; if(actions)actions.hidden=false; const replay=desk?.win(); delete s.hand; delete s.cross; delete s.draft; delete s.letters; delete s.rechecks; delete s.retryLast;
             inputs.forEach((x) => {x.classList.add('off');if(!dial)x.readOnly=true});
             if(index)body.querySelector('.dial-index').inert=true;
             const scored=G.Direction?.solve(G.Play.cur,obj,phys);
+            if(sheet){
+              // The desk itself is the replay. Do not queue a second general
+              // evidence animation or allow rapid taps to advance twice.
+              G.FX?.noted(body.querySelector('.yr-board'),scored);
+              let pending=true;
+              const finish=()=>{
+                if(!pending)return;
+                pending=false;clearTimeout(timer);
+                if(ownerAtOpen===G.Play.cur)(L.then?G.Play.unlocked(obj):G.Play.solve(obj));
+              };
+              const timer=setTimeout(finish,replay);
+              actions.disabled=false;actions.textContent='계속';confirm=finish;
+              return;
+            }
             const beat=G.Breakthrough.valid(G.Play.cur)&&G.Breakthrough.impact(body,L,phys,scored,obj);
             msg.className = 'lock-msg ok cb-seal'; msg.textContent = phys ? '철컥. 잠금이 풀렸다.' : '✓ 추리를 기록했다.';
             if (G.FX) { if (phys) G.FX.unlock(lockEl,scored); else G.FX.noted(desk ? body.querySelector('.fw-work') : slotsEl,scored); }
@@ -403,6 +431,9 @@ G.Locks = (() => {
           const st = G.Play.cur.st;
           s.wrong++; s.total++; st.wrong++;
           if(s.total===1)G.Direction?.cue(G.Play.cur,'doubt');
+          if(sheet){
+            desk.reject();G.Save.persist();return;
+          }
           if (G.FX) G.FX.wrong(desk ? body.querySelector('.fw-work') : lockEl || slotsEl);
           // An exact repeat is detectable from our own log. It does not
           // reveal whether this trial is closer than any other trial.
@@ -435,7 +466,11 @@ G.Locks = (() => {
           // Preserve the caret so a typing error does not force a rewrite.
           if (!desk && !dial && inputs.includes(document.activeElement)) document.activeElement.select();
         }
-        confirm = () => submit(!!revising());
+        confirm = () => {
+          if(sheet){
+            if(current()&&!solved&&desk.check())submit();
+          }else submit(!!revising());
+        };
       },
     });
   }

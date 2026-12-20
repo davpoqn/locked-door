@@ -58,14 +58,6 @@ G.Input = (() => {
   }
 
   const stick = document.getElementById('field-stick');
-  const observing = () => !!G.Space?.observationActive?.();
-  // clear()는 이전 방을 비울 때도 불린다. 다음 방의 엔진이 정해진 뒤 표시를 맞춘다.
-  function syncField(){
-    if(!stick)return;
-    const active=observing();
-    if(active)release();
-    stick.classList.toggle('observing19',active);
-  }
   // 방과 확대창은 별도의 제스처 상태를 쓴다. 실제 포인터 등록은 각 화면이 맡는다.
   function observeGesture(slop=12) {
     const points=new Map();
@@ -123,19 +115,22 @@ G.Input = (() => {
   }
   function steer(ev){
     if(owner!==ev.pointerId)return;
-    if(G.UI?.blocking?.() || G.Menu?.isOpen || !stick.offsetWidth)return release();
+    if(G.UI?.blocking?.() || G.Menu?.isOpen || G.Inspect?.open || !stick.offsetWidth)return release();
     const r=stick.getBoundingClientRect(),radius=r.width*.315;
     let x=ev.clientX-r.left-r.width/2,y=ev.clientY-r.top-r.height/2;
     const len=Math.hypot(x,y)||1, fraction=Math.min(1,len/radius);
-    const magnitude=Math.max(0,(fraction-.14)/.86);
+    const t=Math.max(0,(fraction-.14)/.86);
+    const magnitude=t*(.52+.48*t); // 좁은 통로에서는 조금씩, 바깥 고리에서는 정상 보폭.
     x/=len; y/=len;
     sx=x*magnitude;sy=y*magnitude;
     stick.firstElementChild.style.transform='translate3d('+(x*fraction*radius)+'px,'+(y*fraction*radius)+'px,0)';
   }
   if(stick){
     stick.addEventListener('pointerdown',ev=>{
-      if(owner!==null||ev.button!==0||G.UI?.blocking?.()||observing())return;
+      if(owner!==null||ev.button!==0||G.UI?.blocking?.()||G.Menu?.isOpen||G.Inspect?.open)return;
       ev.preventDefault();
+      // 한 손으로 걷는 도중 다른 손의 시점 끌기와 핀치를 그대로 둔다.
+      G.Space?.steerStart?.();
       owner=ev.pointerId;
       try{stick.setPointerCapture(owner)}catch{}
       stick.classList.add('held');
@@ -149,7 +144,7 @@ G.Input = (() => {
     window.addEventListener('pagehide',clear);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
   }
-  function clear() { keys.clear();release();if(stick)Promise.resolve().then(syncField); }
+  function clear() { keys.clear();release(); }
 
   return { on, dir, fp, clear, observeGesture };
 })();

@@ -1,7 +1,7 @@
 // Keep meaningful groups together without altering the text used by puzzles or copy.
 window.G=window.G||{};
 G.Typeset=(()=>{
-  const dynamic='#lib-note-lines,#lib-pg-text,#lib-last-text,#toast,#post-guide,#insp-body,#todo>span,#study-guide';
+  const dynamic='#lib-note-lines,#lib-note small,#lib-pg-text,#lib-last-text,#toast,#post-guide,#insp-body,#insp-title,#modal-title,#modal-actions,#todo>span,#study-guide';
   const prose=dynamic+',p,.say,.pcap,.cap,.paper,.lines,.return-place,blockquote,.ev-paper,.ko-sentence,.inq-msg,.bt-discovery,.modal-body,.lock-msg,.fw-guide,.hint-text,.memo-text';
   const excluded='pre,code,textarea,[contenteditable],svg,canvas,.lock-row,.fw-work,.ko-group,.ko-strip,select,option';
   const labels='button,label,li,dd,dt,summary,h1,h2,h3,h4,.menu-row,.modal-actions,.modal-title,.modal-head,.fw-guide,.sb-caption,.cast-role';

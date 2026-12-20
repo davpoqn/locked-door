@@ -1,13 +1,14 @@
-/* Short lines should share their width. Multi-sentence notes still break at sentence ends. */
+/* Use the whole measure. Sentence and phrase boxes still move as a unit
+   and are laid out by the browser again when type or column width changes. */
 html[lang="ko"] body :is(.ko-sentence,p,.pcap,.cap,.say,.lines,.paper,.inq-msg,.ev-paper,blockquote,.hint-text,.lock-msg,#post-guide p) {
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 html[lang="ko"] body .ko-group {
   display:inline-block;
   max-width:100%;
   vertical-align:baseline;
   white-space:normal;
-  text-wrap:balance;
+  text-wrap:wrap;
   line-height:inherit;
 }
 
@@ -28,3 +29,39 @@ html[lang="ko"] body .ko-strip {
   box-shadow:inset -10px 0 7px -10px #7554217a;
 }
 html[lang="ko"] body .ko-strip:focus-visible { outline:2px solid #946922; }
+
+/* A sheet-wide gradient drifts across letters after a picture, a title or
+   a scaled paragraph. Each paragraph rules its own content box instead.
+   Leave complex inserts and browsers without line-relative units unruled. */
+.modal-body{background-image:none}
+#lib-note #lib-note-lines,#memo-text{
+  background-image:none;line-height:1.8;
+  font-family:"Gowun Batang",Batang,serif;
+  background-position:0 0;background-size:auto;background-repeat:no-repeat;
+  background-origin:content-box;background-clip:content-box
+}
+#memo-text{background-clip:padding-box}
+#lib-note .lines{min-height:0}
+#modal:not(.lockbox):not(.settings):not(.shop):not(.return-case) #modal-body,
+#insp-body{font-family:"Gowun Batang",Batang,serif}
+#modal:not(.lockbox):not(.settings):not(.shop):not(.return-case):not(.journal) #modal-body,
+#insp-body{line-height:max(1.8em,var(--rule))}
+#modal.observe:not(.lockbox) #modal-body>p,#insp-body>p{
+  margin-top:0!important
+}
+#modal.observe:not(.lockbox) #modal-body>:not(p)+p,#insp-body>:not(p)+p{margin-top:8px!important}
+#modal:is(.story,.record) #modal-body>*{margin-top:0!important}
+#modal.story .fragment h4{line-height:1.8}
+#modal.story .fragment p{line-height:1.8}
+.journal-card p,.ev-board .ev-detail.journal-view article p{line-height:1.8!important}
+@supports (height:1lh){
+  #lib-note #lib-note-lines,#memo-text,
+  #modal:not(.lockbox):not(.settings):not(.shop):not(.return-case):not(.journal) #modal-body>p:not(:has(img,table,svg,button,.ko-strip,sup,sub)),
+  #insp-body>p:not(:has(img,table,svg,button,.ko-strip,sup,sub)),
+  #modal.story .fragment :is(h4,p):not(:has(img,table,svg,button,.ko-strip,sup,sub)),
+  .journal-card p:not(:has(.ko-strip)),.ev-board .ev-detail.journal-view article p:not(:has(.ko-strip)){
+    background-image:repeating-linear-gradient(transparent 0 calc(1lh - 1px),rgba(98,127,160,.23) calc(1lh - 1px) 1lh);
+    background-origin:content-box;background-position:0 -2px;background-size:100% 100%;background-repeat:no-repeat
+  }
+  #memo-text,#lib-note #lib-note-lines{background-attachment:local}
+}

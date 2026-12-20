@@ -42,7 +42,7 @@ G.Tutorial=(()=>{
   function guidance(st,m){
     if(st.flags.door_open)return '열린 문을 눌러 서재로 나가세요.';
     if(st.held==='key')return '열쇠를 든 채 사무소 문을 누르세요.';
-    if(st.flags.drawer)return '가방에서 놋쇠 열쇠를 꺼내 드세요.';
+    if(st.flags.drawer)return '사무소 문에 놋쇠 열쇠를 써 보세요.';
     return G.Post.field(m,true)||(!st.seen.letter?'책상 위의 쪽지를 누르세요.':
       !st.seen.vase?'창가의 도자기 단지를 누르세요.':
       !st.seen.clock?'벽시계를 눌러 바늘을 살펴보세요.':
@@ -53,10 +53,12 @@ G.Tutorial=(()=>{
     const m=book().office19;
     G.Post.track(c,m);
     const {st}=c;
-    const target=st.flags.door_open||st.held==='key'?'door':
-      st.flags.drawer||G.Post.field(m,true)?null:
+    const target=st.flags.door_open||st.flags.drawer||st.held==='key'?'door':
+      G.Post.field(m,true)?null:
       !st.seen.letter?'letter':!st.seen.vase?'vase':!st.seen.clock?'clock':'desk';
-    G.Post.coach(c,guidance(st,m),target,true);
+    const walk={letter:'쪽지가 있는 책상으로',vase:'창가의 단지에',clock:'벽시계에',desk:'선생님 책상으로',door:'사무소 문에'};
+    const text=target&&!G.Space.practiceClose(target)?walk[target]+' 가까이 다가가세요.':guidance(st,m);
+    G.Post.coach(c,text,target,true);
   }
   function offer(){
     if(G.Save.data.postLesson==='done')return false;

@@ -1,5 +1,4 @@
-// 도구: 가방, 수첩(추리 노트: 메모·그리기), 펜. 계산기는 일부러 넣지 않는다.
-// 추리 노트는 가방 맨 앞에도 늘 들어 있고(누르면 수첩을 편다), 서재의 책갈피에도 끼워져 있다(같은 노트).
+// 가방에는 가진 물건만, 조사 사진과 단서 카드는 추리 수첩에 둔다.
 window.G = window.G || {};
 
 // ---------- 가방 ----------
@@ -19,11 +18,10 @@ G.Bag = (() => {
     }).join('')+'</div>'+(st.inv.length?'':'<div class="bag-empty">가방이 비어 있다.</div>');
     const head = combineFrom ? `<p><b>${G.Play.item(combineFrom).name}</b>${G.UI.josa(G.Play.item(combineFrom).name, '과', '와')} 합칠 물건을 고르세요.</p>` : st.inv.length ? '<p>물건을 누르면 손에 듭니다.</p>' : '';
     const cur = G.Play.cur;
-    const cards = !combineFrom && G.Cards && cur.metric && hasCards(cur.themeId) ? G.Cards.bagHtml(cur.themeId, cur.n) : '';
     G.UI.modal({
       title: combineFrom ? '조합하기' : '가방',
       cls: 'bag',
-      html: head + grid + (cards&&G.Cards.list(cur.themeId).length?'<details><summary>모은 단서</summary>'+cards+'</details>':''),
+      html: head + grid,
       actions: combineFrom ? [{ label: '취소', onClick: () => open() }] : [G.Hands?.returnAction?.(cur)].filter(Boolean),
       after: (body) => {
         body.querySelectorAll('[data-item]').forEach((b) => {
@@ -35,14 +33,10 @@ G.Bag = (() => {
             G.UI.hide();G.Save.persist();G.Play.refresh();
           };
         });
-        body.querySelectorAll('.card-mini[data-card]').forEach((b) => { b.onclick = () => G.Cards.detail(G.Play.cur.themeId, b.dataset.card, () => open()); });
         body.querySelectorAll('[data-examine]').forEach(b=>b.onclick=()=>detail(b.dataset.examine));
       },
     });
   }
-
-  // 단서 카드를 쓰는 테마(방 데이터에 cards 가 있는 테마)만 가방에 카드 칸을 둔다
-  const hasCards = (themeId) => Object.values((G.ROOMS && G.ROOMS[themeId]) || {}).some((r) => r && r.cards && r.cards.length);
 
   function detail(id) {
     const { stage, st } = G.Play.cur;

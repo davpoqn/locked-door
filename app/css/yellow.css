@@ -1,0 +1,89 @@
+/* Investigation plates for The Yellow Room. The paper keeps its real font
+   metrics. The map shrinks by moving pins, never by scaling the controls. */
+#modal.yr-modal .modal-box {
+  width:min(94vw,610px);max-height:calc(97vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height:calc(97dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  font-family:"Gowun Batang",serif;
+}
+#modal.yr-modal .modal-head {flex:none;padding:4px 9px;gap:4px;flex-wrap:wrap}
+#modal.yr-modal .modal-head h3:before,#modal.yr-device .modal-head h3:before {content:none}
+#modal.yr-modal .modal-head h3 {font:700 1rem/1.45 "Gowun Batang",serif;letter-spacing:normal}
+#modal.yr-modal .modal-head>span {margin-inline-start:auto;flex-wrap:wrap}
+#modal.yr-modal #modal-body {display:block;overflow-y:auto;padding:9px 9px 9px 14px;line-height:1.48;min-height:0;background:none;overscroll-behavior:contain}
+#modal.yr-modal #modal-actions {display:flex;flex:none;align-items:center;justify-content:center;padding:6px 8px 9px;gap:7px;max-height:none;flex-wrap:wrap}
+#modal.yr-modal #modal-actions button {font:700 1rem/1.35 "Gowun Batang",serif;min-height:44px;padding:7px 10px;flex:1 1 auto;min-width:0}
+#modal.yr-modal #modal-actions .primary:disabled {background:#d8cdb4;color:#665335;border-color:#a8946e;box-shadow:none;opacity:1}
+#modal.yr-modal .lock-msg:empty,#modal.yr-device [data-classic] {display:none}
+#modal.yr-modal .yr-sheet {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center}
+#modal.yr-modal .yr-sheet,#modal.yr-modal button {word-break:keep-all;overflow-wrap:normal;white-space:normal;hyphens:none}
+#modal.yr-modal .yr-sheet button {font-family:inherit;touch-action:pan-y;min-height:44px;cursor:pointer;user-select:none;letter-spacing:normal}
+#modal.yr-modal .yr-copy {text-align:center;min-width:0}
+#modal.yr-modal .yr-question {margin:0;font-size:1.075rem;font-weight:700;text-wrap:balance}
+#modal.yr-modal .yr-tip {margin:5px 0 0;color:#57503e;font-size:.95rem;text-wrap:pretty}
+#modal.yr-modal .yr-miss {color:#842f1c;font-weight:700}
+#modal.yr-modal .yr-board {position:relative;isolation:isolate;min-width:0;width:100%;margin:auto;user-select:none;-webkit-user-select:none}
+#modal.yr-modal .yr-board button:focus-visible {outline:3px solid #247392;outline-offset:2px;z-index:5}
+#modal.yr-modal .yr-map {
+  border:1px solid #86694a;outline:1px solid #987649;outline-offset:2px;margin-block:3px;
+  background:radial-gradient(ellipse at center,#eee0bb,#d6bc89);
+  aspect-ratio:1/1;max-width:min(100%,max(275px,52vh));touch-action:none;
+}
+#modal.yr-modal .yr-map svg {position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#modal.yr-modal .yr-map button {
+  color:#352713;position:absolute;transform:translate(-50%,-50%);padding:2px 5px;touch-action:none;
+  border:1px solid #594229;background:#fff0ccf5;border-radius:3px;box-shadow:0 2px 2px #47320e36;
+  flex:none;white-space:nowrap;min-width:52px;font-size:.91rem;line-height:1.35;font-weight:700;
+}
+#modal.yr-modal .yr-map button[aria-pressed=true] {background:#234c44;color:#ffecc1;border-color:#fff0c6}
+#modal.yr-modal .yr-map button[data-order]:not([data-order=""]):before {
+  content:attr(data-order);position:absolute;top:-10px;right:1px;min-width:1.4em;height:1.4em;
+  font-size:.78rem;line-height:1.4;background:#853f28;color:white;border-radius:50%;
+}
+#modal.yr-modal .yr-film {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:18px 4px;background:#292520;
+  border-block:1px solid #68513b;box-shadow:0 3px 5px #34271433;
+}
+#modal.yr-modal .yr-film:before,#modal.yr-modal .yr-film:after {
+  content:"";position:absolute;left:6px;right:6px;height:6px;top:5px;
+  background:repeating-linear-gradient(90deg,#ecdeb8 0 8px,transparent 8px 14px);
+}
+#modal.yr-modal .yr-film:after {top:auto;bottom:5px}
+#modal.yr-modal .yr-film button {
+  display:grid;grid-template-rows:auto 1fr auto;align-items:center;background:#544b3c;color:#eee1c1;
+  padding:7px 1px;line-height:1.4;min-width:0;border:1px solid #847458;border-radius:2px;font-size:.93rem;
+}
+#modal.yr-modal .yr-film button:disabled {opacity:1;cursor:default}
+#modal.yr-modal .yr-film button.current {background:#ffe3a2;color:#392514;border-color:#f1c36d;box-shadow:inset 0 0 0 2px #b97932}
+#modal.yr-modal .yr-film button.checked {background:#c8ceb4;color:#193e38}
+#modal.yr-modal .yr-film i {display:grid;place-items:center;border-block:1px solid #8c744a77;min-width:0;min-height:64px;margin-block:6px}
+#modal.yr-modal .yr-film em {font-size:1.65rem;font-style:normal}
+#modal.yr-modal .yr-film i svg {width:100%;height:auto;max-height:104px}
+#modal.yr-modal .yr-film b {min-height:3em;display:grid;place-items:center;font-size:.92rem}
+#modal.yr-modal .yr-record,#modal.yr-modal .yr-stamps {display:grid;gap:5px}
+#modal.yr-modal .yr-board:is(.yr-record,.yr-stamps) button {
+  background:#e9dcbf;color:#392e22;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px;
+  padding:4px 6px 4px 10px;border:1px solid #cbb68c;min-width:0;font-size:1rem;line-height:1.4;text-align:left;
+  align-items:center;box-shadow:0 1px 1px #68421530;border-radius:3px;
+}
+#modal.yr-modal .yr-board.yr-stamps button {grid-template-columns:minmax(0,1fr) max-content}
+#modal.yr-modal .yr-board:is(.yr-record,.yr-stamps) b {
+  text-align:center;color:#1b473e;border:1px dashed #847854;line-height:1.4;min-width:3.5em;background:#fff2d4;padding:4px 2px;
+}
+#modal.yr-modal .yr-stamps button b {border:3px double #9e5838;color:#7d3722}
+#modal.yr-modal .yr-board button :is(b,i) {transform:translateX(var(--pull,0));pointer-events:none}
+#modal.yr-modal .yr-board button span {pointer-events:none}
+@media (orientation:landscape) and (max-height:505px) {
+  #modal.yr-modal .modal-box {width:min(97vw,970px)}
+  #modal.yr-modal #modal-body {padding-block:5px}
+  #modal.yr-modal .yr-sheet {grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);align-items:start}
+  #modal.yr-modal .yr-copy {align-self:center}
+  #modal.yr-modal .yr-map {aspect-ratio:1.65;min-height:192px;max-width:min(100%,max(310px,105vh))}
+  #modal.yr-modal .yr-copy .yr-tip {margin-top:8px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #modal.yr-modal .yr-map.yr-replay .yr-ink>g {animation:yr-walk .29s calc(var(--step)*.31s) backwards}
+  #modal.yr-modal .yr-film.yr-replay button {animation:yr-project .44s calc(var(--frame)*.34s) both}
+}
+@keyframes yr-walk {from{opacity:0}to{opacity:1}}
+@keyframes yr-project {0%,100%{background:#c8ceb4}40%{background:#fff4c2;transform:translateY(-4px)}}
+

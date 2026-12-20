@@ -406,14 +406,18 @@ G.Screens = (() => {
       const cut=plain.lastIndexOf(' ',96);
       return esc(cut>0?plain.slice(0,cut)+'…':plain);
     };
-    const entries=(save.journal||[]).filter(e=>e?.name&&e.text&&save.states[e.n]&&t.rooms.some(x=>x.n===e.n));
+    const entries=(save.journal||[]).filter(e=>{
+      if(!e?.name||!e.text||!e.k||!t.rooms.some(x=>x.n===e.n))return false;
+      const parts=e.k.split(':');
+      const id=parts.length>2?parts.slice(1,-1).join(':'):parts[1];
+      const saved=save.states[e.n];
+      return saved&&(!saved.seen||saved.seen[id]||saved.astra?.[id]?.seen);
+    });
     const roomEntries=entries.filter(e=>e.n===r.n);
     // A newly entered room has no log yet. Keep the last actual observation
     // with its original location rather than resetting to the opening hook.
     const time=e=>Number(e?.updatedAt||e?.at)||0;
     const recent=(roomEntries.length?roomEntries:entries).reduce((last,e)=>time(e)>=time(last)?e:last,null);
-    const pins=state.pinned||[];
-    const marked=[...new Set(roomEntries.filter(e=>pins.includes(e.k?.split(':')[1])).map(e=>e.name))];
     const block=(tag,text)=>'<p><small>'+tag+'</small><br>'+text+'</p>';
     const source=recent&&recent.n!==r.n?t.rooms.find(x=>x.n===recent.n):null;
     const label=source?'직전 기록 · '+esc(source.title):'마지막 조사';
@@ -425,7 +429,7 @@ G.Screens = (() => {
     let button,extra;
     G.UI.modal({
       cls:'return-case',title:'여기서 이어갈까요?',
-      html:info+recap+(marked.length?block('수첩에 고정한 기록',clip(marked.join(' · '))):'')+
+      html:info+recap+
         '<details hidden><summary>사건 요약 다시 보기</summary><div></div></details>',
       actions:[{label:'서재로',quiet:true},{label:'이어하기',primary:true,keep:true,onClick:()=>{
         if(button.disabled)return;
@@ -1169,8 +1173,8 @@ G.Play = (() => {
   function fieldHelp(coarse) {
     if (G.Space.observationActive?.()) {
       const zoom = coarse ? '두&nbsp;손가락을 벌려 확대해요.' : '휠을 굴려 확대해요.';
-      return {key:'observe19', ms:6000, html:
-        '<small class="observe-guide">빈&nbsp;바닥을 눌러 이동해요.<br>물건이나 이름을 눌러 조사해요.<br>화면을 끌어 둘러봐요.<br>'+zoom+'</small>'};
+      return {key:'walkYellow', ms:6000, html:
+        '<small class="observe-guide">'+(coarse?'왼쪽 스틱으로':'WASD로')+' 걷고 화면을 끌어 둘러봐요.<br>가까운 물건이나 이름을 눌러 조사해요.<br>'+zoom+'</small>'};
     }
     return {key:'field192', ms:3500, html:
       '<small>'+(coarse ? '왼쪽 스틱으로 걷고' : 'WASD로 걷고')+' 화면을 끌어 둘러보세요.<br>물건이나 이름을 누르면 조사해요.</small>'};
@@ -1346,6 +1350,25 @@ G.Play = (() => {
   }
 
   // say: 행동의 결과 글(있으면 조사 기록의 새 장으로), label: 그 행동 이름(새 장 맨 위에 적는다)
+  function sceneTools(p,actions) {
+    if(cur.themeId!=='01-yellow-room'||!p.use)return;
+    const {st}=cur, owner=cur, garden=cur.n===1;
+    for(const id of Object.keys(p.use)){
+      if(!st.inv.includes(id))continue;
+      let label=item(id).name+' 사용하기';
+      if(garden){
+        if(st.flags.bootPair)continue;
+        if(id==='paper'){
+          if(st.flags.bootSource&&st.inv.includes('tpl_boot'))continue;
+          label='종이로 본뜨기';
+        }else if(id==='tpl_boot'){
+          if(!st.flags.bootSource||p.id===st.flags.bootSource||(p.id==='bush'&&!st.flags['bush.open']))continue;
+          label='발자국 본과 대조하기';
+        }
+      }
+      actions.push({label,primary:!actions.some(a=>a.primary),onClick:()=>{if(cur===owner)tryItem(p,id)}});
+    }
+  }
   function examine(o, say, label, extra, returning=false) {
     if (!cur.metric) return examineLegacy(o);
     if (!cur.beganSearch) {
@@ -1358,7 +1381,7 @@ G.Play = (() => {
     const p = o, { st } = cur;
     const sketch = () => G.VisualEvidence?.clue(cur,p) || '';
     const sayPage = (got) => (say ? `${label ? `<h4 class="page-act">${G.UI.esc(plain(label))}</h4>` : ''}<div class="say">${asHtml(say)}</div>${sketch()}${extra || ''}${got}` : null);
-    if (!returning && st.held && !say && st.inv.includes(st.held) && useItem(p)) return;   // 맞지 않으면 든 채로 보통 조사
+    if (cur.themeId!=='01-yellow-room' && !returning && st.held && !say && st.inv.includes(st.held) && useItem(p)) return;
     if (p._clue === false && !say) return poke(p);   // 조사 문구가 없는 장식 소품: 들여다보기 + 반응 멘트
     const found = () => {};   // 처음 본 것만으로는 쿵이 없다(단서인지 알려 주지 않는다). 쿵은 행동으로 무엇을 해냈을 때(act·useItem)
     noteObservation(p);
@@ -1372,7 +1395,7 @@ G.Play = (() => {
       if (G.Cards) G.Cards.seen(cur, p, cond);
       const got = G.Cards ? G.Cards.takeHtml() : '';
       const study=G.Studies186?.info(G.Instruments186.key(cur,p.lock));
-      const acts = [{ label: study?'관찰 대조하기':p.lock.button || '자물쇠 풀기', primary: true, onClick: openLock }];
+      const acts = [{ label: study && cur.themeId!=='01-yellow-room'?'관찰 대조하기':p.lock.button || '자물쇠 풀기', primary: true, onClick: openLock }];
       const available=(p.actions || []).filter((a) => (!a.if || cond(a.if)) && (a.revisit==null || canRevisit(a.revisit)));
       available.forEach((a) => acts.push({ label: a.label, onClick: () => act(p, a) }));
       // Show a fresh observation first without gating the desk.
@@ -1383,6 +1406,7 @@ G.Play = (() => {
         acts.unshift(...acts.splice(next+1,1));
       }
       if (isDoor(p)) acts.push({ label: DOOR_LABEL, onClick: () => openDoor(p) });
+      sceneTools(p,acts);
       G.Casebook?.actions(cur,p,acts);
       acts.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
       G.Save.persist(); refresh();
@@ -1399,22 +1423,27 @@ G.Play = (() => {
     (p.actions || []).filter((a) => (!a.if || cond(a.if)) && (a.revisit==null || canRevisit(a.revisit))).forEach((a) => actions.push({ label: a.label, primary: !!a.primary, onClick: () => act(p, a) }));
     // 자유 탐색(시험)은 모든 문이 열려 있다. 다만 단서를 더 보고 오라는 문 앞에서는 앞세우지 않는다
     if (isDoor(p)&&!(waiting&&p.lock.need.requireCards)) actions.push({ label: DOOR_LABEL, primary: !waiting && !actions.some((a) => a.primary), onClick: () => openDoor(p) });
+    sceneTools(p,actions);
     G.Casebook?.actions(cur,p,actions);
     actions.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
     if(actions.length===1&&!G.Post.isCase(cur))actions.push({label:'계속 조사'});
     G.Save.persist(); refresh();
     if(waiting&&p.lock.need.requireCards){
       const cards=G.Cards.list(cur.themeId).filter(x=>p.lock.cards.includes(x.id));
-      const progress = '<p class="trace-count">확인한 흔적　<b>'+cards.length+' / '+p.lock.cards.length+'</b>'+(cards.length===p.lock.cards.length && !st.flags.bootPair?'　·　장화 대조 필요':'')+'</p>';
+      const progress = '<p class="trace-count">확인한 흔적　<b>'+cards.length+' / '+p.lock.cards.length+'</b></p>';
       let line=p.lock.need.say;
       if(p.lock.need.proof && !st.flags[p.lock.need.proof] && cards.length===p.lock.cards.length){
-        line=st.flags.bootSource ? '“본을 뜬 곳 말고 다른 자리에서도 같은 장화의 흔적이 보입니까?”' : '“발자국이 여럿이군요. 같은 장화가 남긴 자국이라는 증거가 있습니까?”';
+        line=st.flags.bootSource && st.inv.includes('tpl_boot') ? '다른 장화 자국을 조사해 ‘발자국 본과 대조하기’를 누르세요.' : '장화 자국을 조사해 ‘종이로 본뜨기’를 누르세요.';
       }
-      return G.UI.modal({title:G.Space.nameOf(p),html:sketch()+look+'<div class="say">'+asHtml(line)+'</div>'+progress,actions,focus:p});
+      const garden=cur.themeId==='01-yellow-room'&&cur.n===1;
+      if(garden&&st.flags.bootPair)line='두 자국의 징이 일치한다. 남은 흔적을 찾아 이동 경로를 확인하자.';
+      const detail=garden&&!cards.length?'':'<div class="say">'+asHtml(line)+'</div>';
+      return G.UI.modal({title:G.Space.nameOf(p),html:sketch()+look+detail+progress,actions,focus:p});
     }
     const wait = waiting && p.lock.need.say ? `<div class="say">${asHtml(p.lock.need.say)}</div>` : '';
     // On short screens a long observation can push the entire clue below the fold.
-    const note = wait && !p.lock.need.after ? wait + sketch() + look : sketch() + look + wait;
+    const sourceNote=cur.themeId==='01-yellow-room'&&cur.n===1&&p.id===st.flags.bootSource&&!st.flags.bootPair&&!say&&st.inv.includes('tpl_boot') ? '<p>여기서 본을 떴다. 다른 자국에 겹쳐 보자.</p>' : '';
+    const note = wait && !p.lock.need.after ? wait + sketch() + look : sketch() + look + wait + sourceNote;
     G.UI.modal({ title: G.Space.nameOf(p), html: note + (say ? '' : got), say: sayPage(got), actions, focus: p });
     found();
   }
@@ -1715,13 +1744,15 @@ G.Play = (() => {
         if (owner!==cur || st.held!==id || !st.flags.bootSource || st.flags.bootPair ||
           !['pin','pout','bush','hedge'].includes(here) || here===st.flags.bootSource) return;
         st.flags.bootPair=st.flags.bootSource+'-'+here;
+        G.Sound?.yellowCue?.('match');
         G.Save.persist(); refresh();
         G.FX?.found?.();
-      },()=>{if(owner===cur)examine(p,null,null,null,true)});
+      },()=>{if(owner===cur){if(st.held===id)st.held=null;G.Save.persist();refresh();examine(p,null,null,null,true)}});
       return true;
     }
     if(garden && id==='paper' && u.give==='tpl_boot'){
       st.flags.bootSource=here;
+      G.Sound?.yellowCue?.('rub');
       if(st.inv.includes('tpl_boot'))st.held='tpl_boot';
     }
     const match = garden && compared && id==='tpl_boot' && ['pin','pout','hedge','bush'].includes(here);
@@ -1730,11 +1761,13 @@ G.Play = (() => {
     apply(Object.assign({}, u, { give: fresh }));
     if (!st.inv.includes(id)) st.held = null;
     if (fresh.length === 1 && usableHere(fresh[0])) st.held = fresh[0];
+    if(cur.themeId==='01-yellow-room')st.held=null;
     G.Save.persist(); refresh();
     if (G.Cards) G.Cards.used(cur, p, id);
     const extra = st.held && st.held !== id ? `<p class="held-note">✋ <b>${item(st.held).name}</b>${josa(item(st.held).name)} 손에 들었다. 쓸 곳을 누르면 대 본다.</p>` : '';
     const report = match && !st.flags.bootSource ? '어디서 뜬 본인지 기록이 없다. 종이와 가위로 새 본을 뜨자.' :
-      match ? '오른쪽 뒤꿈치에 징 하나가 비었다. 두 곳 모두 같은 장화가 남긴 자국이다.' : u.say;
+      match ? '두 자국 모두 오른쪽 뒤꿈치에 징 하나가 비었다. 같은 장화다.' :
+      garden && id==='paper' ? '본을 떴다. 다른 자국을 조사해서 이 본을 겹쳐 보자.' : u.say;
     examine(p, report||'물건을 대 보았다.', `${item(id).name}${josa(item(id).name)} 썼다`, extra);
     if (achieved(u) && !u.give && G.FX) G.FX.found();
     return true;
@@ -1837,6 +1870,7 @@ G.Play = (() => {
     G.Experience?.complete?.(themeId);
     if(cur.metric)G.Atelier?.chapterDone?.();
     if (obj && obj.lock) st.flags[`${obj.lock.id}_open`] = true;   // 다시 와도 풀린 채로
+    if(cur.themeId==='01-yellow-room'&&cur.n===1&&obj?.lock)G.Sound?.yellowCue?.('door');
     if(obj?.lock)G.Breakthrough.record(cur,obj.lock);
     if (cur.metric) {
       if (!prev && G.Casebook?.active(cur)) {
@@ -1900,18 +1934,23 @@ G.Play = (() => {
     } : go;
     const mark = first ? G.Honors.result(t,n)+G.Breakthrough.book(t,n,finalLock) : "";
     const f = stage.fragment;
+    const record=f?.brief ? '<p>'+G.UI.esc(f.brief)+'</p><details><summary>기록 더 보기</summary><p>'+(f.text||'')+'</p></details>' : '<p>'+(f?.text||'')+'</p>';
+    const page=(title)=>{
+      const fragment='<div class="fragment">'+(title?'<h4>'+title+'</h4>':'')+record+'</div>';
+      return f?.brief?fragment+mark:mark+fragment;
+    };
     if (first && f && (f.title || f.text) && inside) {
       G.UI.modal({
         title: '사건 기록', cls: 'story light',
-        html: `${mark}<div class="fragment">${f.title ? `<h4>${f.title}</h4>` : ''}<p>${f.text || ''}</p></div>`,
+        html: page(f.title),
         actions: [{ label: '계속', primary: true }],
-        after: (body) => { const x = body.querySelector('.fragment'); if (x) x.onclick = () => G.UI.hide(); },   // 카드 어디를 눌러도 다음으로
+        after: (body) => { const x = body.querySelector('.fragment'); if (x && !f.brief) x.onclick = () => G.UI.hide(); },
         close: go,
       });
     } else if (first && f && (f.title || f.text)) {
       G.UI.modal({
         title: f.title || '', cls: 'story',
-        html: `${mark}<div class="fragment"><p>${f.text || ''}</p></div>`,
+        html: page(),
         actions: [{ label: !next ? '사건의 끝으로' : !made ? '서재로' : ch ? '다음 장으로' : '다음 공간으로', primary: true }],
         close: after,   // 버튼·닫기·바깥 누르기 모두 다음으로(장 끝이면 진상 페이지를 거쳐)
       });

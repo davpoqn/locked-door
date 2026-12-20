@@ -100,7 +100,7 @@ G.Direction=(()=>{
     }
     if(!c||!d||!colours[Number(c.themeId.slice(0,2))-1])return;
     cur=c;debug=d;
-    for(const m of [G.AtmosLight,G.Living,G.Foley,G.Resonance]){
+    for(const m of [G.AtmosLight,G.YellowLight,G.Living,G.Foley,G.Resonance]){
       if(!m)continue;
       try{m.start(c,d);active.push(m)}catch(e){console.error('Scene start',e);m.clear()}
     }

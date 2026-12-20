@@ -229,6 +229,170 @@ body:has(#modal.has-hand:not([hidden])) #held{visibility:hidden}
   .hand-sheet[open] header{padding-block:0}
 }
 /* End journal189 */
+
+/* One work surface. Only the list scrolls, so a long observation never
+   covers its return button or requires a trip back to the first line. */
+#modal.journal{
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))
+}
+#modal.journal .modal-box{width:min(100%,980px);height:100%;max-height:1080px}
+#modal.journal #modal-body{
+  flex:1;min-height:0;padding:6px 9px 8px;background-image:none;
+  overflow:hidden;font-family:"Gowun Batang",Batang,serif
+}
+#modal.journal .inq-sheet{margin:0!important;display:flex;flex-direction:column;height:100%}
+#modal.journal .inq-nav{margin:0 0 6px;gap:4px}
+#modal.journal .inq-nav button,.hand-sheet[open] nav button{
+  min-height:44px;line-height:1.45;font-weight:bold;white-space:nowrap;flex:auto
+}
+#modal.journal .inq-sheet>[data-sheet]:not([hidden]){
+  display:block;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain
+}
+#modal.journal .inq-sheet>.ev-board:not([hidden]),.hand-sheet[open] section.ev-board:not([hidden]){
+  display:flex;flex-direction:column;gap:0;justify-content:flex-start;align-items:stretch;
+  overflow:hidden;min-height:0;padding:9px;
+  background:radial-gradient(ellipse at 40% 35%,#31554b,#142e2b),#1c4037;
+  box-shadow:inset 0 0 0 2px #866541,inset 0 0 0 4px #1c332c,inset 0 0 0 5px #b3985b
+}
+#modal.journal .inq-heading:not([hidden]){flex:none;min-height:0;max-height:41%;overflow:auto}
+#modal.journal .ev-board .inq-focus{font-size:inherit;line-height:1.5;margin:0;padding:6px 10px}
+#modal.journal .inq-count{display:block;margin:0;line-height:1.6;min-height:0;text-align:center;color:#ffedc6}
+#modal.journal .inq-msg{font-size:inherit;line-height:1.55;margin:6px 0}
+#modal.journal .inq-msg:empty,.ev-board .inq-heading[hidden]{display:none}
+#modal.journal .ev-gallery,.hand-sheet[open] section.ev-board .ev-gallery{
+  display:flex;flex-wrap:wrap;align-content:flex-start;align-items:stretch;gap:9px;
+  border:0;margin:0;min-height:0;flex:1 1 auto;overflow:auto;padding:5px;
+  touch-action:pan-y;overscroll-behavior:contain;scroll-padding:6px
+}
+.hand-sheet[open] section.ev-board .ev-gallery{flex:1 1 auto;max-height:100%}
+#modal.journal .ev-print,.hand-sheet[open] .ev-gallery button.ev-print{
+  flex:1 0 5.25em;min-width:min-content;max-width:100%;align-items:stretch;
+  padding:5px;font-size:inherit;min-height:46px
+}
+#modal.journal .ev-print img,.hand-sheet[open] .ev-gallery .ev-print img{
+  height:auto;aspect-ratio:1.5;max-height:clamp(90px,16dvh,170px);object-fit:contain;background:#554735
+}
+#modal.journal .ev-print span:last-child,.hand-sheet[open] .ev-gallery .ev-print span:last-child{
+  font-size:1em;line-height:1.45!important;text-wrap:pretty;margin:5px 0 0;overflow:visible
+}
+#modal.journal .ev-print[aria-pressed=true]::before{
+  content:"✓";top:4px;left:4px;width:28px;height:28px;line-height:28px;
+  background:#144637;color:white;font-size:20px;font-weight:bold
+}
+#modal.journal .ev-board .inq-pages,.hand-sheet[open] .ev-board .inq-pages{
+  margin:0;gap:4px;justify-content:space-between;align-items:center;flex:none
+}
+#modal.journal .inq-pages button,.hand-sheet[open] .inq-pages button{min-height:44px;font-family:inherit}
+#modal.journal #modal-actions{padding:6px;gap:5px;flex-wrap:nowrap}
+#modal.journal #modal-actions .btn{min-width:0;min-height:46px;line-height:1.45;padding:6px 10px}
+#modal.journal .journal-card,.hand-sheet .journal-card{border-bottom:1px solid #b5a684}
+.journal-card small{display:block;color:#715339;font-weight:400}
+.journal-card summary,.journal-view summary,.journal .inq-archive summary,.verdict .inq-sheet summary{
+  cursor:pointer;min-height:46px;padding:9px 4px;line-height:1.55;font-weight:bold
+}
+.journal-leaf{display:grid;grid-template-columns:minmax(0,1fr);padding:4px 0 12px;gap:8px}
+.journal-leaf img{width:min(100%,280px);max-height:29dvh;object-fit:contain;justify-self:center}
+.journal-leaf p,.journal-view article p{white-space:pre-line;margin:0 0 6px}
+.ev-board .ev-detail.journal-view[open]{overflow:hidden}
+.ev-board .journal-view .ev-paper{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  max-height:inherit;row-gap:3px;padding:10px 12px 6px
+}
+.ev-board .journal-view .ev-paper>*{grid-area:auto;position:static;order:0}
+.ev-board .journal-view .ev-paper h3{margin:0;line-height:1.4}
+.ev-board .journal-view .ev-paper img{max-height:min(30dvh,230px)}
+.ev-board .journal-view .ev-paper article{min-height:0;overflow:auto;overscroll-behavior:contain}
+.ev-board .journal-view .ev-paper article p{margin:5px 0;overflow:visible}
+.ev-board .journal-view .ev-paper article p .ko-sentence{background:none}
+.ev-board .journal-view .ev-paper button.ev-x{
+  width:100%;height:auto;min-height:46px;justify-self:stretch;border-radius:5px;
+  margin:0;box-shadow:none;background:#27483f;color:#fff1d2;
+  font:bold 16px/1.5 "Gowun Batang",Batang,serif
+}
+#modal.bag #modal-body{background-image:none}
+#modal.bag .bag-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.3em),1fr))}
+#modal.bag .bag-item .nm{font-size:1em;line-height:1.5}
+#modal.bag .bag-inspect{font-size:1em}
+#memo{width:min(100%,560px);padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+#memo .panel-head{gap:4px;flex-wrap:wrap}
+#memo .panel-head button{min-height:44px;min-width:44px}
+#memo .panel-head .x{margin-inline-start:auto}
+#memo-text{min-height:0}
+#lib-note.lib-sheet.mid{
+  padding:14px 18px;gap:6px;
+  width:min(680px,calc(100% - 2 * max(10px,env(safe-area-inset-left),env(safe-area-inset-right))));
+  max-height:calc(100% - 2 * max(10px,env(safe-area-inset-top),env(safe-area-inset-bottom)));
+  font-family:"Gowun Batang",Batang,serif
+}
+#lib-note.lib-sheet h3{font-family:inherit}
+#lib-note.lib-sheet small{margin:0;line-height:1.5}
+#lib-note.lib-sheet .lib-btns{margin:0}
+#lib-note.lib-sheet .lib-solid{min-height:44px}
+@media(orientation:landscape) and (max-height:490px){
+  #lib-note.lib-sheet.mid{
+    display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);
+    grid-template-rows:auto minmax(0,1fr) auto;column-gap:14px;
+    padding:10px 14px;max-height:calc(100dvh - 2 * max(7px,env(safe-area-inset-top),env(safe-area-inset-bottom)))
+  }
+  #lib-note.lib-sheet.mid h3{grid-area:1/1}
+  #lib-note.lib-sheet.mid small{grid-area:2/1;min-height:0;overflow:auto}
+  #lib-note.lib-sheet.mid .lib-btns{grid-area:3/1}
+  #lib-note.lib-sheet.mid .lines{grid-area:1/2/4/3}
+  #lib-note.lib-sheet.mid:has(.sketch:not([hidden])) .lines{grid-area:1/2/3/3}
+  #lib-note.lib-sheet.mid .sketch{grid-area:3/2;max-height:28dvh;margin:0}
+}
+@media(orientation:landscape){
+  #modal.bag .modal-box,.hand-sheet[open]{width:min(94vw,920px)}
+  .journal-leaf:has(img){grid-template-columns: minmax(0,30%) minmax(0,1fr);gap:14px}
+  .journal-leaf img{max-height:44dvh}
+  #modal.journal .modal-head{padding-block:3px;min-height:44px}
+  #modal.journal .inq-nav{margin:0}
+  #modal.journal #modal-body{padding-block:0 4px}
+  #modal.journal .inq-sheet>.ev-board:not([hidden]),.hand-sheet[open] section.ev-board:not([hidden]){padding:7px}
+  #modal.journal .ev-gallery .ev-print,.hand-sheet[open] section.ev-board .ev-print{flex-basis:6.65em}
+  #modal.journal .ev-print img,.hand-sheet[open] .ev-gallery .ev-print img{max-height:26dvh}
+  #modal.journal.journal-review .inq-sheet>.ev-board:not([hidden]){
+    display:grid;grid-template-columns:minmax(0,35fr) minmax(0,65fr);grid-template-rows:minmax(0,1fr) auto;
+    padding:8px;column-gap:6px
+  }
+  #modal.journal-review .inq-heading{grid-area:1/1;max-height:none!important}
+  #modal.journal-review .inq-pages{grid-area:2/1}
+  #modal.journal-review .inq-pages button{min-width:44px;padding:1px}
+  #modal.journal-review .ev-gallery{grid-area:1/2/3/3}
+  .ev-board .ev-detail.journal-view[open]{width:min(94vw,920px)}
+  .ev-board .journal-view .ev-paper{
+    grid-template-columns:minmax(0,31fr) minmax(0,69fr);column-gap:14px;
+    grid-template-rows:auto minmax(0,1fr) auto
+  }
+  .ev-board .journal-view .ev-paper small{grid-area:1/1}
+  .ev-board .journal-view .ev-paper :is(img,.ev-fallback){grid-area:2/1;max-height:49dvh;align-self:center}
+  .ev-board .journal-view .ev-paper h3{grid-area:1/2}
+  .ev-board .journal-view .ev-paper article{grid-area:2/2/4/3}
+  .ev-board .journal-view .ev-paper button.ev-x{grid-area:3/1}
+}
+@media(orientation:landscape) and (max-height:365px){
+  #modal.journal:not(.journal-review) .inq-sheet{
+    display:grid;grid-template-columns:max-content minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:8px
+  }
+  #modal.journal .inq-nav{
+    flex-direction:column;border-bottom:0;overflow:auto;min-height:0;gap:0
+  }
+  #modal.journal .inq-nav button{padding-inline:4px}
+  #modal.journal .inq-sheet>.ev-board:not([hidden]){padding-block:5px}
+  #modal.journal .ev-gallery,.hand-sheet[open] section.ev-board .ev-gallery{padding:3px;gap:5px}
+  #modal.journal .ev-gallery .ev-print,.hand-sheet[open] section.ev-board .ev-print{
+    flex-basis:8.1em;flex-direction:row;align-items:center;justify-content:flex-start;gap:4px;padding:2px
+  }
+  #modal.journal .ev-gallery .ev-print img,.hand-sheet[open] section.ev-board .ev-print img{
+    width:36%;height:100%;max-height:24dvh;flex:none
+  }
+  #modal.journal .ev-gallery .ev-print span:last-child,.hand-sheet[open] .ev-gallery .ev-print span:last-child{
+    min-width:min-content;flex:1;margin:0;text-align:left
+  }
+}
+@media(orientation:portrait) and (min-height:740px) and (max-width:500px){
+  #modal.journal:not(.journal-review) .ev-gallery .ev-print,.hand-sheet[open] .ev-gallery button.ev-print{flex-basis:43%}
+}
 @media(orientation:landscape) and (max-height:490px){
   .hand-sheet[open]{width:min(86vw,680px);max-height:94vh;max-height:94dvh}
   .hand-sheet header{padding-block:0}

@@ -1,4 +1,5 @@
-// Ambient motion is local to the active room. Nothing is added to the picking or collision lists.
+// Ambient motion is local to the active room. Only live speakers have a hit
+// surface, which belongs to the same investigation as the object they attend.
 window.G.Living=(()=>{
   const T=THREE,{sin,cos,PI}=Math,TAU=2*PI;
   let active=null;
@@ -46,13 +47,18 @@ window.G.Living=(()=>{
     if(!c||!d?.roomG||c.themeId==='00-tutorial')return;
     const still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const ballroom=c.themeId==='14-main'&&c.n===1;
-    if(still&&(!ballroom||!G.CastMotion))return;
+    const witness=c.themeId==='01-yellow-room'&&G.Npc3D?.yellowWitness;
+    if(still&&!witness&&(!ballroom||!G.CastMotion))return;
     const room=d.room, W=d.W,D=d.D, key=profile(c.themeId,room),title=room.title||'';
     const root=new T.Group(),run=[],reset=[],resources=new Set(),textures=new Map();
     root.name='Room weather';d.roomG.add(root);
     const s=active={room,root,run,reset,resources,t:0,key,burst:-1};
     const own=v=>{resources.add(v);return v};
     if(ballroom)G.CastMotion?.stage(d,root,own,still?null:run);
+    if(witness){
+      s.witness=witness(c,d,root,still);
+      if(s.witness)reset.push(s.witness.close);
+    }
     if(still)return;
     let seed=(parseInt(c.themeId,10)*907+Number(c.n)*271+11)>>>0;
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -325,5 +331,9 @@ window.G.Living=(()=>{
     s.burst=s.t;s.flash.position.set(x,.042,z);
     s.shower.position.set(x,s.spray?.13:Math.min(1.5,Math.max(.22,e?.center?.y||.48)),z);
   }
-  return {start,frame,clear,solve,inspect:p=>active?.inspect?.(p)};
+  function inspect(p){
+    active?.inspect?.(p);
+    active?.witness?.listen(p);
+  }
+  return {start,frame,clear,solve,inspect};
 })();

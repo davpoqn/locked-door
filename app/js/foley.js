@@ -340,6 +340,15 @@ G.Foley=(()=>{
       ring(shift+.038,359,.026,.044,-.32);
       ring(shift+.062,713,.018,.027,-.14);
       rasp(shift+.073,.13,295,2180,.138,.29);
+    }else if(kind==='printSoil'){
+      // The fingers brush the rim of a footprint. The same dirt on a
+      // scuffed impression and on a usable print gives no hint of a match.
+      const lift=.113+.044*r();
+      rasp(.003,.157,146,1270,.39,.34);
+      scatter(.012,.094,17,273,2680,.155,.051);
+      ring(.026,309,.016,.051,-.16);
+      rasp(lift,.182,119,936,.32,.19);
+      scatter(lift+.021,.116,13,187,2130,.124,.045);
     }else if(kind==='earth'||kind==='stone'){
       const hard=kind==='stone';
       ring(.01,hard?270:105,hard?.032:.021,.128,.37);
@@ -1147,8 +1156,10 @@ G.Foley=(()=>{
     const now=performance.now();
     if(p===lastTouch&&now-atTouch<1150)return;
     lastTouch=p;atTouch=now;
-    const kind=glance(contactMaterial(p));
-    contact(p,kind,/^(metal|stone|paper|cloth|rope|earth|leaves)$/.test(kind)?.468:.417,0,false,'glance');
+    const kind=c.themeId==='01-yellow-room'&&c.n===1&&shortName(p)==='boot-prints'
+      ?'printSoil':glance(contactMaterial(p));
+    const gain=kind==='printSoil'?.654:/^(metal|stone|paper|cloth|rope|earth|leaves)$/.test(kind)?.468:.417;
+    contact(p,kind,gain,0,false,'glance');
   }
   function act(c,p,a){
     if(owner!==c||hidden(objects.get(p)))return;

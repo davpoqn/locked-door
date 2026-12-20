@@ -2,7 +2,6 @@
 #toast:has(.observe-guide) {top:auto;bottom:calc(14px + env(safe-area-inset-bottom, 0px));width:max-content;background:rgba(12,10,9,.92)}
 /* A single thumb control, anchored to the usable corner of the playfield. */
 #field-stick {display:none}
-.view-fp #screen-play.active #field-stick.observing19 {display:none}
 .view-fp #screen-play.active #field-stick {
   --span:clamp(94px,28vmin,126px);
   position:absolute;display:grid;place-items:center;box-sizing:border-box;z-index:8;
@@ -10,7 +9,7 @@
   width:var(--span);height:var(--span);border-radius:50%;border:1px solid #f5dab997;
   background:radial-gradient(closest-side,#251c1355 55%,#1b130fa6 96%,#0005);
   box-shadow:0 2px 6px #10070047,inset 0 0 0 3px #20140c70,inset 0 0 0 4px #c9975966;
-  opacity:.78;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+  opacity:.72;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
 }
 #field-stick::before,#field-stick::after {
   content:"";position:absolute;inset:9%;border:1px solid #ffe7bf61;border-radius:50%;
@@ -33,7 +32,12 @@
 @media (orientation:landscape) and (max-height:440px) {
   .view-fp #screen-play.active #field-stick {bottom:max(10px,env(safe-area-inset-bottom))}
 }
-/* A tap is acknowledged even on empty ground. No persistent target marks. */
+/* Only an accepted inquiry gets a brief pulse. */
+#modal.mail04 .mail-back .mail-faint {
+  border-color:#98774f75;
+  box-shadow:inset 1px 2px 4px #72572935,0 2px 0 #fffbeb8c;
+  background:repeating-linear-gradient(-18deg,#a2814f17 0 1px,transparent 1px 5px);
+}
 #touch-focus{width:29px;height:29px;border:1.5px solid #ffda8d;box-shadow:0 0 3px #352211,inset 0 0 3px #352211}
 #touch-focus.show{animation:touch194 .20s ease-out forwards}
 @keyframes touch194{0%{opacity:.95;transform:translate(-50%,-50%) scale(.53)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.52)}}

@@ -120,6 +120,10 @@
       return !!got;
     };
     prefer('top');
+    // The witnesses are present only at the live crime scene. Keep their
+    // features consistent when Jacques reappears at the end of the case.
+    const witness=who?.theme==='01-yellow-room'&&o._yellow;
+    if(witness?.role==='larsan'&&has(meta.tops,'coat'))s.top='coat';
     // A long overcoat would go through the cushion when the knees bend.
     if(o.seatedDoze && has(meta.tops,'suit'))s.top='suit';
     const topDef = meta.tops[s.top] || {};
@@ -127,17 +131,31 @@
     s.shoes = s.top === 'kimono' && has(meta.shoes, 'zori') ? 'zori' : has(meta.shoes, 'boots') ? 'boots' : null;
     if (topDef.bottom !== false) prefer('bottom');
     ['shoes', 'hair', 'beard', 'hat'].forEach(prefer);
+    if(witness){
+      if(witness.role==='jacques'&&has(meta.beards,'moustache'))s.beard='moustache';
+      if(witness.role==='darzac'){s.beard=null;if(has(meta.hair,'slick'))s.hair='slick'}
+      if(witness.role==='professor'&&has(meta.beards,'full'))s.beard='full';
+      if(witness.role==='keeper'&&has(meta.beards,'moustache'))s.beard='moustache';
+    }
     // 색: 방 데이터의 색을 그대로 옮긴다(윗옷·아래옷·머리·피부·모자)
     if (o.topColor) s.colors.npc_top = o.topColor;
     if (o.bottomColor) s.colors.npc_bottom = o.bottomColor;
     if (o.hairColor) s.colors.npc_hair = o.hairColor;
     if (o.skin) s.colors.npc_skin = o.skin;
     if (o.hatColor) s.colors.npc_hat = o.hatColor;
+    if(witness?.role==='jacques'){
+      Object.assign(s.colors,{npc_white:'#cec4aa',npc_trim:'#4a3e35',npc_bottom:'#463e3a',npc_shoes:'#3d3839',npc_top2:'#382f2a'});
+    }else if(witness?.role==='keeper'){
+      Object.assign(s.colors,{npc_white:'#dccbb4',npc_trim:'#41302c',npc_top:'#614639',npc_top2:'#403934'});
+    }else if(witness?.role==='elder'){
+      Object.assign(s.colors,{npc_bottom:'#483c49',npc_trim:'#867660',npc_skin:'#deb89d',npc_hair:'#afa699'});
+    }
     // 얼굴: 이름으로 정해지는 작은 차이 + 나이
     s.morph = k === 'm'
       ? { npc_long: r('l') * 0.6, npc_square: r('s') * 0.7, npc_eye_narrow: r('e') * 0.6, npc_nose: r('n') * 0.5, npc_brow_thick: 0.2 + r('b') * 0.6, npc_heavy: r('h') < 0.3 ? 0.4 + r('h2') * 0.5 : 0, npc_old: old }
       : { npc_long: r('l') * 0.4, npc_eye_narrow: r('e') * 0.4, npc_soft: r('so') * 0.5, npc_heavy: r('h') < 0.2 ? 0.4 : 0, npc_old: old };
     if (s.morph.npc_heavy > 0.3) s.morph.npc_belly = s.morph.npc_heavy;
+    if(witness?.role==='elder') Object.assign(s.morph,{npc_old:1,npc_soft:0,npc_long:.56,npc_eye_narrow:.43});
     s.height = o.height || (k === 'm' ? 1.72 : 1.58);
     if (s.height < 1.35) s.morph.npc_soft = 1;   // 아이
     s.glasses = !!(look.glasses != null ? look.glasses : o.glasses);
@@ -584,7 +602,7 @@
       // 겹겹이 놓인 눈·입·수염까지 외곽선을 만들면 인물을 조준할 때 안경 안과 입술에 금색 줄이 생긴다.
       const detail = /^(Beard|Lines)_/.test(part || '') ||
         (/^Face/i.test(m.name) && ![].concat(m.material).some(mt => mt.name === 'npc_skin'));
-      if (m.isSkinnedMesh && !ghostMat && !detail && !preview) hulls.push(m);
+      if (m.isSkinnedMesh && !ghostMat && !detail && !preview && !holder.userData.witness) hulls.push(m);
       // 모프: 얼굴·몸 모양 + 눈 감기(깜빡임)
       if (morph && m.morphTargetDictionary) {
         Object.entries(m.morphTargetDictionary).forEach(([key, i]) => {
@@ -626,10 +644,21 @@
       model.rotation.y = Math.PI;
     }
     if(s.hat==='cap'&&s.capTrim&&B.head)fitCap(model,B.head,s.capTrim);
+    if(holder.userData.witness?.role==='jacques'&&B.head){
+      // A soft Basque beret, including the off-centre crown. No military visor.
+      const wool=new THREE.MeshLambertMaterial({color:0x39343a});
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),wool);
+      cap.scale.set(.151,.064,.151);
+      cap.rotation.z=-.118;
+      model.rotation.y=0;model.updateMatrixWorld(true);
+      B.head.getWorldPosition(cap.position).negate().add(new V(.008,1.733,-.012));
+      B.head.add(cap);model.rotation.y=Math.PI;
+      holder.userData.witness.cap=cap;
+    }
     const k = s.height / (meta.height || 1.7);
     model.scale.setScalar(k);
-    const doze=holder.userData.doze;
-    if(doze){
+    const doze=holder.userData.doze, witness=holder.userData.witness;
+    if(doze||witness?.seat){
       for(const side of ['L','R']){
         const leg=model.getObjectByName('J_Bip_'+side+'_UpperLeg');
         const shin=model.getObjectByName('J_Bip_'+side+'_LowerLeg');
@@ -637,7 +666,7 @@
       }
       // Model centre of the thigh is 8 cm above the top of the upholstery.
       const thigh=model.getObjectByName('J_Bip_L_UpperLeg');
-      if(thigh)model.position.y=.50-thigh.getWorldPosition(new V()).y;
+      if(thigh)model.position.y=(witness?.seat||.50)-thigh.getWorldPosition(new V()).y;
     }
     holder.add(model);
     const seed = hash(JSON.stringify(s.morph));
@@ -660,13 +689,19 @@
     };
     holder.userData.npc = { model, B, s, idle, ph: seed * 10, look: 0, lookY: 0, lookX: preview ? .24 : 0, blinkT: 1 + Math.random() * 3, blink: 0, rest: {} };
     holder.userData.npc.listening=listening;
+    if(witness){
+      witness.materials=matCache;
+      witness.pose=holder.userData.npc;
+      witness.box.visible=true;
+      if(witness.role==='darzac'&&B.rH)doorKey(witness,B.rH);
+    }
     holder.userData.npc.focus=reading ? .7 : 0;
     if(cafe)holder.userData.npc.lookY=.33;
     else if(reading)holder.userData.npc.lookY=.35;
     else if(turn)holder.userData.npc.lookY=Math.sign(turn)*.21;
     if (B.lH) holder.userData.npc.rest.lH = B.lH.quaternion.clone();
     if (B.rH) holder.userData.npc.rest.rH = B.rH.quaternion.clone();
-    pose(holder.userData.npc, 0, 0, null);
+    pose(holder.userData.npc, 0, 0, null,witness?holder:null);
     return true;
   }
 
@@ -694,14 +729,103 @@
     if(holder.userData.doze)s0.h=1.20;
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, s0.h, 0.32), hullOff);
     box.position.y = s0.h / 2; box.userData.npcBox = true; holder.add(box);
+    if(who?.theme==='01-yellow-room'&&o._yellow){
+      const w=holder.userData.witness=o._yellow;
+      w.box=box;
+      box.visible=false;
+      box.userData.spaceEntry=w.entry;
+      box.scale.set(.88,w.seat?.83:1,.93);
+      box.position.y=w.seat?s0.h*.415:s0.h/2;
+    }
     const kind = (who && G.NpcLooks && G.NpcLooks[who.theme] && ((G.NpcLooks[who.theme][who.id] || G.NpcLooks[who.theme][who.name] || {}).sex)) || o.sex || (o.bottom === 'skirt' ? 'f' : 'm');
     const go = () => { const s = resolve(o, who, kind); if (s && dress(holder, s)) { live.add(holder); return true; } return false; };
     if (base[kind]) go();
     else load(kind).then((b) => {
       if (holder.userData.previewClosed) return;
-      if (!(b && go()) && G.Npc3D.fallback) holder.add(G.Npc3D.fallback(o));
+      if (!(b && go()) && !holder.userData.witness && G.Npc3D.fallback) holder.add(G.Npc3D.fallback(o));
     });
     return holder;
+  }
+
+  // Live witnesses have an existing investigation (door, sabots, counter…),
+  // not a second copy of its dialogue, conditions or save state. The two
+  // reconstructions in the bedroom and gallery must not give away who was there.
+  const jacques={name:'자크 영감',role:'jacques',height:1.65,topColor:'#575248',hairColor:'#b9b2a4',hatColor:'#393845'};
+  const yellowCast={
+    1:{role:'darzac',name:'로베르 다르작',owner:'pdoor',at:[7.16,.34,10.93,-.12],
+       height:1.77,topColor:'#373a4b',bottomColor:'#302e38',hairColor:'#453327',change:'route_open'},
+    2:{role:'guard',name:'헌병',owner:'labdoor',at:[3.38,0,1.909,-.51],phase:'1026',
+       height:1.73,hat:'kepi',hatColor:'#292b41',topColor:'#343748',hairColor:'#422e26',change:'card_open'},
+    3:{role:'professor',name:'스탕제르송 교수',owner:'deskW',at:[1.24,0,4.01,-1.41],phase:'1026',
+       height:1.72,seat:.56,topColor:'#59473c',hairColor:'#a8a49c',change:'cab.open'},
+    5:{...jacques,owner:'jac',at:[1.25,0,2.67,.22],seat:.66,change:'got_jtale2'},
+    6:{role:'larsan',name:'프레데릭 라르상',owner:'cane',at:[10.86,.05,6.61,.55],
+       height:1.76,topColor:'#51453b',hairColor:'#635749',hat:'bowler',hatColor:'#393430',change:'got_claims'},
+    7:{role:'keeper',name:'마티외 영감',owner:'counter',at:[8.44,0,2.55,-1.44],
+       height:1.69,topColor:'#654437',hairColor:'#9b968c',change:'meat'},
+    8:{role:'elder',name:'앙주누 할멈',owner:'cat',at:[2.76,0,.89,-.29],
+       height:1.49,sex:'f',topColor:'#564455',hairColor:'#b0a69d'},
+    10:{...jacques,owner:'lantern',at:[4.30,.34,4.43,.47],phase:'night',change:'yard_ok'}
+  };
+
+  // Only the key is new. Its pivot is a finger on the rig, not the camera.
+  function doorKey(w,hand){
+    const brass=new THREE.MeshPhongMaterial({color:0xd6a959,specular:0xfad585,shininess:22});
+    const key=w.key=new THREE.Group();
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.019,.0037,6,18),brass);
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.075,7),brass);
+    const bit=new THREE.Mesh(new THREE.BoxGeometry(.022,.017,.007),brass);
+    shaft.position.y=-.053;bit.position.set(.008,-.083,0);
+    key.add(ring,shaft,bit);
+    hand.add(key);key.position.set(.066,-.024,-.011);
+  }
+  function yellowWitness(c,d,root,still){
+    const part=yellowCast[c.n];
+    if(!part||!usable())return;
+    const entry=d.entries.find(e=>e.id===part.owner&&e.interactive);
+    if(!entry)return;
+    const w={entry,still,seat:part.seat,role:part.role,time:0,respond:9,changed:9,
+      met:0,near:false,done:!!c.st.flags?.[part.change],phase:part.phase};
+    const actor=make({...part,_yellow:w},{theme:c.themeId,id:part.role,name:part.name});
+    const [x,y,z,turn]=part.at;
+    actor.position.set(x,y,z);actor.rotation.y=turn;actor.name='Witness '+part.role;
+    if(!part.seat&&G.Toon?.canvasTex){
+      const map=G.Toon.canvasTex('witness-shadow',64,64,x=>{
+        const shade=x.createRadialGradient(32,32,0,32,32,32);
+        shade.addColorStop(0,'rgba(18,9,7,.66)');shade.addColorStop(.54,'rgba(18,9,7,.29)');
+        shade.addColorStop(1,'rgba(18,9,7,0)');x.fillStyle=shade;x.fillRect(0,0,64,64);
+      });
+      w.shadow=new THREE.Mesh(new THREE.PlaneGeometry(.46,.46),
+        new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+      w.shadow.rotation.x=-Math.PI/2;
+      w.shadow.position.set(0,.004,.035);
+      w.shadow.userData.noPick=true;w.shadow.visible=!!w.pose;actor.add(w.shadow);
+    }
+    w.current=()=>entry.visible&&(!part.phase||c.st.phase===part.phase);
+    w.doneNow=()=>!!c.st.flags?.[part.change];
+    actor.visible=w.current();root.add(actor);
+    // Refresh once to include the holder's cheap hit box in the normal ray
+    // cache. Never traverse the skinned meshes in a pointer handler.
+    G.Space.refresh();
+    function listen(p){
+      if(!still&&actor.visible&&p&&(entry.p===p||part.owner===(p._id||p.id)))w.respond=0;
+    }
+    function close(){
+      actor.userData.previewClosed=true;
+      live.delete(actor);
+      root.remove(actor);
+      w.box.geometry.dispose();
+      const bones=new Set();
+      w.pose?.model.traverse(m=>{if(m.skeleton)bones.add(m.skeleton)});
+      for(const bone of bones)bone.dispose();
+      w.materials?.forEach(m=>m.dispose());
+      if(w.key){
+        for(const m of w.key.children)m.geometry.dispose();
+        w.key.children[0].material.dispose();
+      }
+      for(const mesh of [w.cap,w.shadow])if(mesh){mesh.geometry.dispose();mesh.material.dispose()}
+    }
+    return {listen,close};
   }
 
   // 확대창이 떼어 낸 포장 그룹에 인물의 부모가 남아 있어 tick의 parent 검사만으로는
@@ -770,6 +894,104 @@
       wrist.rotateY(sg * (.035 - lift * .22));
     }
   }
+  // Shoulder leads the forearm; the wrist and fingers follow later. A pause
+  // between glances keeps nearby speakers from tracking like a camera turret.
+  const beat=(t,up,hold,down)=>{
+    const x=Math.min(1,Math.max(0,Math.min(t/up,(hold+down-t)/down)));
+    return x*x*(3-2*x);
+  };
+  function speak(n,w,attention){
+    const B=n.B, br=Math.sin(w.time*n.idle.pace);
+    if(!w.near && attention>.32){w.near=true;w.met=0}
+    if(w.near && attention<.08)w.near=false;
+    const settled=w.still, t=w.time;
+    const reply=settled?0:Math.min(w.respond,w.met+.12,w.changed);
+    const look=beat(reply,.22,.44,.55);
+    const reach=beat(reply-.06,.39,.94,.61);
+    const move=beat(reply-.17,.35,.94,.64);
+    const settle=beat(reply-.29,.38,1.05,.72);
+    const relax=settled?0:beat((t+n.ph)%9.3,.78,1.2,1.05);
+    const nod=settled?0:beat(reply-.35,.23,.66,.45);
+    const finish=settled?0:beat(w.changed,.4,.98,.72);
+    const armPose=(side,tilt,drop,bend,fold,wrist,turn)=>{
+      const left=side===1, upper=left?B.lUA:B.rUA, lower=left?B.lLA:B.rLA;
+      const hand=left?B.lH:B.rH, home=left?n.rest.lH:n.rest.rH;
+      upper?.rotation.set(tilt+.009*br,0,side*drop);
+      lower?.rotation.set(0,-side*bend,side*fold);
+      if(home&&hand){
+        hand.quaternion.copy(home);
+        hand.rotateX(side*wrist);hand.rotateY(side*turn);
+      }
+    };
+    // The poses are not tied to the correctness of a guess. A state change
+    // can acknowledge an already earned event, never a partially guessed one.
+    let turn=0, lean=.024, curl=0, side=n.idle.side;
+    switch(w.role){
+      case 'darzac':
+        side=-1;
+        armPose(-1,.13+.14*reach,1.32,1.62+.28*move+.06*br,.89-.5*finish,.18,.12+.14*settle);
+        curl=.38;
+        turn=.16*finish;lean=.04+look*.042;
+        break;
+      case 'guard':
+        side=1;
+        armPose(1,.03+.24*reach,1.31-.11*reach,.29+1.15*move,.14+.18*move,.11+.42*settle,.10);
+        turn=-.052*reach;curl=-.17*settle;
+        break;
+      case 'professor':
+      case 'jacques':
+        if(w.seat){
+          const reading=w.role==='professor';
+          side=reading?1:-1;
+          const lift=reading?.09:.33;
+          armPose(side,.19+lift*reach,1.39,.89+lift*move,.44+.08*move,.11,.08+.13*settle);
+          armPose(-side,.17,1.37,.91+.07*relax,.34,.12,.09);
+          turn=reading?(.16+.21*n.focus):-.07*reach;
+          lean=(reading?.15:.10)+.035*relax-.07*look;
+        }else{
+          side=1;armPose(1,.10+.08*reach,1.36,.57+.41*move,.35,.18,.09);
+          lean=.06;
+        }
+        break;
+      case 'larsan':
+        side=1;
+        armPose(1,.12+.10*reach,1.37,.42+.49*move,.21+.36*move,.12,.07+.13*settle);
+        turn=.1*reach;lean=.065-.053*look;
+        break;
+      case 'keeper':
+        // One arm rests just above the other, with the wrists inside the
+        // sleeves' silhouette. The upper arm releases when he relents.
+        side=-1;
+        armPose(1,.19,1.33,2.18+.027*br,1.18,.1,-.17);
+        armPose(-1,.43+.08*reach,1.33,2.22-.64*finish,1.01-.42*finish,.05,-.21);
+        lean=.012+.062*reach;
+        break;
+      case 'elder':{
+        side=-1;
+        // Her attention returns to the cat between conversations.
+        const stroke=settled?0:beat((t+.4)%8.6,1.25,3.12,1.35)*(1-.76*look);
+        const brush=stroke*Math.sin(5*t);
+        lean=.10+.56*stroke-.05*look;turn=-.11*stroke;
+        armPose(-1,.22+.76*stroke+.13*brush,1.37+.12*stroke,.37-.16*stroke,.14+.013*brush,.12,.10);
+        armPose(1,.06+.34*stroke,1.28,.34+.27*stroke,.12,.11,.07);
+        if(B.head)B.head.rotation.x-=.3*stroke;
+        curl=-.13*stroke;
+        break;
+      }
+    }
+    if(curl)for(const [b,sg,f,j] of B.fing){
+      if(sg===side&&f!=='Thumb')b.rotation.z+=sg*curl*flex[j]*fingerWeight[f];
+    }
+    if(B.spine){B.spine.rotation.x-=lean;B.spine.rotation.y+=turn}
+    if(B.neck)B.neck.rotation.x+=.48*lean;
+    if(B.chest)B.chest.rotation.x+=.017*nod;
+    if(B.head){B.head.rotation.x-=.083*nod;B.head.rotation.z+=.031*look*side}
+    if(w.key){
+      w.key.parent.getWorldQuaternion(_q);
+      w.key.quaternion.copy(_q.invert());
+      w.key.rotateY(.46+.24*settle);w.key.rotateZ(.13*(move-settle)+.025*br);
+    }
+  }
   function pose(n, dt, time, eye, holder) {
     const B = n.B, idle = n.idle, t = time + n.ph, br = Math.sin(t * idle.pace);
     const shift = Math.sin(t * .42), settle = Math.pow(.5 + .5 * Math.sin(t * .67 + n.ph), 8);
@@ -815,6 +1037,16 @@
       B.chest.rotation.x=.038+.027*nod;
       wantY=.038*shift;wantX=-.23-.24*nod;attention=0;
     }
+    const w=holder?.userData.witness;
+    if(w){
+      const stray=w.still?0:beat((w.time+n.ph*2)%7.8,.58,1.02,.9);
+      const down=w.role==='elder'||w.role==='larsan'||w.seat;
+      const away=(1-Math.min(1,attention*1.62));
+      const rest=(down?-.24:-.07)+.032*br;
+      wantX+=(rest-wantX)*away-.062*stray;
+      wantY+=.107*stray*idle.side;
+      if(w.still){wantX=rest;wantY=0;attention=0}
+    }
     n.focus+=(attention-n.focus)*(1-Math.exp(-dt*4));
     const emphasis=(idle.reading ? .20 : .11)*n.focus*(.94+.06*br);
     for(const [mesh,index] of n.listening)mesh.morphTargetInfluences[index]=emphasis;
@@ -822,6 +1054,7 @@
     n.lookY += (wantY - n.lookY) * kk; n.lookX += (wantX - n.lookX) * kk;
     if (B.neck) B.neck.rotation.set(n.lookX * 0.4, n.lookY * 0.4, 0);
     if (B.head) B.head.rotation.set(n.lookX * 0.6, n.lookY * 0.6, 0);
+    if(w)speak(n,w,attention);
   }
   function tick(dt, time, eye) {
     const t = time / 1000;
@@ -829,12 +1062,24 @@
       if (!h.parent) { if ((h.userData.gone = (h.userData.gone || 0) + dt) > 3) live.delete(h); continue; }
       h.userData.gone = 0;
       const n = h.userData.npc; if (!n) continue;
-      pose(n, dt, t, h.userData.npcPreview ? null : eye, h);
+      const w=h.userData.witness;
+      if(w){
+        h.visible=w.current();
+        if(!h.visible)continue;
+        if(w.shadow)w.shadow.visible=true;
+        if(w.still)continue;
+        const done=w.doneNow();
+        if(done&&!w.done)w.changed=0;
+        w.done=done;
+        const delta=Math.max(0,Math.min(.085,dt));
+        w.time+=delta;w.met+=delta;w.respond+=delta;w.changed+=delta;
+        pose(n,delta,w.time,eye,h);
+      }else pose(n, dt, t, h.userData.npcPreview ? null : eye, h);
       n.blinkT -= dt; if (n.blinkT < 0) { n.blink = 0.16; n.blinkT = 2.4 + Math.random() * 3.5; }
       let bv = 0; if (n.blink > 0) { n.blink -= dt; bv = Math.sin(Math.max(0, n.blink) / 0.16 * Math.PI); }
       (h.userData.blink || []).forEach(([m, i]) => { m.morphTargetInfluences[i] = n.idle.doze?1:bv; });
     }
   }
 
-  G.Npc3D = { preload, usable, make, tick, resolve, releasePreview, fallback: null, all: () => [...live] };
+  G.Npc3D = { preload, usable, make, tick, resolve, releasePreview, yellowWitness, fallback: null, all: () => [...live] };
 })();

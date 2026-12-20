@@ -84,6 +84,199 @@ G.Experience=(()=>{
     if(!p.ids.every((k,i)=>picked[i]===k)||G.Sampler?.inside?.(id,c.n))return 0;
     return p.level;
   }
+  // In the Yellow Room, difficulty belongs to reading evidence. Both notebook
+  // entry points use the same card tab. Keep the draft inside that tab and
+  // leave the independent photo board, hints and the live mechanism alone.
+  const yellow='01-yellow-room';
+  // Choose a reading question using only the FIRST card the reader picked.
+  // Changing the other card must never act as a test for a correct pairing.
+  // No card IDs, titles, answers, witness names, numbers or locations in cues.
+  const questions={
+    1:[
+      [/나란한|나란히 깊게/,'자국의 깊이','어느 부분의 흙이 유독 깊이 눌렸나요?'],
+      [/다져|발자국도 남지/,'바닥 상태','이 바닥에는 발을 디딜 때마다 자국이 남을까요?'],
+      [/발끝|뒤축/,'발에 실린 힘','발의 어느 쪽에 힘이 실렸을까요?'],
+      [/끊|이어|미끄러/,'흔적의 경계','자국을 눈으로 따라갈 수 있는 구간은 어디까지인가요?'],
+      [/자국|흙/,'흔적의 모양','찍힌 모양만으로 움직임을 어디까지 알 수 있나요?']
+    ],
+    2:[
+      [/열어|열자|닫힌|닫혀|닫았|열었/,'목격한 순간','직접 본 순간과 그 사이의 시간을 구분해 볼까요?'],
+      [/장화|밑창/,'자국의 겹침','먼저 생긴 흔적을 바꿔 봐도 이 모양이 나올까요?'],
+      [/걸쇠|창턱/,'닿은 자리','손이 닿았다고 볼 근거는 어디까지인가요?'],
+      [/바닥|발자국|타일/,'발밑의 흔적','이 바닥에서 확인할 수 있는 사실은 무엇인가요?']
+    ],
+    3:[
+      [/동안|부터|까지|곁을/,'함께 있던 시간','함께 있었다고 한 구간은 언제 시작하고 언제 끝나나요?'],
+      [/시|분|먼저/,'증언의 기준점','이 사람이 직접 확인한 순간은 언제인가요?']
+    ],
+    4:[
+      [/손바닥|높이|키가/,'측정 기준','어디서부터 어디까지 잰 길이인가요?'],
+      [/격발|터지/,'작동 조건','어떤 충격을 받으면 작동할까요?'],
+      [/빗장|열쇠/,'잠금 상태','어느 쪽에서 확인한 상태인가요?'],
+      [/부딪히|소리/,'소리가 난 조건','어떤 움직임으로 이 소리를 낼 수 있나요?'],
+      [/피 |깨끗|옷깃/,'보이는 범위','눈으로 살핀 부분과 보지 못한 부분을 나눠 볼까요?']
+    ],
+    5:[
+      [/서랍|실내화|레일/,'흔적이 남은 곳','그 자리에 흔적이 남으려면 어떤 움직임이 필요했을까요?'],
+      [/혼자|동안|배웅/,'서로의 시야','어느 순간까지 서로 볼 수 있었나요?'],
+      [/서명|꾸러미/,'기록의 순서','각 줄에는 그날 무슨 일이 적혀 있나요?']
+    ],
+    6:[
+      [/굽|앞코|치수/,'겹친 부분','모양이 같다는 사실만으로 어디까지 알 수 있나요?'],
+      [/자국|진흙/,'움직인 방향','움직인 방향은 무엇으로 짐작할 수 있나요?'],
+      [/고리|글씨|적혀/,'출처','물건에 적힌 내용과 말로 들은 내용은 각각 무엇인가요?'],
+      [/묶여|묶은/,'묶인 상태','풀기 전에는 무엇이 함께 묶여 있었나요?'],
+      [/상처|핏방울|손바닥/,'관찰과 추측','눈으로 본 것과 짐작한 것을 나눠 볼까요?']
+    ],
+    7:[
+      [/울음|소리|총성/,'들은 소리','직접 들은 소리와 그 소리에 붙인 해석은 어떻게 다른가요?'],
+      [/발\s*\d|착\s*\d/,'구간별 시간','이 시각은 어느 구간의 시작이나 끝을 가리키나요?'],
+      [/새벽|\d일/,'날짜별 기록','날짜를 따라가며 실제로 적힌 일만 짚어 볼까요?']
+    ],
+    8:[
+      [/걸어서|걸린다|\d분|분 뒤/,'시각과 소요 시간','시계로 읽은 때와 걸린 시간을 구분해 볼까요?'],
+      [/가루|묻었/,'흔적의 출처','이 흔적이 옮겨 갈 수 있는 경우는 몇 가지일까요?'],
+      [/같았|얼굴|손/,'목격한 동작','사람에 대한 짐작을 빼면 어떤 행동이 남나요?']
+    ],
+    9:[
+      [/보이|보인|봤다는|눈에|목격/,'시야의 경계','어느 순간까지 직접 눈으로 좇을 수 있었나요?'],
+      [/흙|굽|앞코/,'발의 방향','발이 향했던 쪽은 무엇으로 알 수 있나요?'],
+      [/가까|멀리|렌즈/,'보는 거리','어느 거리에서 볼 때의 기록인가요?'],
+      [/마루|카펫|책상/,'자리와 움직임','물건이 있던 자리에서 어떤 동작이 가능했을까요?']
+    ],
+    10:[
+      [/발\s*\d|기차|열차|시간/,'시간의 기준','어느 순간부터 시간을 세고 있나요?'],
+      [/맞혔|총상|자국|산탄/,'남은 흔적','흔적이 실제로 남은 자리는 어디인가요?'],
+      [/초|난간/,'시간의 기준','어디서부터 어디까지 잰 시간인가요?'],
+      [/창|머리 위/,'바라본 방향','어디에 서서 어느 쪽을 올려다본 기록인가요?']
+    ]
+  };
+  function lens(n,first){
+    return questions[n].find(([test])=>test.test(first.text))||
+      [null,'기록의 근거','이 기록만으로 확실히 말할 수 있는 것은 무엇인가요?'];
+  }
+  // A room can be restarted without deleting the book's old collection.
+  // Only use the current run's earned cards. Phase changes do not undo a
+  // discovery. An action or tool with its own proof must have been used.
+  function acquired(c,card){
+    if(card.n!==c.n||!card.text)return false;
+    const source=c.stage?.cards?.find(x=>x.id===card.id),s=c.st;
+    if(!source||!s)return false;
+    if(source.item)return !!(s.flags?.['got_'+source.item]||s.inv?.includes(source.item));
+    if(!s.seen?.[source.at])return false;
+    if(source.if&&!source.if.includes('@')&&!s.flags?.[source.if])return false;
+    if(!source.act&&!source.use)return true;
+    const prop=c.stage.props?.find(p=>(p._id||p.id)===source.at);
+    const action=source.use?prop?.use?.[source.use]:prop?.actions?.find(a=>a.label===source.act);
+    return !!(action?.set&&s.flags?.[action.set]);
+  }
+  function attachComparison(sheet,c){
+    if(c?.themeId!==yellow||!questions[c.n]||!sheet||sheet.querySelector('.xp-compare,.xp-question'))return;
+    const tier=level(c);
+    if(!tier||tier===4)return;
+    const originals=[...sheet.querySelectorAll('.journal-card')];
+    const visible=new Map(originals.map(node=>[node.querySelector('.journal-leaf p')?.textContent,node]));
+    const cards=(G.Cards?.list?.(c.themeId)||[]).filter(card=>visible.has(card.text)&&acquired(c,card)).reverse();
+    if(!cards.length)return;
+    const el=(tag,cls,text)=>{
+      const node=document.createElement(tag);node.className=cls;
+      if(text)node.textContent=text;
+      if(tag==='button')node.type='button';
+      return node;
+    };
+    const question=first=>el('p','xp-question',lens(c.n,first)[tier===1?2:1]);
+    // With just one discovery there is no disabled target, placeholder or
+    // count of the evidence still to collect. Only an opened leaf has a cue.
+    if(cards.length===1){
+      if(tier===1){
+        const leaf=visible.get(cards[0].text).querySelector('.journal-leaf p');
+        leaf.after(question(cards[0]));
+        G.UI.glue?.(leaf.parentElement);
+      }
+      return;
+    }
+    const box=el('div','xp-compare'),toggle=el('button','xp-toggle','두 장 비교');
+    const panel=el('div','xp-pair'),list=el('div','xp-pick');
+    const status=el('p','xp-status');
+    status.setAttribute('role','status');
+    toggle.setAttribute('aria-expanded','false');
+    panel.hidden=true;
+    sheet.prepend(box);box.append(toggle,panel);
+    let chosen=[];
+    const count=()=>chosen.filter(Boolean).length;
+    const current=()=>G.Play.cur===c&&level(c)===tier&&sheet.isConnected;
+    const top=btn=>{
+      sheet.scrollTop=0;
+      btn.focus({preventScroll:true});
+    };
+    const buttons=cards.map(card=>{
+      const btn=el('button','',card.title);
+      btn.onclick=()=>{
+        if(!current())return;
+        if(chosen.includes(card))chosen=[];
+        else if(count()<2)chosen[chosen[0]?1:0]=card;
+        render();
+      };
+      list.append(btn);
+      return btn;
+    });
+    function render(){
+      if(count()<2){
+        buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(chosen.includes(cards[i]))));
+        status.textContent=count()?'한 장 더 고르세요.':'비교할 두 장을 고르세요.';
+        if(!list.isConnected)panel.replaceChildren(status,list);
+      }else{
+        const pair=el('div','xp-spread');
+        panel.replaceChildren();
+        if(tier<3)panel.append(question(chosen[0]));
+        panel.append(pair);
+        for(const card of chosen){
+          const note=el('div','xp-note'),swap=el('button','xp-swap','바꾸기');
+          swap.setAttribute('aria-label',card.title+' 바꾸기');
+          swap.onclick=()=>{
+            if(!current())return;
+            chosen[chosen.indexOf(card)]=null;
+            render();top(buttons[cards.indexOf(card)]);
+          };
+          const copy=el('p','');
+          // Keep the original line breaks of schedules and daybooks even
+          // inside a notebook skin that collapses whitespace in prose.
+          const lines=card.text.split('\n');
+          if(lines.length===1)copy.textContent=card.text;
+          else lines.forEach((line,i)=>{
+            if(i)copy.append('\n');
+            copy.append(el('span','xp-line',line));
+          });
+          note.append(el('h4','',card.title),copy,swap);
+          pair.append(note);
+        }
+        panel.setAttribute('tabindex','-1');
+        top(panel);
+      }
+      G.UI.glue?.(panel);
+    }
+    toggle.onclick=()=>{
+      if(!current())return;
+      const open=panel.hidden;
+      panel.hidden=!open;
+      box.classList.toggle('xp-reading',open);
+      toggle.setAttribute('aria-expanded',String(open));
+      toggle.textContent=open?'비교 닫기':'두 장 비교';
+      // Only carry an unambiguous leaf the beginner opened personally. Keep
+      // it in the same slot when replacing its neighbour. Never pick a pair.
+      const opened=open&&tier===1?cards.filter(card=>visible.get(card.text).open):[];
+      chosen=opened.length===1?opened:[];
+      if(open)render();else panel.replaceChildren();
+      top(toggle);
+    };
+  }
+  // The card tab is lazy in both the notebook and the in-puzzle overlay.
+  // Use their existing activation, including keyboard activation. No observers
+  // of unrelated game updates or changes to the notebook's navigation.
+  if(typeof document!=='undefined')document.addEventListener?.('click',e=>{
+    const tab=e.target?.closest?.('.inq-nav [data-page="cards"],.hand-sheet [data-tab="cards"]');
+    if(tab)attachComparison(tab.closest('.inq-sheet,.hand-sheet')?.querySelector('.journal-cards'),G.Play?.cur);
+  },true);
   // Each entry describes an operation and a way to compare observations.
   // No solution, option label, location, or unrevealed evidence is consulted.
   const devices={
@@ -156,6 +349,9 @@ G.Experience=(()=>{
       mode==='panel'&&L.id==='bar'?'창살의 위쪽과 아래쪽을 구분해요.':
       mode==='panel'&&L.type!=='choice'?'맨틀을 마주 보고 읽어요.':base?.[2]||'';
     const first=base?.[0]||'';
+    // Keep the mechanism's own gesture and constraints at every level.
+    // Yellow's new sheets already have their own controls and instruction.
+    if(c.themeId===yellow)return {tier,plain:true,direct:first,model:null};
     const line=(action,short,rule,compare)=>{
       if(tier===4)return rule;
       if(tier===3)return rule||short;
@@ -176,10 +372,15 @@ G.Experience=(()=>{
   function rehearsal(c,k){
     const tier=level(c),pair=modelCues[k.slice(0,2)];
     if(!pair||!tier||tier>2||!c.themeId.startsWith(k.slice(0,2)+'-'))return null;
+    // The clock's built-in instruction stays identical at every level.
+    if(c.themeId===yellow){
+      if(!c.st?.inv?.includes('record')&&!c.st?.flags?.got_record)return null;
+      return {first:'',compare:tier===1?'직접 본 순간과 함께 있던 구간을 나눠 보세요.':'시각과 구간을 구분하세요.'};
+    }
     return {first:tier===1?pair[0]:'',compare:pair[1]};
   }
   function field(work,g,mode){
-    if(!g)return;
+    if(!g||g.plain)return;
     const tip=work.querySelector('.fw-tip'),lab=work.querySelector('.i186-help');
     if(lab&&g.model!==null){
       // The second tool is used AFTER the current input, not in its place.

@@ -22,9 +22,20 @@ function plateFor(c,gate,classic=false,manual=false,comparison=null){
   let name,one,two,art;
   const plate = (title,a,b,s) => {name=title;one=a;two=b;art=s};
   const key=field&&c?.themeId&&G.Instruments186?.key(c,L);
-  const instrument=!manual&&key&&(G.Recon187?.info(key)||G.Studies186?.info(key)||G.Instruments186.info(key));
+  const yellow=G.Yellow?.page(c,L)?.[2];
+  const instrument=!yellow&&!manual&&key&&(G.Recon187?.info(key)||G.Studies186?.info(key)||G.Instruments186.info(key));
   const exclusive=mode==='shadow'||mode==='rail'||mode==='study'||mode==='rebuild';
-  if(instrument&&exclusive){
+  if(yellow==='film'){
+    plate('필름 맞추기','밝은 칸을 옆으로 밀거나 눌러 장면을 바꿔요.',
+      '‘이 장면 확인’을 누르세요. 확인한 장면은 그대로 남고 다음 칸이 밝아져요.',
+      line('M18 30H282M18 108H282')+seq(4,i=>box(51+i*66,68,['가','나','다','라'][i],60,60,i===1))+
+      move(dot(131,89,8,copper),-30,0)+box(150,138,'이 장면 확인',138,32,true)+tap(217,127,2,1.3));
+  }else if(yellow==='record'||yellow==='stamps'){
+    plate('기록 바꾸기','한 줄씩 눌러 내용을 바꿔요. 여러 번 누르면 처음으로 돌아와요.',
+      '기록을 모두 채우고 ‘추리 확인’을 눌러요. 한 줄만 바꿔도 나머지는 그대로 남아요.',
+      seq(2,i=>box(110,40+i*48,'기록',144,38)+box(216,40+i*48,'◇',60,38,!i))+
+      tap(229,27)+show(box(216,40,'○',60,38,true),.65)+box(150,139,'추리 확인',128,30)+tap(212,129,2,1.4));
+  }else if(instrument&&exclusive){
     // A blank practice device uses neither the player's draft nor the evidence.
     const [title,a,b]=instrument;
     let scene;

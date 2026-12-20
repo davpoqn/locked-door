@@ -89,7 +89,11 @@ G.Store = (() => {
     // Reserve before the first await. Two fast taps must never share a reward.
     showing = true;
     try {
-      if (!(await initAds()) || !canAds) return null;
+      // The presentation watchdog starts only after initialization and consent.
+      // Bound this attempt too. A late SDK response may warm the cache, but it
+      // cannot present this expired ad or deliver a reward for it.
+      const startupLimit = kind === 'stage' ? 3000 : 8000;
+      if (!(await within(initAds(), startupLimit)) || !canAds) return null;
       if (!current()) return null;
       if (!loaded[kind] && !(await within(prepare(kind), wait || 0))) return null;
       if (!current()) return null;
