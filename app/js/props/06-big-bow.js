@@ -372,7 +372,10 @@
     desc: '고증 추정: 1870~80년대 런던 셋집의 상자틀 오르내리창(two-over-two). 창틀 안쪽 85×155 cm, 창턱 높이 90 cm. 아래 창의 맞닿는 살에 놋쇠 회전 걸쇠(fastener)와 위 창의 받이(catch). 원작 2·3장: 침실 창 둘 "bolted, the fasteners being firmly fixed in the catches", 보도까지 약 18피트. 드랩덤프 부인 방 창은 롤 블라인드(1장). 옵션: o.locked(걸쇠 잠김), o.open(아래 창을 40 cm 올림), o.blind(0~1 블라인드 내림 정도, 기본 0.12), o.clear(안개 없는 유리), o.sill(창턱 높이).',
     build: (o = {}) => {
       const g = grp(), W = 0.85, Hh = 1.55, y0 = o.sill != null ? o.sill : 0.9, half = Hh / 2, fc = C.stonePaint;
-      const gl = glass(o.clear ? 0.25 : 0.62, o.clear ? C.glass : C.fogGlass);
+      // Mist still separates the two states. Do not light it like a wall
+      // when the indoor lamp falls across the sash at a grazing angle.
+      const gl = new THREE.MeshBasicMaterial({color:o.clear?0xb3c6cc:0xabb2b0,
+        transparent:true,opacity:o.clear?.085:.26,depthWrite:false});
       [-1, 1].forEach((s) => g.add(bx(0.07, Hh + 0.08, 0.13, fc, s * (W / 2 + 0.035), y0 + Hh / 2, 0.065)));
       g.add(bx(W + 0.14, 0.08, 0.13, fc, 0, y0 + Hh + 0.04, 0.065));
       [-1, 1].forEach((s) => g.add(bx(0.07, Hh + 0.2, 0.02, fc, s * (W / 2 + 0.105), y0 + Hh / 2 + 0.02, 0.14)));
@@ -1002,9 +1005,28 @@
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 4); t.needsUpdate = true;
     return t;
   }
+  const reflectionMaterials=new Map();
   function facadeWindow(g, cx, sill, W, Hh, o = {}) {
     const z0 = 0.0, fc = C.stonePaint;
-    g.add(bx(W, Hh, 0.02, 0x1a1a1c, cx, sill + Hh / 2, z0 - 0.005, { ink: false }));
+    // The recess used to draw over the blind and both shutters. Paint the
+    // reflection on the recess itself and keep open/closed states distinct.
+    const key='fog-pane-'+(o.shutter?'shut':o.open?'open':o.blind);
+    const reflection=tex(key,128,224,(x,w,h)=>{
+      const grad=x.createLinearGradient(0,0,32,h);
+      grad.addColorStop(0,'#65717c');grad.addColorStop(.57,'#303b43');grad.addColorStop(1,'#232a31');
+      x.fillStyle=grad;x.fillRect(0,0,w,h);
+      x.fillStyle='#65707780';x.beginPath();x.moveTo(8,0);x.lineTo(51,0);x.lineTo(108,h);x.lineTo(88,h);x.fill();
+      x.fillStyle='#262b30a0';x.fillRect(0,149,w,77);x.fillRect(27,128,8,22);
+      if(o.open){x.fillStyle='#10161b';x.fillRect(0,h*.72,w,h*.28)}
+      if(o.blind){x.fillStyle='#847963';x.fillRect(0,0,w,h*o.blind)}
+      if(o.shutter){
+        x.fillStyle='#332f2b';x.fillRect(0,0,w,h);
+        for(let v=7;v<h;v+=9){x.fillStyle='#544e43';x.fillRect(0,v,w,2)}
+      }
+    });
+    if(!reflectionMaterials.has(key))reflectionMaterials.set(key,new THREE.MeshBasicMaterial({map:reflection}));
+    g.add(bx(W, Hh, 0.02, 0, cx, sill + Hh / 2, z0 - 0.005,
+      { ink:false,mat:reflectionMaterials.get(key) }));
     g.add(bx(W + 0.2, 0.08, 0.14, C.stucco, cx, sill - 0.04, 0.05));
     const arch = tex('arch', 256, 64, (x, w, h) => { x.fillStyle = '#5a3a2a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#8c4a35' : '#9a5a3c'; x.fillRect(i * 16 + 1, 1, 14, h - 2); } });
     g.add(frontBox(W + 0.12, 0.23, 0.03, C.redBrick, arch, cx, sill + Hh + 0.115, 0.012, { ink: false }));
@@ -1045,7 +1067,7 @@
       g.add(bl(0.028, C.brass, dx + 0.3, step + 0.95, 0.02));
       [-1, 1].forEach((s) => g.add(bx(0.06, 2.5, 0.04, C.stonePaint, dx + s * (dw / 2 + 0.03), step + 1.25, 0.0)));
       g.add(bx(dw + 0.12, 0.06, 0.04, C.stonePaint, dx, step + 2.08, 0.0));
-      const fan = tex('fan' + num, 256, 112, (x, w, h) => { x.fillStyle = '#2a3030'; x.fillRect(0, 0, w, h); x.fillStyle = '#d9b860'; x.font = `bold 72px ${SERIF}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(num, w / 2, h / 2 + 4); });
+      const fan = tex('fan' + num, 256, 112, (x, w, h) => { x.fillStyle = '#202828'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffe196'; x.font = `bold 85px ${SERIF}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(num, w / 2, h / 2 + 4); });
       g.add(card(dw - 0.04, 0.36, fan, dx, step + 2.29, 0.005));
       g.add(bx(dw + 0.12, 0.23, 0.03, C.redBrick, dx, step + 2.6, 0.012));
       [[0.84, 0.167], [0.56, 0.333], [0.28, 0.5]].forEach(([dd, hh]) => { g.add(bx(1.1, 0.167, dd, C.york, dx, hh - 0.0835, dd / 2)); g.add(bx(1.1, 0.004, dd, C.hearthstone, dx, hh + 0.002, dd / 2, { ink: false })); });

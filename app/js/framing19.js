@@ -71,6 +71,47 @@ G.Framing19 = (() => {
     }
   }
 
+  // At these stops the original contact can be a coat hem or a seat rail.
+  // A joint is a framing reference only. The ray must still reach the
+  // selected person's proxy, in particular above the engine tender.
+  const portraits=new Set(['8.7:sugi','8.7:kimi1','11.2:g4old','15.1:osada','18.5:yae','18.12:keibu']);
+  function portrait(e,origin,wide){
+    const joint=e.group?.userData.npc?.B?.head;
+    if(!joint || !e.group.parent)return;
+    const head=e.group.parent.worldToLocal(joint.getWorldPosition(new THREE.Vector3()));
+    if(!valid(head) || e.box.distanceToPoint(head)>.2)return;
+    // Landscape titles sit over the first 64 px. Leave air above hats.
+    for(const drop of [.17-.1*wide,.08,.28]){
+      const target=head.clone();target.y-=drop;
+      if(lineOfSight(e,origin,target,.24))return {target,head};
+    }
+  }
+
+  // Prefer the lip, page, bridge or roof joint to empty space inside the
+  // object's bounds. Work in fractions of the current, transformed bounds.
+  function detailView(key,e,origin){
+    let samples;
+    switch(key){
+      case '4.7:hole':
+        // Only at the authorised doorway stop. The panel rotates away
+        // during the approach, so its current ray still hits the door.
+        if(e.visible && !e.behindDoor && Math.abs(origin.z-e.center.z)<.1 &&
+          origin.x<e.center.x && e.center.x-origin.x<1.6)
+          return e.center.clone().setY(e.box.max.y-.024);
+        samples=[[0,.44,0],[0,.08,0]];break;
+      case '6.9:brad': samples=[[0,.44,0],[0,0,0],[0,.25,.31]];break;
+      case '12.12:specs': samples=[[0,.12,0],[0,0,0],[0,0,-.34],[0,0,.34],[-.32,0,0],[.32,0,0]];break;
+      case '8.6:cNW': case '8.6:cNE':
+        samples=[[0,.02,0],[0,0,0],[0,-.1,0]];break;
+      default:return;
+    }
+    const size=e.box.getSize(new THREE.Vector3());
+    for(const offsets of samples){
+      const target=new THREE.Vector3(...offsets).multiply(size).add(e.center);
+      if(lineOfSight(e,origin,target,size.y+.04))return target;
+    }
+  }
+
   function aim({room,n,entry:e,point,x,z,eye,yaw,pitch,pitchMax=.94,zoom,aspect}) {
     if(!/^(0[1-9]|1[0-9])-/.test(room?.theme)||!valid(point)||!valid(e?.center)||
       !valid(e.box?.min)||!valid(e.box.max)||!(aspect>0)||!Number.isFinite(x+z+eye+yaw+pitch+zoom+aspect))return;
@@ -91,8 +132,15 @@ G.Framing19 = (() => {
     const wide=clamp((aspect-.6)/.65,0,1);
     const rack=room.theme==='14-main' && +n===1 && model==='band-dan' && bandView(e,origin,point,wide);
     const seated=room.theme==='15-tomurai' && +n===0 && actor && e.opts?.seatedDoze;
+    const key=parseInt(room.theme,10)+'.'+n+':'+e.id;
+    const person=actor && portraits.has(key) && portrait(e,origin,wide);
+    const detail=!actor && detailView(key,e,origin);
     let focus=point;
-    if(rack){
+    if(person){
+      focus=person.target;
+    }else if(detail){
+      focus=detail;
+    }else if(rack){
       focus=rack;
     }else if(seated){
       // The sleeping passenger's animated bounds still include the standing
@@ -135,7 +183,14 @@ G.Framing19 = (() => {
     for(const X of [min.x,max.x])for(const Y of [min.y,max.y])for(const Z of [min.z,max.z])
       fit=Math.max(fit,extent(X,Y,Z));
     let scale=zoom;
-    if(rack){
+    if(person){
+      const a=person.head;
+      const cap=extent(a.x,a.y+.31,a.z), chest=extent(a.x,a.y-.55,a.z);
+      const side=t=>extent(a.x+t*Math.cos(direction),a.y-.34,a.z-t*Math.sin(direction));
+      scale=Math.min(2.06,.81/Math.max(cap,chest,side(.34),side(-.34)));
+    }else if(detail){
+      scale=compact ? 2.65 : trail ? 1.9 : 1;
+    }else if(rack){
       scale=(1.48-.48*wide)*clamp(horizontal/1.72,.72,1.23);
     }else if(seated){
       scale=(1.94-.41*wide)*clamp(horizontal/1.48,.58,1.18);
@@ -154,8 +209,10 @@ G.Framing19 = (() => {
       scale=Math.min(span<.25 ? 2.65 : compact ? 2.22 : 1.56,.86/fit);
     }else scale=1.09;
     const hit=extent(point.x,point.y,point.z);
-    if(!actor && !front && !rack && hit>.84 && focus!==point)return {yaw,pitch,zoom:1};
-    if(!actor && !front && !rack)scale=Math.min(scale,.84/hit);
+    if(!actor && !front && !rack && !detail){
+      if(hit>.84 && focus!==point)return {yaw,pitch,zoom:1};
+      scale=Math.min(scale,.84/hit);
+    }
     return {yaw:direction,pitch:elevation,zoom:clamp(scale,1,2.65)};
   }
   return {aim};

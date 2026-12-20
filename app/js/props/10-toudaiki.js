@@ -446,15 +446,39 @@
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.6, 0.6);
     return T.mat(0xffffff, { map: t });
   })());
+  // A different impact on the prismatic lens. Keep its broken ring,
+  // edge splinters and empty centre distinct from the outer window.
+  const lensImpact=()=>tex('lens-impact',512,384,(x,w,h)=>{
+    const r=rng(618),cx=w*.49,cy=h*.62;
+    const rim=Array.from({length:19},(_,j)=>{
+      const a=j*2*PI/19,rad=70+r()*37;
+      return [cx+Math.cos(a)*rad,cy+Math.sin(a)*rad*.79];
+    });
+    x.fillStyle='#6f989a47';x.fillRect(0,0,w,h);
+    x.beginPath();rim.forEach(([u,v],j)=>j?x.lineTo(u,v):x.moveTo(u,v));x.closePath();
+    x.globalCompositeOperation='destination-out';x.fill();x.globalCompositeOperation='source-over';
+    x.lineWidth=2.2;x.strokeStyle='#b9d9dba8';x.stroke();
+    rim.forEach(([a,b],i)=>{
+      const [c,d]=rim[(i+1)%rim.length],axis=Math.atan2(b-cy,a-cx);
+      const dist=i%3===1?90+r()*135:15+r()*57;
+      const u=a+dist*Math.cos(axis),v=b+dist*Math.sin(axis);
+      x.fillStyle=i%2?'#202f4155':'#c3e4e945';
+      x.beginPath();x.moveTo(c,d);x.lineTo(a,b);x.lineTo(u,v);x.closePath();x.fill();
+      x.strokeStyle=i%4?'#c0e3e19c':'#e8f5fbcd';x.lineWidth=i%3===1?1.3:.85;
+      x.beginPath();x.moveTo(a,b);x.lineTo((a+u)/2+4*r(),(b+v)/2+4*r());x.lineTo(u,v);x.stroke();
+    });
+    x.strokeStyle='#b3ced67a';x.lineWidth=2;
+    for(let j=0;j<4;j++){x.beginPath();x.arc(w/2,h/2,78+22*j,3.5+.06*j,5.33-.16*j);x.stroke()}
+  });
   const crackPaneTex = () => tex('crack-pane', 256, 512, (x, w, h) => {   // 등실 유리 한 장: 구멍은 완전히 비고 금은 흰 줄
     x.fillStyle = 'rgba(200,226,220,.18)'; x.fillRect(0, 0, w, h);
     const r = rng(78), cx = w * 0.5, cy = h * 0.7;
     x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.beginPath();
     for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, rr = 70 + r() * 45; i ? x.lineTo(cx + Math.cos(a) * rr * 0.9, cy + Math.sin(a) * rr) : x.moveTo(cx + Math.cos(a) * rr * 0.9, cy + Math.sin(a) * rr); }
     x.closePath(); x.fill(); x.globalCompositeOperation = 'source-over';
-    x.strokeStyle = 'rgba(240,246,244,.9)'; x.lineWidth = 2;
+    x.strokeStyle = 'rgba(200,226,234,.58)'; x.lineWidth = 1.45;
     for (let i = 0; i < 22; i++) { const a = r() * PI * 2; let px = cx + Math.cos(a) * 80, py = cy + Math.sin(a) * 90; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 7; k++) { px += Math.cos(a + (r() - 0.5) * 0.6) * 30; py += Math.sin(a + (r() - 0.5) * 0.6) * 34; x.lineTo(px, py); } x.stroke(); }
-    x.lineWidth = 1.2;
+    x.lineWidth = .9;x.strokeStyle='#c0d5e468';
     for (let k = 1; k < 5; k++) { x.beginPath(); for (let i = 0; i <= 20; i++) { const a = i / 20 * PI * 2, rr = 90 + k * 34 + r() * 10; i ? x.lineTo(cx + Math.cos(a) * rr * 0.9, cy + Math.sin(a) * rr) : x.moveTo(cx + Math.cos(a) * rr * 0.9, cy + Math.sin(a) * rr); } x.stroke(); }
   });
   function ringShape(r0, r1) { const s = new THREE.Shape(); s.absarc(0, 0, r1, 0, PI * 2, false); const h = new THREE.Path(); h.absarc(0, 0, r0, 0, PI * 2, true); s.holes.push(h); return s; }
@@ -639,7 +663,7 @@
           p.add(lathe([[0, 0.055], [0.1, 0.045], [0.17, 0.02], [0.185, 0]], 0, 0, 0, 0, { mat: pm, rx: PI / 2, ink: false, seg: 20 }));
           [0.25, 0.33, 0.41, 0.5, 0.58].forEach((r) => p.add(torus(r, 0.026, 0, 0, 0, 0.01, { mat: pm, ink: false, rs: 5, ts: 40 })));
         } else {
-          p.add(decal(1.64, 1.26, crackPaneTex(), 0, 0, -0.005));
+          p.add(decal(1.64, 1.26, lensImpact(), 0, 0, -0.005));
           [[0.5, 3.6], [0.58, 2.9]].forEach(([r, arcA]) => p.add(torus(r, 0.026, 0, 0, 0, 0.01, { mat: pm, ink: false, rs: 5, ts: 30, arc: arcA, rz: 0.4 })));
         }
         p.add(B(1.69, 0.045, 0.05, K.brass, 0, 0.65, 0, smash ? { rz: 0.1 } : {}));

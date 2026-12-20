@@ -66,6 +66,8 @@ window.G.CastMotion=(()=>{
       for(let i=0;i<3;i++)rod(i===1?brass:coat,[.112,.717,0],[.124+i*.061,.96-.047*i,-.067],.028,.002);
       oval(gold,.116,.745,.022,.032,.031,.029);
     }else{
+      oval(hair,0,.655,-.074,.12,.102,.076,10);
+      oval(hair,-.06,.733,.079,.058,.044,.051,10);
       oval(hair,.042,.744,.054,.091,.04,.073);
       shape(ivory,[[0,.24,.118,.01,.008],[0,.43,.077,.074,.047],[0,.478,0,.074,.074]],10);
       for(let i=0;i<3;i++)oval(brass,0,.038+i*.072,.109,.009,.01,.009,6);
@@ -156,7 +158,7 @@ window.G.CastMotion=(()=>{
   }
   function guest(o){
     const h=new T.Group(),mat=fabric(),k=o.masque,style=['fan','white','plum','dinner'].indexOf(k);
-    const coat=[0x265049,0xe3d5ba,0x723450,0x2b2b3c][style];
+    const coat=o.velvet||[0x265049,0xe3d5ba,0x723450,0x2b2b3c][style];
     const base=sculpt(),top=sculpt();
     legs(base,coat,style%2===0,false);
     player(top,k,coat,style===3?0xc38b65:0xf2c093,style);
@@ -164,7 +166,7 @@ window.G.CastMotion=(()=>{
     upper.position.y=.842;
     h.add(base.finish(mat),upper);h.scale.setScalar(o.height/(style%2===0?1.78:1.67));
     h.userData.sway=t=>{
-      const beat=t*1.12+style*2;
+      const beat=t*1.12+style*2+(o.velvet?1.43:0);
       upper.rotation.set(.025+.023*sin(beat),.14*sin(beat*.51),.016*cos(beat));
     };
     return h;

@@ -295,11 +295,22 @@
   const shojiMat = (lit) => tmat(lit ? 'shoji-lit' : 'shoji', 256, 512, (x, w, h) => {
     x.fillStyle = '#eee8d8'; x.fillRect(0, 0, w, h);
     speck(x, w, h, 80, '#cfc3a6', 1, 72, 0.05, 0.2);
+    // Paper stays opaque. Give daylight a soft winter gradient and a
+    // feathered shadow from the eaves, without hiding the patched panel.
+    const sky=x.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,'#50443479');sky.addColorStop(.19,'#83899248');
+    sky.addColorStop(.43,'#f8e7bb15');sky.addColorStop(.77,'#56607345');sky.addColorStop(1,'#4a3c3579');
+    x.fillStyle=sky;x.fillRect(0,0,w,h);
+    const rr=rng(112);x.strokeStyle='#604a3730';x.lineWidth=.7;
+    for(let j=0;j<700;j++){
+      const u=rr()*w,v=rr()*h;
+      x.beginPath();x.moveTo(u,v);x.lineTo(u+1+rr()*7,v+rr()*3-1.5);x.stroke();
+    }
     x.fillStyle = '#a88a5e';
     for (let i = 1; i < 4; i++) x.fillRect(i * w / 4 - 3, 0, 6, h);       // 組子 세로 3
     for (let i = 1; i < 8; i++) x.fillRect(0, i * h / 8 - 3, w, 6);       // 가로 7
     x.fillStyle = 'rgba(140,120,80,.08)'; x.fillRect(w * 0.25, h * 0.375, w * 0.25, h * 0.125);   // 다시 바른 칸
-  }, lit ? { emissive: 0x4a4230 } : null);
+  }, lit ? { emissive: 0x382f22,color:0xe4ded8 } : null);
   const ranmaTex = () => tex('ranma-osa', 512, 128, (x, w, h) => {       // 筬欄間(가는 살이 촘촘한 欄間), 틈은 투명
     x.clearRect(0, 0, w, h); x.fillStyle = '#8d6a46';
     for (let xx = 2; xx < w; xx += 7) x.fillRect(xx, 0, 3, h);
@@ -2026,10 +2037,37 @@
     const gr = x.createLinearGradient(0, 0, 0, h);
     if (dusk) { gr.addColorStop(0, '#3a3450'); gr.addColorStop(0.45, '#6a5a7a'); gr.addColorStop(0.75, '#d08a5a'); gr.addColorStop(1, '#e8b070'); } else { gr.addColorStop(0, '#9fb2c4'); gr.addColorStop(1, '#d8dde0'); }
     x.fillStyle = gr; x.fillRect(0, 0, w, h);
-    x.fillStyle = dusk ? '#1a1418' : '#5a5a5e';
-    x.beginPath(); x.moveTo(0, h); x.lineTo(0, h * 0.72); x.lineTo(w * 0.2, h * 0.64); x.lineTo(w * 0.42, h * 0.72); x.lineTo(w * 0.42, h * 0.68); x.lineTo(w * 0.62, h * 0.6); x.lineTo(w * 0.84, h * 0.7); x.lineTo(w, h * 0.66); x.lineTo(w, h); x.fill();
-    x.strokeStyle = x.fillStyle; x.lineWidth = 3; for (let i = 0; i < 9; i++) { const bx = w * 0.7 + i * 6; x.beginPath(); x.moveTo(w * 0.72, h * 0.66); x.lineTo(bx, h * (0.3 + (i % 3) * 0.06)); x.stroke(); }   // 잎 진 나무
-    x.fillRect(w * 0.12, h * 0.25, 5, h * 0.45); x.fillRect(w * 0.08, h * 0.28, 44, 4);   // 전봇대
+    // The judge's study faces west. Keep identical eaves, branches and
+    // power lines as the interview continues into dusk.
+    const r=rng(82);
+    for(let k=0;k<3;k++){
+      let u=-60,base=264+k*64;
+      x.fillStyle=(dusk?['#785e68','#503e4b','#2f2836']:['#9ca6af','#6c7a83','#44505c'])[k];
+      while(u<w){
+        const y=base-r()*44,span=70+r()*115;
+        x.beginPath();x.moveTo(u,y);x.quadraticCurveTo(u+16,y+3,u+span*.26,y-30);
+        x.lineTo(u+span*.76,y-30);x.quadraticCurveTo(u+span-12,y+4,u+span,y);
+        x.lineTo(u+span-12,y+4);x.lineTo(u+span-12,h);x.lineTo(u+8,h);x.lineTo(u+8,y+4);x.fill();
+        x.fillRect(u+span*.23,y-32,span*.56,5);
+        x.save();x.fillStyle=dusk?'#211e2abf':'#30354196';x.fillRect(u+8,y,span-18,6);
+        for(let i=0;i<5;i++){
+          x.fillStyle=dusk&&r()>.72?'#e4ad70':'#22243160';x.fillRect(u+18+i*9,y+14,7,16);
+        }
+        x.restore();u+=span-12;
+      }
+    }
+    const ink=dusk?'#211a29':'#39454f';
+    x.fillStyle=x.strokeStyle=ink;x.fillRect(55,114,6,302);x.fillRect(30,127,56,4);
+    for(let i=0;i<3;i++){
+      x.lineWidth=1.35;x.beginPath();x.moveTo(-10,115+9*i);x.lineTo(34+22*i,126);
+      x.quadraticCurveTo(292,193+10*i,w,97+24*i);x.stroke();
+    }
+    function branch(u,v,a,len,width,n){
+      const tx=u+Math.cos(a)*len,ty=v-Math.sin(a)*len;
+      x.lineWidth=width;x.beginPath();x.moveTo(u,v);x.lineTo(tx,ty);x.stroke();
+      if(n){branch(tx,ty,a-.12-r()*.54,len*.73,width*.68,n-1);branch(tx,ty,a+.18+r()*.49,len*.67,width*.67,n-1)}
+    }
+    branch(410,h,1.7,134,9,6);branch(404,h-77,1.31,109,6,5);
   });
   R('shosai-mado', {
     name: '서재의 유리창(서쪽)', room: '9 판사 서재', kind: 'wall', size: [1.82, 2.6, 0.14],

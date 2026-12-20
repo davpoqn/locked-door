@@ -63,7 +63,7 @@ G.registerRoom('15-tomurai', 12, {
     { id: 'junsa', model: 'common:person', at: [9.6, 9.6], rot: -90, solid: false,
       opts: { top: 'coat', topColor: '#24283a', bottom: 'pants', bottomColor: '#24283a', hat: 'kepi', hatColor: '#1e2230', height: 1.72 },
       name: 'H서 순사', look: '"검시관이 품에서 편지를 찾았습니다. ‘오사센’ 앞입니다. 받을 사람에게 넘기라는군요."' },
-    ...[[4.4, 5.4], [9.2, 5.9], [6.8, 4.7], [3.6, 12.8], [10.0, 13.3]].map(([x, z], i) => ({ model: 'common:person', at: [x, z], rot: i * 70, solid: false, opts: { top: 'coat', topColor: '#1c1c1e', bottomColor: '#1c1c1e', hat: i % 2 ? 'cap' : 'bowler', hatColor: '#1c1c1e', ghost: true, silhouette: true, ghostColor: '#3a3a40', height: 1.6 + (i % 3) * 0.06 }, name: '구경꾼', look: '웅성거리는 검은 무리. 아무도 줄 안으로 들어가지 않는다.' })),
+    ...[[4.4, 5.4], [9.2, 5.9], [6.8, 4.7], [3.6, 12.8], [10.0, 13.3]].map(([x, z], i) => ({ model: 'common:person', at: [x, z], rot: i * 70, solid: false, opts: { top: 'coat', topColor: '#1c1c1e', bottomColor: '#1c1c1e', hat: i % 2 ? 'cap' : 'bowler', hatColor: '#1c1c1e', platformCoat: i, height: 1.6 + (i % 3) * 0.06 }, name: '구경꾼', look: '웅성거리는 검은 무리. 아무도 줄 안으로 들어가지 않는다.' })),
     { model: 'telegraph-pole', at: [12.0, 4.2], rot: 0, deco: true },
     { model: 'telegraph-pole', at: [26.0, 4.2], rot: 0, deco: true },
     { model: 'platform-lamp', at: [24.0, 13.4], rot: 0, deco: true },

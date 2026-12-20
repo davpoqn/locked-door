@@ -138,7 +138,16 @@ G.dress = function (group, rm, W, D, H, fp) {
       let stem = box(9.86 + i * 0.61, 1.31, 10.672, 0.043, 2.35, 0.038, '#4a452a');
       stem.rotation.z = (i - 1) * 0.16;
     }
-    let leaves = new T.InstancedMesh(new T.SphereGeometry(1, 5, 4), new T.MeshLambertMaterial(), 126),
+    // Folded ivy blades on the lattice. A narrow ridge catches the light
+    // without making the leaves read as orange fruit from the garden path.
+    const blade = new T.BufferGeometry();
+    blade.setAttribute('position', new T.Float32BufferAttribute([
+      0,1,0, -.77,.6,.02, -1,.09,0, -.56,-.42,.03,
+      0,-1.15,.08, .56,-.42,.03, 1,.09,0, .77,.6,.02, 0,.18,.49
+    ],3));
+    blade.setIndex([0,1,8,1,2,8,2,3,8,3,4,8,4,5,8,5,6,8,6,7,8,7,0,8]);
+    blade.computeVertexNormals();
+    let leaves = new T.InstancedMesh(blade, new T.MeshLambertMaterial({side:T.DoubleSide}), 126),
       dummy = new T.Object3D();
     for (let j = 0; j < 126; j++) {
       let a = j % 3,
@@ -148,13 +157,13 @@ G.dress = function (group, rm, W, D, H, fp) {
         0.39 + v,
         10.74 + rand() * 0.055,
       );
-      dummy.scale.set(0.061 + rand() * 0.047, 0.113, 0.038);
+      dummy.scale.set(0.047 + rand() * 0.031, 0.083, 0.044);
       dummy.rotation.z = rand() * 2.5 - 1.25;
       dummy.updateMatrix();
       leaves.setMatrixAt(j, dummy.matrix);
       leaves.setColorAt(
         j,
-        new T.Color(['#374729', '#697038', '#816134', '#a75627', '#536333'][~~(rand() * 5)]),
+        new T.Color(['#36462e', '#596038', '#635333', '#765237', '#475834'][~~(rand() * 5)]),
       );
     }
     leaves.raycast = () => {};

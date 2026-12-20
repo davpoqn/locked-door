@@ -293,16 +293,17 @@ G.Space = (() => {
     '2.1':{vent:[7.14645,2.25355]},
     '2.2':{port:[3.28429,7.22]},
     '2.3':{dress:[5.96471,4.48933], perfume:[5.96471,4.48933]},
-    '4.7':{benjo:[3.885,3]},
+    '4.7':{benjo:[3.885,3],hole:[4,3.3]},
     '4.12':{flower:[3.35156,3.51487]},
     '6.3':{table:[2.68333,1.0375]},
     '6.5':{door:[1.91667,2.52]},
-    '6.9':{brad:[1.38686,1.21314]},
+    '6.9':{brad:[1.05,1.405]},
     '7.4':{mnote:[3.24,1.68171]},
     '7.11':{gable:[6.80556,14.31818]},
     '7.12':{tie:[2.76123,1.15218], refP:[12.54,7.7], cutend:[6.32627,4.27373]},
     '8.3':{kn1:[1.82,4.92917], kn2:[1.36123,5.24782]},
-    '8.6':{w1:[3.03333,4.24667], e1:[15.16667,4.24667]},
+    '8.6':{w1:[3.03333,4.24667], e1:[15.16667,4.24667],cNW:[2.38,3.47],cNE:[15.82,3.47]},
+    '8.7':{sugi:[3.7873,.5005],kimi1:[4.2307,.5002]},
     '8.9':{oshi2:[3.12627,2.52627]},
     '9.0':{rail:[0.944,2.73]},
     '9.1':{shawl:[2.66,6.12]},
@@ -310,7 +311,8 @@ G.Space = (() => {
     '9.7':{gross:[0.63778,6.135]},
     '9.9':{buhl:[2.69231,4.55]},
     '10.8':{futon:[3.24,2.56667]},
-    '11.2':{abura:[5.63806,2.50866]},
+    '11.2':{abura:[5.63806,2.50866],g4old:[4.0485,3.6489]},
+    '12.12':{specs:[3.1,2.84]},
     '13.1':{kumashiro:[4.846154,3.181818]},
     '13.3':{lemon:[5.58,10.57692]},
     '13.5':{sconce:[3.9375,4]},
@@ -318,13 +320,15 @@ G.Space = (() => {
     '14.2':{bed:[5.625,2.625]},
     '14.9':{sujip:[7.42857,3]},
     '14.17':{mid:[1.4,6]},
-    '15.1':{backhead:[10.7,2.4], gloves:[12.17623,5.61006]},
+    '15.1':{backhead:[10.7,2.4], gloves:[12.17623,5.61006],osada:[10.5005,2.1926]},
     '15.3':{chock:[14.50182,9.72993]},
     '15.12':{cab0:[17.8125,13.63636], cab1:[17.8125,13.63636]},
     '16.4':{toko:[1.82,1.82]},
     '16.6':{uramado:[1.02375,1.66]},
     '18.3':{jacket:[4.6189,8.19]},
+    '18.5':{yae:[1.47,4.12]},
     '18.9':{pine:[5.50857,5.4]},
+    '18.12':{keibu:[1.9621,.2316]},
     '19.8':{daicho:[1.96123,4.35218]},
   };
   function inspectTrip(e,point){
@@ -367,7 +371,11 @@ G.Space = (() => {
       t.zoom=Math.max(obs.home.zoom,1.24);
       // Optional per-object framing may change only the view, never the route
       // or the point used for reach and contact. Keep the validated defaults.
+      // Frame a confirmed floor detail against its *arrival* view. The
+      // temporary hinge pose must not leak to the next tap or saved state.
+      const leaf=detailHinge(t.e),rest=leaf?.rotation.y;
       try{
+        if(leaf){leaf.rotation.y=-1.3;leaf.updateMatrixWorld(true)}
         const frame=G.Framing19?.aim?.({room,n:G.Play.cur?.n,entry:t.e,point:p.clone(),
           x:u,z:v,eye:FP.stand.y,yaw:t.yaw,pitch:t.pitch,pitchMax,zoom:t.zoom,aspect:camera.aspect});
         if(frame&&[frame.yaw,frame.pitch,frame.zoom].every(Number.isFinite)){
@@ -378,6 +386,8 @@ G.Space = (() => {
         }
       }catch(error){
         if(!obs.badFrame){obs.badFrame=true;console.warn('Observation framing unavailable',error)}
+      }finally{
+        if(leaf){leaf.rotation.y=rest;leaf.updateMatrixWorld(true)}
       }
       t.elapsed=0;t.distance=t.left;
       // A short step is continuous. A long journey is an edit between two
@@ -409,6 +419,12 @@ G.Space = (() => {
   function surveyStep(){
     pace.count++;pace.speed=1.65;
     FP.walkT+=Math.PI;FP.walkAmp=.32;
+  }
+  function detailHinge(entry){
+    if(entry?.p.model!=='benjo-ana'||entry.behindDoor||!entry.visible||!obs.active||
+       room?.theme!=='04-injuu'||G.Play.cur?.n!==7)return;
+    const shell=entries.find(e=>e.id==='benjo');
+    if(shell?.visible&&!shell.opts.open&&!shell.p.lock)return shell.detailLeaf;
   }
   function approachSurvey(t,dt){
     t.elapsed=Math.min(t.duration,t.elapsed+dt);
@@ -894,19 +910,31 @@ G.Space = (() => {
       const introView={
         '0.1':[.9,3.3,-.54,-.32],
         '1.1':[5.65,14.32,-.43,-.185],
-        '1.5':[2.2,3.4,-.12,-.22],
+        '1.5':[3.8,4.5,0.4887,-0.3316],
         '1.8':[3.7,6.05,.12,-.185],
         '3.2':[.9,2.7,-1.38,-.16],
+        '3.3':[1.4,2.1,-1.4486,-0.1396],
+        '3.4':[1.7,7.6,-0.8901,-0.1571],
+        '3.6':[1,2.1,-1.3963,-0.1745],
         '4.6':[.45,2.2,-.50,-.43],
         '5.3':[11.18,13.32,.44,-.16],
+        '6.8':[.62,2.89,-.6632,-.4014],
         '7.2':[2.49,5.73,3.07,-.4],
-        '8.0':[.5,.4,Math.PI,-.15],
+        '8.0':[0.5,1.4,Math.PI,-0.1396],
+        '8.3':[1.42,2.4,-2.9147,-.1396],
         '8.6':[12.74,1.82,1.52,-.16],
         '9.3':[6,16.2,.93,.03],
+        '10.1':[9.85,7.04,-2.8798,-0.0873],
         '10.7':[4.58,3.88,2.07,-.16],
+        '11.9':[2.7,2.56,0.2094,-0.2094],
+        '15.1':[8.1,0.9,-2.0769,-0.1047],
+        '17.3':[.59,5.16,-.8552,-.2793],
         '17.7':[6,2.9,-1.79,-.16],
-        '18.8':[7,.86,1.58,-.14],
-        '19.7':[2.6,2.8,.66,-.65]
+        '18.8':[7.7,0.88,1.501,-0.192],
+        '18.9':[10.5,10.3,0.6458,-0.192],
+        '19.5':[8.8,5.45,-1.5359,-0.1571],
+        '19.7':[2.6,2.8,.66,-.65],
+        '19.9':[8.95,4.15,-2.0071,-0.192]
       }[parseInt(rm.theme,10)+'.'+G.Play.cur?.n];
       const fresh=introView&&!okAt(st.fpx,st.fpz)&&!Number.isFinite(st.yaw)
         &&Array.isArray(rm.start)&&Math.hypot(st.px-rm.start[0],st.py-rm.start[1])<.02;
@@ -1477,9 +1505,32 @@ G.Space = (() => {
         break;
       }
       case '4.10.outside':g.position.set(5.265,.565,3.1);g.scale.setScalar(.037);break;
+      case '4.7.benjo':{
+        // The full-size floor and dark rectangle are proxies for rooms
+        // without the separate aperture model. Keep the hinge independently
+        // renderable for the brief authorised close-up of the floor.
+        const leaf=g.children.find(m=>m.isGroup&&Math.abs(m.position.x+.43)<.001&&Math.abs(m.position.z-.6)<.001);
+        if(leaf&&room.props.some(p=>p.id==='hole'&&p.model==='benjo-ana')){
+          e.detailLeaf=leaf;
+          for(const m of g.children){
+            if(!m.isMesh||m.position.y>.021||m.position.y<.009)continue;
+            const w=m.geometry?.parameters?.width;
+            if(w===.9||w===.26||w===.2)m.visible=false;
+          }
+        }
+        break;
+      }
+      case '4.7.hole':
+        // The pier's continuous deck masks the water 30cm down. Bring its
+        // surface and debris just above the deck, still below the raised rim.
+        for(const m of g.children)if(m.position.y>=.006&&m.position.y<.018)m.position.y+=.302;
+        break;
       case '5.4.rug':g.scale.set(.86,1,.87);break;
       case '5.5.board':g.position.y=0;break;   // built-in mount height
       case '6.9.heap':g.position.z+=.25;break;
+      // Only visible after lifting the papers. Rest the timetable at the
+      // lip of the sofa, clear of its opaque cushion and the loose papers.
+      case '6.9.brad':g.position.set(1.05,.008,.92);break;
       case '7.2.front':case '7.3.shopfront':g.rotation.y=Math.PI;g.position.z-=.025;break;
       case '7.3.crawl': // reveal the joists through the opened .91 m hatch
         g.scale.setScalar(.46);g.position.set(4.75,-.17,3.185);break;
@@ -1490,7 +1541,7 @@ G.Space = (() => {
       case '9.9.wills':g.position.y=.675;break;
       case '10.3.astra0':g.position.set(3.17,0,2.62);break;
       case '10.3.glass':g.scale.set(.62,1,.63);g.position.z+=.19;break;
-      case '12.12.specs':g.position.set(2.48,.786,3.03);break;
+      case '12.12.specs':g.position.set(2.56,.786,2.93);g.scale.setScalar(1.38);break;
       case '13.1.rose':g.position.y=0;break;
       case '13.4.wall':g.position.x=4.534;break;
       case '13.6.sylph':g.rotation.x=Math.PI/2;g.position.z=.126;break;
@@ -1524,7 +1575,7 @@ G.Space = (() => {
     roomG.add(g);
     e.group = g; e.key = key; e.opts = opts;
     measure(e);
-    if(e.p.model!=='common:person'&&!e.p.finish)finishes?.batch?.(g);
+    if(e.p.model!=='common:person'&&!e.p.finish&&!e.detailLeaf)finishes?.batch?.(g);
     return true;
   }
 
@@ -2749,6 +2800,16 @@ G.Space = (() => {
     // 자유 탐색(시험, G.FREE): 가까운 물건의 금빛 테두리·반짝이·이름표 같은 "여기 조사" 안내를 모두 끈다
     const fp=fpMode(), journey=fp?FP.target:target;
     const chosen=G.FREE?null:journey?journey.e:fp?FP.gesture?.entry||null:near===aimE?near:null;
+    if(obs.active&&room.theme==='04-injuu'&&G.Play.cur?.n===7){
+      const leaf=detailHinge(entries.find(e=>e.id==='hole'));
+      if(leaf){
+        // Show the interior only during an accepted inspection, without
+        // mutating the puzzle flag or the entrance collider.
+        const u=chosen?.id==='hole'
+          ? journey?ease(clamp((journey.elapsed/journey.duration-.15)/.5,0,1)):1 :0;
+        leaf.rotation.y=-1.3*u;
+      }
+    }
     if(chosen!==hiE){setHighlight(hiE,false);setHighlight(chosen,true);hiE=chosen;}
     for (const e of entries) {
       if (!e.sparkle) continue;
@@ -2788,6 +2849,13 @@ G.Space = (() => {
         const txt = (moving?'› ':'')+nameOf(shown.p);
         fieldLabel(lab,txt);
         lab.hidden = sp.behind;
+        if(obs.active&&chosen===shown&&['bradshaw','daubrecq-spectacles','benjo-ana'].includes(shown.p.model)){
+          const box=shown.box;
+          for(const x of [box.min.x,box.max.x])for(const z of [box.min.z,box.max.z]){
+            const p=project(roomG.localToWorld(new V(x,box.max.y,z)));
+            if(!p.behind)sp.y=Math.min(sp.y,p.y-10);
+          }
+        }
         // 화면 끝의 물건이어도 이름표가 접히지 않게 이름표 폭의 절반만큼 안으로 당긴다(2026-12-10 시험: "현관/계단/과/자갈/길")
         const hw = Math.min((lab.offsetWidth || 160) / 2 + 8, r.width / 2);
         sp.x = clamp(sp.x, r.left + hw, r.right - hw);

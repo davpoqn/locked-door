@@ -1055,13 +1055,91 @@
     },
   });
 
+  // The opening itself remains a single selectable sheet. The shaded
+  // corridor behind the open leaf and the yard seen from the tatami room
+  // are different places, so they need different vanishing points.
+  function duskView(court) {
+    return TX(court?'engawa-night':'kitchen-night',512,512,(x,w,h)=>{
+      const r=rng(153);
+      function poly(c,...pts){
+        x.fillStyle=c;x.beginPath();for(const [u,v] of pts)x.lineTo(u,v);x.closePath();x.fill();
+      }
+      function rect(c,a,b,W,H){x.fillStyle=c;x.fillRect(a,b,W,H)}
+      function grad(a,b,y,v){
+        const m=x.createLinearGradient(0,y,0,v);m.addColorStop(0,a);m.addColorStop(1,b);return m;
+      }
+      if(court){
+        rect(grad('#1c2940','#7c8b94',0,299),0,0,w,h);
+        // The rear roofs and vegetation sit behind the plank fence.
+        for(let i=0;i<8;i++){
+          const u=i*94-38,v=154+r()*40;
+          rect('#252939',u,v,107,98);
+          poly('#1a2131',[u-15,v],[u+49,v-43],[u+122,v],[u+120,v+5],[u-13,v+5]);
+          if(i%3)rect('#976e46',u+66,v+16,12,13);
+        }
+        rect('#11191e',0,198,w,146);
+        for(let j=0;j<32;j++)rect(j%3?'#363331':'#363839',j*16,201+r()*4,15,141);
+        for(const j of [0,6,15,22,30])rect('#222528',j*16,192,8,154);
+        for(const y of [196,237,318]){rect('#252323',0,y,w,8);rect('#59473c',0,y,w,1)}
+        rect(grad('#21282b','#41433e',342,438),0,340,w,172);
+        rect('#282523',327,197,175,166);
+        for(let i=0;i<18;i++)rect(i%2?'#4a3d36':'#433930',329+i*9.5,200,9,157);
+        poly('#101925',[297,212],[334,161],[479,161],[524,212]);
+        rect('#181b20',316,208,196,9);rect('#171d1c',367,222,72,138);rect('#302d2a',370,226,64,131);
+        for(let j=0;j<6;j++)rect('#8a6946',376+j*9,235,6,10);
+        // A bough hangs above the yard rather than across the opening.
+        poly('#191b19',[34,380],[62,355],[89,148],[73,52],[81,0],[50,0],[60,135]);
+        poly('#18191b',[62,170],[145,108],[218,72],[134,124],[75,196]);
+        for(let j=0;j<480;j++){
+          const a=r()*6.28,t=Math.sqrt(r()),u=91+196*Math.cos(a)*t,v=50+101*Math.sin(a)*t;
+          x.fillStyle=j%6?'#162123':'#293733';x.beginPath();x.ellipse(u,v,12+r()*13,4+r()*8,a,0,7);x.fill();
+        }
+        for(let i=0;i<650;i++){
+          const u=w*r(),v=360+76*r();rect(i%5?'#151c2055':'#86786445',u,v,1+r()*6,1+r()*1.5);
+        }
+        for(let i=0;i<7;i++){
+          const u=139+i*34,v=426-i*9;
+          poly('#252526',[u-23,v],[u+8,v-5],[u+26,v],[u+14,v+6],[u-21,v+3]);
+          poly('#5b5750',[u-23,v-3],[u+8,v-7],[u+26,v-3],[u+14,v+1],[u-21,v]);
+        }
+        for(const u of [21,478]){rect('#1d1b1b',u,0,23,h);rect('#534137',u+1,0,3,h)}
+        for(let i=0;i<4;i++){rect('#292321',0,439+i*20,512,20);rect('#5c4536',0,440+i*20,512,18)}
+        for(let i=0;i<110;i++)rect('#271c1866',w*r(),440+r()*74,18+r()*56,1);
+      }else{
+        rect(grad('#191719','#423431',0,410),0,0,w,h);
+        for(let i=0;i<24;i++)rect(i%2?'#242126':'#292327',i*22,108,21,256);
+        for(let j=0;j<2;j++){
+          const u=130+127*j;
+          rect('#14151a',u,142,123,227);rect(grad('#374051','#6d6760',142,321),u+6,149,111,166);
+          for(let k=0;k<4;k++)rect('#25242b',u+6+28*k,148,3,168);
+          for(let k=0;k<6;k++)rect('#232229',u+6,149+28*k,111,3);
+          rect('#342927',u+5,318,112,42);
+        }
+        for(const t of [0,1]){
+          const u=t?512:0,v=t?399:103;
+          poly('#241f1e',[u,0],[v,101],[v,370],[u,512]);
+          for(const a of [.01,.27,.52,.75,.94]){
+            const m=v+(u-v)*a;
+            rect('#141216',m,104*(1-a),8,270+146*a);
+          }
+          poly('#141218',[u,42],[v,130],[v,151],[u,84]);
+        }
+        poly('#171616',[103,365],[399,365],[512,512],[0,512]);
+        for(let j=0;j<10;j++)poly(j%2?'#443531':'#40302a',[105+j*29,366],[132+j*29,366],[-54+(j+1)*62,512],[-51+j*62,512]);
+        for(const v of [369,405,473])rect('#1d1918',0,v,w,3);
+      }
+      const vig=x.createRadialGradient(258,253,68,258,253,330);
+      vig.addColorStop(0,'#100f1200');vig.addColorStop(1,'#0f0d0dbd');rect(vig,0,0,w,h);
+    });
+  }
+
   R('hiraki-do', {
     name: '여닫이문 반 간(마루방 쪽)', room: '4 奥の間 / 5 부엌', kind: 'wall', size: [0.91, 2.42, 0.1], role: '장치',
     desc: '원작 上: 6畳 안쪽 안쪽 왼쪽 半間은 開き戸, 그 안이 二畳의 板の間. 폭 3尺 개구부에 그을린 삼나무 판문 한 짝(0.8 × 1.72m), 가로 띠장 셋, 무쇠 경첩 둘, 나무 손잡이와 걸쇠, 위 小壁. 상태: o.open 이면 앞쪽(보는 쪽)으로 70° 열린다.',
     build: (o = {}) => {
       const g = new THREE.Group(), W = 0.91, kmo = 1.76, dw = 0.8, dh = 1.72;
       add(g, B(0.06, 2.42, 0.1, C.sugi, -W / 2 + 0.03, 1.21, 0.05), B(0.06, 2.42, 0.1, C.sugi, W / 2 - 0.03, 1.21, 0.05), B(W - 0.12, 0.02, 0.1, C.hinoki, 0, 0.01, 0.05), B(W - 0.12, 0.045, 0.1, C.sugi, 0, kmo + 0.0225, 0.05), B(W - 0.12, 2.42 - kmo - 0.045, 0.04, C.tsuchi, 0, kmo + 0.045 + (2.42 - kmo - 0.045) / 2, 0.02));
-      g.add(bsheet(W - 0.12, kmo, { color: 0x14110e }, 0, kmo / 2, 0.003));
+      g.add(bsheet(W - 0.12, kmo, { map:duskView(false) }, 0, kmo / 2, 0.003));
       const d = new THREE.Group();
       for (let i = 0; i < 4; i++) d.add(B(dw / 4 - 0.004, dh, 0.022, i % 2 ? 0x6e543f : 0x654c38, dw / 8 + (i * dw) / 4, dh / 2, 0, { t: 0.003, edges: false }));
       [0.2, 0.86, 1.52].forEach((y) => d.add(B(dw - 0.04, 0.06, 0.016, C.susu, dw / 2, y, 0.019, { t: 0.003 })));
@@ -1078,7 +1156,7 @@
     build: (o = {}) => {
       const g = new THREE.Group(), W = 1.82, kmo = 1.76;
       add(g, B(0.08, 2.42, 0.12, C.sugi, -W / 2 + 0.04, 1.21, 0.06), B(0.08, 2.42, 0.12, C.sugi, W / 2 - 0.04, 1.21, 0.06), B(W, 0.025, 0.12, C.hinoki, 0, 0.0125, 0.06), B(W, 0.05, 0.12, C.sugi, 0, kmo + 0.025, 0.06), B(W - 0.16, 2.42 - kmo - 0.05, 0.04, C.tsuchi, 0, kmo + 0.05 + (2.42 - kmo - 0.05) / 2, 0.02));
-      if (!o.closed) g.add(bsheet(W - 0.16, kmo, { color: 0x1c1e22 }, 0, kmo / 2, 0.003));
+      if (!o.closed) g.add(bsheet(W - 0.16, kmo, { map:duskView(true) }, 0, kmo / 2, 0.003));
       if (o.closed) [0, 1].forEach((i) => { const p = new THREE.Group(), pw = W / 2 - 0.03; add(p, B(0.03, kmo - 0.03, 0.03, C.hinoki, -pw / 2 + 0.015, (kmo - 0.03) / 2, 0), B(0.03, kmo - 0.03, 0.03, C.hinoki, pw / 2 - 0.015, (kmo - 0.03) / 2, 0), B(pw, 0.35, 0.02, C.hinoki, 0, 0.175, 0), B(pw, 0.03, 0.03, C.hinoki, 0, kmo - 0.045, 0), bsheet(pw - 0.06, kmo - 0.42, { color: C.shoji }, 0, 0.35 + (kmo - 0.42) / 2, -0.004)); for (let k = 1; k < 3; k++) p.add(S(0.01, kmo - 0.42, 0.012, C.hinoki, -pw / 2 + 0.03 + ((pw - 0.06) / 3) * k, 0.35 + (kmo - 0.42) / 2, 0, { edges: false })); for (let k = 1; k < 6; k++) p.add(S(pw - 0.06, 0.01, 0.012, C.hinoki, 0, 0.35 + ((kmo - 0.42) / 6) * k, 0, { edges: false })); p.position.set(-W / 4 + 0.02 + i * (W / 2 - 0.04), 0.025, 0.04 + i * 0.04); g.add(p); });
       const sd = TX('sudare', 128, 128, (x, w, h) => { x.fillStyle = '#b8a070'; x.fillRect(0, 0, w, h); for (let j = 0; j < h; j += 3) { x.fillStyle = j % 6 ? 'rgba(90,70,40,.35)' : 'rgba(255,240,200,.15)'; x.fillRect(0, j, w, 1); } [20, 64, 108].forEach((cx) => { x.fillStyle = '#5a4030'; x.fillRect(cx, 0, 2, h); }); });
       if (o.sudare) g.add(M(new THREE.PlaneGeometry(W - 0.2, 1.5), T.mat(0xffffff, { map: sd, transparent: true, opacity: 0.85, side: THREE.DoubleSide }), 0, kmo - 0.75, 0.13, { ink: false }));

@@ -157,10 +157,127 @@
     }
     if(k==='m'&&old>=.54&&!look.colors?.npc_hair&&!o.hairColor)
       s.colors.npc_hair=old>.74?'#b6afa2':'#746f67';
+    if(who && k==='m') tailor(s,who,o);
+    if(s.ghost && who?.theme==='11-shinri-shiken' && /^g[34]/.test(who.id)){
+      // Testimony in cool monochrome. Do not draw the screen behind
+      // the subject through the brow, eye whites or the fold of a sleeve.
+      s.ghost=null;
+      const elder=who.id.endsWith('old');
+      Object.assign(s.colors,{npc_skin:'#c7ccda',npc_top:elder?'#576486':'#495875',
+        npc_top2:elder?'#7e87ae':'#354568',npc_hair:elder?'#aaa9c7':'#404361',
+        npc_white:'#cbd4ed',npc_trim:'#818fb7',npc_hat:'#434c70',npc_bottom:'#4a517a',npc_iris:'#343453'});
+    }
     return s;
   }
 
+  // Keep all appearances of the same uniformed character consistent,
+  // including the alternate IDs used after clues and chapter changes.
+  function tailor(s,who,o){
+    const {theme,id}=who,c=s.colors,m=s.morph;
+    if(theme==='03-koki' && id==='kakari'){
+      s.capTrim='mine';
+      s.hair='slick';
+      Object.assign(m,{npc_long:.58,npc_brow_thick:.9,npc_nose:.68,npc_eye_narrow:.68});
+      Object.assign(c,{npc_top:'#50493a',npc_top2:'#452723',npc_hat:'#393429',npc_white:'#c9b892',npc_trim:'#967143'});
+    }else if(theme==='10-toudaiki'){
+      if(/^kazama/.test(id)){
+        s.capTrim='beacon';
+        s.hair='short';
+        Object.assign(m,{npc_long:.74,npc_brow_thick:.59,npc_nose:.68,npc_eye_narrow:.63});
+        Object.assign(c,{npc_top:'#253957',npc_top2:'#6c5440',npc_trim:'#d4b366',npc_hair:'#d6d1c4'});
+      }else if(/^mita/.test(id)){
+        s.capTrim='signal';
+        Object.assign(m,{npc_long:.58,npc_square:.08,npc_nose:.23,npc_eye_narrow:.08});
+        Object.assign(c,{npc_top:'#354751',npc_top2:'#213439',npc_hat:'#243337',npc_trim:'#aab6b1'});
+      }
+    }else if(theme==='15-tomurai'){
+      if(id==='ekiin'||id==='yakuin'){
+        const senior=id==='yakuin';
+        s.capTrim=senior?'master':'platform';
+        s.hair=senior?'slick':'short';
+        Object.assign(m,{npc_long:senior?.18:.75,npc_square:senior?.71:.09,npc_brow_thick:senior?.76:.30,npc_eye_narrow:senior?.56:.19});
+        Object.assign(c,{npc_top:senior?'#243044':'#24293c',npc_top2:senior?'#583631':'#703635',npc_trim:'#c9a555'});
+      }else if(id==='osada'){
+        s.capTrim='engine';
+        Object.assign(m,{npc_brow_thick:.82,npc_eye_narrow:.47,npc_nose:.72});
+        Object.assign(c,{npc_top:'#2b3342',npc_top2:'#4c4441',npc_hat:'#252a33'});
+      }else if(id==='sugimoto'){
+        Object.assign(m,{npc_long:.49,npc_brow_thick:.35,npc_eye_narrow:.16});
+        Object.assign(c,{npc_top:'#303948',npc_top2:'#293841',npc_trim:'#85795e'});
+      }else if(id==='sen1'){
+        s.hair='short';
+        Object.assign(m,{npc_square:.21,npc_broad:.1,npc_eye_narrow:.49,npc_long:.76});
+        Object.assign(c,{npc_top:'#5b4937',npc_hat:'#3f352b',npc_trim:'#a08265'});
+      }
+      if(Number.isInteger(o.platformCoat)){
+        // A dark crowd from a distance, recognisable commuters up close.
+        const i=o.platformCoat;
+        s.ghost=null;
+        s.crowd=true;
+        s.hat=i%2?'cap':'bowler';
+        s.hair=['slick','short','curly','crop','short'][i];
+        s.beard=[null,'stubble','moustache',null,null][i];
+        Object.assign(m,{npc_eye_narrow:.23+.11*i,npc_old:[.32,.58,.72,.19,.47][i],npc_square:i%2?.53:.23,npc_heavy:i===1?.31:0,npc_belly:i===1?.31:0});
+        Object.assign(c,{npc_top:['#2c2b36','#363231','#242831','#353938','#29252b'][i],npc_top2:'#3a3533',npc_white:'#968778',npc_trim:'#735d47',npc_skin:['#b4957d','#ba9272','#af8972','#c4a489','#a9856a'][i],npc_hair:i===2?'#706861':'#312b2a'});
+      }
+    }else if(theme==='08-yaneura' && id==='sugi'){
+      s.waistcoat=true;
+      Object.assign(m,{npc_belly:0,npc_heavy:0});
+    }else if(theme==='17-nisen-douka' && id==='anma'){
+      s.hair='short';
+      Object.assign(m,{npc_eye_narrow:.55,npc_soft:.83,npc_nose:.14,npc_long:.16,npc_brow_thick:.32});
+      Object.assign(c,{npc_top:'#29292e',npc_hat:'#232329',npc_trim:'#ad9152'});
+    }
+  }
+
   // ---------- 입히기 ----------
+  // A single small mesh follows the head. The metalwork sits on the
+  // flat front of Hat_cap. No new maps, interaction bounds or lights.
+  const capPatterns=new Map();
+  function fitCap(model,head,pattern){
+    if(!capPatterns.has(pattern)){
+      const pos=[],col=[],silver=pattern==='signal';
+      const edge=silver?0xc5c9be:pattern==='mine'?0xab8154:0xd5ae61;
+      const dark=silver?0x324856:pattern==='master'?0x6c2c2e:0x342b24;
+      function tri(a,b,c,tone){
+        const tint=new THREE.Color(tone);
+        for(const [x,y,z] of [a,b,c]){pos.push(x,y,z);col.push(tint.r,tint.g,tint.b)}
+      }
+      function seal(r,z,n,tone,inner=r){
+        for(let j=0;j<n;j++){
+          const v=k=>{
+            const u=2*Math.PI*k/n,b=k%2?inner:r;
+            return [b*Math.sin(u),1.74+b*Math.cos(u),z];
+          };
+          tri([0,1.74,z],v(j),v(j+1),tone);
+        }
+      }
+      const beacon=pattern==='beacon'||silver, mine=pattern==='mine';
+      const sides=mine?4:beacon?12:10;
+      seal(.0128,-.1776,sides,edge);
+      seal(.0104,-.1783,sides,dark);
+      seal(.0088,-.179,beacon?10:mine?4:6,edge,beacon?.0038:.007);
+      if(!mine){
+        const low=pattern==='master'?1.671:1.675,high=pattern==='master'?1.686:1.682;
+        const arc=(k,y)=>[.113*Math.sin(k),y,-.012-.126*Math.cos(k)];
+        for(let j=-6;j<6;j++){
+          const a=j*.14,b=(j+1)*.14;
+          tri(arc(a,low),arc(b,low),arc(a,high),edge);
+          tri(arc(b,low),arc(b,high),arc(a,high),edge);
+        }
+      }
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+      capPatterns.set(pattern,geo);
+    }
+    const trim=new THREE.Mesh(capPatterns.get(pattern),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+    trim.userData.noMeasure=true;
+    trim.userData.noPick=true;
+    model.rotation.y=0;model.updateMatrixWorld(true);
+    head.getWorldPosition(trim.position);trim.position.negate();head.add(trim);
+    model.rotation.y=Math.PI;
+  }
   const PART = /^(Top|Bottom|Shoes|Hair|Beard|Hat|Acc|Lines|Skin)_/;
   // 재질이 여럿인 메시는 GLTFLoader 가 그룹(Top_maid) 아래 Top_maid_1·Top_maid_2 … 로 나눈다 → 그룹 이름을 쓴다
   const partOf = (m) => {
@@ -203,10 +320,23 @@
   // Elevate bare crowns, deepen temples in front of the ear, taper behind
   // the pinna. Under a hat the top stays within the original mesh envelope.
   const combed = new WeakMap();
-  function comb(source,style,hatted){
+  function hairKnot(source){
+    if(combed.has(source))return combed.get(source);
+    const geo=source.clone(),p=geo.attributes.position;
+    for(let i=0;i<p.count;i++){
+      // The hairpin and folded knot share the knot's bottom plane.
+      // Lower both pieces into the crown without moving the hairline.
+      const y=p.getY(i);
+      if(y>1.603 && Math.abs(p.getX(i))<.096)p.setY(i,y-.012);
+    }
+    combed.set(source,geo);
+    return geo;
+  }
+  function comb(source,style,hat){
     let cache=combed.get(source);
     if(!cache){cache=[];combed.set(source,cache)}
-    const index=hatted?1:0;
+    const hatted=!!hat,cap=hat==='cap'&&style==='crop';
+    const index=cap?2:hatted?1:0;
     if(cache[index])return cache[index];
     const hair=source.clone(),p=hair.attributes.position;
     const ease=t=>(t=Math.max(0,Math.min(1,t)),t*t*(3-2*t));
@@ -228,7 +358,7 @@
       const dip=(temple+taper+fringe)*(1-ease((y-1.679)/.068));
       const lift=hatted?0:(style==='crop'?.009:.013)*high*(1-.34*part);
       // Ease the apex under flat uniform caps, keeping the band in place.
-      const yy=y+lift-dip-(hatted?.009*ease((y-1.69)/.057):0);
+      const yy=y+lift-dip-(hatted&&!cap?.009*ease((y-1.69)/.057):0);
       const below=hatted?1-ease((yy-1.64)/.044):1;
       const width=1+below*((style==='crop'?.062:.047)+ridge*8+.056*peak(a,1.93,.37));
       const sweep=hatted?0:-.009*high*(style==='slick'?1:.65);
@@ -237,8 +367,19 @@
       const border=ease((a-.88)/.46);
       const r=Math.hypot(x,z);
       const cover=.103+.009*nape-.018*ease((1.624-yy)/.056);
-      const crown=style==='crop'&&!hatted?.10*border*peak(yy,1.697,.036):0;
-      const k=width+crown+border*(1-ease((yy-1.662)/.034))*Math.max(0,cover/Math.max(r,.025)-width);
+      // At eye level the visor hides this strip, but looking up from
+      // the corridor exposes the scalp between the fringe and cap band.
+      const crown=style==='crop'
+        ? hatted ? .087*peak(yy,1.682,.027)*(.68+.32*border)
+                 : .10*border*peak(yy,1.697,.036)
+        : 0;
+      let k=width+crown+border*(1-ease((yy-1.662)/.034))*Math.max(0,cover/Math.max(r,.025)-width);
+      if(cap && yy>1.65){
+        // Preserve a rounded ridge beneath the band, even from below.
+        // The head and cap are separate meshes on this rig.
+        const shell=(.106+.010*front+.009*nape)*Math.sqrt(Math.max(0,1-((yy-1.665)/.097)**2));
+        k+=ease((yy-1.65)/.018)*Math.max(0,shell/Math.max(r,.025)-k);
+      }
       p.setXYZ(i,x*k+sweep,yy+ridge*below,z*k-.007);
     }
     hair.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(p.count*3),3));
@@ -250,6 +391,20 @@
   // The neck mesh includes a small shoulder root. Keep only this covered
   // edge inside high collars, preserving all exposed neck and hand vertices.
   const collarFits=new WeakMap();
+  function underVest(source){
+    if(collarFits.has(source))return collarFits.get(source);
+    const geo=source.clone(),p=geo.attributes.position;
+    // The trousers and the vest overlap between their bottom button and
+    // the waistband. Taper the hidden edge instead of widening the waist.
+    for(let i=0;i<p.count;i++){
+      const y=p.getY(i);
+      if(y<.966)continue;
+      const t=Math.min(1,(y-.966)/.063),fit=1-.20*t*t*(3-2*t);
+      p.setXYZ(i,p.getX(i)*fit,y,p.getZ(i)*fit);
+    }
+    collarFits.set(source,geo);
+    return geo;
+  }
   // The outer points of four lapels extend 11–14 cm forward despite
   // their neighbours sitting on the shoulder. Seat those points beside
   // the neck so the edge no longer projects through the chin in profile.
@@ -393,7 +548,9 @@
       if (part) m.visible = part.startsWith('Skin_') ? !hide.has(part) : want.has(part);
       if (!m.visible) return;
       if (s.k==='m' && /^Hair_(short|slick|curly|crop)$/.test(part))
-        m.geometry=comb(m.geometry,s.hair,!!hat);
+        m.geometry=comb(m.geometry,s.hair,s.hat);
+      if(s.k==='f'&&part==='Hair_nihon')m.geometry=hairKnot(m.geometry);
+      if(s.waistcoat&&part==='Bottom_trousers')m.geometry=underVest(m.geometry);
       if(part==='Skin_core'&&s.k==='m'&&hide.has('Skin_torso')&&s.top!=='kimono')
         m.geometry=collar(m.geometry);
       if(s.k==='m'&&/^Top_(tailcoat|kimono|happi|hanbok_m)$/.test(part))
@@ -403,6 +560,8 @@
       if(robe)m.geometry=fitYukata(m);
       const morph = !!m.morphTargetInfluences;
       const swap = (mt) => {
+        // Keep the five foreground coats from each adding another outline pass.
+        if(s.crowd && mt.name?.includes('(Outline)'))return hullOff;
         if (ghostMat) { const g = mt.name && mt.name.includes('(Outline)') ? hullOff : ghostMat; if (morph && g === ghostMat) { const gm = g.clone(); gm.morphTargets = true; return gm; } return g; }
         const nm = (mt.name || '').replace(/ \(Outline\)$/, '');
         const custom = /^npc_/.test(nm) && colors[nm];
@@ -466,6 +625,7 @@
       B.head.add(gl);
       model.rotation.y = Math.PI;
     }
+    if(s.hat==='cap'&&s.capTrim&&B.head)fitCap(model,B.head,s.capTrim);
     const k = s.height / (meta.height || 1.7);
     model.scale.setScalar(k);
     const doze=holder.userData.doze;
@@ -511,6 +671,10 @@
   }
 
   const welcomeTurns={
+    // Local stance only. Keep the authored prop transform and pick box.
+    '08-yaneura/7/kimi1':-.12, '08-yaneura/7/sugi':-.12,
+    '11-shinri-shiken/2/g4old':1.14, '11-shinri-shiken/2/g3old':1.14,
+    '15-tomurai/1/osada':.08, '18-furenzoku/5/yae':1.68, '18-furenzoku/12/keibu':-.65,
     '05-trent/12/mabel':2.32, '02-leavenworth/6/gryce':-.78,
     '11-shinri-shiken/8/shoki':.81, '15-tomurai/11/ekiin':.34,
     '06-big-bow/3/aunt':.79
@@ -521,6 +685,7 @@
     if (o._npcPreview) holder.userData.npcPreview = true;
     else if(who)holder.userData.hostTurn=welcomeTurns[who.theme+'/'+G.Play?.cur?.n+'/'+who.id];
     holder.userData.doze=o.seatedDoze&&!o._npcPreview;
+    holder.userData.cab=!o._npcPreview&&who?.theme==='15-tomurai'&&who.id==='osada'&&G.Play?.cur?.n===1;
     holder.userData.storyteller=!o._npcPreview&&who?.theme==='15-tomurai'&&who.id==='oldman'&&G.Play?.cur?.n===0;
     if(who?.theme==='16-d-zaka' && /^akechi2?$/.test(who.id) && G.Play?.cur?.n===9)holder.userData.studyHost=true;
     if(who?.theme==='16-d-zaka'&&who.id==='akechi'&&G.Play?.cur?.n===1)holder.userData.cafeHost=true;
@@ -638,6 +803,11 @@
           attention=Math.min(1,(3.5-dist)/1.45)*(1-Math.abs(yaw)*.18);
         }
       }
+    }
+    if(holder?.userData.cab){
+      // The driver is almost two metres above the platform.
+      B.spine.rotation.x-=.075;
+      wantX=-.42+.018*br;
     }
     if(idle.doze){
       const nod=(.5+.5*Math.sin(t*1.15))**4;

@@ -1006,17 +1006,28 @@
   });
 
   // ---------- 선로 ----------
-  const ballastMat = () => MC.ballast || (MC.ballast = T.mat(0xffffff, { map: rep(tex('ballast', 256, 256, (x, w, h) => {
-    x.fillStyle = '#514f48'; x.fillRect(0, 0, w, h); const r = rng(77);
-    for (let i = 0; i < 1400; i++) { const v = r(); x.fillStyle = v < 0.3 ? '#5f5a52' : v < 0.6 ? '#a7a196' : v < 0.85 ? '#8b857b' : '#4c4842'; x.beginPath(); const cx = r() * w, cy = r() * h, s = 2 + r() * 4; x.moveTo(cx - s, cy); x.lineTo(cx, cy - s); x.lineTo(cx + s, cy + s * 0.3); x.lineTo(cx - s * 0.3, cy + s); x.closePath(); x.fill(); }
-    // Split faces, with a dark void and a glint on the upper edge.
-    for(let j=0;j<680;j++){
-      const u=r()*w,v=r()*h,a=1.2+r()*3.8,b=.8+r()*2.8;
-      x.fillStyle=j%4?'#27231fc0':'#584839cd';
-      x.beginPath();x.moveTo(u-a,v+b);x.lineTo(u,v-b);x.lineTo(u+a,v+.7);x.lineTo(u,v+b*1.4);x.fill();
-      x.fillStyle=j%5?'#8a8175':'#b6a696';x.fillRect(u-.5*a,v-.5*b,a,.8);
+  // Project the curved and straight beds in local metres. Three's extrusion
+  // UVs restart at each segment and stretch the grit along changing slopes.
+  function ballastUV(geo){
+    const {position:p,uv}=geo.attributes;
+    for(let i=0;i<p.count;i++){
+      const u=p.getX(i),v=p.getZ(i);
+      uv.setXY(i,(u+.19*v)/2.85,(v-.19*u)/2.85);
     }
-  }), 1, 1) }));
+    return geo;
+  }
+  const ballastMat=()=>MC.ballast||(MC.ballast=T.mat(0xffffff,{map:rep(tex('ballast',256,256,(x,w,h)=>{
+    const r=rng(77);
+    x.fillStyle='#554f48';x.fillRect(0,0,w,h);
+    for(let j=0;j<1770;j++){
+      const u=r()*w,v=r()*h,sz=2.2+3*r();
+      const shade=['#69635b','#746e67','#615a53','#655f56','#80786e','#62594f'][j%6];
+      x.beginPath();x.moveTo(u-sz,v);x.lineTo(u-.45*sz,v-.68*sz);x.lineTo(u+.4*sz,v-.73*sz);
+      x.lineTo(u+sz,v+.22*sz);x.lineTo(u+.2*sz,v+.78*sz);x.lineTo(u-.7*sz,v+.6*sz);x.closePath();
+      x.fillStyle=shade;x.fill();x.strokeStyle='#352f2955';x.lineWidth=.7;x.stroke();
+      if(j%3===0){x.beginPath();x.moveTo(u-sz,v);x.lineTo(u-.45*sz,v-.68*sz);x.lineTo(u,v-.23*sz);x.fillStyle='#cbb89e3b';x.fill()}
+    }
+  }))}));
   const tieMat = () => grainMat('tie', '#3f3226', { dirt: 200 });
   function trackGeos(len, frost) {
     const ties = [], plates = [], railB = [], railH = [], fr = [];
@@ -1041,7 +1052,7 @@
     const sh = new THREE.Shape(); sh.moveTo(-1.9, 0); sh.lineTo(1.9, 0); sh.lineTo(1.5, 0.22); sh.lineTo(-1.5, 0.22); sh.lineTo(-1.9, 0);
     const geo = new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: false });
     geo.rotateY(PI / 2); geo.translate(-len / 2, 0, 0);
-    const m = new THREE.Mesh(geo, ballastMat()); m.receiveShadow = true;
+    const m = new THREE.Mesh(ballastUV(geo), ballastMat()); m.receiveShadow = true;
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), inkLine); e.userData.ink = true; m.add(e);
     return m;
   }
@@ -1468,9 +1479,9 @@
         const sh = new THREE.Shape(); sh.moveTo(-1.9, 0); sh.lineTo(1.9, 0); sh.lineTo(1.5, 0.22 + cant / 2); sh.lineTo(-1.5, 0.22 + cant / 2); sh.lineTo(-1.9, 0);
         const bgeo = new THREE.ExtrudeGeometry(sh, { depth: sl * 1.02, bevelEnabled: false });
         bgeo.translate(0, 0, -sl * 0.51); bgeo.rotateY(PI / 2 + psi);
-        const [bx, bz] = P(tm, 0); bgeo.translate(bx, 0, bz); bal.push(bgeo);
+        const [bx, bz] = P(tm, 0); bgeo.translate(bx, 0, bz); bal.push(ballastUV(bgeo));
       }
-      g.add(MG(bal, 0, { mat: ballastMat(), angle: 40 }));
+      g.add(MG(bal, 0, { mat: ballastMat(), edges:false }));
       g.add(MG(ties, 0, { mat: tieMat() }));
       g.add(MG(plates, K.ironD, { edges: false }));
       g.add(MG(railB, o.wet ? 0x2e2b28 : K.rail));
@@ -1935,7 +1946,22 @@
     desc: '松林 바닥(고증 추정): 갈색으로 마른 솔잎 층, 솔방울 열둘, 잔가지, 夜露에 젖은 자리. 여러 장을 이어 숲 바닥을 만든다.',
     build: () => {
       const g = grp(), r = rng(9);
-      g.add(B(4, 0.02, 4, 0xffffff, 0, 0.01, 0, { ink: false, mat: tmat('litter', 256, 256, (x, w, h) => { x.fillStyle = '#5a4630'; x.fillRect(0, 0, w, h); const rr = rng(12); for (let i = 0; i < 900; i++) { x.strokeStyle = rr() < 0.5 ? 'rgba(150,110,60,.6)' : 'rgba(60,40,20,.6)'; x.lineWidth = 1; const px = rr() * w, py = rr() * h, a = rr() * 6; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * 9, py + Math.sin(a) * 9); x.stroke(); } }) }));
+      // Patch edges are dispersed needles, not the four sides of a box.
+      // Keep the same mesh bounds as before (including a 2 cm surface).
+      const litter=tmat('litter',256,256,(x,w,h)=>{
+        const rr=rng(12);
+        for(let i=0;i<4300;i++){
+          const u=rr()*w,v=rr()*h,s=(u-128)/111,t=(v-128)/119;
+          const density=1-s*s-t*t+.13*Math.sin(v*.098+u*.07)+.16*Math.cos(v*.123-u*.015);
+          if(density<-.21||rr()>.23+.85*density)continue;
+          x.strokeStyle=['#543b2b','#453525','#8b6843','#604d34','#3c3123'][i%5];
+          x.lineWidth=.8+rr();
+          const a=rr()*6,l=rr()*9+3;
+          x.beginPath();x.moveTo(u,v);x.lineTo(u+Math.cos(a)*l,v+Math.sin(a)*l);x.stroke();
+        }
+      },{transparent:true,depthWrite:false,side:THREE.FrontSide});
+      const patch=B(4,.02,4,0xffffff,0,.01,0,{ink:false,mat:litter});
+      patch.castShadow=false;g.add(patch);
       const cones = [], tw = [];
       for (let i = 0; i < 12; i++) cones.push(sg(0.03, -1.8 + r() * 3.6, 0.03, -1.8 + r() * 3.6, 1, 1.3, 1, 7));
       for (let i = 0; i < 10; i++) tw.push(xf(new THREE.CylinderGeometry(0.005, 0.008, 0.3 + r() * 0.3, 5).rotateZ(PI / 2), -1.8 + r() * 3.6, 0.03, -1.8 + r() * 3.6, 0, r() * 3, 0));
@@ -1951,7 +1977,55 @@
       const g = grp(), k = o.h || 1, r = rng(o.seed || 4), st = [], lf = [];
       for (let i = 0; i < 5; i++) st.push(cg(0.012, 0.02, 0.6 * k, (r() - 0.5) * 0.4, 0.3 * k, (r() - 0.5) * 0.4, (r() - 0.5) * 0.4, 0, (r() - 0.5) * 0.4, 5));
       [[0, 0.75, 0, 0.9], [-0.35, 0.55, 0.15, 0.7], [0.35, 0.6, -0.1, 0.75], [0.1, 0.45, 0.35, 0.6], [-0.15, 0.5, -0.35, 0.6]].forEach(([x, y, z, s], i) => lf.push(xf(lumpGeo(s * k, s * 0.75 * k, s * 0.9 * k, 400 + i + (o.seed || 4), 1, 0.3), x * k, y * k, z * k)));
-      g.add(MG(st, 0x4a3a2a, { edges: false })); g.add(MG(lf, 0x2e4a30, { angle: 50 }));
+      const leaves=tmat('understorey',256,256,(x,w,h)=>{
+        const rand=rng(84);
+        const fade=x.createLinearGradient(0,0,0,h);
+        fade.addColorStop(0,'#3d503d');fade.addColorStop(.57,'#203324');fade.addColorStop(1,'#0e1816');
+        x.fillStyle=fade;x.fillRect(0,0,w,h);
+        for(let j=0;j<260;j++){
+          const u=rand()*w,v=rand()*h,ang=rand()*PI,l=4+rand()*7;
+          for(let i=0;i<6;i++){
+            const a=ang+PI*i/3,s=l*(.58+rand()*.55),x0=u+Math.cos(a)*s*.65,y0=v+Math.sin(a)*s*.65;
+            x.beginPath();x.ellipse(x0,y0,s*.7,s*.31,a,0,2*PI);
+            x.fillStyle=['#273a2d','#334633','#19291f','#475333','#52613e','#364535'][Math.floor(rand()*6)];
+            x.fill();x.lineWidth=.65;x.strokeStyle='#0f160f88';x.stroke();
+          }
+        }
+        const shade=x.createLinearGradient(0,0,0,h);
+        shade.addColorStop(.18,'#76804822');shade.addColorStop(1,'#071111c9');x.fillStyle=shade;x.fillRect(0,0,w,h);
+      },{side:THREE.DoubleSide,color:0xcad6d2});
+      // Break up the polygon rims with short sprays inside the existing
+      // crown bounds. One batch per shrub, no billboard planes.
+      const tips=[],uv=[],bounds=new THREE.Box3();
+      for(const geo of lf){geo.computeBoundingBox();bounds.union(geo.boundingBox)}
+      for(const geo of lf){
+        const {position:p,normal:n}=geo.attributes,radial=new THREE.Vector3(),center=new THREE.Vector3();
+        geo.boundingBox.getCenter(center);
+        for(let i=0;i<p.count;i++){
+          radial.fromBufferAttribute(p,i).sub(center).normalize();
+          n.setXYZ(i,radial.x,radial.y,radial.z);
+        }
+        for(let i=0;i<p.count;i+=10){
+          const u=p.getX(i),v=p.getY(i),z=p.getZ(i);
+          if(v<.39*k)continue;
+          for(let j=0;j<3;j++){
+            const a=j*2*PI/3+r(),dx=Math.sin(a)*k,dz=Math.cos(a)*k;
+            const at=(l,b,h)=>{
+              const t=new THREE.Vector3(u+l*dx+b*dz,v+h*k,z+l*dz-b*dx).clamp(bounds.min,bounds.max);
+              tips.push(t.x,t.y,t.z);
+            };
+            at(0,0,-.012);at(.046,.025,.039);at(.098,0,.07);
+            at(.098,0,.07);at(.046,-.024,.029);at(0,0,-.012);
+            const sx=r()*.85,sy=r()*.4;
+            uv.push(sx,sy,sx+.02,sy+.03,sx+.04,sy,sx+.04,sy,sx+.02,sy-.03,sx,sy);
+          }
+        }
+      }
+      const spray=new THREE.BufferGeometry();
+      spray.setAttribute('position',new THREE.Float32BufferAttribute(tips,3));
+      spray.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));spray.computeVertexNormals();
+      g.add(MG(st,0x4a3a2a,{edges:false}));
+      g.add(MG([...lf,spray],0,{mat:leaves,edges:false}));
       return centerXZ(seat0(g));
     },
   });

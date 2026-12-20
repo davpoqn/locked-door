@@ -1181,16 +1181,45 @@
     desc: '원작 4장: 창 밖 바로 아래 부드러운 새 자갈(soft new gravel)에 발자국 — 맨더슨이 그날 밤 신은 에나멜 구두 한 짝과 정확히 맞았다. 머치가 접이식 자를 꺼내 흔적을 가리켰다. 15장: 마로가 일부러 선명하게 남긴 것. 5장: 에나멜 구두 밑창 허리에 남은 붉은 자갈이 이 자갈이다. 고증 추정: 폭 1.2m의 붉은 기 도는 고운 강자갈 길(두께 4cm), 창턱 아래 가장자리를 깎은 잔디와 벽돌 테. 소품의 +z 쪽이 집 벽(창). 상태: o.prints = false 이면 발자국이 없다(일요일 저녁).',
     build: (o = {}) => {
       const g = grp(); const W = 3.0, D = 1.2;
-      const gv = tx('gravel', 128, 64, (x, w, h) => { x.fillStyle = '#a88a6a'; x.fillRect(0, 0, w, h); const r = rnd(19); for (let i = 0; i < 900; i++) { x.fillStyle = ['#9a5e44', '#c8b090', '#7a6a58', '#b88a6a'][Math.floor(r() * 4)]; x.fillRect(r() * w, r() * h, 2, 2); } });
+      // Reddish drive gravel in the lawn edging. Keep the shoe impressions
+      // on their own planes so an earlier visit has no trace of them.
+      const gv = tx('gravel', 512, 208, (x, w, h) => {
+        const r=rnd(19),bed=x.createLinearGradient(0,0,0,h);
+        for(const [v,c] of [[0,'#523a2a'],[.09,'#826046'],[.53,'#9c795a'],[.88,'#88694d'],[1,'#57402c']])bed.addColorStop(v,c);
+        x.fillStyle=bed;x.fillRect(0,0,w,h);
+        for(let j=0;j<4700;j++){
+          const u=w*r(),v=h*r(),s=.4+2.7*r(),a=r()*Math.PI;
+          const stone=(d,colour)=>{x.fillStyle=colour;x.beginPath();x.ellipse(u,v+d,s,s*.64,a,0,Math.PI*2);x.fill()};
+          if(s>1.6)stone(.9,'#3c2a1f66');
+          stone(0,['#89543d','#aa755b','#bea17a','#745944','#9c7556','#875c47'][Math.floor(6*r())]);
+          if(s>1.9){x.fillStyle='#f1d5a966';x.fillRect(u-.6,v-.74,1.4,.7)}
+        }
+        const edge=x.createLinearGradient(0,0,0,h);
+        for(const [v,c] of [[0,'#24190788'],[.09,'#24190700'],[.92,'#24190700'],[1,'#24190770']])edge.addColorStop(v,c);
+        x.fillStyle=edge;x.fillRect(0,0,w,h);
+      });
+      gv.anisotropy=4;
       g.add(B(W, 0.04, D, C.gravel, 0, 0.02, 0, { t: 0.003 }));
-      g.add(flat(W, D, tmat('gravel', gv), 0, 0.0405, 0));
+      g.add(flat(W, D, tmat('gravel', gv,{color:0xbab1a8}), 0, 0.0405, 0));
       [-1, 1].forEach((s) => g.add(B(W, 0.05, 0.06, C.brickD, 0, 0.025, s * (D / 2 + 0.03), { t: 0.003 })));
       if (o.prints !== false) {
         const fp = tx('patent-print', 64, 160, (x, w, h) => {
-          x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(80,55,40,.85)';
-          x.beginPath(); x.ellipse(32, 52, 22, 46, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(32, 132, 15, 20, 0, 0, 7); x.fill();
+          x.clearRect(0,0,w,h);
+          // Narrow round toe, pinched waist, separate heel. Only the
+          // impression is dark, with displaced gravel around the edge.
+          x.fillStyle='#493120ef';x.strokeStyle='#c1996f';x.lineWidth=2;
+          x.beginPath();x.moveTo(17,88);x.bezierCurveTo(14,76,5,63,8,37);
+          x.bezierCurveTo(9,-8,55,-6,56,37);x.bezierCurveTo(59,59,51,75,48,97);
+          x.quadraticCurveTo(31,89,17,95);x.closePath();x.fill();x.stroke();
+          x.beginPath();x.moveTo(13,110);x.lineTo(51,110);x.lineTo(51,137);
+          x.bezierCurveTo(50,163,14,163,13,137);x.closePath();x.fill();x.stroke();
+          const r=rnd(84);x.fillStyle='#b4835399';
+          for(let i=0;i<84;i++)x.fillRect(r()*w,r()*h,.6+r()*2,.9+r());
         });
-        [[-0.55, -0.2, 0.15], [-0.15, 0.2, -0.1], [0.25, -0.15, 0.1], [0.62, 0.25, 0.0]].forEach(([x, z, r]) => g.add(flat(0.1, 0.27, amat('patent-print', fp), x, 0.042, z, { rz: PI / 2 + r })));
+        // +z is the threshold. The old line ran along the far side of
+        // the wall, so none of its four impressions could be seen inside.
+        [[-.38,-.43,-.39],[-.08,-.15,-.27],[-.18,.16,-.08],[.045,.437,.06]].forEach(([x,z,a])=>
+          g.add(flat(.106,.27,amat('patent-print',fp),x,.042,z,{rz:PI+a})));
       }
       return g;
     },

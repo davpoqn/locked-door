@@ -93,6 +93,9 @@ G.registerRoom('14-main', 1, {
     { model:'common:person', at:[6.53,3.12], rot:78, deco:true, opts:{masque:'white',height:1.78} },
     { model:'common:person', at:[1.33,3.51], rot:62, deco:true, opts:{masque:'dinner',height:1.71} },
     { model:'common:person', at:[2.22,3.58], rot:-66, deco:true, opts:{masque:'plum',height:1.65} },
+    // 무대 양옆에서 노래를 듣는 하객. 무대 중앙과 계단은 열어 둔다.
+    { model:'common:person', at:[3.34,10.02], rot:54, deco:true, opts:{masque:'fan',height:1.63,velvet:0x773448} },
+    { model:'common:person', at:[5.70,10.36], rot:-46, deco:true, opts:{masque:'white',height:1.72,velvet:0x354557} },
   ],
   solution: '3 파소도블레 / 홀에 없었다 / 동쪽 쌍문. 캐스터네츠는 3번 곡뿐이다. 춤 카드의 ✓는 1·4·6번뿐이니 부인은 3번 곡을 추지 않았다. 발코니 빗장은 5번 곡까지 안에서 걸려 있었으니 발코니에도 없었고, 광대도 발코니로 드나들 수 없었다. 남는 것은 동쪽 복도 문이다.',
   hints: [
