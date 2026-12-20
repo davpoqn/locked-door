@@ -275,10 +275,35 @@ G.Inquiry = (() => {
     }
   }
   const boardPositions=new WeakMap();
+  // Numbered lists can be wider than a page even though each number fits.
+  // Add optional breaks only after the printed separator. No extra text,
+  // no breaks inside numbers or words, and no changes to the saved note.
+  function typesetPhoto(root){
+    G.UI.glue?.(root);
+    for(const p of root.querySelectorAll('article p, .xp-original')){
+      if(!/\d·\d/.test(p.textContent))continue;
+      const walk=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
+      const parts=[];
+      for(let n=walk.nextNode();n;n=walk.nextNode()){
+        if(!n.parentElement.closest('.ko-strip,.ko-unit')&&/\d·\d/.test(n.data))parts.push(n);
+      }
+      for(const node of parts){
+        const out=document.createDocumentFragment();
+        let start=0;
+        for(const match of node.data.matchAll(/\d·(?=\d)/g)){
+          const end=match.index+2;
+          out.append(node.data.slice(start,end),document.createElement('wbr'));
+          start=end;
+        }
+        out.append(node.data.slice(start));
+        node.replaceWith(out);
+      }
+    }
+  }
   // An optional reading tool, never a selection in the answer sheet.
   // Keep both pages inside the same dialog so the board position, the
   // original photograph and any puzzle underneath survive a comparison.
-  function photoStudy(dlg,c,records,id,close){
+  function photoStudy(dlg,c,records,id,close,label){
     const first=records.get(id);
     const help=G.Experience?.observe?.(c,id,first);
     if(!help)return;
@@ -317,7 +342,7 @@ G.Inquiry = (() => {
       foot.append(action,button('사진 보드로','xp-end',close));
       reader.append(head,content,foot);
       dlg.setAttribute('aria-label',title);
-      dlg.replaceChildren(reader);G.UI.glue?.(reader);
+      dlg.replaceChildren(reader);typesetPhoto(reader);
       head.focus({preventScroll:true});
     }
     function pick(){
@@ -325,7 +350,7 @@ G.Inquiry = (() => {
       const list=el('div','xp-others');
       for(const key of others){
         if(!known(key))continue;
-        const b=button(records.get(key).name,'',()=>compareWith(key));
+        const b=button(label(key),'',()=>compareWith(key));
         list.append(b);
       }
       show(list,'함께 읽을 기록',button('돌아가기','',restore));
@@ -334,9 +359,10 @@ G.Inquiry = (() => {
       if(!allowed(id)||!allowed(key))return close();
       const read=el('div','xp-review');
       const pair=el('div','xp-spread');
-      for(const record of [first,records.get(key)]){
+      for(const ref of [id,key]){
+        const record=records.get(ref);
         const note=el('div','xp-leaf');
-        note.append(el('h4','',record.name));
+        note.append(el('h4','',label(ref)));
         if(record===first&&help.axis)note.append(el('p','xp-observe',help.axis));
         if(record===first&&help.question)note.append(el('p','xp-observe',help.question));
         note.append(el('p','xp-original',record.text));pair.append(note);
@@ -349,6 +375,15 @@ G.Inquiry = (() => {
     const state=G.Play.cur.st,esc=G.UI.esc;
     const sheet=body.querySelector('[data-sheet=notes]');
     const records=new Map(rows),order=[...records.keys()].reverse();
+    // Distinguish repeated names by the number already on the open photo.
+    // Use this board's earned records only, never the list of scene props.
+    const counts=new Map();
+    for(const {name} of records.values())counts.set(name,(counts.get(name)||0)+1);
+    const number=id=>String(order.indexOf(id)+1).padStart(2,'0');
+    function label(id){
+      const name=records.get(id).name;
+      return counts.get(name)>1?name+' 〔'+number(id)+'〕':name;
+    }
     const pages=Math.ceil(order.length/6);
     const last=boardPositions.get(state);
     let page=last?.first===order[0]?Math.min(last.page,pages-1):0;
@@ -365,7 +400,7 @@ G.Inquiry = (() => {
       return src?'<img alt="" src="'+src+'">':'<span class="ev-fallback">조사 기록</span>';
     }
     function card(id){
-      const name=esc(records.get(id).name);
+      const name=esc(label(id));
       const mode=review?' aria-pressed="'+review.has(id)+'"':' aria-haspopup="dialog"';
       return '<button class="ev-print" type="button" data-print="'+esc(id)+'"'+mode+'>'+photo(id)+'<span>'+name+'</span></button>';
     }
@@ -388,16 +423,17 @@ G.Inquiry = (() => {
       const linked=collected(c).filter(card=>card.n===c.n&&
         c.stage.cards?.some(x=>x.id===card.id&&x.at===id));
       dlg.setAttribute('aria-label',item.name);
-      dlg.innerHTML='<div class="ev-paper"><small>조사 기록　'+String(order.indexOf(id)+1).padStart(2,'0')+'</small><h3>'+esc(item.name)+'</h3>'+photo(id)+
+      dlg.innerHTML='<div class="ev-paper"><small>조사 기록　'+number(id)+'</small><h3>'+esc(item.name)+'</h3>'+photo(id)+
         '<article><p>'+esc(item.text)+'</p>'+linked.map(card=>'<details><summary>'+esc(card.title)+'</summary><p>'+esc(card.text)+'</p></details>').join('')+
         '</article><button type="button" class="ev-x" autofocus>사진 보드로</button></div>';
-      if(!review)photoStudy(dlg,c,records,id,closePhoto);
-      G.UI.glue?.(dlg);
+      if(!review)photoStudy(dlg,c,records,id,closePhoto,label);
       dlg.querySelector('.ev-x').onclick=closePhoto;
       dlg.onclick=e=>{if(e.target===dlg)closePhoto();};
       dlg.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();closePhoto()}};
       if(dlg.showModal)dlg.showModal();
       else dlg.setAttribute('open','');
+      // Measure sentence groups at the actual dialog width.
+      typesetPhoto(dlg);
       dlg.scrollTop=0;
     }
     function closePhoto(){if(dlg.close)dlg.close();else dlg.removeAttribute('open')}

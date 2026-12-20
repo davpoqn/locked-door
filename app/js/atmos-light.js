@@ -147,7 +147,9 @@ G.AtmosLight=(()=>{
     clear();
     if(!c||!d?.roomG||!d.room?.size||!d.entries||c.themeId==='00-tutorial')return;
     const {roomG,room,entries}=d,[w,z]=room.size;
-    const sideLight=['02-leavenworth','04-injuu','05-trent','06-big-bow','08-yaneura','09-greene',
+    const ward=c.themeId==='19-dogura-magura',school=c.themeId==='14-main'&&c.n===11;
+    const sideLight=ward||['07-kotou-no-oni','12-crystal-stopper','13-kokushikan','14-main','18-furenzoku',
+      '02-leavenworth','04-injuu','05-trent','06-big-bow','08-yaneura','09-greene',
       '10-toudaiki','11-shinri-shiken','15-tomurai','16-d-zaka','17-nisen-douka'].includes(c.themeId);
     const layer=new T.Group(),owned=new Set(),swaps=[],beams=[],lamps=[];
     layer.name='Diffuse light';roomG.add(layer);
@@ -343,7 +345,8 @@ G.AtmosLight=(()=>{
       for(const e of entries){
         if(beams.length>=3)break;
         const paper=sideLight&&/^(shoji|shoji-2|engawa-shoji|garasu-shoji)$/.test(e.p.model);
-        const sash=sideLight&&/^(shosai|shinshitsu|yokan|garasu|dozo|hakubaiken|nikai-ura)-?mado$/.test(e.p.model);
+        const sash=(school&&e.p.model==='yang-deulchang')||
+          (sideLight&&/^(shosai|shinshitsu|yokan|garasu|dozo|hakubaiken|nikai-ura)-?mado$/.test(e.p.model));
         if(!e.visible||!e.center||!e.box||e.top<.65||!(paper||sash||/window|casement|창문|유리창|채광창/.test(e.p.model+' '+e.p.name)))continue;
         const {x,z:y}=e.center;
         const sides=[[x,1,0],[w-x,-1,0],[y,0,1],[z-y,0,-1]].sort((a,b)=>a[0]-b[0]);
@@ -384,7 +387,9 @@ G.AtmosLight=(()=>{
         const geo=own(new T.BufferGeometry());
         geo.setAttribute('position',new T.BufferAttribute(pos,3));
         const dust=new T.Points(geo,own(new T.PointsMaterial({...add,size:.03,map:glow||(glow=halo()),color:0xffe6b7})));
-        dust.position.set(x,.03,y);layer.add(dust);beams.push({e,plane,dust,x,y,seed:r()*TAU,sideLight,paper});
+        if(ward)dust.material.color.setHex(0xdaebf1);
+        dust.position.set(x,.03,y);layer.add(dust);
+        beams.push({e,plane,dust,x,y,seed:r()*TAU,sideLight,paper,ward,school});
       }
     }
     // Follow actual lights, including switches, without changing their intensities.
@@ -420,14 +425,22 @@ G.AtmosLight=(()=>{
       x.save();panorama(x,cv.width,c,mood);x.restore();
       view.mood=mood;view.map.needsUpdate=true;
     }
-    for(const {e,plane,dust,x,y,seed,sideLight,paper} of beams){
-      const on=e.visible&&!(e.opts?.closed||e.opts?.shut||e.opts?.shutters||e.opts?.boarded);
+    for(const {e,plane,dust,x,y,seed,sideLight,paper,ward,school} of beams){
+      // These curtains turn both panes into dark reflectors. Their shafts
+      // and motes must disappear at the same moment, including on restore.
+      const blind=school&&(e.opts?.curtain||c.st?.flags?.dark);
+      const on=e.visible&&!blind&&!(e.opts?.closed||e.opts?.shut||e.opts?.shutters||e.opts?.boarded);
       plane.visible=dust.visible=on;
       if(!on)continue;
       plane.material.color.setHex(day?0xffdfad:0xb7cdfc);
       plane.material.opacity=(day?.137:.056)*(.96+.04*Math.cos(seed+t*.45));
       if(sideLight){
         if(mood==='dusk')plane.material.color.setHex(0xffb87d);
+        if(ward){
+          plane.material.color.setHex(day||c.st?.flags?.dawn?0xcbe4ea:0x91afcc);
+          plane.material.opacity*=.72;
+        }
+        if(school)plane.material.opacity*=.72;
         if(paper)plane.material.opacity*=.54;
         if(mood==='lamp'||mood==='night')plane.material.opacity*=.68;
       }

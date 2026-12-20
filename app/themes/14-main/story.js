@@ -331,7 +331,7 @@ G.registerStory('14-main', (K) => {
         <text x="1160" y="600" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="46" fill="#f5ecd6" transform="rotate(-4 1160 600)">채칵 채칵</text>`) },
 
     // 9. 수상한 움직임 — 경성 거리, 정란에게 날아든 붉은 봉투
-    { cap: '결혼식을 앞둔 정란에게 새빨간 봉투가 날아들었다. 보낸 사람은 없었다.', svg: () => page(`
+    { cap: '결혼식을 앞둔 정란에게 붉은 봉투가 날아들었다. 보낸 이의 이름은 없었다.', svg: () => page(`
         <linearGradient id="sb-mn-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c6c4"/><stop offset="1" stop-color="#efe2c4"/></linearGradient>
         <rect width="1600" height="900" fill="url(#sb-mn-day)"/>
         <path d="M480 420C560 330 640 300 720 330C780 250 880 230 960 300C1040 280 1120 320 1180 380C1300 360 1420 380 1600 420V700H480Z" fill="#8f9a8e"/>

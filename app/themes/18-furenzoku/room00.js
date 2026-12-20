@@ -55,7 +55,7 @@ N무라 ──N마치행──▶ N마치(역 앞)
     { model: 'kumazasa-thicket', at: [1.2, 6.4], rot: 30, deco: true },
     { model: 'kumazasa-thicket', at: [14.6, 2.4], rot: -20, deco: true },
     { model: 'kumazasa-thicket', at: [7.0, 1.4], rot: 70, deco: true },
-    { id: 'genan', model: 'common:person', at: [8.9, 8.3], rot: 0, solid: false,
+    { id: 'genan', model: 'common:person', at: [9.31, 8.19], rot: 0, solid: false,
       opts: { top: 'jacket', topColor: '#4a4438', bottom: 'pants', bottomColor: '#3a3630', hair: 'buzz', hairColor: '#151312', hat: 'cap', hatColor: '#3a342c', height: 1.62 },
       name: '우타가와 집안의 젊은 머슴', look: '짐을 지러 내려온 젊은 머슴. 손에 짧은 연필과 종이쪽.',
       actions: [
@@ -64,8 +64,8 @@ N무라 ──N마치행──▶ N마치(역 앞)
         { label: '마중은 언제 나서느냐고 묻는다', say: '"손님 버스가 여기 서는 시각에 맞춰 정류장에 닿아 있으면 되오. 저택에서 여기까지 꼭 한 시간이니, 버스가 서는 시각보다 한 시간 앞서 저택을 나서면 되지요. 손님이 역에 몇 시에 닿는지만 알면 셈이 나오오."' },
       ],
       lock: {
-        id: 'mukae', log: '마중 시각을 일러 주었다. 10시 뒤 첫 버스가 N무라에 12시 20분에 서고 저택에서 한 시간 거리라, 11시 20분에 나서기로 했다.', type: 'digits', labels: ['시', '시', '분', '분'], answer: '1120', maxTries: 4, button: '시각을 일러 준다',
-        prompt: '머슴: "내일 고세 님 마중은 <b>몇 시</b>에 저택을 나서면 되겠소?"<br><small>네 칸, 24시간제(예: 0905).</small>',
+        id: 'mukae', log: '행선지를 거꾸로 읽으면 다른 차다. N마치에서 10시 반에 떠나 N무라에 낮 12시 20분에 서는 버스다. 산길 한 시간을 빼면 출발은 11시 20분이다.', type: 'digits', labels: ['시', '시', '분', '분'], answer: '1120', maxTries: 4, button: '시각을 일러 준다',
+        prompt: '머슴이 묻는다. “내일 고세 님은 역에 닿는 대로 첫 버스를 타신답니다. 마중은 몇 시 몇 분에 저택을 나서면 될까요?”',
       } },
     { id: 'kamiyama', model: 'common:person', at: [12.6, 8.7], rot: -90, solid: false,
       opts: { top: 'jacket', topColor: '#6b5a44', bottom: 'pants', bottomColor: '#5a4c3a', hair: 'short', hairColor: '#151312', hat: 'hunting', hatColor: '#5a4c3a', height: 1.8 },
@@ -90,6 +90,7 @@ N무라 ──N마치행──▶ N마치(역 앞)
     '전보대로 고세는 10시에 N마치 역에 닿습니다. 시각표판의 F마치행(N마치 출발 → N무라 도착)에서 10시 뒤 처음 떠나는 편은 10:30이고, N무라에는 12:20에 섭니다. 머슴 말대로 저택에서 정류장까지 꼭 한 시간이니, 그 시각에서 한 시간을 빼 네 자리(시시분분)로 적으세요. N마치행 10:40은 반대 방향, 10:50은 9:00 편입니다.',
   ],
   fragment: {
+    brief: '마중 나갈 시각을 정했다. 저택으로 앞장선 머슴을 따라가면, 우리 말고도 이 산골까지 온 손님들의 사연을 들을 수 있겠다.',
     title: '수호신사 아래',
     text: '머슴이 등짐을 지고 앞장섰다. 돌계단 위에서 아야카가 내려다보고 있었다. 가즈마의 새 아내다. 그녀는 피카이치를 보자 막대처럼 굳더니 “악당!” 한마디를 던지고 숲으로 사라졌다. 피카이치는 웃기만 했다. 옛 연인이었다고 아키코가 귀띔했다. 1리 산길 끝에 흰 양관이 나타났다. 내 방은 2층 북쪽, 창 너머로 폭포 소리가 쏟아지는 방이었다.',
   },

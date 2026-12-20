@@ -1261,14 +1261,46 @@
     name: '인형 방 바닥의 크고 납작한 발자국', room: '大階段の裏', kind: 'floor', size: [4.4, 0.002, 4.4],
     desc: '원작 一-二·八-二: 문~정면 창가 사이에 크고 납작한 발자국이 2회 왕복한 4줄, 문에서 지금 인형 위치까지 1줄, 사람 발자국은 없다. 범인이 인형 보폭대로 걷고 그 위를 인형이 밟으면 자기 발자국을 지울 수 있다 — 출발점이 창가였다고 보면 한 줄이 남는다. 이 소품의 원점은 방 (2.5, 2.2): 문(−1.3, +2.2), 창(0, −2.2), 인형(+1.9, +1.4). 고증 추정: 오크 마루에 얇게 앉은 먼지 위 자국.',
     build: () => {
-      const tex = amat('doll-prints', tx('doll-prints', 256, 256, (x, w, h) => {
-        x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(170,160,140,.28)'; x.fillRect(0, 0, w, h);
-        const m = (u) => (u / 4.4 + 0.5) * w;
-        const line = (a, b, off, n) => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, px = m(a[0] + (b[0] - a[0]) * t) + off * ((i % 2) ? 1 : -1), pz = m(a[1] + (b[1] - a[1]) * t); x.save(); x.translate(px, pz); x.rotate(Math.atan2(b[0] - a[0], -(b[1] - a[1]))); x.fillStyle = 'rgba(60,52,42,.55)'; x.beginPath(); x.ellipse(0, 0, 5, 11, 0, 0, 7); x.fill(); x.restore(); } };
-        [-9, -3, 3, 9].forEach((off) => line([-1.3, 2.1], [0, -2.0], off, 9));
-        line([-1.1, 2.1], [1.9, 1.4], 4, 7);
-      }));
-      return grp(flat(4.4, 4.4, tex, 0, 0.002, 0));
+      const tex = tmat('doll-trail',tx('doll-trail',896,896,(c,w,h)=>{
+        // The south door, north window and doll are (-1.1,2.2), (.1,-2.2)
+        // and (2.1,1.2) relative to this floor leaf. Keep the tread count
+        // measurable. Do not stamp numbers, arrows or a dial answer.
+        const scale=w/4.4;
+        c.translate(w/2,h/2); c.scale(scale,scale);
+        const sole=new Path2D('M -.084 -.139 Q 0 -.167 .084 -.139 L .08 .119 Q 0 .137 -.08 .119 Z');
+        const edge=new Path2D('M -.062 -.115 Q 0 -.131 .062 -.115 M -.058 .098 Q 0 .11 .058 .098');
+        let seed=1913;
+        const grit=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+        function tread(x,z,heading){
+          c.save(); c.translate(x,z); c.rotate(heading);
+          c.lineJoin='round'; c.lineWidth=.024;
+          c.strokeStyle='rgba(224,195,146,.46)'; c.stroke(sole);
+          c.fillStyle='rgba(51,33,22,.87)'; c.fill(sole);
+          c.lineWidth=.009;c.strokeStyle='rgba(220,182,134,.52)';c.stroke(edge);
+          for(let k=0;k<58;k++){
+            c.fillStyle=k%2?'rgba(250,225,177,.18)':'rgba(71,47,26,.4)';
+            c.fillRect((grit()-.5)*.218,(grit()-.5)*.324,.004+grit()*.019,.005+grit()*.021);
+          }
+          c.fillStyle='rgba(195,160,111,.65)';
+          for(const s of [-1,1]) {
+            c.beginPath(); c.arc(s*.044,.072,.008,0,Math.PI*2); c.fill();
+          }
+          c.restore();
+        }
+        const stride=.5, dx=-1.2/4, dz=Math.sqrt(1-dx*dx), angle=Math.atan2(dx,-dz);
+        for(let row=0;row<4;row++){
+          const back=row%2;
+          for(let j=1;j<=8;j++){
+            const step=(back?8-j:j)*stride;
+            const side=(row-1.5)*.374 + (j%2===back ? .06 : -.06);
+            tread(.10+dx*step+dz*side,-1.815+dz*step-dx*side,angle+back*Math.PI);
+          }
+        }
+        for(const x of [-.12,.12])tread(x-.496,-1.976,angle);
+        const heading=Math.atan2(3,.91);
+        for(let j=0;j<6;j++)tread(-.51+.478*j,1.976-.145*j+(j%2 ? .046 : -.046),heading);
+      }),{transparent:true,depthWrite:false,alphaTest:.04,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+      return grp(flat(4.4,4.4,tex,0,.002,0));
     },
   });
 

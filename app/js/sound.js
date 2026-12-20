@@ -14,7 +14,7 @@ G.Sound = (() => {
     answerUntil=ctx&&duration>0?ctx.currentTime+duration:-1;
     // The UI page would cover the return stroke or duplicate the slip
     // already in the answer buffer. Protect only the brief answer window.
-    answerPaper=/^(verdict|paper|slip|book|trace|strips|lever|receipts|punch|tube|drape|beads|ink|sleeve|tide|filament|wireSlip|snowPress|lensSeat)$/.test(kind);
+    answerPaper=/^(verdict|paper|slip|book|trace|strips|lever|receipts|punch|tube|drape|beads|ink|sleeve|tide|filament|wireSlip|snowPress|lensSeat|pitBell|deskBell|silkSeat|hempEnd|glassSet|dialSeat|cupRest|ironGate|coldRack|castanets|cordMatch|roseSeat|barBend)$/.test(kind);
     if(turn&&duration>0)settle(ctx.currentTime);
   }
   // The UI can close while its recorded page is still landing. Hand over
@@ -758,11 +758,31 @@ G.Sound = (() => {
     crowd(L) {   // 먼 거리의 웅성임: 낮은 사람 소리 덩어리 + 띄엄띄엄 말소리(목소리 높이·모음 대역을 흔든다), 멀어서 높은 소리는 깎는다
       const bus = filt(L, 'lowpass', 1100, 0.5); bus.connect(L.g);
       const s = src(L, 'brown'), bp = filt(L, 'bandpass', 450, 0.8), g = gain(L, 0.1); chain(s, bp, g, bus); lfo(L, 0.17, 0.03, g.gain);
-      L.tick = (t1) => every(L, 'v', t1, () => rnd(0.12, 0.4), (t) => {
-        if (Math.random() < 0.5) { const f = rnd(300, 900); hiss(t, 0.7, 'bandpass', f, rnd(4, 8), rnd(0.12, 0.27), rnd(0.3, 0.6), rnd(0.015, 0.03), f * rnd(0.8, 1.2), bus); } else {
-          const p = rnd(110, 230); tone(t, 'sawtooth', p, p * rnd(0.85, 1.15), rnd(0.05, 0.1), rnd(0.15, 0.35), rnd(0.008, 0.016), [rnd(500, 900), 4], bus);
+      // On a musical downbeat, sparsely catch the sound of two shoes
+      // brushing the dance floor. No second score or independent metronome.
+      let lastBar=-1;
+      L.tick = (t1) => {
+        // 14-nocturne is in 3/4. Use the same playhead as the musicians.
+        const beat=bandBeat(),bar=beat==null?-1:Math.floor(beat/3);
+        if(bar>=0&&bar!==lastBar&&bar%2===0&&beat-3*bar<.4&&!G.UI?.isOpen?.()){
+          const t=ctx.currentTime+.017;
+          hiss(t,.233,'bandpass',964,.8,.046,.171,.037,421,bus);
+          tone(t+.061,'sine',213,135,.006,.121,.016,null,bus);
+          hiss(t+.246,.216,'bandpass',756,.68,.023,.182,.024,394,bus);
         }
-      });
+        lastBar=bar;
+        every(L, 'v', t1, () => rnd(0.12, 0.4), (t) => {
+          if(G.Play?.cur?.themeId==='14-main'&&G.Play.cur.n===1){
+            // Broad vowel bands under music, no isolated pitched calls.
+            const f=rnd(327,723);
+            hiss(t,.66,'bandpass',f,2.2,.14,.48,.029,f*rnd(.77,1.23),bus);
+            return;
+          }
+          if (Math.random() < 0.5) { const f = rnd(300, 900); hiss(t, 0.7, 'bandpass', f, rnd(4, 8), rnd(0.12, 0.27), rnd(0.3, 0.6), rnd(0.015, 0.03), f * rnd(0.8, 1.2), bus); } else {
+            const p = rnd(110, 230); tone(t, 'sawtooth', p, p * rnd(0.85, 1.15), rnd(0.05, 0.1), rnd(0.15, 0.35), rnd(0.008, 0.016), [rnd(500, 900), 4], bus);
+          }
+        });
+      };
     },
     train(L) {   // 먼 기차: 40~100초마다 한 번 지나간다. 낮은 굉음이 부풀었다 잦아들고, 이음매 덜컹·덜컹, 가끔 기적
       // One train bed survives a trip through adjacent rooms. A carriage
@@ -773,7 +793,8 @@ G.Sound = (() => {
       let inside=false;
       L.tick = (t1) => {
         const room=G.Play?.cur,now=ctx.currentTime;
-        const coach=room?.themeId==='15-tomurai'&&room.n===0;
+        const express=room?.themeId==='14-main'&&room.n===17;
+        const coach=express||room?.themeId==='15-tomurai'&&room.n===0;
         if(coach!==inside){
           inside=coach;
           wayside.gain.setTargetAtTime(coach?0:1,now,.09);
@@ -783,11 +804,11 @@ G.Sound = (() => {
           L.axle=now+rnd(.76,1.22);L.p=now+rnd(10,25);L.end=0;L.cl=Infinity;
         }
         if(coach){
-          every(L,'axle',t1,()=>rnd(1.21,1.47),t=>{
+          every(L,'axle',t1,()=>express?rnd(.92,1.153):rnd(1.21,1.47),t=>{
             // The second bogie transfers less energy to the seat frame.
             const force=rnd(.56,1.12);
             for(const dt of [0,rnd(.129,.177)]){
-              const k=(dt?.65:1)*force;
+              const k=(dt?.65:1)*force*(express?.72:1);
               tone(t+dt,'sine',118,74,.006,.144,.052*k,null,L.g);
               // The wooden seat transfers a short, higher knock even if
               // the low end of the wheel is lost on a small speaker.
@@ -826,6 +847,29 @@ G.Sound = (() => {
       dl.delayTime.value = 0.174; bus.connect(L.g); bus.connect(dl); chain(dl, dlp, fb, dl); fb.connect(L.g);
       const s = src(L, 'brown'), lp = filt(L, 'lowpass', 110, 0.6), g = gain(L, 0.06); chain(s, lp, g, L.g);
       L.tick = (t1) => every(L, 'd', t1, () => rnd(0.9, 4.4), (t) => {
+        const c=G.Play?.cur,mine=c?.themeId==='03-koki';
+        const cave=c?.themeId==='07-kotou-no-oni'&&c.n===12;
+        const bath=c?.themeId==='19-dogura-magura'&&c.n===3||c?.themeId==='18-furenzoku'&&c.n===11;
+        // A drop on rock is dry at the front. The low second pulse is
+        // reserved for a pocket of standing water or a filled bath.
+        if(mine){
+          const f=rnd(416,833),p=rnd(.017,.033);
+          hiss(t,.076,'bandpass',f*1.68,1.1,.002,.061,p*2.3,601,bus);
+          tone(t+.004,'sine',f,f*.78,.002,.051,p*.71,null,bus);
+          if(c.n===9||c.n===1||c.n===8){
+            hiss(t+.025,.103,'bandpass',1306,.94,.009,.085,p,0,bus);
+            tone(t+.013,'sine',347,268,.003,.095,p*.45,null,bus);
+          }
+          return;
+        }
+        if(cave||bath){
+          const f=rnd(495,757),p=rnd(.017,.026);
+          hiss(t,.091,'bandpass',1094,.72,.004,.081,p*2,490,bus);
+          tone(t+.004,'sine',f,f*1.41,.003,.073,p,null,bus);
+          tone(t+.052,'sine',f*.64,f*.93,.004,.059,p*.56,null,bus);
+          hiss(t+.065,cave?.281:.134,'bandpass',723,.71,.016,cave?.225:.102,p*1.4,382,bus);
+          return;
+        }
         const f=rnd(740,1480),p=rnd(.015,.028);
         hiss(t,.041,'bandpass',f*1.36,1.1,.002,.027,p*2.15,0,bus);
         tone(t+.004,'sine',f,f*1.26,.0015,.041,p*.78,null,bus);
@@ -954,6 +998,54 @@ G.Sound = (() => {
     const n=c.n,street=name==='crowd'||name==='wind'||name==='tram';
     let level=1,cut=Infinity;
     switch(c.themeId){
+      case '03-koki':
+        if(name==='drip'){level=n===4?.49:n===7?.96:.84;cut=n===4?910:n===7?3220:2380}
+        else if(name==='hum'){level=n===9?.89:.72;cut=n===9?1410:970}
+        else if(name==='crowd'){level=.61;cut=1060}
+        else if(name==='wind'){level=n===2?.84:.68;cut=n===2?1950:1240}
+        break;
+      case '07-kotou-no-oni':
+        if(name==='sea'){level=n===12?.62:n===4||n===8?.75:.94;cut=n===12?846:n===4||n===8?1330:5350}
+        else if(name==='drip'){level=.91;cut=3360}
+        else if(name==='clock'){level=.79;cut=2540}
+        else if(name==='tram'||name==='crowd'){level=n===5?.86:.64;cut=n===5?3390:1300}
+        else if(name==='foghorn'){level=.69;cut=1620}
+        break;
+      case '12-crystal-stopper':
+        if(name==='bell'){level=n===7?.81:.58;cut=n===7?2130:1150}
+        else if(name==='wind'){level=n===7||n===8?.94:.68;cut=n===7||n===8?4050:1280}
+        else if(name==='drip'){level=n===8?.77:.89;cut=n===8?2350:3020}
+        else if(name==='sea'||name==='crowd'){level=.72;cut=1430}
+        else if(name==='clock'){level=.84;cut=2960}
+        break;
+      case '13-kokushikan':
+        // Never pass off the distant ambient bell for a key the user played.
+        if(name==='bell'){level=n===6?.16:.74;cut=n===6?741:1920}
+        else if(name==='wind'){level=n===1?.93:n===11?.6:.72;cut=n===1?4290:n===11?920:1760}
+        else if(name==='clock'){level=n===7?.68:.85;cut=n===7?1760:2680}
+        else if(name==='drip'){level=.73;cut=2040}
+        break;
+      case '14-main':
+        if(name==='crowd'){level=n===1?.89:n===2?.51:n===17?.63:.78;cut=n===1?2450:n===2?773:n===17?1110:1980}
+        else if(name==='hum'){level=n===1?.52:.73;cut=983}
+        else if(name==='wind'){level=n===14||n===18?.88:.67;cut=n===14||n===18?4250:1540}
+        else if(name==='clock'){level=n===6?.6:.76;cut=n===6?1610:2550}
+        else if(name==='train'){if(n===17)a.pan=0;else{level=.62;cut=970}}
+        else if(name==='tram'){level=n===18?.58:.83;cut=n===18?1070:2120}
+        break;
+      case '18-furenzoku':
+        if(name==='insects'){level=n===7||n===9?.91:.62;cut=n===7||n===9?6700:2780}
+        else if(name==='clock'){level=n===10?.63:.8;cut=n===10?1710:2820}
+        else if(name==='crowd'||name==='wind'){level=n===7||n===9?.92:.7;cut=n===7||n===9?3950:1580}
+        else if(name==='drip'){level=n===4?.7:.93;cut=n===4?1740:2770}
+        break;
+      case '19-dogura-magura':
+        if(name==='clock'){level=n===1||n===10?.56:.75;cut=n===1||n===10?1450:2460}
+        else if(name==='hum'){level=n===2?.89:.68;cut=1340}
+        else if(name==='drip'){level=n===8?.63:.88;cut=n===8?1690:3320}
+        else if(name==='wind'&&n!==6){level=.66;cut=1280}
+        else if(name==='bell'){level=.66;cut=1610}
+        break;
       case '02-leavenworth':
         if(n===5&&name==='rain'){level=.91;cut=3270}
         else if(name==='clock'){level=.86;cut=3720}

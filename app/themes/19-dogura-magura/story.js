@@ -338,7 +338,7 @@ G.registerStory('19-dogura-magura', (K) => {
           <text x="${x}" y="${y - 10}" text-anchor="middle" font-family="Nanum Pen Script" font-size="52" fill="${INK}" transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? 56 : 0}">${l}</tspan>`).join('')}</text>`).join('')}`) },
 
     // 11. 탐정 — 이름 없는 나, 7호실 침대 끝에서. 벽 너머 목소리와 복도의 종소리
-    { cap: '여기는 7호실. 벽 너머 소리에 귀를 기울이고, 내 이름이 적힌 곳을 찾아보자.', dark: true, svg: () => page(cellSide(), '#0e1018') },
+    { cap: '여기는 7호실. 벽 너머 소리에 귀를 기울인다. 내 이름도 어딘가에 적혀 있을까?', dark: true, svg: () => page(cellSide(), '#0e1018') },
 
     // 12. 빈 진상 페이지 — 네 장(이름 없는 새벽, 남향 창의 아침, 4월의 두 밤, 만월의 밤)
     { cap: '이름이 없는 내게 네 장의 기록이 남았다. 처음 눈을 뜬 순간으로 돌아간다.', last: true, svg: () => page(`

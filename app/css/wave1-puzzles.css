@@ -23,7 +23,8 @@
   line-height:1.4;min-width:44px;min-height:44px;letter-spacing:normal;
   touch-action:manipulation;cursor:pointer;overflow-wrap:normal;
 }
-#modal.wave-lab .wp-sheet p{margin:0;text-align:center;text-wrap:balance}
+#modal.wave-lab .wp-sheet p{margin:0;text-align:center;text-wrap:pretty}
+#modal.wave-lab .wp-copy :is(.wp-question,.wp-notice){width:100%;max-width:none;box-sizing:border-box;word-break:keep-all}
 #modal.wave-lab .wp-sheet .wp-question{font-weight:700;font-size:1.06rem;color:#352a1e}
 #modal.wave-lab .wp-sheet .wp-notice{color:#624e38;margin-top:5px}
 #modal.wave-lab .wp-sheet .wp-miss{color:#812c21;font-weight:700}

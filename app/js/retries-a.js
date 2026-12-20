@@ -53,7 +53,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   '01.7.inn': G.RetryQuestion('‘#1’ 쪽에서 소리를 냈다고 하자. 손님이 들은 울음과 ‘#2’ 쪽이 움직인 때가 맞을까?'),
   '01.8.route8': G.RetryQuestion('#1 쪽에서 출발해 #2 기차를 탔다면 여덟 시에 어디까지 갈 수 있을까?'),
   '01.9.gal': G.RetryQuestion('‘#2’에서 수염을 뗀다고 치자. 그동안 복도에서는 몇 사람을 보게 될까?'),
-  '01.10.yard': G.RetryQuestion('‘#1’ 쪽으로 시선을 옮겨 보자. 그 길을 안뜰에서도 볼 수 있을까?'),
+  '01.10.yard': G.RetryQuestion('‘#1’ 쪽으로 시선을 돌리자. 그 길을 안뜰에서도 볼 수 있을까?'),
   '01.10.final': G.RetryQuestion('‘#4’의 이름을 #5에 말한다면 세 현장을 한 사람의 동선으로 설명할 수 있을까?'),
   // 02
   '02.1.gryce1': G.RetryQuestion('‘#1’에 서서 의자 쪽을 보자. 그 자리에서 문까지 어떤 길로 움직일까?'),
@@ -65,7 +65,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   '02.6.paper': G.RetryQuestion('#1#2번째 묶음의 #3#4번째 줄에 종이를 포개면 괘선 간격이 맞을까?'),
   '02.7.final': G.RetryQuestion('열쇠를 숨긴 이가 ‘#3’이라면, 그 손에 열쇠가 들어갈 때가 있었나?'),
   // 03
-  '03.1.report': G.RetryQuestion('등 번호 ‘#1’에 따라가 보자. 등과 주인이 늘 함께 움직였을까?'),
+  '03.1.report': G.RetryQuestion('‘#1’ 등은 마지막으로 어디에 걸렸을까? 전표의 번호와 실제로 든 사람을 구별해 보자.'),
   '03.2.statement': G.RetryQuestion('쇳소리가 난 곳은 ‘#3’. 그 자리에서 어느 쪽 등불이 보였을까?'),
   '03.3.lastSample': G.RetryQuestion('#time에 뜬 시료라면 분석 수첩과 기구에 각각 무엇이 남았을까?'),
   '03.4.alibi': G.RetryQuestion('‘#4’에서 ‘#5’까지 이동했다고 하자. 누군가 본 시각과 보지 못한 시간을 구별했나?'),

@@ -277,10 +277,27 @@ G.Artisan = (() => {
     salt:  [0xa1c7d3,0x496575,0xc2daf0,1.13,1.12,.91,.77],
     nickel:[0xb5cdd7,0x71604a,0xffdfb5,1.08,1.06,.91,.73],
     soot:  [0xa8bbcd,0x655854,0xffd9a8,1.13,1.12,.94,.76],
-    rush:  [0xc7d6da,0x987953,0xffe5b6,1.07,1.05,.93,.68]
+    rush:  [0xc7d6da,0x987953,0xffe5b6,1.07,1.05,.93,.68],
+    seam:  [0x8daac4,0x655047,0xe1b282,1.21,1.16,.83,.86],
+    smoke: [0x8598ae,0x614843,0xdda684,1.17,1.16,.82,.73],
+    tide:  [0x78abbb,0x43576e,0x9cbcd3,1.15,1.18,.80,.84],
+    chalkRock:[0xb2cddd,0x62675e,0xffdbb2,1.10,1.08,.92,.80],
+    pewter:[0x96b0c8,0x5d5564,0xffdfb4,1.14,1.10,.93,.81],
+    nave:  [0x839ec5,0x694857,0xffb675,1.15,1.09,.93,.68],
+    gala:  [0xb8bde2,0x8d4f4e,0xffce90,1.08,1.07,.93,.74],
+    hearth:[0xabbbd1,0x805c47,0xffcd8e,1.09,1.07,.89,.78],
+    ward:  [0xbad2d4,0x6d776d,0xe3e1cc,1.06,1.09,.88,.72],
+    gauze: [0xcbdfe7,0x708383,0xd8e9eb,1.12,1.08,.90,.78]
   };
   // Keyed by the authored room number. Injuu and Yaneura start at zero.
   const byRoom={
+    '03-koki':[null,'soot','seam','smoke','nickel','seam','smoke','smoke','soot','seam'],
+    '07-kotou-no-oni':['ink','slate','chalk','rush','vellum','chalkRock','nave','rush','cedar','shed','chalkRock','tide','seam'],
+    '12-crystal-stopper':['moon','frost','slate','brass','pewter','slate','ink','chalkRock','tide','pewter','hearth','chalk','nickel'],
+    '13-kokushikan':[null,'pewter','nave','pewter','beam','pewter','shed','slate','pewter','ink','nave','slate'],
+    '14-main':[null,'gala','silk','lane','ink','brass','chalk','silk','vellum','chalkRock','hearth','ink','slate','hearth','tide','chalk','silk','coach','coral','straw'],
+    '18-furenzoku':['chalkRock','slate','hearth','silk','nickel','rush','ink','chalkRock','rush','moon','hearth','chalk','silk'],
+    '19-dogura-magura':[null,'ward','ward','gauze','pewter','ink','chalk','slate','ward','gas','slate'],
     '02-leavenworth':[null,'vellum','silk','silk','vellum','shed','vellum','shed'],
     '04-injuu':['brass','straw','silk','straw','straw','beam','quay','quay','moon','vellum','brass','straw','shed','brass'],
     '05-trent':['ink','chalk','frost','chalk','vellum','silk','silk','vellum','silk','vellum','nickel','shed','silk','gas','slate','nickel','gas'],
@@ -305,6 +322,16 @@ G.Artisan = (() => {
     // Read the existing puzzle state only. The club gas, bedroom lamps,
     // archive candle and lighthouse beam must be legible when extinguished.
     const phase=st?.phase;
+    const flags=st?.flags;
+    if(key==='3.2'&&flags?.boom)which=flags.fell?'smoke':'coral';
+    if(key==='7.6'&&flags?.shot)which=flags.got_lantern?'brass':'slate';
+    if(key==='7.10')which=mood==='dusk'?'coral':'chalkRock';
+    if(key==='7.12')which=phase==='dark'?'slate':phase==='flood'?'tide':'seam';
+    if(key==='12.1'&&flags?.sun)which='chalk';
+    if(key==='13.3'&&flags?.uvon)which='gauze';
+    if((key==='13.10'&&flags?.blackout)||(key==='14.11'&&flags?.dark))which='slate';
+    if(key==='19.1'&&flags?.dawn)which='gauze';
+    if(key==='19.8'&&flags?.lamps)which='nickel';
     if(key==='6.10'||key==='6.12'||key==='9.1'||key==='9.7')
       which=mood==='night'?'slate':phase==='day'?'frost':'gas';
     if(key==='6.3')which=mood==='night'?'slate':mood==='dusk'?'quay':'gas';
@@ -319,6 +346,32 @@ G.Artisan = (() => {
     sun.color.lerp(t.setHex(c),.46);
     sky.intensity*=h;ambient.intensity*=f;sun.intensity*=k;
     if(hand)hand.intensity*=near;
+    // Reflected light can follow a practical but must not take its place.
+    // Leave a floor of ambient light for the doors and the return route.
+    if(key==='3.2'&&flags?.boom){
+      sun.intensity*=flags.fell?.63:.92;
+      if(hand)hand.intensity*=flags.fell?.8:.68;
+    }
+    if(key==='3.7'){
+      // Cold reflected light from the pale fire door, behind the debris.
+      sky.intensity*=1.12;
+      if(hand)hand.intensity*=1.08;
+    }
+    if(key==='7.12'&&phase==='dark'){
+      sky.intensity*=.88;sun.intensity*=.70;
+      if(hand)hand.intensity*=.83;
+    }
+    if(key==='13.10'&&flags?.blackout){
+      sky.intensity*=.69;sun.intensity*=.47;
+      if(hand)hand.intensity*=.48;
+    }
+    if(key==='14.11'&&flags?.dark){
+      sky.intensity*=.76;sun.intensity*=.55;
+      if(hand)hand.intensity*=.59;
+    }
+    if(key==='19.1'&&flags?.dawn){
+      sky.intensity*=1.12;sun.color.lerp(t.setHex(0xb7d8eb),.45);
+    }
     if(key==='6.10'&&mood==='night'){
       // Leave enough cool sidelight to find the chairs and exit.
       sky.intensity*=.68;sun.intensity*=.59;
@@ -2705,6 +2758,41 @@ G.Artisan = (() => {
           tone(m,'rush',0xd5d2cb);
         }else if(id==='tower-wall'&&m.geometry.type==='CylinderGeometry'&&src.map){
           tone(m,'lime',0xaeb8bf);
+        }else if(plane&&src.map&&src.isMeshToonMaterial&&!src.transparent&&rgb===0xffffff&&
+          ['entry-log','nurse-log','threat-letter','loot-list-113','daubrecq-letter','therese-note','shukumei-paper','masaki-postcard'].includes(id)){
+          // Avoid clipping the highlights on white stationery. Keep ink,
+          // stamps and the authored print texture visible in dim light.
+          tone(m,'rag paper',theme===7||theme===18?0xd7d4ca:0xe8e3d7);
+        }else if(theme===12&&roomNo===0&&id==='enghien-dining-table'&&!src.map&&(rgb===0xece6d6||rgb===0xf2efe6)){
+          tone(m,'linen under gaslight',0xbcb29a);
+        }else if(theme===13&&roomNo===1&&id==='chapel-plinth'&&src.map?.image?.width===768){
+          tone(m,'sandstone',0xb9c5cf);
+        }else if(theme===13&&roomNo===1&&rgb===0xaf877b&&(id==='chapel-great-door'||id==='zodiac-rose-window')){
+          // The rose arch was classified as red timber. Use stone grain on
+          // the frame alone, leaving the twelve coloured panes untouched.
+          tone(m,'rose stone',0x937f7a,t=>{
+            t.map=paintSurface('stone');
+            t.specular?.setHex(0x09090a);
+          });
+        }else if(theme===13&&roomNo===3&&id==='jonah-rug-floor'&&
+          src.map?.image?.width===300&&src.map.image.height===200){
+          // Linen only. The wheel mosaic and the two footprint masks use
+          // distinct maps and must keep their original contrast.
+          tone(m,'tapestry',0xc4c3be);
+        }else if(theme===13&&roomNo===3&&id==='velvet-curtain'&&rgb===0x151214){
+          const front=m.position.z>.09;
+          tone(m,front?'fold face':'fold return',front?0x302837:0x221f27);
+        }else if(theme===13&&roomNo===3&&id==='cabinet-memo-set'&&
+          (rgb===0xe8e0c8||(plane&&src.map&&rgb===0xffffff))){
+          tone(m,'memo pad',0xb8b6ab);
+        }else if(theme===14&&roomNo===11&&['golmok-yakdo','iseonbae-myeongham','jeonbo'].includes(id)&&
+          (rgb===0xe8e0cc||rgb===0xf4f1e8||rgb===0xefe6d0||(plane&&src.map&&rgb===0xffffff))){
+          tone(m,'blotting paper',0xc3c1b8);
+        }else if(theme===19&&roomNo===8&&id==='marble-autopsy-table'&&m.geometry.type==='CylinderGeometry'&&src.map){
+          tone(m,'honed marble',0x848f94);
+        }else if(theme===19&&roomNo===8&&['autopsy-door','yoroido-window','glassware-shelf','covered-coffin'].includes(id)&&
+          (src.map&&rgb===0xffffff||rgb===0xd8d6cc||rgb===0xe2e0d6||rgb===0xd2d0c6)){
+          tone(m,'ward enamel',id==='covered-coffin'?0xadaca6:0xb2bcb9);
         }else if(id==='clay-basket'&&m.geometry.type==='LatheGeometry'&&src.map){
           tone(m,'osier',0x9e8975);
         }else if(id==='shoji-2'&&plane&&src.isMeshBasicMaterial&&!src.map&&opts?.lit){
@@ -2787,19 +2875,28 @@ G.Artisan = (() => {
     }
     const coloured={
       2:['parlor-center-table'],8:['barrack-kabe'],
-      3:['clay-basket'],4:['shoji-2','fusuma-2'],10:['tower-wall'],
+      3:['clay-basket','entry-log','nurse-log'],4:['shoji-2','fusuma-2'],7:['threat-letter'],10:['tower-wall'],
       11:['niwa-matsu','tango-card','rensou-hyou','myakuhaku-kiroku'],
       16:['hakubaiken-table','fusuma-4','tatami-6jo'],
-      12:['servant-window-balcony','laurel-bush','lucarne-tunnel','ivy-stair'],
-      13:['screened-nook','catafalque','sanetsu-bier'],
-      14:['sammyeongyeong','gaekcha-chang','yang-deulchang','golmok-dam','eunhaeng-namu'],
+      12:['servant-window-balcony','laurel-bush','lucarne-tunnel','ivy-stair','loot-list-113','daubrecq-letter','enghien-dining-table'],
+      13:['screened-nook','catafalque','sanetsu-bier','therese-note','cabinet-memo-set','chapel-plinth','chapel-great-door','zodiac-rose-window','jonah-rug-floor','velvet-curtain'],
+      14:['sammyeongyeong','gaekcha-chang','yang-deulchang','golmok-dam','eunhaeng-namu','golmok-yakdo','iseonbae-myeongham','jeonbo'],
       15:['coach-bay','d50-loco','d50-tender','staff-timetable','shrub','pine-tree'],
-      17:['keisan-dai','kyuryo-bukuro','time-card','nikai-mado','shinbun-shinshi','shinbun-yohaku'],19:['iron-bed']
+      17:['keisan-dai','kyuryo-bukuro','time-card','nikai-mado','shinbun-shinshi','shinbun-yohaku'],
+      18:['shukumei-paper'],
+      19:['iron-bed','masaki-postcard','marble-autopsy-table','autopsy-door','yoroido-window','glassware-shelf','covered-coffin']
     };
     // A transparent pane is rendered into the depth map as a solid panel.
     // Exclude only undecorated glass from the caster pass. Mullions, lamp
     // housings and the impact drawing on the lighthouse lens stay in place.
     const glass={
+      3:/^(lookout-booth|wolf-lamp|lamp-rack|lamp-121|wall-clock|orsat|medicine-cabinet|pump-panel)$/,
+      7:/^parlor-window$/,
+      12:/^(cave-a-liqueur|wine-carafe-glass|champagne-lunch)$/,
+      13:/^(wine-jar-cabinet|lemonade-glass|doll-clock|long-pendulum-clock|clock-vitrine|litharge-jar|grand-chandelier)$/,
+      14:/^nampo-deung$/,
+      18:/^(yokan-window|oil-lamp|flask|kitchen-window|sugar-jar|medicine-shelf|dining-door|hanare-window|water-glass)$/,
+      19:/^(prof-window|specimen-showcase|electric-wall-clock|yoroido-window|nickel-sterilizer|ether-bottle|glassware-shelf|medicine-cabinet|pillar-clock-cage)$/,
       5:/window$|^cut-glass-decanter$|^teeth-glass-bowl$|^instrument-cabinet$/,
       6:/^(paraffin-lamp|medicine-shelf|sulfonal-phial)$/,
       9:/^ada-(sash-window|french-doors)$|^citrocarbonate-set$/,
@@ -2970,8 +3067,8 @@ G.Artisan = (() => {
           if(roomFinish&&!plate){
             if(kind==='oak'||kind==='upright'){
               const dry=roomFinish==='beam'||roomFinish==='shed'||roomFinish==='stone'||roomFinish==='lane'
-                ||roomFinish==='salt'||roomFinish==='soot'||roomFinish==='rush';
-              const lacquer=roomFinish==='cedar'||roomFinish==='silk'||roomFinish==='gas';
+                ||roomFinish==='salt'||roomFinish==='soot'||roomFinish==='rush'||roomFinish==='smoke'||roomFinish==='seam';
+              const lacquer=roomFinish==='cedar'||roomFinish==='silk'||roomFinish==='gas'||roomFinish==='gala';
               mtl.specular.setHex(dry?0x0f0b09:lacquer?0x342217:0x1a1612);
               mtl.shininess=dry?12:lacquer?44:26;
               if(dry)mtl.color.lerp(new T.Color(0x9b8b79),.09);
@@ -2982,9 +3079,15 @@ G.Artisan = (() => {
             }else if(kind==='iron'||kind==='brass'){
               mtl.specular.setHex(kind==='iron'?0x354453:0x564126);
               mtl.shininess=kind==='iron'?34:44;
-              if(roomFinish==='soot'||roomFinish==='salt'){
+              if(roomFinish==='soot'||roomFinish==='salt'||roomFinish==='smoke'||roomFinish==='seam'){
                 mtl.specular.setHex(kind==='iron'?0x1b222a:0x392e1c);
                 mtl.shininess=17;
+              }else if(roomFinish==='ward'||roomFinish==='gauze'){
+                mtl.specular.setHex(kind==='iron'?0x34423f:0x48412e);
+                mtl.shininess=22;
+              }else if(roomFinish==='gala'||roomFinish==='nave'){
+                mtl.specular.setHex(kind==='iron'?0x352e33:0x74552e);
+                mtl.shininess=38;
               }
             }else if(kind==='cloth'){
               mtl.specular.setHex(0x030302);mtl.shininess=6;
@@ -3112,7 +3215,11 @@ G.Artisan = (() => {
       mat.bumpScale=rm.floorStyle==='boards'?.014:rm.floorStyle==='tile'?.009:.023;
       if(rm.theme==='01-yellow-room'&&mat.userData.firedClay)mat.bumpScale=.003;
       const surface=byRoom[rm.theme]?.[G.Play?.cur?.n];
-      if((rm.theme==='10-toudaiki'||rm.theme==='15-tomurai'||rm.theme==='17-nisen-douka')&&rm.floorStyle==='gravel'){
+      if(['03-koki','12-crystal-stopper','13-kokushikan','14-main'].includes(rm.theme)&&rm.floorStyle==='gravel'){
+        const mine=rm.theme==='03-koki';
+        mat.bumpScale=mine?.004:.003;
+        mat.specular.setHex(mine?0x0b0d10:0x10100f);mat.shininess=11;
+      }else if((rm.theme==='10-toudaiki'||rm.theme==='15-tomurai'||rm.theme==='17-nisen-douka')&&rm.floorStyle==='gravel'){
         // The colour grain already resolves individual stones at eye
         // height. A full-strength relief flashes on a moving horizon.
         mat.bumpScale=.003;
@@ -3120,10 +3227,18 @@ G.Artisan = (() => {
         mat.specular.setHex(0x090907);mat.shininess=9;
       }else if(surface&&rm.floorStyle==='boards'){
         const dry=surface==='beam'||surface==='shed';
-        const waxed=surface==='silk'||surface==='cedar'||surface==='vellum';
+        const waxed=surface==='silk'||surface==='cedar'||surface==='vellum'||surface==='gala';
         mat.bumpScale=dry?.011:.007;
         mat.specular.setHex(dry?0x090807:waxed?0x241b12:0x131210);
         mat.shininess=dry?12:waxed?41:23;
+      }else if(rm.floorStyle==='tile'&&['12-crystal-stopper','13-kokushikan','14-main','18-furenzoku','19-dogura-magura'].includes(rm.theme)){
+        const sterile=surface==='ward'||surface==='gauze';
+        mat.bumpScale=.003;
+        mat.specular.setHex(sterile?0x131c1a:0x1b1918);mat.shininess=sterile?22:17;
+      }else if(rm.floorStyle==='earth'&&['03-koki','07-kotou-no-oni','13-kokushikan','14-main','18-furenzoku','19-dogura-magura'].includes(rm.theme)){
+        const damp=surface==='moon'||surface==='tide';
+        mat.bumpScale=damp?.006:.004;
+        mat.specular.setHex(damp?0x262c34:0x120e0d);mat.shininess=damp?15:9;
       }else if(surface&&rm.outdoor&&rm.floorStyle==='earth'){
         const track=rm.theme==='15-tomurai';
         mat.bumpScale=track?.004:.014;

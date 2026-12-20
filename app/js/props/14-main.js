@@ -713,15 +713,63 @@
       if (o.peacock) { x.strokeStyle = '#3f6b5a'; x.lineWidth = 2; for (let i = -4; i <= 4; i++) { x.beginPath(); x.moveTo(w / 2, 62); x.lineTo(w / 2 + i * 14, 24); x.stroke(); x.beginPath(); x.arc(w / 2 + i * 14, 22, 4, 0, 7); x.stroke(); } }
     });
   }
+  // The conductor's programme and the guest's pencil marks are separate
+  // observations. Neither sheet states which tune answers the question.
+  function danceSheet(card) {
+    const W=card?800:1024, H=card?556:610;
+    const paper=TX(card?'dance-reservations':'dance-programme',W,H,(c,w,h)=>{
+      const ink='#302621', gold='#99692c', green='#214c45';
+      const draw=(s,x,y,sz,color=ink,align='left')=>{
+        c.font='bold '+sz+'px "Gowun Batang",'+MJ;
+        c.textBaseline='middle'; c.textAlign=align; c.fillStyle=color; c.fillText(s,x,y);
+      };
+      agePaper(c,w,h,card?'#fcf0ce':'#f8e7c9',42,9);
+      c.strokeStyle=card?gold:green; c.lineWidth=4;
+      c.strokeRect(14,14,w-28,h-28);c.lineWidth=1.5;c.strokeRect(22,22,w-44,h-44);
+      if(card){
+        c.save(); c.translate(84,72); c.rotate(-.65);
+        for (const [rx,ry,dy,color] of [[25,41,0,gold],[18,27,-6,'#dabb6e'],[11,16,-9,green]]){
+          c.fillStyle=color;c.beginPath();c.ellipse(0,dy,rx,ry,0,0,Math.PI*2);c.fill();
+        }
+        c.restore(); draw('주은몽  ·  1938. 3. 15.',448,76,54,green,'center');
+      }else draw('명수대 생일 무도회  ·  연주 순서',w/2,75,52,green,'center');
+      c.fillStyle=gold;c.fillRect(35,126,w-70,3);
+      const songs=['왈츠','폭스트롯','파소 도블레','왈츠','폭스트롯','블루스'];
+      const partners=['오상억','백남수','문학수','백남수','이선배','백영호'];
+      const times=['9:30','9:42','9:54','10:06','10:18','10:30'];
+      songs.forEach((name,i)=>{
+        const y=(card?165:172)+i*(card?65:74);
+        c.fillStyle='rgba(132,84,46,.43)'; c.fillRect(42,y+31,w-84,1.6);
+        draw(i+1,card?70:243,y,44,gold,'center');
+        draw(name,card?132:326,y,48);
+        if(card){
+          draw(partners[i],475,y,48,green);
+          if([0,3,5].includes(i)){
+            c.save();c.translate(704,y);c.rotate((i-3)*.077);
+            c.strokeStyle='#484447';c.lineWidth=6;c.lineCap='round';
+            c.beginPath();c.moveTo(-19,1);c.lineTo(-6,18);c.lineTo(22,-21);c.stroke();c.restore();
+          }
+        }else{
+          draw(times[i],172,y,47,ink,'right');
+          if(i===2)draw('(캐스터네츠)',952,y,44,ink,'right');
+        }
+      });
+    });
+    const w=card ? .20:.52, d=card ? .14:.31;
+    const g=grp(S(w,.002,d,0xcaa976,0,.001,0,{t:.0006}),flat(w-.003,d-.003,paper,0,.00225,0));
+    // Only the recentered inspection copy needs to face the hand camera.
+    g.addEventListener('added', function facePage() {
+      g.removeEventListener('added', facePage);
+      if (g.userData.spaceEntry || !g.userData.propDef) return;
+      g.rotation.set(0.69, 0.355, 0, 'YXZ');
+      g.position.applyEuler(g.rotation);
+    });
+    return g;
+  }
   R('chodaejang', {
-    name: '가장무도회 초대장', room: '1 명수대 무도회 홀', kind: 'hand', size: [0.2, 0.003, 0.14],
-    desc: '공작부인 생일 가장무도회 초대장(10장: 「무도회 초대장이 중앙아파트로」 김수일에게도 왔다). 날짜는 1장 원문 「일천구백 삼십 ×년 삼월 십 오일」 — 7장 해월 편지의 「사월 초 열흘」과 대조하는 단서. 나머지 문구·공작 문양·테두리는 고증 추정. 상태: o.env 이면 봉투를 곁들인다.',
-    build: (o = {}) => {
-      const g = new THREE.Group();
-      add(g, S(0.2, 0.002, 0.14, 0xf2ece0, 0, 0.001, 0, { t: 0.001 }), flat(0.196, 0.136, cardTex('invite', [['공작부인 주은몽 생일 가장무도회', 17, 92, 'bold'], ['일천구백 삼십 ×년 삼월 십 오일 밤', 14, 128], ['한강 건너편 명수대 주은몽 댁', 13, 158], ['가장을 하시고 오시옵기를', 12, 188, '', '#6a5a44']], { border: '#a3843f', peacock: true }), 0, 0.0022, 0));
-      if (o.env) add(g, S(0.21, 0.002, 0.15, 0xe9dfc6, 0.02, 0.0005, 0.03, { t: 0.001, ry: 0.2 }));
-      return g;
-    },
+    name: '공작부인의 춤 카드', room: '1 명수대 무도회 홀', kind: 'hand', size: [0.2, 0.003, 0.14],
+    desc: '금박 공작 깃이 있는 상아빛 춤 카드. 예약한 상대와 연필로 남긴 표식이 있다.',
+    build: () => danceSheet(true),
   });
   R('iseonbae-myeongham', {
     name: '이선배의 명함', room: '1 명수대 무도회 홀', kind: 'hand', size: [0.055, 0.0015, 0.091],
@@ -1244,10 +1292,11 @@
     name: '악보 두 장(웨딩마치 / 장송행진곡)', room: '5 부민관 2층 중강당', kind: 'hand', size: [0.53, 0.004, 0.32],
     desc: '원작 4장 「웨딩마치 잠깐 → 손 멈춤 → "콰앙" → 쇼팽 장송행진곡」, 3장 「입장 때는 웨딩마치, 퇴장 때는 쇼팽 "퓨─네랄 마─치(葬送行進曲)"」. 수입 악보 두 권: 멘델스존 「WEDDING MARCH」와 쇼팽 「MARCHE FUNÈBRE」(소나타 2번 3악장). 표지 도안은 고증 추정. 상태: o.open=funeral 이면 장송행진곡 첫 장을 펼친다.',
     build: (o = {}) => {
-      const cover = (k, t1, t2, col) => TX('akbo-' + k, 240, 320, (x, w, h) => { agePaper(x, w, h, '#efe6d0', k.length, 3); x.strokeStyle = col; x.lineWidth = 4; x.strokeRect(12, 12, w - 24, h - 24); x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold 24px ${MJ}`; x.fillText(t1, w / 2, 110); x.font = `16px ${MJ}`; x.fillText(t2, w / 2, 160); x.font = `13px ${MJ}`; x.fillText('PIANO SOLO', w / 2, 260); });
-      const staff = TX('akbo-staff', 240, 320, (x, w, h) => { agePaper(x, w, h, '#f2ead6', 5, 3); x.strokeStyle = '#2a2622'; x.lineWidth = 1; for (let s = 0; s < 6; s++) for (let l = 0; l < 5; l++) { const y = 40 + s * 46 + l * 5; x.beginPath(); x.moveTo(16, y); x.lineTo(w - 16, y); x.stroke(); } x.fillStyle = '#1a1a1a'; const r = rng(2); for (let s = 0; s < 6; s++) for (let i = 0; i < 9; i++) { x.beginPath(); x.ellipse(40 + i * 22, 44 + s * 46 + r() * 16, 4, 3, -0.3, 0, 7); x.fill(); } x.font = `bold 14px ${MJ}`; x.fillText('Marche funèbre', 70, 24); });
-      const a = o.open === 'funeral' ? staff : cover('w', 'WEDDING MARCH', 'F. MENDELSSOHN', '#7a5a2a');
-      return grp(S(0.24, 0.002, 0.31, 0xefe6d0, -0.135, 0.001, 0, { t: 0.001 }), flat(0.236, 0.306, a, -0.135, 0.0022, 0), S(0.24, 0.002, 0.31, 0xefe6d0, 0.145, 0.003, 0.005, { t: 0.001, ry: -0.04 }), flat(0.236, 0.306, cover('f', 'MARCHE FUNÈBRE', 'F. CHOPIN  Op.35', '#2a2622'), 0.145, 0.0042, 0.005, { rz: 0.04 }));
+      if (!o.open && !(G.Play?.cur?.themeId===ID && G.Play.cur.n===5)) return danceSheet(false);
+      const cover = (k, t1, t2, col) => TX('akbo-' + k, 240, 320, (x, w, h) => { agePaper(x, w, h, '#efe6d0', k.length, 3); x.strokeStyle = col; x.lineWidth = 4; x.strokeRect(12, 12, w - 24, h - 24); x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `bold 24px ${MJ}`; t1.split(' ').forEach((word,i)=>x.fillText(word,w/2,86+i*33)); x.font = `16px ${MJ}`; x.fillText(t2, w / 2, 160); x.font = `13px ${MJ}`; x.fillText('PIANO SOLO', w / 2, 260); });
+      const staff = TX('akbo-staff', 240, 320, (x, w, h) => { agePaper(x, w, h, '#f2ead6', 5, 3); x.strokeStyle = '#2a2622'; x.lineWidth = 1; for (let s = 0; s < 6; s++) for (let l = 0; l < 5; l++) { const y = 40 + s * 46 + l * 5; x.beginPath(); x.moveTo(16, y); x.lineTo(w - 16, y); x.stroke(); } x.fillStyle = '#1a1a1a'; const r = rng(2); for (let s = 0; s < 6; s++) for (let i = 0; i < 9; i++) { x.beginPath(); x.ellipse(40 + i * 22, 44 + s * 46 + r() * 16, 4, 3, -0.3, 0, 7); x.fill(); } x.font = `bold 14px ${MJ}`; x.textAlign='center'; x.fillText('F. CHOPIN · Marche funèbre', 120, 22); });
+      const a = cover('w', 'WEDDING MARCH', 'F. MENDELSSOHN', '#7a5a2a');
+      return grp(S(0.24, 0.002, 0.31, 0xefe6d0, -0.135, 0.001, 0, { t: 0.001 }), flat(0.236, 0.306, a, -0.135, 0.0022, 0), S(0.24, 0.002, 0.31, 0xefe6d0, 0.145, 0.003, 0.005, { t: 0.001, ry: -0.04 }), flat(0.236, 0.306, o.open==='funeral' ? staff : cover('f', 'MARCHE FUNÈBRE', 'F. CHOPIN  Op.35', '#2a2622'), 0.145, 0.0042, 0.005, { rz: 0.04 }));
     },
   });
   R('judan', {

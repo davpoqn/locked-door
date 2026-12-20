@@ -302,7 +302,7 @@ G.registerStory('03-koki', (K) => {
     { cap: '7번 막장에 불길이 번졌다. 연기 속에서 오시나가 달려 나왔다.', dark: true, sfx: 'thud', svg: () => page(blast(), '#0b0908') },
     { cap: '"그이가 아직 안에 있어요!" 그러나 철문은 닫히고, 틈마다 점토가 발렸다.', dark: true, svg: () => page(sealScene({ glow: true, wet: true,
         people: basket(1400, 770) + fig({ x: 950, y: 772, h: 320, pose: 'trowel', hat: 'flat', tool: 'trowel' }) + fig({ x: 1290, y: 772, h: 330, pose: 'push', hat: 'peak', flip: true }) + fig({ x: 700, y: 772, h: 300, pose: 'kneel', hat: 'scarf', woman: true }) }), '#100e0d') },
-    { cap: '철문 앞, 불을 막았던 사람들이 쓰러졌다. 점토로 메운 문틈은 멀쩡했다.', dark: true, sfx: 'thud', svg: () => page(sealScene({ dry: true, cut: true,
+    { cap: '철문을 막은 이들이 차례로 쓰러졌다. 안에 갇혔다는 사람은 어떻게 됐을까?', dark: true, sfx: 'thud', svg: () => page(sealScene({ dry: true, cut: true,
         people: `<text x="1100" y="400" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="240" fill="${LIGHT}" opacity=".16">?</text>
           ${matBody(690, 776, 230)}${matBody(1330, 776, 210)}
           <g filter="url(#sb-cut)"><g transform="rotate(-78 960 770)"><rect x="910" y="740" width="100" height="16" fill="${TIMBER}"/><rect x="918" y="756" width="12" height="60" fill="${TIMBER}"/><rect x="990" y="756" width="12" height="60" fill="${TIMBER}"/></g></g>

@@ -68,7 +68,7 @@ G.registerRoom('03-koki', 6, {
     { model: 'tub', at: [7.2, 1.3], y: 0.156, rot: 90, opts: { load: true, no: '9' }, deco: true },
     { model: 'tub', at: [9.2, 1.3], y: 0.156, rot: 90, opts: { load: true, no: '31' }, deco: true },
     { id: 'women', model: 'common:person', at: [3.4, 2.25], rot: 0, solid: false, opts: { top: 'tshirt', topColor: '#6a5a48', bottom: 'skirt', bottomColor: '#4a3e32', skin: '#c99a76', hair: 'ponytail', hairColor: '#1a1410', height: 1.52 }, name: '탄차 곁의 운반부들',
-      look: '탄차 곁의 운반부들이 입을 모았다. “감독님이 여기 지나가신 건 20분쯤 전이에요. 오른손에 칼집째 든 단도, 왼손에 켠 등을 들고요.<br><br>등을 든 사람이 저쪽 7번 막장 앞까지 가는 걸 다들 봤어요. 이리로 돌아온 사람은 못 봤고요. 저 끝은 물 마시는 곳이에요. 거기서 길이 끝나요.”' },
+      look: '운반부들이 입을 모았다. “감독님이 20분쯤 전에 지나갔어요. 오른손엔 칼집째 든 단도, 왼손엔 켠 등. 저기 7번 막장 앞까지 갔지요. 이리로 돌아온 사람은 못 봤어요. 물 마시는 곳에서 길이 끝나는걸요.”' },
     { model: 'common:person', at: [5.4, 2.25], rot: 0, solid: false, opts: { top: 'tshirt', topColor: '#5e5246', bottom: 'skirt', bottomColor: '#3e352c', skin: '#c99a76', hair: 'bob', hairColor: '#1a1410', height: 1.5 }, deco: true },
     { model: 'common:person', at: [7.0, 0.4], rot: 180, solid: false, opts: { top: 'tshirt', topColor: '#6a5a48', bottom: 'skirt', bottomColor: '#4a3e32', skin: '#c99a76', hair: 'long', hairColor: '#1a1410', height: 1.48 }, deco: true },
     { model: 'common:person', at: [9.4, 2.25], rot: 0, solid: false, opts: { top: 'tshirt', topColor: '#54493e', bottom: 'skirt', bottomColor: '#3a3128', skin: '#c99a76', hair: 'ponytail', hairColor: '#2a1e16', height: 1.55 }, deco: true },
@@ -88,14 +88,14 @@ G.registerRoom('03-koki', 6, {
     { id: 'kikuchi', model: 'common:person', at: [15.6, 0.55], rot: -90, solid: false, opts: { top: 'jacket', topColor: '#5a4a3a', bottomColor: '#3a3128', skin: '#d79a7a', hair: 'short', hairColor: '#1d1712', height: 1.78 }, name: '기쿠치 기사',
       look: '햇볕에 그은 붉은 얼굴, 사나운 어깨. 방금 7번 철문을 보고 돌아왔다. "철문은 10시 30분 그대로요. 점토는 바른 채 말랐고, 쇠는 완전히 식었소." 그러고는 선 채로 조는 듯 눈을 가늘게 뜬다. 계장의 떨리는 목소리에도 대꾸하지 않는다.',
       lock: {
-        id: 'bait', log: '탄괴에 깔린 감독의 시신을 살폈다. 단도는 곁에 있고 잠방이는 입었는데 안전등만 없다. 탄괴는 바로 옆 탄벽에서 떨어져 나왔고, 빗장이 걸려 아무것도 나가지 못했으니 친 자는 이 편반 안에 있다.', type: 'choice', button: '기쿠치에게 답한다', labels: ['시신 곁에 없는 것', '탄괴가 온 곳', '친 자는 지금'],
+        id: 'bait', log: '단도와 옷은 남고 안전등이 없다. 천반은 온전하고 옆 탄벽이 패였다. 빗장과 운반부들 앞을 빠져나가지 못했다면 이 편반 안이다.', type: 'choice', button: '기쿠치에게 답한다', labels: ['시신 곁에 없는 것', '탄괴가 온 곳', '친 자는 지금'],
         slotOptions: [
           ['단도', '안전등', '잠방이', '없음'],
           ['천반 낙반', '다른 데서', '바로 옆 탄벽'],
           ['편반 밖으로', '7번 막장 안', '편반 끝 너머', '이 편반 안'],
         ],
         answer: ['안전등', '바로 옆 탄벽', '이 편반 안'], maxTries: 3,
-        prompt: '기쿠치가 눈을 뜨고 묻는다. "감독이 들고 들어간 것 중 <b>시신 곁에 없는 것</b>은? 저 탄괴는 <b>어디서 왔소</b>? 그리고 이렇게 한 자는 <b>지금 어디 있겠소</b>?"',
+        prompt: '“천반에서 떨어진 돌이라면 자국이 있어야지요.” 감독이 가져온 것 중 사라진 물건과 탄괴가 떨어진 자리, 친 자가 숨었을 범위를 가리자.',
       } },
   ],
   solution: '안전등 / 바로 옆 탄벽 / 이 편반 안. 감독은 단도와 켠 등을 들고 들어갔는데, 단도는 칼집째 곁에, 잠방이는 시신이 입고, 등만 없다. 천반은 멀쩡하고 옆 탄벽에 같은 크기의 새 단면이 있다. 입구는 빗장이 걸려 아무것도 나가지 않았고, 7번 막장은 봉인 그대로, 편반 끝 물 마시는 곳은 막다른 곳이다.',
@@ -105,6 +105,7 @@ G.registerRoom('03-koki', 6, {
     '시신 곁에 있는 것과 없는 것을 감독이 들고 들어간 물건과 견주세요. 탄괴는 천반과 옆 탄벽의 새 단면 중 어느 쪽이 맞는지, 친 자가 빠져나갈 수 있는 길은 입구·철문·편반 끝 가운데 막힌 곳이 어디인지 따져 보세요. 세 칸을 이 순서로 채우면 됩니다.',
   ],
   fragment: {
+    brief: '감독의 옷과 단도는 있다. 운반부들이 봤다는 등만 없다. 기쿠치는 점토를 걷고 안을 보자고 했다.',
     title: '세 번째 시신',
     text: '미끼를 잃었다. 한발 늦었다. 계장은 단도를 든 내 손을 보다가 7번 철문 쪽으로 눈을 돌렸다. 무기도 없이, 무기를 든 사내를 차례차례 해치우는 것. 철문 안에서 나올 수 없는 것. 그는 끝내 그 말을 입 밖에 내지 않았다.<br><br>기쿠치 기사가 7번 철문 위의 배기관에 손을 대 보았다. 가스는 거의 위험이 없을 만큼 묽어졌다. 쇠문은 완전히 식었다. "열어 봅시다. 뼈가 있는지 없는지만 보면 됩니다." 둘은 철문 틈의 마른 점토를 긁어내기 시작했다. 바스러진 점토가 내 발등에 떨어졌다.',
   },

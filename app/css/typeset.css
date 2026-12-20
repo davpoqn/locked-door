@@ -12,6 +12,13 @@ html[lang="ko"] body .ko-group {
   line-height:inherit;
 }
 
+/* Fill the available line before wrapping. Semantic groups still move as
+   units, including after a change of orientation or text scale. */
+#modal #modal-body :is(.wp-question,.wp-notice,.yr-question,.yr-tip,.fw-tip,.wb-summary,.lock-msg,.question-full) {
+  text-wrap:wrap;
+  word-break:keep-all;
+}
+
 /* Keep number, counter and particle on one line even inside a balanced caption. */
 html[lang="ko"] body .ko-group.ko-unit {
   display:inline;

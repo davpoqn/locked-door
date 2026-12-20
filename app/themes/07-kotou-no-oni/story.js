@@ -316,7 +316,7 @@ G.registerStory('07-kotou-no-oni', (K) => {
         ${haori({ x: 600, y: 864, h: 360, cane: true })}`) },
 
     // 5. 그날 밤 — 새벽 3시, 안에서 잠긴 집
-    { cap: '다이쇼 14년 6월, 장마철 새벽 3시. 앞뒤 문도 덧문도 안에서 잠겨 있었다.', dark: true, svg: () => page(house({ mother: 'sleep' })) },
+    { cap: '이듬해 6월, 장마철 새벽 3시. 앞뒤 문과 덧문은 모두 안에서 잠겨 있었다.', dark: true, svg: () => page(house({ mother: 'sleep' })) },
 
     // 6. 그날 아침 — 6시, 맹장지를 연 어머니
     { cap: '아침 여섯 시, 어머니가 옆방 미닫이를 열었다. 하쓰요는 잠든 모습 그대로 숨져 있었다.', sfx: 'thud', svg: () => page(house({ dawn: true, open: true,

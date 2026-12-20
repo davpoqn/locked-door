@@ -73,6 +73,29 @@ G.Space = (() => {
 
   function init(cv) {
     canvas = cv;
+    // The left-50% toast otherwise shrink-wraps to half of a phone. Keep
+    // this measure local to the field and leave modal/shelf styling alone.
+    if(!document.getElementById('field-measure')){
+      const sheet=document.createElement('style');
+      sheet.id='field-measure';
+      sheet.textContent=`
+        body.view-fp > #toast {
+          width:max-content; max-width:min(520px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+          font-family:"Gowun Batang",Batang,serif; white-space:normal; word-break:keep-all; text-wrap:wrap;
+        }
+        body.view-fp #screen-play :is(#obj-label,.lock-tag) {
+          max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+          text-wrap:wrap;
+        }
+        body.view-fp #screen-play #post-guide p { text-wrap:pretty; word-break:keep-all; }
+        body.view-fp > #place-name.case-place {
+          max-width:calc(100vw - 146px - env(safe-area-inset-left) - env(safe-area-inset-right));
+          padding-block:4px;
+        }
+        body.view-fp > #place-name b { line-height:1.55; text-wrap:wrap; word-break:keep-all; }
+      `;
+      document.head.append(sheet);
+    }
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
@@ -431,8 +454,13 @@ G.Space = (() => {
   function bindPointer() {
     const pts = new Map();
     let gesture=null;
-    suppressFieldTap=()=>gesture?.suppressTap?.();
     const tracked=new Map();
+    suppressFieldTap=()=>{
+      gesture?.suppressTap?.();
+      // A subsequent release may still rotate the camera but cannot
+      // resolve the old object, even if the steering finger lifted first.
+      for(const id of tracked.keys())tracked.set(id,{id:null});
+    };
     function resetField(){
       gesture?.cancel();tracked.clear();FP.drag=null;
       obs.touching=false;
@@ -453,8 +481,11 @@ G.Space = (() => {
       // Freeze moving targets between pointer down and up. A contact timer
       // cannot issue a clue while a second tap, drag or pinch is unresolved.
       if(obs.home)obs.held=true;
-      const hit=label?contactHit(e):fieldHit(e.clientX,e.clientY);
-      if(tracked.size){if(obs.home)stopApproach(true)}
+      // A stick gesture or second finger can only change the view. Never
+      // resolve a clue under that finger, including after the stick lifts.
+      const viewOnly=tracked.size>0||G.Input.stickHeld?.();
+      const hit=viewOnly?{id:null}:label?contactHit(e):fieldHit(e.clientX,e.clientY);
+      if(tracked.size){suppressFieldTap();if(obs.home)stopApproach(true)}
       tracked.set(e.pointerId,hit);
       obs.touching=true;
       gesture.down(e.pointerId,e.clientX,e.clientY,hit.id);
@@ -482,10 +513,10 @@ G.Space = (() => {
       if(tracked.size===1)moveField(e);
       const hit=tracked.get(e.pointerId);tracked.delete(e.pointerId);
       if(!room||G.UI.blocking()||G.Menu?.isOpen)return resetField();
-      const end=contactHit(e);
+      const end=hit?.id&&!FP.drag&&!G.Input.stickHeld?.()?contactHit(e):null;
       const result=gesture.up(e.pointerId,e.clientX,e.clientY,end?.id??null);
       if(!tracked.size){FP.drag=null;FP.pickAt=-1e6;obs.held=false;obs.touching=false}
-      if(result==='tap')fieldTap(hit,e.clientX,e.clientY);
+      if(result==='tap'&&end?.id&&end.id===hit?.id)fieldTap(hit,e.clientX,e.clientY);
       else if(!tracked.size){
         if(obs.home)stopApproach();
         G.Save.persist();
@@ -1348,7 +1379,8 @@ G.Space = (() => {
     const key = JSON.stringify(opts);
     if (e.group && key === e.key) return false;
     if (e.group) { roomG.remove(e.group); disposeTree(e.group); }
-    const g = e.def.build(e.p.model === 'common:person' ? Object.assign({ _who: { theme: room.theme, id: e.p.id, name: e.p.name } }, opts) : opts);
+    const restingPaper=obs.active&&room.theme==='14-main'&&G.Play.cur?.n===17&&e.p.model==='sinmun-gumeong';
+    const g = e.def.build(e.p.model === 'common:person' ? Object.assign({ _who: { theme: room.theme, id: e.p.id, name: e.p.name } }, opts) : restingPaper?{...opts,held:false}:opts);
     G.Artisan?.foliage(g, e.p, opts);
     finishes?.apply(g,e.p,opts);
     const off = digOf(e, true).off || [0, 0];   // 플레이어가 밀어 둔 만큼
@@ -1367,6 +1399,9 @@ G.Space = (() => {
     // Scene coordinates only. Inventory miniatures and puzzle data stay intact.
     if(obs.active&&room.theme==='16-d-zaka'&&G.Play.cur?.n===9&&e.p.deco&&e.p.model==='hon-yama')
       g.position.set(1.68,0,.968);
+    // Adjacent carriage bays have a 1.7 m pitch. Keep the two upholstered
+    // backrests in their own bays so a tap cannot reach the seat behind.
+    if(obs.active&&room.theme==='14-main'&&G.Play.cur?.n===17&&e.p.model==='ideung-jwaseok')g.scale.z=.954;
     if(obs.active)switch(parseInt(room.theme,10)+'.'+G.Play.cur?.n+'.'+e.id){
       case '0.1.letter':g.position.set(2.55,.875,1.75);break; // on top of the ledger
       case '1.1.astra3':if(e.p.model==='common:astra-pot')g.position.x-=1.01;break;
@@ -1417,6 +1452,10 @@ G.Space = (() => {
       // Only visible after lifting the papers. Rest the timetable at the
       // lip of the sofa, clear of its opaque cushion and the loose papers.
       case '6.9.brad':g.position.set(1.05,.008,.92);break;
+      case '7.1.sketch':g.position.set(3.485,.701,1.217);g.rotation.y=0;break;
+      case '7.1.key':g.position.set(3.61,.701,1.285);break;
+      case '7.2.foil':g.position.set(2.863,.056,4.8);break; // beside the futon
+      case '7.6.scene':g.position.y=.481;break; // on the seat cushion
       case '7.2.front':case '7.3.shopfront':g.rotation.y=Math.PI;g.position.z-=.025;break;
       case '7.3.crawl': // reveal the joists through the opened .91 m hatch
         g.scale.setScalar(.46);g.position.set(4.75,-.17,3.185);break;
@@ -1447,8 +1486,13 @@ G.Space = (() => {
       case '13.8.arrow':g.position.z=5.69;break;
       case '14.11.safe':g.position.set(3.15,.696,1.76);break;
       case '14.13.stairs':g.position.set(1.04,-2.345,2.86);g.rotation.y=-Math.PI/2;break;
+      case '14.13.pildamp':g.position.y=.041;break;
       case '14.14.cliffx':g.position.y=-5.91;break;
       case '14.17.seized':g.position.set(.72,.423,1.49);break;
+      case '14.17.paper':g.position.set(2.11,.421,1.449);break;
+      case '18.5.tray':g.position.y=.056;break;
+      case '19.5.emaki':g.position.y=.765;break; // baize, 4 mm above timber
+      case '19.5.genko':case '19.9.genko':g.position.y=1.165;break;
       case '15.1.can':g.position.set(10.53,1.93,3.22);break;
       case '15.3.postend':g.position.set(13.68,.365,7.98);break;
       case '15.5.crumbp':g.position.y=.011;break;
@@ -2304,6 +2348,7 @@ G.Space = (() => {
         if(obs.active&&m.userData.wall)break;
         // 변소 옆 부잔교를 눌렀을 때 바닥 아래 장선까지 조사하지 않는다.
         if(obs.active&&found.e.p.model==='hatchakujo'&&e?.p.model==='benjo-ana')break;
+        if(obs.active&&found.e.p.model==='shoji-pair'&&e?.p.model==='ageita-floor')break;
         if (h.distance > found.d + 0.12) break;
         if (e && e.visible && e.interactive && e !== found.e) return { e, point: h.point };
         continue;
@@ -2822,8 +2867,9 @@ G.Space = (() => {
         const txt = (moving?'› ':'')+nameOf(shown.p);
         fieldLabel(lab,txt);
         lab.hidden = sp.behind;
-        if(obs.active&&['bradshaw','daubrecq-spectacles','benjo-ana','threat-letter','will-copy',
-            'glass-shards','hand-axe','hoof-prints','shinbun-shinshi','shinbun-yohaku','bouten-kaidoku'].includes(shown.p.model)){
+        if(obs.active&&((shown.def.kind==='hand'&&shown.box.max.y-shown.box.min.y<.16)||
+            ['bradshaw','daubrecq-spectacles','benjo-ana','threat-letter','will-copy',
+            'glass-shards','hand-axe','hoof-prints','shinbun-shinshi','shinbun-yohaku','bouten-kaidoku'].includes(shown.p.model))){
           const box=shown.box;
           for(const x of [box.min.x,box.max.x])for(const z of [box.min.z,box.max.z]){
             const p=project(roomG.localToWorld(new V(x,box.max.y,z)));

@@ -1026,18 +1026,18 @@
       return settle(g);
     },
   });
-  const planTex = () => tex('room-plan', 512, 362, (x, w, h) => {
+  const planTex = () => tex('room-plan', 720, 470, (x, w, h) => {
     paperBG(x, w, h, '#ece6d4', 310, { age: 0.14, folds: [[0.5, 0, 0.5, 1]] });
     x.strokeStyle = '#2a2520'; x.lineWidth = 2; x.fillStyle = '#1e1a16'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = `bold 20px ${FM}`; x.fillText('양관 2층', w / 2, 24);
-    const x0 = 24, y0 = 56, cw = (w - 48) / 9, rh = 104, cy = 40;
+    const x0 = 18, y0 = 64, cw = (w - 36) / 9, rh = 144, cy = 52;
     const north = ['계단', '변소', '야시로', '빈방', '', '히토미', '계단', '고세'], south = ['', '', '우쓰기', '미야케', '가미야마', '단고', '모치즈키', '우타가와'];
     for (let i = 0; i < 8; i++) { x.strokeRect(x0 + i * cw, y0, cw, rh); x.strokeRect(x0 + i * cw, y0 + rh + cy, cw, rh); }
     x.strokeRect(x0 + 8 * cw, y0, cw, rh * 2 + cy);
     x.font = `bold 15px ${FB}`;
-    north.forEach((s, i) => s && x.fillText(s, x0 + i * cw + cw / 2, y0 + rh / 2, cw - 6));
-    south.forEach((s, i) => s && x.fillText(s, x0 + i * cw + cw / 2, y0 + rh + cy + rh / 2, cw - 6));
-    x.fillText('아야카', x0 + 8 * cw + cw / 2, y0 + rh + cy / 2, cw - 6);
+    north.forEach((s, i) => s && x.fillText(s, x0 + i * cw + cw / 2, y0 + rh / 2));
+    south.forEach((s, i) => s && x.fillText(s, x0 + i * cw + cw / 2, y0 + rh + cy + rh / 2));
+    x.fillText('아야카', x0 + 8 * cw + cw / 2, y0 + rh + cy / 2);
     x.font = `14px ${FM}`; x.fillText('복  도', x0 + 4 * cw, y0 + rh + cy / 2);
     x.strokeStyle = 'rgba(30,26,22,.6)'; x.beginPath(); x.moveTo(x0 + 6 * cw - 4, y0 + rh + cy + 30); x.lineTo(x0 + 6 * cw + 4, y0 + rh + cy + 30); x.stroke();   // 연결문 표시
     x.fillStyle = 'rgba(160,40,30,.8)'; x.beginPath(); x.arc(x0 + 6.5 * cw, y0 + rh + cy + rh - 16, 6, 0, 7); x.fill();
@@ -1045,7 +1045,17 @@
   R('room-plan', {
     name: '경부의 도면(양관 2층 방 배치)', room: '2 広間 블록', kind: 'hand', size: [0.364, 0.002, 0.257],
     desc: '「警部が各自の部屋の位置を書きこんだ図面をひろげた」(五) — 원작 평면도(삽화 ①)는 보지 못했다. 이 도면은 본문(二十 神山의 설명, 五·八·十一)으로 다시 짠 2층 배치를 경부가 연필로 그린 것으로 만든 게임 도구다. 이름만 적고, 원작에 없는 칸(納戸·세면소)은 비워 두었다. 王仁 칸의 붉은 점과 丹後 칸 사이의 연결문 표시.',
-    build: () => grp(flat(0.364, 0.257, planTex(), 0, 0.001, 0)),
+    build: () => {
+      const g=grp(flat(.364,.257,planTex(),0,.001,0));
+      // Only the recentered inspection copy needs to face the hand camera.
+      g.addEventListener('added', function facePage() {
+        g.removeEventListener('added', facePage);
+        if (g.userData.spaceEntry || !g.userData.propDef) return;
+        g.rotation.set(0.69, 0.355, 0, 'YXZ');
+        g.position.applyEuler(g.rotation);
+      });
+      return g;
+    },
   });
   // 장식 단도 한 자루(칼집에 든 모습)
   function sayaDagger(kind = 0) {
@@ -1500,7 +1510,7 @@
       const lid = grp(lathe([[0.08, 0], [0.082, 0.008], [0.06, 0.02], [0.015, 0.025], [0.014, 0.035], [0.02, 0.04], [0, 0.042]], K.glass, 0, 0, 0, { mat: gmat(K.glass, 0.35), t: 0.0015 }));
       if (o.open) { lid.position.set(0.17, 0, 0); } else lid.position.y = 0.25;
       g.add(lid);
-      const lb = tex('beet-label', 96, 64, (x, w, h) => { paperBG(x, w, h, '#ece4cc', 423, { age: 0.2 }); x.fillStyle = '#1e1a16'; x.font = `bold 16px ${FB}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('사탕무 설탕', w / 2, h / 2, w - 8); });
+      const lb = tex('beet-label', 120, 64, (x, w, h) => { paperBG(x, w, h, '#ece4cc', 423, { age: 0.2 }); x.fillStyle = '#1e1a16'; x.font = `bold 16px ${FB}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('사탕무 설탕', w / 2, h / 2); });
       g.add(S(0.075, 0.05, lb, 0, 0.17, 0.0955));
       return settle(g);
     },
@@ -1873,7 +1883,7 @@
       return g;
     },
   });
-  const spineTex = (row) => tex('spines-' + row, 512, 96, (x, w, h) => {
+  const spineTex = (row) => tex('spines-' + row, 512, 166, (x, w, h) => {
     const rows = [
       [['암굴왕', '#5a2a24'], ['아아무정', '#2a3a4a'], ['철가면', '#3a3a2a'], ['루이코집', '#4a3020'], ['몽테크리스토', '#2a2a3a'], ['레미제라블', '#5a4a2a'], ['바람과함께사라지다', '#6a2a2a']],
       [['반다인', '#2c3a2c'], ['비숍살인사건', '#3a2c2c'], ['그린가살인사건', '#2a3a48'], ['크리스티', '#5a3a28'], ['탐정소설전집', '#3a3a40'], ['', '#4a4030']],
@@ -1883,7 +1893,24 @@
     let xx = 0; const r = rng(100 + row);
     rows.forEach(([t, c]) => {
       const bw = 50 + r() * 30; x.fillStyle = c; x.fillRect(xx, 0, bw, h); x.fillStyle = 'rgba(200,170,100,.75)'; x.fillRect(xx, 8, bw, 3); x.fillRect(xx, h - 11, bw, 3);
-      if (t) { x.fillStyle = '#d8c08a'; if (/^[A-Z]/.test(t)) { x.save(); x.translate(xx + bw / 2, h / 2); x.rotate(-PI / 2); x.font = `bold 11px ${FS}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t.slice(0, 14), 0, 0); x.restore(); } else { x.font = `bold ${Math.min(14, Math.floor(76 / t.length))}px ${FM}`; vtext(x, t, xx + bw / 2, 18, Math.min(14, Math.floor(70 / t.length)), { gap: 1.0 }); } }
+      if (t) {
+        x.fillStyle = '#d8c08a';
+        if (/^[A-Z]/.test(t)) {
+          x.save(); x.translate(xx + bw / 2, h / 2); x.rotate(-PI / 2);
+          x.font = `bold 11px ${FS}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+          const parts=[];
+          for(const word of t.split(' ')){
+            const i=parts.length-1, together=parts[i]+' '+word;
+            if(i<0 || x.measureText(together).width>h-22) parts.push(word);
+            else parts[i]=together;
+          }
+          parts.forEach((part,i)=>x.fillText(part,0,(i-(parts.length-1)/2)*14));
+          x.restore();
+        } else {
+          x.font = `bold 14px ${FM}`;
+          vtext(x,t,xx+bw/2,h/2-(t.length-1)*7.5,14,{gap:15/14});
+        }
+      }
       xx += bw + 2;
     });
   });
@@ -2398,13 +2425,42 @@
     name: '정원의 소나무', room: '9 정원·酒倉', kind: 'floor', size: [4.45, 4.54, 2.7],
     desc: '7월 18일 밤 あやか는 食堂에서 정원으로 달아나 「庭の松の木」에 몰려 맞았다 — 남자들이 떼어 놓자 다시 달려들고, 그 짧은 틈에 둘은 귀엣말로 打合せ를 했다(十·二十六). 편인 남자 여섯이 있는 방이 아니라 아무도 없는 어둠 쪽으로 달아났다는 것이 ‘심리의 발자국 ①’(二十七). 손질한 정원 흑송(높이 4.6m, 구름 모양으로 다듬은 가지 다발, 고증 추정).',
     build: () => {
-      const g = grp(), bm = tmat('pine-bark', 64, 128, (x, w, h) => { x.fillStyle = '#4a3a2e'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(20,14,10,.6)'; x.lineWidth = 2; for (let y = 6; y < h; y += 10) for (let i = 0; i < w; i += 14) x.strokeRect(i + (y % 20 ? 7 : 0), y, 12, 8); });
-      g.add(tube([[0, 0, 0], [0.35, 1.1, 0.1], [-0.2, 2.3, -0.05], [0.25, 3.4, -0.15], [0.05, 4.1, 0]], 0.17, 0xffffff, { mat: bm, ts: 40, rs: 10 }));
-      g.add(lump(0.7, 0.3, 0.6, 0x4a3a2e, 0, 0.12, 0, 232, { amp: 0.3 }));
-      [[1.4, 2.0, 0.6, 1.6], [-1.5, 2.6, -0.3, 1.5], [1.0, 3.4, -0.9, 1.3], [-0.6, 3.8, 0.8, 1.2], [0.1, 4.25, 0, 1.1], [-1.4, 1.7, 0.9, 1.1]].forEach(([x, y, z, s], i) => {
-        g.add(tube([[0, y - 0.4, 0], [x * 0.5, y - 0.1, z * 0.5], [x, y - 0.05, z]], 0.06, 0x4a3a2e, { mat: bm }));
-        g.add(lump(s, 0.38, s * 0.75, i % 2 ? 0x2f4a2a : 0x34502e, x, y + 0.05, z, 233 + i, { amp: 0.35, detail: 1 }));
+      const g=grp(), bm=tmat('pine-bark',192,64,(c,w,h)=>{
+        const r=rng(1831); c.fillStyle='#49392f'; c.fillRect(0,0,w,h);
+        for(let i=0;i<148;i++){
+          const x=r()*w, y=r()*h, width=1+r()*2;
+          c.lineWidth=width;c.strokeStyle=i%3?'rgba(38,24,18,.42)':'rgba(177,148,117,.29)';
+          c.beginPath(); c.moveTo(x,y);
+          c.lineTo(x+5,y+r()*3-1.5); c.lineTo(x+9+r()*12,y+r()*3-1.5); c.stroke();
+        }
       });
+      const trunk=[[0,0,0],[.35,1.1,.1],[-.2,2.3,-.05],[.25,3.4,-.15],[.05,4.1,0]];
+      const pine=new THREE.CatmullRomCurve3(trunk.map(p=>new THREE.Vector3(...p)));
+      g.add(tube(trunk,.17,0xffffff,{mat:bm,ts:40,rs:10}));
+      g.add(lump(.7,.3,.6,0x4a3a2e,0,.12,0,232,{amp:.28,detail:2}));
+      const pads=[[1.4,2,.6,1.6],[-1.5,2.6,-.3,1.5],[1,3.4,-.9,1.3],[-.6,3.8,.8,1.2],[.1,4.25,0,1.1],[-1.4,1.7,.9,1.1]];
+      const foliage=[], r=rng(740);
+      pads.forEach(([x,y,z,s],i)=>{
+        // Attach to the curved trunk, not its vertical centre line.
+        const joint=pine.getPoint((y-.43)/4.12);
+        g.add(tube([joint.toArray(),[(joint.x+x)/2,y-.16,(joint.z+z)/2],[x,y,z]],.06,0xffffff,{mat:bm,rs:8}));
+        const crown=lump(s,.38,s*.75,i%2?0x263f2a:0x2c492c,x,y+.05,z,233+i,{amp:.24,detail:3,ink:false});
+        g.add(crown);
+        // Needle clusters share one mesh inside the old crown extents.
+        for(let k=0;k<48;k++){
+          const a=k*2.4, f=Math.sqrt(r())*.379, px=x+Math.cos(a)*s*f, pz=z+Math.sin(a)*s*.73*f;
+          const base=y+.025+r()*.055;
+          for(let t=0;t<5;t++){
+            const b=a+1.26*t;
+            foliage.push(px-.036,base,pz,px+.036,base+.014,pz+.028,
+              px+Math.cos(b)*.099,base+.047+r()*.088,pz+Math.sin(b)*.073);
+          }
+        }
+      });
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(foliage,3));geo.computeVertexNormals();
+      const needles=MC.pineTips||(MC.pineTips=T.mat(0x405832,{side:THREE.DoubleSide}));
+      g.add(M(geo,0xffffff,0,0,0,{mat:needles,ink:false}));
       return settle(g);
     },
   });
@@ -2442,20 +2498,54 @@
     name: '젖은 흙의 발자국(격투 동선)', room: '9 정원·酒倉', kind: 'floor', size: [0.6, 0.003, 2.0],
     desc: '게임 추가: 증언 카드로 7월 18일 밤 격투 동선(広間 → 食堂 → 바깥 어둠 → 松)을 바닥에 다시 깔 때 쓰는 발자국 2m 한 토막. 실내화로 달아나는 작은 발자국(あやか)과 그 뒤를 쫓는 큰 구두 자국(ピカ一). 원작은 발자국을 말하지 않는다 — 8월 3일 저녁~4일 새벽의 비가 滝壺 쪽 발자국을 모두 지웠다(十九). 상태: o.kind=\'zori\' 草履 자국 한 줄(秋子의 외출), \'slipper\'·\'shoe\' 한 줄씩.',
     build: (o = {}) => {
-      const g = grp(), dm = MC.print || (MC.print = T.mat(0x3a3026));
-      const pr = (x, z, w, l, a) => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), dm); m.scale.set(w, l, 1); m.rotation.x = -PI / 2; m.rotation.z = a; m.position.set(x, 0.0015, z); g.add(m); return m; };
-      const track = (x0, kind, stride) => {
-        for (let i = 0; i * stride < 1.9; i++) {
-          const z = -0.95 + i * stride + 0.05, x = x0 + (i % 2 ? 0.07 : -0.07);
-          if (kind === 'shoe') { pr(x, z, 0.1, 0.19, 0.05); pr(x, z + 0.12, 0.08, 0.07, 0); }
-          else if (kind === 'zori') pr(x, z, 0.09, 0.23, 0);
-          else pr(x, z, 0.08, 0.2, 0.08);
+      const kind=o.kind || 'both', shoe=kind==='shoe';
+      const trail=tex('wet-step-'+kind,288,960,(c,w,h)=>{
+        c.translate(w/2,h/2); c.scale(w/.6,h/2);
+        const r=rng(633), upper=new Path2D('M -.047 -.036 C -.060 -.139 .054 -.139 .047 -.046 L .033 .028 Q .008 .040 -.035 .028 Z');
+        const heel=new Path2D('M -.04 .066 L .04 .066 L .04 .124 Q 0 .16 -.04 .124 Z');
+        const cloth=new Path2D('M -.042 -.046 Q -.044 -.109 .004 -.11 Q .047 -.11 .044 -.033 L .031 .077 Q .022 .117 -.025 .097 Z');
+        function press(path,boot){
+          c.lineJoin='round'; c.lineWidth=.018; c.strokeStyle='rgba(211,166,110,.5)';c.stroke(path);
+          c.lineWidth=.007;c.strokeStyle='#926d4b';c.stroke(path);
+          c.fillStyle=boot?'#221914':'#57402b';c.fill(path);
+          c.save();c.clip(path);
+          c.fillStyle=boot?'#753f24':'#8c7052';
+          for(let n=0;n<8;n++)c.fillRect(-.048,(path===heel ? .074:-.097)+n*(path===heel ? .015:.019),.096,.004);
+          c.restore();
+          for(let j=0;j<36;j++){
+            const side=r()>.5?1:-1, len=path===heel ? .076:.18;
+            c.fillStyle=j%2?'rgba(26,17,12,.65)':'rgba(177,123,80,.74)';
+            c.fillRect(side*(.046+r()*.025),(path===heel ? .065:-.10)+r()*len,.002+r()*.005,.004+r()*.004);
+          }
         }
-      };
-      if (o.kind) track(0, o.kind, o.kind === 'zori' ? 0.55 : 0.75);
-      else { track(-0.15, 'slipper', 0.8); track(0.15, 'shoe', 0.95); }
-      g.add(B(0.6, 0.001, 2.0, 0x5d4a37, 0, 0.0005, 0, { ink: false }));
-      return g;
+        function mark(x,z,boot,i){
+          c.save(); c.translate(x,z); c.rotate(i%2 ? .085:-.085);
+          if(boot){press(upper,true);press(heel,true);}
+          else press(cloth,false);
+          c.restore();
+        }
+        if(kind==='both'||kind==='zori'){
+          for(let i=0;i<3;i++){
+            mark(kind==='both'?-.15:0,i*.64-.65,false,i);
+            if(kind==='both')mark(.15,i*.64-.78,true,i);
+          }
+          return;
+        }
+        // The two actual object centres differ by (0.4464,0.0268) in
+        // track coordinates. Only two heels cut into the earlier toe marks.
+        for(let i=0;i<3;i++){
+          const x=i%2 ? .035 : .219, z=-.625+i*.705;
+          if(shoe){
+            if(i!==1)mark(x-.4464,z-.0268,false,i);
+            mark(i%2?-.073:x-.4064,z-.228,true,i);
+          }else mark(x,z,false,i);
+        }
+      });
+      const leaf=flat(.6,2,trail,0,shoe ? .003:.0018,0);
+      Object.assign(leaf.material,{transparent:true,depthWrite:false,alphaTest:.04,
+        polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+      leaf.renderOrder=shoe?3:2;
+      return grp(leaf);
     },
   });
   R('ura-kido', {
@@ -2623,15 +2713,24 @@
       return g;
     },
   });
-  const notebookTex = () => tex('kamiyama-note', 400, 260, (x, w, h) => {
+  const notebookTex = () => tex('kamiyama-note', 444, 260, (x, w, h) => {
     paperBG(x, w, h, '#ece6d2', 331, { age: 0.1 });
     x.strokeStyle = 'rgba(80,110,150,.35)'; x.lineWidth = 1; for (let y = 30; y < h; y += 22) { x.beginPath(); x.moveTo(10, y); x.lineTo(w - 10, y); x.stroke(); }
-    x.strokeStyle = 'rgba(60,50,40,.4)'; x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.stroke();
+    x.strokeStyle = 'rgba(60,50,40,.4)'; x.beginPath(); x.moveTo(w*.60, 0); x.lineTo(w*.60, h); x.stroke();
     x.fillStyle = 'rgba(25,25,45,.88)'; x.textAlign = 'left'; x.textBaseline = 'middle';
     const rows = [['지구사', '도이 우쓰미 가즈마 야시로 미야케 단고'], ['우쓰미', '단고 히토미 가미야마 우쓰기 미야케 야시로'], ['가요코', '도이 쓰보타 가미야마 미야케 우타가와 야시로 고세 에비즈카'], ['우쓰기', '단고 아야카 야시로 미야케 에비즈카']];
-    rows.forEach(([a, b], i) => { x.font = `bold 15px ${FB}`; x.fillText(a, 16, 42 + i * 54); x.font = `13px ${FB}`; b.split(' ').forEach((p, k) => x.fillText(p, 16 + (k % 4) * 44, 60 + i * 54 + Math.floor(k / 4) * 16, 42)); });
-    x.font = `bold 15px ${FB}`; x.fillText('야시로 미야케', w / 2 + 20, 60, 112); x.fillText('에비즈카 단고', w / 2 + 20, 100, 112);
-    x.strokeStyle = 'rgba(180,40,30,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(w / 2 + 62, 60, 56, 14, 0, 0, 7); x.stroke();
+    rows.forEach(([a,b],i) => {
+      x.font = `bold 15px ${FB}`; x.fillText(a, 16, 42+i*54);
+      x.font = `13px ${FB}`;
+      let dx=16, y=60+i*54;
+      for(const name of b.split(' ')){
+        const width=x.measureText(name).width;
+        if(dx+width>w*.60-6){ dx=16; y+=17; }
+        x.fillText(name,dx,y); dx+=width+7;
+      }
+    });
+    x.font = `bold 15px ${FB}`; x.fillText('야시로 미야케', w*.60+17,60); x.fillText('에비즈카 단고', w*.60+17,100);
+    x.strokeStyle = 'rgba(180,40,30,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(w*.60+68, 60, 63, 14, 0, 0, 7); x.stroke();
   });
   R('kamiyama-notebook', {
     name: '가미야마의 수첩(혐의자 표)', room: '10 食堂', kind: 'hand', size: [0.2, 0.012, 0.13],
@@ -2641,7 +2740,14 @@
       [-1, 1].forEach((s) => g.add(B(0.1, 0.006, 0.13, 0x1e1a18, s * 0.05, 0.003, 0, { t: 0.001 })));
       g.add(B(0.196, 0.005, 0.126, 0xece6d2, 0, 0.0085, 0, { t: 0.0008 }));
       g.add(flat(0.196, 0.126, notebookTex(), 0, 0.0112, 0));
-      g.add(C(0.002, 0.002, 0.13, 0x8a2a22, 0.03, 0.0115, 0, { rx: PI / 2, seg: 5, ink: false }));
+      // Only the recentered inspection copy needs to face the hand camera.
+      g.addEventListener('added', function facePage() {
+        g.removeEventListener('added', facePage);
+        if (g.userData.spaceEntry || !g.userData.propDef) return;
+        g.rotation.set(0.69, 0.355, 0, 'YXZ');
+        g.position.applyEuler(g.rotation);
+      });
+      g.add(C(0.002, 0.002, 0.13, 0x8a2a22, 0.020, 0.0115, 0, { rx: PI / 2, seg: 10, ink: false }));
       return g;
     },
   });

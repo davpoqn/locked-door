@@ -67,6 +67,13 @@ window.G.CastMotion=(()=>{
       }
       for(let i=0;i<3;i++)rod(i===1?brass:coat,[.112,.717,0],[.124+i*.061,.96-.047*i,-.067],.028,.002);
       oval(gold,.116,.745,.022,.032,.031,.029);
+      // Satin folds and the clasp of the necklace read from the entrance
+      // even when the guest is turned towards the orchestra.
+      for(const sign of [-1,1]){
+        rod(ink,[sign*.142,.411,-.047],[0,.26,-.121],.008,.004,5);
+        rod(brass,[sign*.061,.457,-.048],[0,.397,-.094],.004,.005,5);
+      }
+      oval(ivory,0,.392,-.095,.011,.021,.01,5);
     }else{
       oval(hair,0,.655,-.074,.12,.102,.076,10);
       oval(hair,-.06,.733,.079,.058,.044,.051,10);
@@ -74,6 +81,10 @@ window.G.CastMotion=(()=>{
       shape(ivory,[[0,.24,.118,.01,.008],[0,.43,.077,.074,.047],[0,.478,0,.074,.074]],10);
       for(let i=0;i<3;i++)oval(brass,0,.038+i*.072,.109,.009,.01,.009,6);
       oval(brass,.126,.351,.09,.018,.018,.014,6);
+      if(guest){
+        rod(ivory,[.081,.362,.106],[.13,.367,.085],.006,.013,5);
+        for(const s of [-1,1])rod(satin,[s*.059,.447,-.065],[s*.166,.41,-.044],.011,.006,5);
+      }
     }
     // Angular black domino masks and narrow gilded edges distinguish guests from witnesses.
     for(const s of [-1,1]){
@@ -129,7 +140,9 @@ window.G.CastMotion=(()=>{
     }else if(kind==='fan'){
       for(let j=-6;j<=6;j++){
         const a=j*.162;
-        rod(j%2?0x366c63:0x274340,hands[0],[-.066+.21*Math.sin(a),.246+.21*Math.cos(a),.211],.004,.02,5);
+        const edge=[-.066+.21*Math.sin(a),.246+.21*Math.cos(a),.211];
+        rod(j%2?0x366c63:0x274340,hands[0],edge,.004,.02,5);
+        if(j%3===0)oval(gold,...edge,.009,.012,.009,5);
       }
     }else if(kind==='dinner'||kind==='white'){
       const [x,y,z]=hands[kind==='white'?1:0];
@@ -161,12 +174,22 @@ window.G.CastMotion=(()=>{
     const base=sculpt(),top=sculpt();
     legs(base,coat,style%2===0,false);
     player(top,k,coat,style===3?0xc38b65:0xf2c093,style);
-    const upper=top.finish(mat);
+    const upper=top.finish(mat),lower=base.finish(mat);
     upper.position.y=.842;
-    h.add(base.finish(mat),upper);h.scale.setScalar(o.height/(style%2===0?1.78:1.67));
-    h.userData.sway=t=>{
+    h.add(lower,upper);h.scale.setScalar(o.height/(style%2===0?1.78:1.67));
+    // Keep the middle of the sofa clear between the two western guests.
+    if(k==='plum'){
+      lower.position.set(.12,0,-.19);
+      upper.position.set(.12,.842,-.19);
+    }
+    const direction=style%2?1:-1;
+    h.userData.sway=(t,bar)=>{
       const beat=t*1.12+style*2+(o.velvet?1.43:0);
-      upper.rotation.set(.025+.023*sin(beat),.14*sin(beat*.51),.016*cos(beat));
+      const accent=Number.isFinite(bar)?bar+.24*style:beat;
+      const whisper=(.5+.5*cos(.61*t+style*2.3))**5;
+      // A pair trades glances, then follows the waltz with shoulders only.
+      upper.rotation.set(.014+.056*whisper+.014*sin(accent),
+        direction*(.067-.19*whisper)+.047*sin(beat*.51),.026*cos(accent)*direction);
     };
     return h;
   }
@@ -227,7 +250,10 @@ window.G.CastMotion=(()=>{
         }
       });
     }
-    if(run)for(const e of d.entries)if(e.group?.userData.sway)run.push(e.group.userData.sway);
+    if(run)for(const e of d.entries)if(e.group?.userData.sway){
+      const sway=e.group.userData.sway;
+      run.push(t=>sway(t,playing?phase/3:null));
+    }
   }
   // The treatment yard is the narrator's remembered scene only. Motions
   // have no hit targets, shadows on the sand, sounds or persistent state.
@@ -242,7 +268,7 @@ window.G.CastMotion=(()=>{
     const figure=(x,z,angle,h,role,colour,seed)=>{
       const lower=sculpt(7),body=sculpt(9),{shape,oval,rod}=body;
       const person=new T.Group();
-      const ground=(z>13.9||x>15.7||x<.6) ? .062 : (x<2 ? .046 : .007);
+      const ground=(z>13.9||x>15.7||x<.6) ? .062 : (x<2 ? .034 : .007);
       person.name='Yard '+role;person.position.set(x,ground,z);
       person.scale.setScalar(h/1.65);person.rotation.y=angle;root.add(person);
       const skin=[0xca9777,0xd6ac86,0xb98266,0xcc9e82][seed%4];
@@ -267,6 +293,15 @@ window.G.CastMotion=(()=>{
       shape(skin,[[0,.488,.056,.044,.045],[0,.54,.025,.09,.096],[0,.624,.01,.114,.122],[0,.724,0,.102,.107],[0,.762,0,.058,.063]],12);
       oval(hair,0,.686,-.025,.121,.121,.128,12);
       oval(hair,-.034,.719,.07,.08,.047,.064);
+      if(role==='tiller'){
+        shape(0xd6c7a7,[[0,.665,-.008,.125,.134],[0,.701,-.01,.127,.132]],10);
+        rod(0xd6c7a7,[.02,.686,-.115],[.082,.56,-.173],.032,.014,5);
+      }
+      if(role==='raker'){
+        oval(hair,.014,.634,-.124,.093,.084,.089);
+        for(const s of [-1,1])for(let i=0;i<3;i++)
+          oval(0xa3654d,s*(.04+.014*i),.595+.004*(i%2),.131-i*.007,.004,.003,.004,4);
+      }
       if(wide)oval(hair,0,.707,-.127,.09,.077,.082);
       for(const sign of [-1,1]){
         oval(skin,.108*sign,.599,.001,.022,.032,.026,6);
@@ -314,12 +349,14 @@ window.G.CastMotion=(()=>{
     };
     // Keep the cast inside existing obstacle footprints. The bare path to
     // the trees, entrance, cigar and holes must stay open.
-    figure(1.57,7.04,1.33,1.54,'tiller',0x716553,0);
-    figure(1.36,8.69,1.13,1.71,'raker',0x252832,1);
+    // Stand on the flat sand beside the short last ridge. Feet are not
+    // buried in a 15 cm furrow, and the row of planted objects stays clear.
+    figure(1.68,7.53,1.48,1.54,'tiller',0x716553,0);
+    figure(1.66,8.69,1.13,1.53,'raker',0x343449,1);
     figure(11.08,.697,-.39,1.54,'crown',0x73524d,2);
-    figure(6.18,14.014,2.02,1.59,'fold',0x536263,3);
-    figure(4.83,14.014,2.87,1.58,'watch',0x665a52,4);
-    figure(7.08,14.014,2.67,1.48,'dance',0x674d55,5);
+    figure(6.18,14.014,2.31,1.59,'fold',0x536263,3);
+    figure(3.87,14.014,2.71,1.58,'watch',0x665a52,4);
+    figure(7.55,14.014,2.67,1.48,'dance',0x674d55,5);
     figure(11.67,14.014,-2.59,1.61,'dance',0x6a735f,6);
     figure(.545,3.77,1.31,1.65,'fold',0x3d4c58,7);
     figure(15.835,10.93,-1.66,1.55,'watch',0x76594b,8);
@@ -343,7 +380,11 @@ window.G.CastMotion=(()=>{
     const t=still?0:time;
     for(const {m,role,seed} of parts){
       const p=t*(.78+.047*seed)+seed*1.13;
-      if(role==='tiller')m.rotation.set(.32+.148*cos(2.13*t),.062*sin(p),.017);
+      if(role==='tiller'){
+        // Slow lift, short downward stroke and a pause to pull back the sand.
+        const lift=(.5+.5*sin(1.72*t+.28*sin(1.72*t)))**2;
+        m.rotation.set(.428-.281*lift,.072*sin(p),.017);
+      }
       else if(role==='raker'){
         // Briefly look up from the furrows towards the south window.
         const look=Math.pow(.5+.5*cos(t*.89+1.71),6);

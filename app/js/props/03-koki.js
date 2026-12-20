@@ -592,12 +592,18 @@
   // ======================================================================
   // 안전등(울프 안전등)과 탄차 — 여러 방에서 같이 쓰는 부품
   // ======================================================================
-  const plateTex = (num, dirty) => tex('plate-' + num + (dirty ? '-d' : ''), 192, 64, (x, w, h) => {
-    x.fillStyle = dirty ? '#8f7442' : '#b8954e'; x.fillRect(0, 0, w, h);
+  const plateTex = (num, dirty) => tex('plate-' + num + (dirty ? '-d' : ''), 320, 104, (x, w, h) => {
+    x.fillStyle = dirty ? '#c69953' : '#b8954e'; x.fillRect(0, 0, w, h);
     speck(x, w, h, dirty ? 140 : 50, dirty ? '#241c12' : '#5a4524', dirty ? 4 : 2, num.length, 0.1, 0.4);
     x.strokeStyle = '#6a5228'; x.lineWidth = 3; x.strokeRect(3, 3, w - 6, h - 6);
-    x.fillStyle = '#2a2015'; x.font = `bold 28px ${FM}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(num, w / 2, h / 2 + 2);
-    if (dirty) { x.strokeStyle = 'rgba(240,220,170,.5)'; x.lineWidth = 1; [[20, 50, 70, 40], [120, 14, 170, 24]].forEach(([a, b, c, d]) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); }); }
+    x.textAlign='center';x.textBaseline='middle';
+    x.fillStyle='#f7da90';x.font=`bold 58px ${FM}`;
+    x.fillText(num,w/2,h/2+3); x.fillStyle='#1d140c'; x.fillText(num,w/2,h/2);
+    if (dirty) {
+      x.strokeStyle='#f5dda8'; x.lineWidth=2;
+      x.beginPath(); x.moveTo(16,76); x.lineTo(136,65); x.lineTo(158,62);
+      x.moveTo(259,8); x.lineTo(303,30); x.stroke();
+    }
   });
   // 높이 0.289m, 지름 8.8cm. 맨 위 고리 중심이 y=0.27.
   function wolfLamp(o = {}) {
@@ -605,7 +611,7 @@
     const br = dirty ? 0x8c6f3e : K.brass, st = dirty ? 0x6a6c6f : K.steel;
     g.add(lathe([[0, 0], [0.041, 0], [0.044, 0.006], [0.044, 0.05], [0.04, 0.058], [0.036, 0.062], [0, 0.062]], br, 0, 0, 0, { t: 0.003, seg: 28 }));
     g.add(B(0.014, 0.024, 0.016, br, 0.046, 0.03, 0, { t: 0.002 }));
-    g.add(C(0.006, 0.006, 0.012, st, 0, 0.03, 0.05, { rx: PI / 2, t: 0.0015, seg: 10 }));
+    g.add(C(.006,.006,.012,st,0,dirty ? .051 : .03,.05,{rx:PI/2,t:.0015,seg:10}));
     g.add(C(0.04, 0.04, 0.012, br, 0, 0.068, 0, { t: 0.002, seg: 28 }));
     g.add(C(0.029, 0.029, 0.058, K.glass, 0, 0.103, 0, { mat: gmat(dirty ? 0x9aa29e : K.glass, o.broken ? 0.6 : 0.4), ink: false, seg: 20 }));
     g.add(C(0.005, 0.005, 0.02, st, 0, 0.084, 0, { ink: false, seg: 8 }));
@@ -618,8 +624,24 @@
     g.add(lathe([[0.031, 0], [0.026, 0.012], [0.012, 0.02], [0, 0.022]], st, 0, 0.232, 0, { t: 0.002 }));
     g.add(C(0.003, 0.003, 0.016, st, 0, 0.258, 0, { ink: false, seg: 6 }));
     g.add(torus(0.016, 0.0025, st, 0, 0.27, 0, { t: 0.0015 }));
-    g.add(B(0.036, 0.013, 0.002, K.brassD, 0, 0.032, 0.0445, { t: 0.001 }));
-    g.add(S(0.034, 0.011, plateTex(o.num || '하-122', dirty), 0, 0.032, 0.0458));
+    const width=dirty ? .062:.036, height=dirty ? .023:.013;
+    g.add(B(width,height,.002,K.brassD,0,.032,.0445,{t:.001}));
+    g.add(S(width-.002,height-.002,plateTex(o.num || '하-122',dirty),0,.032,.0458));
+    if(dirty){
+      // Carbon collected on just one side of the glass, below the upper ring.
+      const soot=tex('lamp-carbon',144,108,(c,w,h)=>{
+        const grad=c.createRadialGradient(48,14,3,48,14,83);
+        grad.addColorStop(0,'rgba(28,19,16,.96)');
+        grad.addColorStop(.58,'rgba(38,31,27,.68)');
+        grad.addColorStop(1,'rgba(47,39,34,0)');
+        c.fillStyle=grad;c.fillRect(0,0,w,h);
+        speck(c,w,h,330,'#30271e',2,47,.15,.58);
+      });
+      const mat=T.mat(0xffffff,{map:soot,transparent:true,depthWrite:false});
+      const stain=M(new THREE.CylinderGeometry(.02935,.02935,.055,18,1,true,-1.16,1.55),0,0,.103,0,{mat,ink:false,shadow:false});
+      stain.renderOrder=2; g.add(stain);
+      g.add(C(.0036,.0036,.013,0x271e19,0,.098,0,{ink:false,seg:8}));
+    }
     return g;
   }
   function miniLamp(c = K.brass) {   // 걸이대용 간략형(같은 크기)
@@ -1003,7 +1025,18 @@
     name: '미네키치의 안전등 ‘하-121’', room: '5 물 마시는 곳(물항아리 옆)', kind: 'hand', size: [0.1, 0.29, 0.1],
     desc: '3절 ‘물 마시는 곳 바로 옆에, 잊고 두고 간 것처럼 굴러 있었습니다’. 불 꺼진 울프 안전등, 번호판 ‘하-121’ — 감시소에서 ‘죽은 미네키치의’ 것으로 확인된다. 놋쇠가 그을리고 탄진과 진흙이 묻었으며 번호판에 긁힌 자국, 바닥 테에 물기 어린 진흙. 계장에게는 "되살아난 미네키치"의 증거, 기쿠치에게는 미네키치가 발화 때 물 마시는 곳에 있었다는 증거(5절).',
     build: () => {
-      const g = wolfLamp({ num: '하-121', dirty: true });
+      const lamp = wolfLamp({ num: '하-121', dirty: true });
+      const g = grp(lamp);
+      g.addEventListener('added',function facePlate(){
+        g.removeEventListener('added',facePlate);
+        if(g.userData.spaceEntry){
+          // Ground instance lies on its side. Place the tag on the upper face.
+          if(g.rotation.x>1) lamp.rotation.y=PI-g.rotation.y;
+        }else if(g.userData.propDef){
+          g.rotation.set(-.58,.36,0,'YXZ');
+          g.position.applyEuler(g.rotation);
+        }
+      });
       g.add(C(0.046, 0.046, 0.012, 0x2a241e, 0, 0.006, 0, { ink: false, seg: 24 }));
       [[0.3, 0.02, 0.03], [2.2, 0.045, 0.02], [4.1, 0.03, 0.025]].forEach(([a, y, s]) => g.add(B(s, 0.012, 0.004, 0x1c1814, Math.cos(a) * 0.043, y, Math.sin(a) * 0.043, { ry: -a + PI / 2, ink: false })));
       return g;

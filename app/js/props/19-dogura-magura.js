@@ -1387,12 +1387,22 @@
     },
   });
 
-  const eclockTex = () => tex('eclock-dial', 512, 512, (x, w, h) => {
-    const c = w / 2; x.fillStyle = '#f0ede2'; x.beginPath(); x.arc(c, c, c - 2, 0, 7); x.fill();
-    x.fillStyle = '#171717'; x.font = `bold 52px ${FS}`; x.textAlign = 'center'; x.textBaseline = 'middle';
-    for (let i = 1; i <= 12; i++) { const a = i / 12 * PI * 2 - PI / 2; x.fillText(String(i), c + Math.cos(a) * (c - 62), c + Math.sin(a) * (c - 62)); }
-    for (let i = 0; i < 60; i++) { const a = i / 60 * PI * 2, l = i % 5 ? 10 : 22; x.lineWidth = i % 5 ? 3 : 6; x.strokeStyle = '#171717'; x.beginPath(); x.moveTo(c + Math.cos(a) * (c - 14), c + Math.sin(a) * (c - 14)); x.lineTo(c + Math.cos(a) * (c - 14 - l), c + Math.sin(a) * (c - 14 - l)); x.stroke(); }
-    x.font = `16px ${FS}`; x.fillText('ELECTRIC', c, c + 90);
+  const eclockTex = () => tex('eclock-dial',640,640,(x,w)=>{
+    const r=w/2, enamel=x.createRadialGradient(285,230,90,r,r,r);
+    enamel.addColorStop(0,'#fff8e6'); enamel.addColorStop(.86,'#f1e6c8'); enamel.addColorStop(1,'#b59a72');
+    x.fillStyle=enamel; x.fillRect(0,0,w,w); x.translate(r,r);
+    x.strokeStyle='#855c31'; x.lineWidth=2;
+    for(const radius of [256,309]){x.beginPath();x.arc(0,0,radius,0,Math.PI*2);x.stroke();}
+    x.fillStyle='#211e19'; x.textAlign='center';x.textBaseline='middle';
+    x.font=`bold 69px ${FS}`;
+    for(let i=0;i<60;i++){
+      const a=i*Math.PI/30;
+      x.save();x.rotate(a);
+      x.fillRect(i%5?-2:-5,-301,i%5?4:10,i%5?14:36);
+      x.restore();
+      if(i%5===0)x.fillText(String(i/5||12),211*Math.sin(a),-211*Math.cos(a));
+    }
+    x.font=`bold 20px ${FS}`;x.fillStyle='#70512d';x.fillText('ELECTRIC',0,106);
   });
   R('electric-wall-clock', {
     name: '대난로 위 둥근 전기시계', room: '5 교수실 / 9 교수실(밤)', kind: 'wall', size: [0.7, 0.7, 0.09],
@@ -1405,8 +1415,8 @@
       g.add(M(new THREE.CircleGeometry(0.32, 40), 0xffffff, 0, y, 0.082, { mat: gmat(0xe8f0f0, 0.12), ink: false }));
       const ha = -((h % 12) + m / 60) / 12 * PI * 2, ma = -(m / 60) * PI * 2;
       const hh = piv(g, 0, y, 0.068, { rz: ha }); hh.add(B(0.022, 0.19, 0.004, 0x141414, 0, 0.07, 0, { ink: false })); hh.add(ext(shape([[-0.02, 0], [0, 0.04], [0.02, 0]]), 0.004, 0x141414, 0, 0.16, -0.002, { ink: false }));
-      const mh = piv(g, 0, y, 0.073, { rz: ma }); mh.add(B(0.014, 0.28, 0.004, 0x141414, 0, 0.11, 0, { ink: false }));
-      g.add(C(0.014, 0.014, 0.012, 0x141414, 0, y, 0.078, { rx: PI / 2, seg: 12, t: 0.002 }));
+      const mh = piv(g, 0, y, 0.073, { rz: ma }); mh.add(B(.014,.305,.004,0x302a26,0,.125,0,{ink:false}));
+      g.add(C(.02,.02,.012,K.brassD,0,y,.078,{rx:PI/2,seg:24,t:.002}));
 
       return g;
     },
@@ -1470,16 +1480,22 @@
     },
   });
 
-  const calTex = (day) => tex('himekuri-' + day, 220, 300, (x, w, h) => {
-    paperBG(x, w, h, '#f1eee4', 113, { age: 0.08 });
-    const red = false, ink = '#161414';
-    x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = `bold 15px ${FM}`; x.fillText('다이쇼 15년', w / 2, 20);
-    x.font = `bold 13px ${FS}`; x.fillText('OCTOBER', w / 2, 42);
-    x.font = `bold 120px ${FS}`; x.fillStyle = red ? '#a82a22' : ink; x.fillText(day === 20 ? '20' : '19', w / 2, 128);
-    x.fillStyle = ink; x.font = `bold 22px ${FM}`; vtext(x, '시월', 22, 76, 22); vtext(x, day === 20 ? '이십일' : '십구일', w - 22, 76, 20);
-    x.font = `bold 20px ${FM}`; x.fillText(day === 20 ? '수요일' : '화요일', w / 2, 214);
-    x.font = `11px ${FM}`; x.fillText('음력 9월', w / 2, 246); x.fillText('해 뜸 6시 10분　해 짐 5시 20분', w / 2, 270);
+  const calTex = day => tex('himekuri-'+day,480,664,(x,w,h)=>{
+    paperBG(x,w,h,'#f6edda',113,{age:.11});
+    const ink='#302723', vermilion='#8a2c22';
+    function row(text,y,size,col=ink,font=FM) {
+      x.fillStyle=col; x.textAlign='center'; x.textBaseline='middle';
+      x.font='bold '+size+'px '+font; x.fillText(text,w/2,y);
+    }
+    // The binder covers the first 26 pixels. Keep the year below its lip.
+    row('다이쇼 15년  10월',83,46,ink);
+    row('OCTOBER',143,35,vermilion,FS);
+    x.fillStyle=vermilion;x.fillRect(28,175,w-56,3);
+    row(String(day),310,255,ink,FS);
+    row(day===20?'이십일　수요일':'십구일　화요일',464,47,vermilion);
+    x.fillStyle=vermilion;x.fillRect(28,511,w-56,3);
+    row('음력 9월',551,33);
+    row('해 뜸 6시 10분　해 짐 5시 20분',606,29);
   });
   R('saito-calendar', {
     name: '‘다이쇼 15년 10월 19일’에서 멈춘 일력', room: '5 교수실(斎藤 초상 아래)', kind: 'wall', size: [0.24, 0.36, 0.03],

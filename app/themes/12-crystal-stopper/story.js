@@ -208,7 +208,7 @@ G.registerStory('12-crystal-stopper', (K) => {
         <text x="560" y="606" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="30" fill="${INK}">여보세요?…</text>`) },
 
     // 6. 이튿날 아침 — 잠긴 방에서 사라진 마개
-    { cap: '이튿날 아침, 파리의 잠긴 침실. 벽난로 선반에서 작은 마개만 사라졌다.', svg: () => page(`${DEFS}
+    { cap: '이튿날 아침, 파리의 침실은 여전히 잠겨 있었다. 벽난로 선반의 물건이 하나 빈다.', svg: () => page(`${DEFS}
         <rect width="1600" height="900" fill="url(#sb-dawn)"/><rect width="1600" height="900" fill="#2a2433" opacity=".55"/>
         <g filter="url(#sb-cut)"><path d="M100 160L800 110L1500 160L1500 790L100 790Z" fill="#2a2433"/></g>
         <rect x="140" y="170" width="1320" height="580" fill="#b8b4a8"/>${Array.from({ length: 33 }, (_, i) => `<rect x="${150 + i * 40}" y="170" width="10" height="580" fill="#a9a598"/>`).join('')}
@@ -233,7 +233,7 @@ G.registerStory('12-crystal-stopper', (K) => {
         <rect x="140" y="170" width="1320" height="580" fill="none" stroke="${INK}" stroke-width="16"/>`) },
 
     // 7. 남은 것들
-    { cap: '작은 마개 하나를 둘러싸고, 이상한 흔적들이 남았다.', svg: () => page(`
+    { cap: '창은 닫힌 채였다. 연결문을 사이에 둔 두 방에는 어떤 흔적이 남았을까?', svg: () => page(`
         <rect width="1600" height="900" fill="${SAND}"/>
         ${[[330, 430, 'stopper'], [800, 430, 'phone'], [1270, 430, 'door']].map(([x, y, k], i) => `
           <g filter="url(#sb-cut)"><path d="M${x + 150} ${y + 150}L${x + 240} ${y + 260}" stroke="#5a3a1c" stroke-width="34" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="215" fill="${GOLD}"/></g>

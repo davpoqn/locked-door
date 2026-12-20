@@ -259,7 +259,7 @@ G.registerStory('18-furenzoku', (K) => {
           <g font-size="22" fill="#4a3b2c">${[[150, '소설가'], [295, '시인'], [616, '극작가와 아내'], [800, '가미야마의 아내'], [1230, '하녀'], [1385, '요리사']].map(([x, t]) => `<text x="${x}" y="836">${t}</text>`).join('')}</g></g>`), SEPIA) },
 
     // 5. 그날 일어난 일(1) — 같은 봉투를 들고 온 손님들
-    { cap: '가즈마의 편지엔 없던 이름들. 그들도 ‘우타가와 님 의뢰’ 봉투에 든 표를 들고 왔다.', svg: () => page(hall(`
+    { cap: '가즈마의 편지엔 없던 손님들. 그중에도 ‘우타가와 님 의뢰’ 봉투에서 표를 꺼내는 이들이 있었다.', svg: () => page(hall(`
         <g filter="url(#sb-cut)"><rect x="660" y="330" width="280" height="420" fill="${OYA}"/><rect x="640" y="316" width="320" height="22" fill="${OYAD}"/><rect x="720" y="560" width="160" height="190" fill="#2a2420"/>${[0, 1, 2, 3, 4].map((k) => `<rect x="${672 + k * 54}" y="${352 + (k % 2) * 20}" width="40" height="14" fill="${OYAD}" opacity=".7"/>`).join('')}</g>
         <g filter="url(#sb-cut)"><rect x="300" y="300" width="90" height="120" fill="#5a4330"/><path d="M286 306L345 256L404 306Z" fill="#4a3526"/><circle cx="345" cy="362" r="30" fill="${PAPER}"/><path d="M345 362V340M345 362L362 370" stroke="${INK}" stroke-width="4"/><path d="M340 420v60M352 420v74" stroke="#4a3526" stroke-width="3"/></g>
         <circle cx="800" cy="140" r="260" fill="url(#sb-lamp)" opacity=".55"/><path d="M800 70V120" stroke="${INK}" stroke-width="4"/><path d="M770 120H830L815 150H785Z" fill="${WARM}"/>

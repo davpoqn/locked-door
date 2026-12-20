@@ -524,7 +524,7 @@
 }
 #modal.reading-desk.lockbox :is(.wb-file,.dial-paper) .wb-summary{
   display:block;flex:1;min-width:0;text-align:left;font-weight:700;line-height:1.38;
-  text-wrap:balance;color:#352514
+  text-wrap:wrap;color:#352514
 }
 #modal.reading-desk.lockbox :is(.wb-file,.dial-paper) :is(.wb-fold,.dial-question)::after{
   content:"＋";color:#85551e;flex:none;font-weight:700
@@ -724,6 +724,41 @@
 #modal.case-volume.lockbox .wb-open .fw-link .fw-links button,
 /* These data-slot rows only accept taps. Other trays need drag-and-drop. */
 #modal.case-volume.lockbox .wb-open .fw-press :is(.wb-ledger,.wb-stamps) button{touch-action:pan-y}
+#modal.case-third.lockbox .wb-open .ve-genko .ve-icon{max-width:100%;box-sizing:border-box}
+@media(orientation:landscape) and (min-width:510px) and (max-width:710px){
+  #modal.reading-desk.lockbox :is(.wb-file,.dial-paper) :is(.wb-fold,.dial-question){
+    padding-inline:2px;gap:2px
+  }
+  #modal.reading-desk.lockbox .wb-open .wb-file,
+  #modal.reading-desk.lockbox .dial-paper{padding-inline:3px}
+  #modal.reading-desk.lockbox .wb-open.side-guide .wb-instructions .fw-tip.wb-miss{
+    margin-inline:0;padding-inline:3px;max-width:none
+  }
+}
+#modal.case-third.lockbox .wb-open .ve-genko :is(.fw-rack.books,.fw-bank) button{
+  min-width:0;padding-inline:2px;white-space:normal;word-break:keep-all
+}
+/* Manuscripts travel between the columns. A vertical swipe reads the page. */
+#modal.case-third.lockbox .wb-open .ve-genko :is(.fw-rack.books,.fw-bank) button{touch-action:pan-y}
+#modal.case-third.lockbox .wb-open.case-pan .fw-field :is(.fw-stop,.fw-stop>div,.fw-rack,.fw-bank,button){touch-action:pan-y}
+@media(orientation:portrait) and (max-height:660px){
+  /* Put the time stepper beside the dial, away from the needle's hit area. */
+  #modal.case-third.lockbox .wb-open.case-watch .fw-clock{
+    display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:3px 5px;
+    margin-block:1px;align-items:center
+  }
+  #modal.case-third.lockbox .wb-open.case-watch .fw-clock .fw-tabs{grid-column:1/-1;margin:1px 0}
+  #modal.case-third.lockbox .wb-open.case-watch .fw-clock .fw-face{grid-column:1;grid-row:2/5;width:100%;margin:0}
+  #modal.case-third.lockbox .wb-open.case-watch .fw-clock>.fw-roller{
+    flex-direction:column;grid-column:2;margin:0;padding:3px 1px;gap:2px
+  }
+  #modal.case-third.lockbox .wb-open.case-watch .fw-clock>button{
+    grid-column:2;min-width:0;min-height:44px;padding:2px;white-space:normal;word-break:keep-all;margin:0
+  }
+}
+#modal.reading-desk.lockbox :is(.wb-summary,.wb-file .wb-content p.question-full,.wb-instructions .fw-tip,.lock-msg,.r187-instruction,.i186-help){
+  max-inline-size:none;word-break:keep-all;overflow-wrap:normal;text-wrap:wrap
+}
 #modal.case-volume.lockbox .wb-open .fw-cipher .fw-stop>div:has(button:nth-child(4):last-child){
   grid-template-columns:repeat(4,minmax(0,1fr));gap:3px
 }

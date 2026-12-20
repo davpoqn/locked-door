@@ -41,7 +41,7 @@
     items: {
       bin2: {
         name: '갈색 병(마개 뺀 것)', model: 'morphine-bin', opts: { fill: 'drops', cork: false },
-        look: '엔도의 갈색 병. 마개는 아까 뺐다. 바닥에 몇 방울이 남았다. 라벨에는 그의 글씨 ‘MORPHINUM HYDROCHLORICUM(o.g.)’. 이것이 그의 머리맡에 있으면 누구나 그가 스스로 마셨다고 볼 것이다. 이 병이 그의 것이라는 건 그날 밤 함께 자랑을 들은 하숙인이 말해 줄 것이다.',
+        look: '엔도의 갈색 병. 마개는 아까 뺐다. 바닥에 몇 방울이 남았다. 라벨에는 그의 글씨 ‘MORPHINUM HYDROCHLORICUM<wbr>(o.g.)’. 이것이 그의 머리맡에 있으면 누구나 그가 스스로 마셨다고 볼 것이다. 이 병이 그의 것이라는 건 그날 밤 함께 자랑을 들은 하숙인이 말해 줄 것이다.',
       },
       fushi: { name: '떼어 낸 옹이', model: 'fushi-sen', look: '위가 넓고 아래가 좁은 술잔꼴 옹이. 넓은 쪽을 위로 끼우면 걸려서 아래로 빠지지 않는다.' },
       himo: { name: '잠방이 끈', model: 'sarumata-himo', look: '내 잠방이의 무명 끈. 겨눌 때 썼다. 이것은 내 것이다.' },

@@ -1,0 +1,33 @@
+/* Same notebook as earlier studies. The question uses its whole column.
+   Keep natural wrapping and leave the actions outside the scrolling panel. */
+#modal.wave-three .wp-sheet .wp-copy :is(p,.wp-readout){
+  width:100%;max-width:none;box-sizing:border-box;word-break:keep-all;overflow-wrap:normal;
+  white-space:normal;text-wrap:pretty;letter-spacing:normal;text-align:center;
+}
+#modal.wave-three .wp-copy .wp-readout{color:#204d47;font-weight:700}
+#modal.wave-three .wp-sheet .wp-tool{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,7.4rem),1fr));gap:5px;
+}
+#modal.wave-three .wp-tool .wp-slot,#modal.wave-three .wp-tool .wp-extra{
+  display:flex;align-items:center;justify-content:center;flex-flow:row wrap;
+  gap:1px .45em;text-wrap:pretty;word-break:keep-all;padding:6px 7px;
+}
+#modal.wave-three .wp-tool .wp-extra{grid-column:1/-1;background:#e8d5ab}
+#modal.wave-three .wp-tool .wp-slot:last-child:nth-child(odd),
+#modal.wave-three [data-model=bus] .wp-slot:nth-child(4),
+#modal.wave-three [data-model=loop] .wp-slot,
+#modal.wave-three [data-model=armor] .wp-slot,
+#modal.wave-three [data-model=ray] .wp-slot,
+#modal.wave-three [data-model=focus] .wp-slot:nth-child(3),
+#modal.wave-three [data-model=tide] .wp-slot{grid-column:1/-1}
+#modal.wave-three .wp-sheet .wp-board svg{
+  max-width:none;background:radial-gradient(ellipse at center,#f6e8c5,#e2c998)
+}
+#modal.wave-three .wp-board svg text{pointer-events:none}
+@media (orientation:landscape) and (max-height:540px){
+  #modal.wave-three .wp-sheet {
+    grid-template-columns:minmax(0,1fr) minmax(0,min(49%,84vh));
+    column-gap:12px;
+  }
+  #modal.wave-three .wp-column{box-sizing:border-box;width:100%}
+}

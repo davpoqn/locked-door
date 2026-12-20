@@ -62,8 +62,13 @@ G.Store = (() => {
     if (loaded[kind]) return Promise.resolve(true);
     if (loading[kind]) return loading[kind];
     const opts = { adId: unit(kind), isTesting: !G.RELEASE || !realUnit(kind) };
-    loading[kind] = Promise.resolve().then(()=>kind === 'stage' ? AdMob.prepareInterstitial(opts) : AdMob.prepareRewardVideoAd(opts))
-      .then(() => (loaded[kind] = true), () => false).finally(() => { loading[kind] = null; });
+    // A dropped connection can leave the native preload unresolved. Bound the
+    // shared request as well as its callers so a later tap can retry. A result
+    // arriving after this deadline must not mark a newer slot as loaded.
+    const request = Promise.resolve().then(()=>kind === 'stage' ? AdMob.prepareInterstitial(opts) : AdMob.prepareRewardVideoAd(opts))
+      .then(() => true, () => false);
+    loading[kind] = within(request, 8000).then(ok => (loaded[kind] = ok))
+      .finally(() => { loading[kind] = null; });
     return loading[kind];
   }
   const within = (p, ms) => {

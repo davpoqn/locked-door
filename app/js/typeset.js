@@ -4,15 +4,21 @@ G.Typeset=(()=>{
   const dynamic='#lib-note-lines,#lib-note small,#lib-pg-text,#lib-last-text,#toast,#post-guide,#insp-body,#insp-title,#modal-title,#modal-actions,#todo>span,#study-guide';
   const prose=dynamic+',p,.say,.pcap,.cap,.paper,.lines,.return-place,blockquote,.ev-paper,.ko-sentence,.inq-msg,.bt-discovery,.modal-body,.lock-msg,.fw-guide,.hint-text,.memo-text';
   const excluded='pre,code,textarea,[contenteditable],svg,canvas,.lock-row,.ko-group,.ko-strip,select,option';
-  const deskCopy='#modal.reading-desk :is(.wb-summary,.question-full,.i186-help,.r187-instruction,.fw-tip,.case-month .w-summary)';
+  const deskCopy='#modal :is(.wb-summary,.question-full,.i186-help,.r187-instruction,.fw-tip,.case-month .w-summary,.lock-msg,.wp-question,.wp-notice,.wp-readout,.yr-question,.yr-tip)';
   const labels='button,label,li,dd,dt,summary,h1,h2,h3,h4,.menu-row,.modal-actions,.modal-title,.modal-head,.fw-guide,.fw-tip,.hud-center .case-name,#place-name,.sb-caption,.cast-role';
   // Preserve ordinary spaces, including when the text is copied or read aloud.
   // Priority matters for phrases such as "그 두 쪽의", where groups overlap.
-  const units=/(?:^|[\s(「『“‘"《〈])((?:(?:한두|두세|서너|몇|첫|마지막|스무|(?:열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)?(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|열|스물|서른|마흔|쉰|예순|일흔|여든|아흔|제?\d+(?:[.:,]\d+)*)[ \t]+(?:번|초|분|시간|시|년|월|일|개|명|장|곳|층|쪽|칸|권|점|줄|걸음|마리|대|배|조|살|회|개비|발|벌|송이|자루|통|병|잔|매|가지|쌍|짝|가닥|묶음|다발|마디|끈|매듭|조각|번째|글자|단계|바퀴|거리|발자국|명|구|원|달|차례|cm|mm|km|m|kg|g)[가-힣]{0,6}|(?:그|이|저|지난|어느|같은|다음)[ \t]+(?:밤|날|때|곳|쪽|사람|시각|순간|방|책|장|사건|아침|저녁)[가-힣]{0,5})[,.…!?。！？"'”’」』》〉)]*)(?=$|\s)/gu;
+  const units=/(?:^|[\s(「『“‘"《〈·•\[\]【:：])((?:(?:한두|두세|서너|몇|첫|마지막|스무|(?:열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)?(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|열|스물|서른|마흔|쉰|예순|일흔|여든|아흔|제?\d+(?:[.:,]\d+)*)[ \t]+(?:사람|단위|자리|시선|주소|군데|켤레|그루|치|해|발짝|자루|걸음|마디|더미|가락|포기|바퀴|시간|초|분|시|년|월|일|개|명|장|곳|층|쪽|칸|권|점|줄|마리|대|배|조|살|회|개비|발|벌|송이|통|병|잔|매|가지|쌍|짝|가닥|묶음|다발|끈|매듭|조각|번째|번|글자|단계|거리|발자국|구|원|달|차례|cm|mm|km|m|kg|g)[가-힣]{0,6}|(?:그|이|저|지난|어느|같은|다음)[ \t]+(?:밤|날|때|곳|쪽|사람|시각|순간|방|책|장|사건|아침|저녁)[가-힣]{0,5})(?:[)"'”’」』》〉】\]]+[가-힣]{0,4})?[,.…!?。！？:："'”’」』》〉】)\]]*)(?=$|[\s(·•…:：/“‘「『〈《【\[])/gu;
+  // An action and its short auxiliary form a single reading beat. Keep the
+  // source spaces intact, even in changing instructions and quoted labels.
+  const shortAction=/(?:^|[\s(「『“‘"《〈·•])((?:두 시선[가-힣]{0,4}|[가-힣]{1,4}(?:아|어|여|해|려|춰|펴|봐|워|켜|쥐|며|쳐|라|러|줘|어봐|아봐|춰봐) (?:보세요|봐요|봅시다|보자|볼까요|보시오|주세요|줘요)|몇 (?:엔|분|초|걸음|시|명|번|m)[가-힣]{0,4})[,.…!?。！？"'”’」』》〉)]*)(?=$|[\s·•])/gu;
   function matches(value,more){
     const fixed=[...value.matchAll(units)];
     const start=m=>m.index+m[0].length-m[1].length;
     const end=m=>m.index+m[0].length;
+    for(const m of value.matchAll(shortAction)){
+      if(!fixed.some(f=>start(m)<end(f)&&start(f)<end(m)))fixed.push(m);
+    }
     const rest=[...value.matchAll(more)].filter(m=>!fixed.some(f=>start(m)<end(f)&&start(f)<end(m)));
     for(const m of fixed)m.unit=true;
     return fixed.concat(rest).sort((a,b)=>start(a)-start(b));
@@ -26,7 +32,7 @@ G.Typeset=(()=>{
     for(let n=walk.nextNode();n;n=walk.nextNode()){
       if(!/[가-힣]/.test(n.data)||(!n.data.includes(' ')&&!/[가-힣]{17}/.test(n.data)))continue;
       const el=n.parentElement;
-      if(!el||el.closest(excluded)||!el.closest(prose+','+labels))continue;
+      if(!el||el.closest(excluded)||!el.closest(prose+','+labels+','+deskCopy))continue;
       // Do not rewrite nodes used by the working model or input engine.
       if(el.closest('.fw-work')&&!el.closest(deskCopy))continue;
       nodes.push(n);
@@ -39,7 +45,7 @@ G.Typeset=(()=>{
       const chunks=matches(value,groups);
       if(!button)for(const m of value.matchAll(cipher))chunks.push({0:m[0],1:m[0],index:m.index,strip:true});
       for(const match of chunks.sort((a,b)=>a.index-b.index)){
-        if(button&&!match.unit)continue;
+        if(button&&!match.unit&&!button.matches('.wb-fold,.dial-question'))continue;
         const start=match.index+match[0].length-match[1].length;
         if(start<cursor)continue;
         frag??=document.createDocumentFragment();
@@ -66,6 +72,19 @@ G.Typeset=(()=>{
       });
       for(const el of document.querySelectorAll(dynamic.replace('#todo>span','#todo'))){
         apply(el);watcher.observe(el,{childList:true,subtree:true});
+      }
+      // A retry can replace a tip after the initial modal typesetting pass.
+      // Ignore board redraws and do not rewrite controls containing input.
+      const modal=document.getElementById('modal-body');
+      if(modal){
+        const feedback=new MutationObserver(records=>{
+          const targets=new Set();
+          for(const {target} of records){
+            if(target.isConnected&&target.matches?.(deskCopy))targets.add(target);
+          }
+          targets.forEach(apply);
+        });
+        feedback.observe(modal,{childList:true,subtree:true});
       }
     };
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observe,{once:true});else observe();

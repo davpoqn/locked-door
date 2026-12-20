@@ -18,7 +18,7 @@
 #modal.yr-modal .yr-sheet,#modal.yr-modal button {word-break:keep-all;overflow-wrap:normal;white-space:normal;hyphens:none}
 #modal.yr-modal .yr-sheet button {font-family:inherit;touch-action:pan-y;min-height:44px;cursor:pointer;user-select:none;letter-spacing:normal}
 #modal.yr-modal .yr-copy {text-align:center;min-width:0}
-#modal.yr-modal .yr-question {margin:0;font-size:1.075rem;font-weight:700;text-wrap:balance}
+#modal.yr-modal .yr-question {margin:0;font-size:1.075rem;font-weight:700;text-wrap:pretty;max-width:none;word-break:keep-all}
 #modal.yr-modal .yr-tip {margin:5px 0 0;color:#57503e;font-size:.95rem;text-wrap:pretty}
 #modal.yr-modal .yr-miss {color:#842f1c;font-weight:700}
 #modal.yr-modal .yr-board {position:relative;isolation:isolate;min-width:0;width:100%;margin:auto;user-select:none;-webkit-user-select:none}

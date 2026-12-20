@@ -55,6 +55,34 @@ window.G.Living=(()=>{
     const s=active={room,root,run,reset,resources,t:0,key,burst:-1};
     const own=v=>{resources.add(v);return v};
     if(ballroom)G.CastMotion?.stage(d,root,own,still?null:run);
+    if(c.themeId==='12-crystal-stopper'&&c.n===5){
+      // Daubrecq is only implied under the wine-coloured duvet. Place a
+      // flexible top surface above the existing cover, leaving the pillow,
+      // drawer and original bed pick mesh alone. No face or new clue.
+      const bed=d.entries.find(e=>e.id==='bed'&&model(e)==='daubrecq-bed');
+      if(bed?.group){
+        const cloth=own(new T.PlaneGeometry(1.095,1.36,26,24));
+        cloth.rotateX(-PI/2);
+        const p=cloth.attributes.position;
+        for(let i=0;i<p.count;i++){
+          const x=p.getX(i),z=p.getZ(i),u=x/1.095+.5;
+          const rise=Math.exp(-((z+.064*cos(4*x))**2)/.108);
+          const fold=.021*cos(21*z+3*x)+.012*sin(43*x+11*z);
+          const edge=Math.pow(Math.max(0,sin(u*PI)*cos(z*PI/1.36)),.43);
+          p.setY(i,-.005+edge*(.034+rise*(.16-.081*x)+fold));
+        }
+        cloth.computeVertexNormals();
+        const cover=new T.Mesh(cloth,own(new T.MeshLambertMaterial({color:0x6a1e22})));
+        cover.name='Daubrecq duvet';cover.userData.noPick=true;cover.userData.noMeasure=true;
+        cover.position.set(.32,.79,0).applyQuaternion(bed.group.quaternion).add(bed.group.position);
+        cover.quaternion.copy(bed.group.quaternion);root.add(cover);
+        run.push(t=>{
+          cover.visible=bed.visible;
+          const phase=t*1.54+.19*sin(.42*t);
+          cover.scale.y=.966+.074*(.5+.5*sin(phase+.34*sin(phase)));
+        });
+      }
+    }
     if(witness){
       s.witness=witness(c,d,root,still);
       if(s.witness)reset.push(s.witness.close);

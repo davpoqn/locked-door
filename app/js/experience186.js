@@ -181,6 +181,117 @@ G.Experience=(()=>{
   // Methods of observation shared across stories. Match only the open
   // journal entry. The edition-filtered device table chooses which methods
   // to try first in each room. A match is never a test for a correct pair.
+  // Extra cues are opt-in by room. Choose a way of observing something
+  // already mentioned in the player's own note, never a second object.
+  const localMethods={
+    strand:[/삼끈|토막|잘린 끝|실타래/,'줄 끝의 모양','줄 끝의 모양을 말로 그려 볼까요?'],
+    smoke:[/라이터|꽁초|재떨이|담배를/,'사용한 흔적','놓여 있다는 사실과 사용한 흔적을 구별할 수 있나요?'],
+    personal:[/소지품|담배를|들고 있|주머니에/,'소유와 사용','갖고 있는 사람이 썼다고 볼 근거가 있나요?'],
+    doorway:[/부부의 방|의 방|연결문|돌림쇠/,'드나드는 방향','문을 나서기 전과 후에 어느 쪽을 향하게 되나요?'],
+    foliage:[/잎을|잎이|가지뿐/,'눈에 남는 차이','멀리서도 구별되는 특징이 있나요?'],
+    fallen:[/잎이 하나씩|모래 위|마른 잎/,'떨어지는 자리','떨어진 자리가 달라질 만한 이유가 있나요?'],
+    flank:[/호실|복도 쪽/,'내가 걸어온 쪽','걸어오던 쪽에서 가장 먼저 보인 부분은 무엇인가요?'],
+    handle:[/손잡이|돌림쇠|빗장/,'조작하는 쪽','어느 쪽에서 손을 댈 수 있나요?'],
+    across:[/호실|표찰|복도 쪽/,'마주 보는 위치','등을 대고 서면 정면에는 무엇이 보일까요?'],
+    folds:[/경첩|섬유|감긴/,'접힌 부분','접혀 있을 때 가려지는 부분은 어디인가요?'],
+    rack:[/걸이대|번호판|번호표/,'표시와 실제 자리','적힌 번호와 물건이 놓인 자리를 따로 짚어 볼까요?'],
+    signals:[/신호판|신호종|신호를/,'신호의 단위','어디까지를 한 신호로 읽어야 할까요?'],
+    roster:[/장부|명부|입갱부|일지|대장|출납장/,'기록이 남는 순간','어떤 일이 있어야 여기에 한 줄이 더해지나요?'],
+    fork:[/갈림|갈라지|갈래|샛길|모퉁이|막다른/,'갈림길의 기준','돌아오는 길에도 같은 쪽으로 꺾게 되나요?'],
+    cart:[/탄차|바퀴|수레/,'움직인 방향','밀기 전과 멈춘 뒤의 자리를 가려 볼까요?'],
+    shut:[/철문|방화문|닫힌 문/,'닫힌 뒤의 시야','문이 닫힌 뒤에도 확인할 수 있는 부분은 어디인가요?'],
+    seal:[/봉인|봉한|뜯지 않은|밀봉/,'겉에서 보이는 흔적','열어 보지 않고도 손을 댔는지 알 수 있나요?'],
+    clay:[/점토|진흙/,'흙이 닿은 곳','붙은 부분과 떨어져 나간 부분을 구별할 수 있나요?'],
+    water:[/홈통|물항아리|분수|배수로|샘물|주전자|수면/,'물이 흐르는 방향','물이 흐른다면 어디에 먼저 닿을까요?'],
+    spill:[/쓰러져|기울어|기울인|넘어진/,'기울어진 방향','다시 세워 본다면 어느 쪽이 바닥에 닿았을까요?'],
+    rota:[/반장|작업 명부|번인/,'확인한 사람과 때','이 사람이 직접 확인할 수 있었던 때는 언제인가요?'],
+    stop:[/멈춘|멈춰|정지한|세워 둔/,'멈춰 있던 시점','처음부터 여기에 있었는지 알 수 있나요?'],
+    track:[/레일|갱도|탄벽|갱목/,'길의 양옆','한쪽 벽을 따라 짚어 보면 어디까지 이어지나요?'],
+    tool:[/단도|칼날|곡괭이|쇠망치/,'닿는 면','손으로 잡는 쪽과 물체에 닿는 쪽을 나눠 볼까요?'],
+    burn:[/그을|불탄|타 버린|새까맣게|타지 않/,'불길이 닿은 범위','그을린 정도가 달라지는 경계가 있나요?'],
+    scrape:[/긁어|긁힌|쓸린|쓸려/,'스친 자국','자국을 따라가면 어디서 모양이 달라지나요?'],
+    spacing:[/번째|째 탄차|간격/,'세기 시작한 자리','반대쪽 끝부터 셌을 때도 같은 순서인가요?'],
+    dark:[/어둠|컴컴|어둡|캄캄|어두운|불이 꺼/,'어두울 때의 관찰','눈에 들어온 모습과 다른 감각으로 안 것을 나눠 볼까요?'],
+    pump:[/펌프|터빈|배수/,'작동 전후','작동 중인지 눈이나 귀로 알아볼 수 있나요?'],
+    type:[/타자기|타자한|활자/,'찍힌 자리','같은 글자를 거듭 찍었을 때 위치가 고른가요?'],
+    ledger:[/출납장|장부|대금|판매 기록|주판/,'수량과 거래','적힌 수와 실제로 오간 수를 구별할 수 있나요?'],
+    writing:[/편지|용전|협박장|펜과|붓글씨|필체|글쓰기/,'글을 남긴 순서','처음 쓴 부분과 덧쓴 부분을 구별할 수 있나요?'],
+    ceiling:[/천장|채광창|천장판/,'머리 위의 높이','바닥에 서서 손이 닿을 수 있는 범위인가요?'],
+    shade:[/덧문|그늘|커튼|가리개|가려진/,'가림의 경계','어느 쪽으로 움직이면 가려진 부분이 달라지나요?'],
+    delivery:[/배달|전달|심부름/,'전달 과정','떠난 때와 도착한 때 가운데 직접 본 것은 어느 쪽인가요?'],
+    foot:[/모래|잔디|발자국|발자취/,'지나간 자리','밟은 자리가 남기 쉬운 곳과 지워지기 쉬운 곳이 있나요?'],
+    pane:[/들창|유리창|열어 둔 창|창가|창문|창밖/,'내다본 각도','같은 창이라도 어느 쪽에 서느냐에 따라 무엇이 달라지나요?'],
+    hanger:[/인방|옷걸이|못이|걸어 둔/,'매달 수 있는 높이','손이 닿는 높이와 물건이 걸린 높이를 가늠할 수 있나요?'],
+    dictionary:[/사전|낱말|옛말/,'말의 쓰임','앞뒤 말에 따라 다르게 읽힐 수 있나요?'],
+    wall:[/담 밖|표문|창고|벽감|회칠|벽면/,'경계의 안팎','이쪽에서 확인한 사실만으로 반대편도 설명되나요?'],
+    shore:[/바닷가|물가|해안|파도|바다/,'물가의 경계','물이 닿는 자리와 닿지 않는 자리를 가려 볼까요?'],
+    bearing:[/그림자 끝|용마루|방위|동서남북/,'방향을 재는 자리','어디에 서서 어느 쪽을 바라본 기록인가요?'],
+    tide:[/밀물|썰물|조수|만조|간조/,'물이 드나든 때','물이 들고 난 뒤에도 같은 모습일까요?'],
+    depth:[/우물|물속|아래로 내려/,'깊이의 기준','깊이를 어느 지점부터 가늠할 수 있나요?'],
+    fray:[/잘린 끝|끊긴 토막|올이|섬유/,'끝에 남은 결','끝부분의 올은 어떤 모양인가요?'],
+    loop:[/고리 굴|굴방|주머니 굴|삼끈|실타래/,'되짚을 표식','같은 자리를 다시 지나면 무엇으로 알아볼까요?'],
+    tumble:[/넘어진|떨어진|쓰러진/,'처음 놓인 자리','지금 모양만으로 처음 자리를 알 수 있나요?'],
+    panel:[/연결문|패널|가로대/,'칸의 경계','어느 쪽을 기준으로 칸을 구분했나요?'],
+    lockside:[/빗장|열쇠|금고|잠금쇠|자물쇠/,'손이 닿는 쪽','여닫는 손이 어느 쪽에 있어야 하나요?'],
+    glass:[/술병|유리|투명|병마개/,'겉과 안의 구별','겉면에 있는 것과 안에 든 것을 구별할 수 있나요?'],
+    fabric:[/천에|옷감|의자|담요|베개|옷을/,'닿은 흔적','눌리거나 접힌 자리가 보이나요?'],
+    lightRange:[/가스등|발코니 창|창으로|불빛이/,'빛이 드는 쪽','빛을 등졌을 때와 마주 봤을 때 무엇이 다르나요?'],
+    rest:[/침대|침상|침대보/,'누운 자리의 시야','누운 채로 볼 수 있는 범위는 어디까지인가요?'],
+    perimeter:[/성채|망루|저수조|정문/,'둘레의 기준점','같은 곳에서 출발해 둘레를 따라갈 수 있나요?'],
+    height:[/절벽|벼랑|채광창|관목|저수조/,'위와 아래','바라보는 높이가 달라지면 어디가 가려지나요?'],
+    reach:[/걸상|침상|침대|손이 닿/,'팔이 닿는 거리','몸을 옮기지 않고 손이 닿는 범위는 어디까지인가요?'],
+    clip:[/가위|오린|자른|잘라 낸/,'오려 낸 부분','남은 가장자리를 따라 원래 모양을 짐작할 수 있나요?'],
+    case:[/상자|가방|금고|트렁크/,'들어갈 크기','입구로 들어갈 수 있는 크기와 안쪽의 크기가 같나요?'],
+    emblem:[/황도|문장[이을 ]|잎 벽|장미창|갑옷|왕관/,'되풀이되는 무늬','같은 무늬가 방향만 바뀌어 나타나나요?'],
+    statue:[/석상|불상|좌상|갑옷|로댕|석고상/,'마주 본 방향','어느 면을 정면으로 보고 있나요?'],
+    spring:[/용수철|시연판|탄력|자동인형/,'힘을 놓은 뒤','손을 놓으면 어느 부분이 제자리로 돌아가나요?'],
+    gait:[/발자국|보폭|발 모양|실내화|구두 자국/,'걸음 사이의 간격','기준점을 맞춰 보면 걸음 사이의 간격이 고른가요?'],
+    dust:[/먼지|가루가|발자국/,'흔적의 경계','덮인 부분과 드러난 부분이 어디서 갈리나요?'],
+    circle:[/원형 회랑|회랑|둘레|둥근 고리/,'둘레를 도는 순서','방향을 바꿔도 같은 순서로 지나나요?'],
+    resonate:[/카리용|큰 종|건반|가운데 큰|울림/,'울림의 시작','소리가 시작되는 때와 멎는 때를 구별할 수 있나요?'],
+    gear:[/나침반|인형 시계|톱니바퀴/,'움직이는 기준점','같이 움직이는 부분과 제자리에 있는 부분은 무엇인가요?'],
+    angleOf:[/박힌|구멍|창살|탄흔/,'지나간 각도','한쪽에서 반대쪽으로 곧게 이으면 어느 방향인가요?'],
+    entry:[/창살|창문|문틈/,'통과할 수 있는 폭','보이는 틈과 실제로 통과할 수 있는 폭은 같나요?'],
+    volume:[/서고|표지|책장|도서|책등/,'책을 구별하는 표시','겉을 보고 알 수 있는 것과 읽어야 아는 것을 나눠 볼까요?'],
+    script:[/활자|필적|서체|메모|원고|쪽지/,'글의 앞뒤','앞뒤 문장이 자연스럽게 이어지나요?'],
+    switching:[/개폐기|스위치|전기난/,'작동 범위','상태를 바꾸면 어디까지 영향을 줄 수 있나요?'],
+    lid:[/뚜껑|석관|관 위|관의 /,'열기 전과 후','닫혀 있을 때도 확인할 수 있는 모습인가요?'],
+    music:[/악단|연주|악보|밴드|피아노/,'소리가 이어진 구간','음악이 시작한 때와 끝난 때를 무엇으로 구별하나요?'],
+    mirror:[/삼면경|거울|경대/,'비친 방향','마주 선 모습과 비친 모습의 좌우를 나눠 볼까요?'],
+    dress:[/분갑|화장|가면|가장품|차림/,'바꿀 수 있는 모습','짧은 시간에도 바꿀 수 있는 특징은 무엇인가요?'],
+    corner:[/모퉁이|막다른|골목/,'시야가 꺾이는 곳','어디까지 보이고 어디부터 가려지나요?'],
+    disguise:[/가장품|분장|가발|안경|보자기/,'겉모습의 구성','따로 떼어 낼 수 있는 부분은 무엇인가요?'],
+    signing:[/서명|방명|명부/,'적힌 차례','적힌 순서가 곧 도착한 순서인지 알 수 있나요?'],
+    beam:[/작업등|천장등|갓을 씌운/,'빛이 오는 방향','어느 쪽에서 빛이 오고 어디까지 닿을까요?'],
+    silhouette:[/그림자|윤곽|실루엣|커튼/,'윤곽과 실제 모습','윤곽만으로 구별할 수 있는 특징은 무엇인가요?'],
+    hole:[/옹이|구멍|창살/,'들여다보는 각도','눈을 조금 옮겨도 같은 곳이 보이나요?'],
+    tree:[/나무|나뭇가지|잎이|잎을|나무뿌리/,'가지의 모양','같은 나무를 다른 방향에서도 알아볼 수 있나요?'],
+    press:[/압지|도장|서명|찍힌/,'남겨진 자취','원래 있던 자국과 새로 생긴 자국을 가려 볼까요?'],
+    traffic:[/고오·스톱|정류장|교통순경|택시/,'움직이던 구간','멈춘 동안과 움직인 동안을 따로 짚어 볼까요?'],
+    drift:[/풍선|광고지|떠가는/,'움직인 방향','처음 보인 곳과 마지막으로 보인 곳을 짚을 수 있나요?'],
+    scatter:[/흩날|흩어|날아|뿌려/,'흩어진 범위','한곳에서 퍼졌는지 가늠할 수 있나요?'],
+    schedule:[/정류장|버스|여관|도착|출발/,'도착과 출발','이곳에 머문 시간은 어디까지 확인되나요?'],
+    residue:[/향 그릇|모기향|재떨이|다 타/,'쓰고 남은 부분','남은 부분에서 사용한 정도를 알 수 있나요?'],
+    game:[/바둑|흑돌|백돌/,'놓인 차례','현재 자리만으로 놓인 순서를 알 수 있나요?'],
+    air:[/모기향|환기|바람|냄새/,'공기가 통하는 곳','어느 쪽이 열려 있어야 공기가 통할까요?'],
+    melt:[/냉장고|얼음|녹았|녹아/,'시간에 따른 변화','시간이 흐르면서 크기나 모양이 달라질 수 있나요?'],
+    heat:[/다리미|열기|뜨거|행등/,'열이 남은 때','지금 상태만으로 마지막으로 쓴 때를 알 수 있나요?'],
+    rim:[/입술 쪽|빠진 잔|자리의 잔|잔의 가장자리/,'테두리의 기준점','테두리를 어디부터 한 바퀴 살펴볼까요?'],
+    cup:[/잔에|잔이|자리의 잔|빠진 잔/,'놓인 자리와 생김새','자리를 옮겨도 남는 특징은 무엇인가요?'],
+    place:[/식탁|의자|자리의/,'앉은 방향','마주 앉은 사람이 보면 순서가 어떻게 달라지나요?'],
+    opacity:[/젖빛유리|철망|철창|판문/,'보이는 정도','빛이 들어오는 것과 건너편이 보이는 것을 구별해 볼까요?'],
+    bed:[/침대|침상|이불/,'자리에서의 관찰','일어나지 않고 확인할 수 있는 부분은 어디까지인가요?'],
+    ward:[/호실|표찰/,'문이 이어지는 순서','한쪽 벽을 따라가며 문을 어떤 순서로 만났나요?'],
+    placard:[/표찰|호실/,'글자와 자리','표시를 빼고도 자리를 구별할 수 있나요?'],
+    sequence:[/호실|복도 쪽/,'지나온 방향','오던 길을 되짚으면 어느 쪽에 있는 문인가요?'],
+    clockFace:[/손목시계|시계|분침/,'시각을 읽은 순간','시계가 가리킨 때에 실제로 본 것은 무엇인가요?'],
+    partition:[/칸막이|간병|가리개/,'가려진 쪽','이쪽에서 보이지 않아도 들리는 것이 있나요?'],
+    binding:[/원고|두루마리|서류철/,'묶인 순서','겉에서 보이는 순서와 읽는 순서가 같나요?'],
+    sand:[/모래|이랑|괭이/,'표면을 가르는 선','어느 쪽에서 어느 쪽으로 자국이 이어지나요?'],
+    colour:[/그림물감|염료|팔레|물감/,'색이 남은 곳','색을 묻힌 곳과 옮아간 곳을 구별할 수 있나요?'],
+    candle:[/촛대|양초|새 초와/,'쓰고 남은 길이','처음 모양을 모른 채 사용한 시간을 알 수 있나요?'],
+    imprint:[/먼지 위|눌린|자국/,'겹쳐진 흔적','겹친 자리가 있다면 어느 쪽이 먼저였나요?']
+  };
   const readingMethods={
     timetable:[/시간표|시각표|Bradshaw|운행 도표/,'시각표의 기준','출발할 때와 도착할 때를 어느 칸에서 찾을까요?'],
     dial:[/시계|시침|분침|초침/,'바늘의 위치','바늘이 가리키는 때와 알아내려는 때가 같나요?'],
@@ -284,7 +395,10 @@ G.Experience=(()=>{
     ['다른 가능성','짐작을 빼고도 그대로 남는 사실이 있나요?'],
     ['비교할 기준','두 기록을 같은 기준으로 읽을 수 있나요?'],
     ['관찰과 판단','직접 살핀 내용과 내 판단을 나눠 볼까요?'],
-    ['서로 다른 특징','각 기록에서 유독 눈에 띄는 점은 무엇인가요?']
+    ['서로 다른 특징','각 기록에서 유독 눈에 띄는 점은 무엇인가요?'],
+    ['확인한 순서와 시점','처음 알게 된 때와 직접 확인한 때를 구별할 수 있나요?'],
+    ['별개의 사실','두 내용을 따로 설명해도 어색한 부분이 있나요?'],
+    ['각각의 한계','각각의 기록만 놓고 보면 어디까지 설명되나요?']
   ];
   const methods=Object.values(readingMethods);
   function readNote(preferred,c,id,entry,tier){
@@ -295,7 +409,7 @@ G.Experience=(()=>{
     function choose(page){
       const title=page.name||'',text=page.text||'';
       const start=text.slice(0,100);
-      const match=(rows,value)=>rows?.find(r=>!used.has(r)&&r[0].test(value));
+      const match=(rows,value)=>rows?.find(r=>r&&!used.has(r)&&r[0].test(value));
       const rule=match(preferred,title)||match(preferred,start)||
         match(methods,title)||match(subjects,title)||match(methods,start);
       if(rule)return rule;
@@ -524,23 +638,23 @@ G.Experience=(()=>{
   const devices={
     '01.1.route':['지점을 눌러 잇고 눈금을 미세요.','수첩의 자국과 직접 그린 길을 한 걸음씩 대조하세요.','보폭 대조',["위는 시작, 아래는 끝이에요. 따로 밀어 보세요.","두 증언 사이에 혼자 있던 때가 남나요?"]],
     '02.4.glue':['띠를 골라 자리를 짚고 붙이세요.','앞서 붙인 띠와 끊긴 획이 이어지는지 보세요.','한 띠씩 붙이기',["묶음을 바꿔 가며 고백서의 줄을 포개세요.","한 줄이 맞을 때 다른 줄도 겹치나요?"]],
-    '03.5.lamp121':['등을 기울이고 명부를 넘기세요.','기울이기 전후의 흔적을 수첩과 대조하세요.','기울기 조절',["첫 병을 밀고 받침을 벌려 간격을 바꿔요.","마지막 병이 놓인 때도 기록과 맞나요?"]],
+    '03.5.lamp121':['등을 기울이고 명부를 넘기세요.','기울이기 전후의 흔적을 수첩과 대조하세요.','기울기 조절',["첫 병을 밀고 받침을 벌려 간격을 바꿔요.","마지막 병이 놓인 때도 기록과 맞나요?"],'03-koki','|rack signals roster|fork cart shut|seal clay change|roster dial record|water spill rota|stop track tool|burn track scrape|cart spacing dark|pump signals dial'],
     '04.3.up':['탐침을 옮겨 틈을 재세요.','위치를 바꿔 두 틈의 폭을 비교하세요.','탐침 이동',["천장의 틈을 고르고 두 시계를 맞춰요.","같은 자리에서 보고 들은 일이 모두 성립하나요?"]],
     '05.0.wire':['열차를 바꿔 본 뒤 시각을 찍으세요.','출발과 도착을 수첩의 시간과 대조하세요.','열차별 시각 기록',["거리 숫자를 밀고 속도계 바늘을 돌려요.","도착한 때부터 거꾸로 세면 언제 떠났을까요?"],'05-trent','timetable dial|sight route|worn clothing pair|grass route ground|posture angle|bell latch stairs|number lamp|pair use|swing state lamp|print ink|route travel|print mail|document change|station packet|distance ground shadow|bell dial|angle posture'],
     '06.3.shut':['누르는 높이와 걸쇠를 바꾸세요.','한 번에 하나만 바꿔 휘는 모양을 비교하세요.','빗장 조절',["두 열차의 시각을 맞추고 마차를 밀어 봐요.","마차가 다녀올 시간이 남나요?"],'06-big-bow','|dial time|latch doorstep|walls latch stairs|dim ground|moisture latch side|news witness|mail pair|smell print|timetable pair|lamp angle|theory witness|mail document'],
-    '07.11.third':['그림자 끝을 짚고 눈금을 맞추세요.','하나의 눈금을 고정하고 다른 눈금만 바꿔 보세요.','방위와 거리 조절',["실을 감은 뒤 끝을 쓸어 가닥을 벌리세요.","남은 길이와 끊긴 모양이 모두 맞나요?"]],
+    '07.11.third':['그림자 끝을 짚고 눈금을 맞추세요.','하나의 눈금을 고정하고 다른 눈금만 바꿔 보세요.','방위와 거리 조절',["실을 감은 뒤 끝을 쓸어 가닥을 벌리세요.","남은 길이와 끊긴 모양이 모두 맞나요?"],'07-kotou-no-oni','type ledger|writing latch|ceiling shade swing|surface ledger|writing delivery|foot shade|pane sight|hanger dictionary|wall route|shore wall|bearing shadow tide|bearing depth rope|fray strand loop knot'],
     '08.3.knot3':['끈을 옮겨 두 곳을 겹치세요.','겹치기 전후의 간격을 비교하세요.','간격 대조',["태엽을 감은 때를 바꿔 벨이 울릴 때를 봐요.","벨이 울린 뒤 시계는 얼마나 더 갔나요?"]],
     '09.0.plan':['문패를 놓고 복도의 자를 미세요.','수첩의 기록과 양쪽 문패를 한 줄씩 대조하세요.','문패 배치',["뒤축을 짚고 앞코를 늘려 두 자국을 포개요.","겹친 곳과 따로 남은 곳은 어디인가요?"],'09-greene','quiet smell gap latch sound corridor|state lamp sight|bell gap|steps date|state lamp angle|sound walls|theory time|pages shelf|inside corridor|order document'],
     '10.6.tsurube':['번호를 고르고 레버를 바꿔 재생하세요.','앞뒤 순간을 짚어 빛과 울림을 대조하세요.','레버 설정 · 재생',["돌을 옮겨 놓고 지나온 길을 따라가요.","그 길로 옮기면 어떤 면에 자국이 남을까요?"],'10-toudaiki','intervals dial dim|bell sound|rise stairs|cut turn order|chips edge surface|gauge length cut|model rise turn|force rope|change use'],
     '11.4.drawer':['바퀴를 밀어 가운데 줄을 맞추세요.','탁본을 남기고 바퀴 하나만 바꿔 대조하세요.','가운데 줄 맞춤',["띠지 번호를 보고 셀 묶음만 쟁반에 옮겨요.","같은 번호를 두 번 센 적은 없나요?"]],
-    '12.1.panel':['판자를 짚고 관찰 방식을 바꾸세요.','같은 판자를 두 방식으로 살펴보세요.','판자 대조',["평지를 먼저 옮긴 뒤 방과 창을 움직여요.","각 높이는 어디서부터 잰 값인가요?"]],
-    '13.9.holbein':['낱말을 넘겨 암호 행을 미세요.','수첩에서 본 자리를 같은 열의 글자와 대조하세요.','활자 치환',["보폭을 정하고 마루를 짚어 한 걸음씩 옮겨요.","문턱에 닿는 발이 달라지나요?"]],
-    '14.6.shadow':['사람을 옮기고 불을 켜 보세요.','두 자리에서 그림자가 향하는 쪽을 비교하세요.','위치와 조명 조절',["왼쪽은 정지, 오른쪽은 출발이에요. 당겨 봐요.","멈춰 있던 동안 건널 수 있는 거리는 얼마인가요?"]],
+    '12.1.panel':['판자를 짚고 관찰 방식을 바꾸세요.','같은 판자를 두 방식으로 살펴보세요.','판자 대조',["평지를 먼저 옮긴 뒤 방과 창을 움직여요.","각 높이는 어디서부터 잰 값인가요?"],'12-crystal-stopper','tumble latch|panel lockside|swing sight|glass mail part|fabric lightRange|rest dial|lightRange writing|perimeter route|height gap|bell reach|timetable clip|seal mail packet|case glass'],
+    '13.9.holbein':['낱말을 넘겨 암호 행을 미세요.','수첩에서 본 자리를 같은 열의 글자와 대조하세요.','활자 치환',["보폭을 정하고 마루를 짚어 한 걸음씩 옮겨요.","문턱에 닿는 발이 달라지나요?"],'13-kokushikan','|emblem water|statue pattern stairs|gait spring latch|dust spring|circle emblem|resonate folds spring|gear gauge|angleOf entry|volume script|switching record|lid emblem'],
+    '14.6.shadow':['사람을 옮기고 불을 켜 보세요.','두 자리에서 그림자가 향하는 쪽을 비교하세요.','위치와 조명 조절',["왼쪽은 정지, 오른쪽은 출발이에요. 당겨 봐요.","멈춰 있던 동안 건널 수 있는 거리는 얼마인가요?"],'14-main','|music shade|mirror dress|fork corner|mirror disguise|music signing|beam silhouette|dial wall|hole statue|foot tree|sight pane|press mail|writing dial|dark pane storage|edge height|traffic travel|angleOf news|hole corridor|drift turn|scatter packet'],
     '15.7.train':['눈금을 밀어 열차를 움직이세요.','앞뒤 시각의 선로와 수첩의 시간을 대조하세요.','운행 시각 조절',["지나간 자리와 움직인 방식을 바꿔 봐요.","같은 길을 지나도 남은 흔적이 같나요?"],'15-tomurai','station dial|timetable order|rotate stain|knot boundary rope train|intervals date|steps food|sound rope|timetable flowers order|flowers packet|order date|use stain|station timetable|train sight'],
     '16.3.shoji':['격자를 옮겨 문을 움직이세요.','움직이는 부분을 바꿔 남는 자국을 비교하세요.','격자 이동',["잔을 짚고 시계 둘레를 돌린 뒤 격자를 밀어요.","잔 수가 같아도 시각이 바뀌는 이유는 뭘까요?"]],
     '17.5.route':['동전을 골라 접시에 올리세요.','내가 적은 금액과 접시의 잔액을 대조하세요.','동전과 잔액',["한 번 누르면 한 다발, 길게 밀면 다섯 다발이에요.","옮긴 돈과 남은 돈을 합치면 얼마인가요?"],'17-nisen-douka','call posture|count money|ash doorstep|dial packet|change coin|money shelf|rows pattern notes pages|clothing route|shelf ink|halves coin pattern notes'],
-    '18.10.cup':['잔을 돌리고 자리를 바꾸세요.','두 잔의 테두리를 같은 방향에서 보세요.','잔 위치 교환',["두 끈을 걸고 시계를 밀어 머문 시간을 더해요.","오가는 시간에서 빠진 구간이 있나요?"]],
-    '19.5.genko':['원고를 쌓고 책등의 이음새를 짚으세요.','앞 장의 끝과 다음 장의 시작을 짝지어 보세요.','이음새 대조',["종을 울려 본 뒤 빛과 이름표를 옮겨요.","기억한 박자와 창이 밝아진 때가 함께 맞나요?"]]
+    '18.10.cup':['잔을 돌리고 자리를 바꾸세요.','두 잔의 테두리를 같은 방향에서 보세요.','잔 위치 교환',["두 끈을 걸고 시계를 밀어 머문 시간을 더해요.","오가는 시간에서 빠진 구간이 있나요?"],'18-furenzoku','schedule travel|residue window|dial game|doorway corridor walls air smoke personal witness turn|melt water|heat use|game lockside|fork grass|inside steps|gait steps|rim cup place|schedule route|call chips'],
+    '19.5.genko':['원고를 쌓고 책등의 이음새를 짚으세요.','앞 장의 끝과 다음 장의 시작을 짝지어 보세요.','이음새 대조',["종을 울려 본 뒤 빛과 이름표를 옮겨요.","기억한 박자와 창이 밝아진 때가 함께 맞나요?"],'19-dogura-magura','|opacity bed|ward placard sequence flank handle across corridor|packet clockFace|partition roster|binding script dial|tree foliage fallen sand|colour candle|colour roster|binding imprint|opacity sound']
   };
   // The optional final two fields share the build's existing per-book
   // filter. A row contains room priorities in numerical order. Big Bow
@@ -549,7 +663,7 @@ G.Experience=(()=>{
   for(const [, , , ,book,priorities] of Object.values(devices)){
     if(!book)continue;
     photoBooks.add(book);
-    photoFocus.set(book,priorities.split('|').map(keys=>keys?keys.split(' ').map(key=>readingMethods[key]):[]));
+    photoFocus.set(book,priorities.split('|').map(keys=>keys?keys.split(' ').map(key=>localMethods[key]||readingMethods[key]):[]));
   }
   // [gesture, concise cue, indispensable rule]. A missing rule means the
   // prompt and the labelled controls already state the constraint.

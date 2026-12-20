@@ -28,7 +28,8 @@
   const SMOKE = T.mat(0x3a3a38, { transparent: true, opacity: 0.82 });
   const MIRROR = T.mat(0xaebcc2, { emissive: 0x1a2226 });
   const DARK = T.mat(0x0c0b0a);
-  const GOLD = T.mat(C.gilt), GOLDF = T.mat(C.giltD);
+  const GOLD = T.mat(C.gilt);
+  const GOLDF = new THREE.MeshStandardMaterial({color:0xbc9349, metalness:.27, roughness:.49, flatShading:true});
 
   // ---------- 도우미 ----------
   const grp = (...ps) => { const g = new THREE.Group(); ps.forEach((p) => p && g.add(p)); return g; };
@@ -116,7 +117,18 @@
       lathe([[0.0086, 0], [0.0078, 0.002], [0.0086, 0.004]], gold, 0, 0, 0, { seg: 14, t: 0.0006 }),
       lathe([[0.0086, 0.004], [0.0125, 0.006], [0.015, 0.012], [0.015, 0.02], [0.012, 0.026], [0.006, 0.0295], [0, 0.03]], gold, 0, 0, 0, { seg: 8, t: 0.0009 }),
     );
-    if (o.scratch) g.add(B(0.0005, 0.004, 0.0003, 0x3a3a38, 0.0057, 0.0045, 0.0018, { ink: false, rz: 0.5 }));
+    if (o.scratch) {
+      // The old straight prism disappeared into the taper. Embed the two
+      // lips of a single nick along the actual frosted surface instead.
+      for(const side of [-1,1]){
+        const pts=[[.0028,.72],[.0041,.54],[.0046,.57],[.0061,.21],[.0074,.06]].map(([y,a])=>{
+          const r=.006+.0012*(y-.0015)/.0245+.00009;
+          return new THREE.Vector3(Math.sin(a+side*.026)*r,y,Math.cos(a+side*.026)*r);
+        });
+        const nick=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),12,.000145,5,false);
+        g.add(M(nick,side===1?0x443a31:0xfff6db,0,0,0,{ink:false,shadow:false}));
+      }
+    }
     if (o.seam) g.add(tor(0.0087, 0.00035, 0x6a5a30, 0, 0.032, 0, { rx: PI / 2, ink: false, ts: 16 }));
     if (o.open) {
       g.add(tor(0.0074, 0.0006, 0xb8c4c6, 0, 0.0318, 0, { rx: PI / 2, ink: false, ts: 16 }), Y(0.0062, 0.0062, 0.0008, 0x101010, 0, 0.0322, 0, { ink: false }));
@@ -137,7 +149,7 @@
     c.strokeStyle = 'rgba(60,40,120,.55)'; c.lineWidth = 2; c.beginPath(); c.arc(w / 2, h * 0.82, 18, 0, 7); c.stroke();
     c.fillStyle = 'rgba(60,40,120,.6)'; c.font = '9px monospace'; c.textAlign = 'center'; c.fillText('1911', w / 2, h * 0.83);
   });
-  const packFace = () => tx('mary-face', 128, 128, (c, w, h) => {
+  const packFace = () => tx('mary-face', 176, 158, (c, w, h) => {
     c.fillStyle = '#d9b648'; c.fillRect(0, 0, w, h);
     c.fillStyle = 'rgba(120,80,20,.18)'; for (let i = 0; i < 9; i++) c.fillRect(0, i * 15 + 3, w, 1);
     c.fillStyle = '#5a3a12'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 22px serif'; c.fillText('MARYLAND', w / 2, h * 0.42);
@@ -425,7 +437,17 @@
   R('sample-stopper', {
     name: '견본 수정 마개(가짜 1)', room: '앙기앵 빌라 배선실 / 도브레크 침실', kind: 'hand', size: [0.03, 0.062, 0.03],
     desc: '원작 I·IV·V: "un petit bouchon en cristal, comme on en met aux flacons destinés aux liqueurs" — 여러 면으로 깎인 머리가 "dorée jusqu’à la gorge centrale", 금빛은 바랬고("l’or éteint de ses facettes"), 통짜 크리스털이라 속에 아무것도 없다. 판별 표지 "une éraflure à la base de la tige". 존 하워드에게 보낸 원형 견본. 치수 원문 없음 → 머리 지름 3cm·높이 6.2cm. 상태: o.scratch(기본 켜짐) 줄기 밑동의 작은 긁힘.',
-    build: (o = {}) => stopperG({ scratch: o.scratch !== false, faded: true }),
+    build: (o = {}) => {
+      const g=stopperG({scratch:o.scratch!==false,faded:true});
+      // Only the recentered inspection copy needs to face the hand camera.
+      g.addEventListener('added', function faceEtching() {
+        g.removeEventListener('added', faceEtching);
+        if (g.userData.spaceEntry || !g.userData.propDef) return;
+        g.rotation.set(-0.61, 0.12, 0, 'YXZ');
+        g.position.applyEuler(g.rotation);
+      });
+      return g;
+    },
   });
 
   R('perron-keys', {
@@ -662,10 +684,12 @@
     desc: '원작 II·III: 연필로 휘갈긴 주소 «Monsieur de Beaumont Michel» — 질베르가 쓰기로 약속한 형식. 첫 편지는 클라리스(자크)가 가로챘고, 둘째 편지(«M. de Beaumont (Michel)»)는 "Patron, au secours ! j’ai peur… j’ai peur…". 고증 추정: 감옥에서 몰래 내보낸 거친 종이 봉투(14×9cm)와 쪽지. 상태: o.second 이면 둘째 편지(봉투 + 펼친 쪽지), 기본은 첫 편지의 봉투만.',
     build: (o = {}) => {
       const g = grp();
-      const lines = o.second ? [['M. de Beaumont (Michel)', 'italic 22px cursive', 0.42], ['rue Chateaubriand', 'italic 18px cursive', 0.62], ['Paris', 'italic 18px cursive', 0.78]] : [['Monsieur de Beaumont Michel', 'italic 20px cursive', 0.42], ['rue Chateaubriand', 'italic 18px cursive', 0.62], ['Paris', 'italic 18px cursive', 0.78]];
+      const lines = [[o.second?'M. de Beaumont':'Monsieur de Beaumont','italic 20px cursive',.39],
+        [o.second?'(Michel)':'Michel','italic 22px cursive',.54],
+        ['rue Chateaubriand','italic 18px cursive',.72],['Paris','italic 18px cursive',.86]];
       g.add(envelope(o.second ? 'gil2' : 'gil1', 0.14, 0.09, lines.map(([s, f, y]) => [s, f, y, '#4a4a48']), 0, 0, -0.05, { stamp: true, ry: 0.08, bg: '#ddd2b8' }));
       if (o.second) g.add(leaf('gil2-note', 0.13, 0.1, '#e4dcc6', (c, w, h) => {
-        textLines(c, ['Patron, au secours !', 'j’ai peur… j’ai peur…'], 20, h * 0.35, 46, 'italic 28px cursive', '#4a4a48', 'left');
+        textLines(c, ['Patron,', 'au secours !', 'j’ai peur…', 'j’ai peur…'], 20, 36, 42, 'italic 28px cursive', '#4a4a48', 'left');
         c.strokeStyle = 'rgba(120,110,90,.4)'; c.beginPath(); c.moveTo(0, h * 0.5); c.lineTo(w, h * 0.52); c.stroke();
       }, 0.01, 0.0018, 0.05, { ry: -0.12, col: 0xe4dcc6 }));
       return g;
@@ -679,7 +703,7 @@
       c.fillStyle = '#2a4a7a'; c.font = 'bold 22px serif'; c.textAlign = 'center'; c.fillText('TÉLÉGRAMME', w / 2, 26);
       c.strokeStyle = '#2a4a7a'; c.lineWidth = 1; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(14, 60 + i * 26); c.lineTo(w - 14, 60 + i * 26); c.stroke(); }
       c.font = '9px serif'; c.fillStyle = '#2a4a7a'; c.textAlign = 'left'; c.fillText('Origine : PARIS', 14, 44); c.fillText('Mots : 12', w - 70, 44);
-      textLines(c, ['Ne venez pas au théâtre ce soir.', 'Votre intervention risque', 'de tout perdre.'], 18, 72, 26, 'italic 16px cursive', '#1e1e22', 'left');
+      textLines(c, ['Ne venez pas', 'au théâtre ce soir.', 'Votre intervention', 'risque de tout perdre.'], 18, 72, 24, 'italic 16px cursive', '#1e1e22', 'left');
     }, 0, 0, 0, { col: 0xf0ece0 }),
   });
 
@@ -1172,7 +1196,7 @@
     desc: '원작 II: 이 작품의 최대 복선 — "À portée de ta main, mon bon Prasville ! Tu l’as touché ! Un peu plus, et ça y était… Mais tu es trop bête… Pauvre France !… si je te pince sur le fait… je tire !" 서명 Daubrecq. 손 닿는 탁자 위 봉지(미끼)이자 몸에 지닌 눈(진짜) 양쪽으로 읽힌다. 고증 추정: 13.5×21cm 편지지, 굵은 필체, 접힌 자국.',
     build: () => leaf('daubrecq-letter', 0.135, 0.21, '#f2ece0', (c, w, h) => {
       c.strokeStyle = 'rgba(150,130,100,.35)'; c.beginPath(); c.moveTo(0, h / 3); c.lineTo(w, h / 3); c.moveTo(0, 2 * h / 3); c.lineTo(w, 2 * h / 3); c.stroke();
-      textLines(c, ['À portée de ta main,', 'mon bon Prasville !', 'Tu l’as touché !', 'Un peu plus, et ça y était…', 'Mais tu es trop bête…', 'Pauvre France !…', 'si je te pince sur le fait…', 'je tire !'], 18, 50, 38, 'italic 19px cursive', '#1e1a16', 'left');
+      textLines(c, ['À portée de ta main,', 'mon bon Prasville !', 'Tu l’as touché !', 'Un peu plus,', 'et ça y était…', 'Mais tu es trop bête…', 'Pauvre France !…', 'si je te pince', 'sur le fait… je tire !'], 18, 40, 35, 'italic 19px cursive', '#1e1a16', 'left');
       textLines(c, ['Daubrecq'], w - 30, h - 40, 0, 'italic bold 24px cursive', '#1e1a16', 'right');
     }, 0, 0, 0, { col: 0xf2ece0 }),
   });
@@ -1204,7 +1228,7 @@
     desc: '원작 III: 새벽 4시 의원 랑주루가 지갑에서 1000프랑 지폐 30장을 내주고, 알뷔펙스 후작은 진주 목걸이를 바쳤다 — 도브레크는 공갈범. 원작 IV: 레바흐는 2만 프랑. 고증 추정: 1910년대 방크 드 프랑스 1000프랑권(청·분홍, 약 23×13cm) 30장을 핀으로 묶은 다발, 3줄 진주 목걸이와 금 걸쇠.',
     build: () => {
       const g = grp();
-      const note = tx('billet-1000', 256, 144, (c, w, h) => { c.fillStyle = '#c8d0e0'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(200,120,140,.5)'; c.fillRect(0, h * 0.3, w, h * 0.4); c.strokeStyle = '#3a4a7a'; c.lineWidth = 3; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#2a3a6a'; c.font = 'bold 18px serif'; c.textAlign = 'center'; c.fillText('BANQUE DE FRANCE', w / 2, 30); c.font = 'bold 34px serif'; c.fillText('MILLE FRANCS', w / 2, h / 2 + 12); c.font = '28px serif'; c.fillText('1000', 40, h - 22); c.fillText('1000', w - 40, h - 22); });
+      const note = tx('billet-1000', 310, 162, (c, w, h) => { c.fillStyle = '#c8d0e0'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(200,120,140,.5)'; c.fillRect(0, h * 0.3, w, h * 0.4); c.strokeStyle = '#3a4a7a'; c.lineWidth = 3; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#2a3a6a'; c.font = 'bold 18px serif'; c.textAlign = 'center'; c.fillText('BANQUE DE FRANCE', w / 2, 30); c.font = 'bold 34px serif'; c.fillText('MILLE FRANCS', w / 2, h / 2 + 12); c.font = '28px serif'; c.fillText('1000', 40, h - 22); c.fillText('1000', w - 40, h - 22); });
       for (let i = 0; i < 6; i++) g.add(B(0.23, 0.003, 0.13, 0xc8d0e0, -0.01 + i * 0.002, 0.0015 + i * 0.003, 0, { t: 0.0006, ry: (i - 3) * 0.015 }));
       g.add(flat(0.228, 0.128, tmat('billet-1000', note), 0, 0.0186, 0));
       g.add(B(0.004, 0.02, 0.004, C.steel, -0.1, 0.012, -0.05, { ink: false }));
@@ -1437,8 +1461,22 @@
       const dz = o.open ? 0.24 : 0;
       const dr = grp(B(W - 0.04, 0.1, 0.015, C.mahL, 0, 0, 0, { t: 0.002 }), Y(0.01, 0.008, 0.02, C.brass, 0, 0, 0.015, { rx: PI / 2, t: 0.001 }));
       if (o.open) {
-        dr.add(B(W - 0.06, 0.08, D - 0.04, C.mahD, 0, -0.005, -(D - 0.04) / 2, { t: 0.002 }));
-        if (!o.empty) { dr.add(B(0.18, 0.004, 0.16, C.white, -0.02, 0.0, -0.15, { t: 0.001, ry: 0.3 })); const st = stopperG({ scratch: true, faded: true }); st.rotation.z = PI / 2; st.position.set(0.0, 0.017, -0.15); dr.add(st); }
+        // Build an open tray. The former solid block swallowed the cloth
+        // and stopper even after the drawer had been pulled out.
+        dr.add(B(W-.06,.04,D-.04,C.mahD,0,-.022,-.155,{t:.001}));
+        for(const s of [-1,1]) dr.add(B(.013,.04,.305,C.mahL,s*.163,.015,-.155,{t:.001}));
+        if(!o.empty){
+          dr.add(B(.18,.004,.16,C.white,-.013,0,-.121,{t:.0008,ry:.13}));
+          const st=stopperG({scratch:true,faded:true});
+          st.rotation.z=PI/2; st.position.set(.026,.017,-.096); dr.add(st);
+        }
+        // Only the recentered inspection copy needs to face the inspection camera.
+        g.addEventListener('added', function showTray() {
+          g.removeEventListener('added', showTray);
+          if (g.userData.spaceEntry || !g.userData.propDef) return;
+          g.rotation.set(0.55, 0.1, 0, 'YXZ');
+          g.position.applyEuler(g.rotation);
+        });
       }
       dr.position.set(0, H - 0.08, D / 2 + 0.008 + dz); g.add(dr);
       return g;
@@ -1533,7 +1571,7 @@
       if (o.crumpled) return grp(M(new THREE.IcosahedronGeometry(0.028, 1), 0xf0e8d0, 0, 0.028, 0, { t: 0.0012 }));
       const g = leaf('evidez', 0.135, 0.105, '#f0e8d4', (c, w, h) => {
         c.strokeStyle = 'rgba(120,100,70,.28)'; c.lineWidth = 1; const r = rnd(21); for (let i = 0; i < 14; i++) { c.beginPath(); c.moveTo(r() * w, r() * h); c.lineTo(r() * w, r() * h); c.stroke(); }
-        textLines(c, ['Évidez le cristal à l’intérieur,', 'de manière à laisser un vide', 'qu’il soit impossible', 'de soupçonner.'], 16, 40, 34, 'italic 20px cursive', '#24201c', 'left');
+        textLines(c, ['Évidez le cristal', 'à l’intérieur,', 'de manière à laisser', 'un vide qu’il soit', 'impossible', 'de soupçonner.'], 16, 20, 27, 'italic 20px cursive', '#24201c', 'left');
         c.fillStyle = 'rgba(0,0,0,.0)'; scrawl(c, 16, h - 26, 140, 'rgba(36,32,28,.5)', 4);
       }, 0, 0, 0, { col: 0xf0e8d4 });
       g.rotation.y = 0.06; return grp(g);
@@ -1858,7 +1896,7 @@
     name: '루슬로 자매의 편지', room: '모르트피에르 절벽', kind: 'hand', size: [0.12, 0.002, 0.09],
     desc: '원작 VII·VIII: 맏이(라고 뤼팽이 믿은) 외프라지 루슬로가 써 준 소개 편지 — "Il faut avoir toute confiance dans le porteur de ce mot… Tout est prêt pour la fuite. — Euphrasie Rousselot." 뤼팽은 창살 사이로 던졌다. 실은 의심 많은 맏이 아델라이드가 경고 삼아 동생 이름으로 서명한 것이라 도브레크는 뤼팽을 간파하고 절벽 턱에서 찔렀다(장면은 만들지 않는다). 고증 추정: 12×9cm 연보라 편지지, 노부인의 가늘고 기울어진 필체.',
     build: () => leaf('rousselot', 0.12, 0.09, '#e8e0ec', (c, w, h) => {
-      textLines(c, ['Il faut avoir toute confiance', 'dans le porteur de ce mot…', 'Tout est prêt pour la fuite.'], 14, 44, 30, 'italic 17px cursive', '#3a3040', 'left');
+      textLines(c, ['Il faut avoir', 'toute confiance', 'dans le porteur', 'de ce mot…', 'Tout est prêt', 'pour la fuite.'], 14, 20, 22, 'italic 17px cursive', '#3a3040', 'left');
       textLines(c, ['Euphrasie Rousselot.'], w - 16, h - 30, 0, 'italic 18px cursive', '#3a3040', 'right');
     }, 0, 0, 0, { col: 0xe8e0ec, ry: 0.1 }),
   });
@@ -2052,9 +2090,9 @@
         c.fillStyle = '#f0eadc'; c.fillRect(0, 0, w, h);
         c.strokeStyle = 'rgba(140,120,90,.3)'; c.beginPath(); c.moveTo(0, h / 3); c.lineTo(w, h / 3); c.moveTo(0, 2 * h / 3); c.lineTo(w, 2 * h / 3); c.stroke();
         c.fillStyle = '#26221e'; c.font = 'italic 17px cursive'; c.textAlign = 'left'; c.textBaseline = 'middle';
-        const L = [['Daubrecq a passé la semaine'], ['à l’hôtel Central. Ce matin il a'], ['fait porter ses bagages à la gare'], ['de ', 'Lyon', ' et il a téléphoné qu’on'], ['lui réserve une place de'], ['sleeping-car pour ', 'Nice', '…']];
+        const L = [['Daubrecq a passé'], ['la semaine'], ['à l’hôtel Central.'], ['Ce matin il a fait'], ['porter ses bagages'], ['à la gare de ', 'Lyon'], ['et il a téléphoné'], ['qu’on lui réserve'], ['une place de'], ['sleeping-car pour ', 'Nice', '…']];
         L.forEach((parts, i) => {
-          let x = 16; const y = 60 + i * 34;
+          let x = 16; const y = 36 + i * 34;
           parts.forEach((s, k) => { const wd = c.measureText(s).width; if (k === 1) { if (cut) c.clearRect(x - 2, y - 13, wd + 4, 26); else { c.fillStyle = '#7a2a22'; c.fillText(s, x, y); c.fillStyle = '#26221e'; } } else c.fillText(s, x, y); x += wd; });
         });
       });

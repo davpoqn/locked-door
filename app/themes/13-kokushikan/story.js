@@ -256,7 +256,7 @@ G.registerStory('13-kokushikan', (K) => {
           ${person({ kind: 'woman', x: 1062, y: 612, h: 245, rot: 90, color: '#141018' })}<rect x="1048" y="616" width="170" height="30" rx="8" fill="#b8c8d0"/>
           <ellipse cx="1175" cy="584" rx="150" ry="16" fill="#dff2ff" opacity=".8" filter="url(#sb-kk-blur)"/>` })) },
 
-    { cap: '그날부터 성관의 종과 시계와 갑옷이, 차례로 사람을 노리기 시작했다.', dark: true, svg: () => page(DEF + triptych()) },
+    { cap: '그 뒤로도 성관에서는 누구의 손도 닿지 않은 듯한 일들이 잇따랐다.', dark: true, svg: () => page(DEF + triptych()) },
 
     { cap: '남은 것은 이상한 흔적들. 관자놀이의 무늬, 오렌지 하나, 쪽지 한 장.', svg: () => page(`${DEF}
         <rect width="1600" height="900" fill="${BG}"/>

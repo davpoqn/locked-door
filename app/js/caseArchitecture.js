@@ -845,7 +845,424 @@ G.CaseArchitecture=G.CaseArchitecture||(()=>{
       }
     }
   }
+  // Below the sea, the pump and the cage share the same cast-iron feed.
+  // The rail line and its points remain clear along the whole floor.
+  function mainPipe(v,x,y,w){
+    v.timber(x,y,w,.123,.108,.092,0x413e36);
+    v.timber(x,y+.033,w,.072,.127,.019,0x594d3d);
+    v.timber(x,y+.088,w,.006,.13,0,0xa78058);
+    for(let b=x+.145;b<x+w-.101;b+=1.76){
+      v.timber(b,y-.027,.081,.177,.147,.134,0x282728);
+      v.timber(b+.013,y-.026,.015,.175,.151,0,0x7b6444);
+      for(const d of [.002,.104])v.timber(b+.036,y+d,.019,.019,.154,.01,0x896d4c);
+    }
+  }
+  function pitGate(p,W,D){
+    const h=p.bay(W,D,2);
+    // The wagons disappear into a coal-dark recess at the end of the track.
+    h.timber(1.11,.008,4.344,3.202,.037,.026,0x19191b);
+    for(let i=0;i<11;i++)h.timber(1.16+i*.385,.017,.362,3.133,.05,0,p.pick([0x2c2624,0x302723,0x352e29]));
+    for(const x of [1.065,3.116,5.263]){
+      h.timber(x,0,.238,3.151,.135,.132,0x423125);
+      h.timber(x+.027,.01,.017,3.133,.138,0,0x755440);
+      for(const y of [.296,2.749])h.timber(x-.018,y,.274,.103,.153,.15,0x383537);
+    }
+    h.timber(.95,3.132,4.685,.237,.152,.148,0x433326);
+    for(const v of [p.bay(W,0,3),p.bay(0,D,1)]){
+      mainPipe(v,.027,3.024,D-.054);
+      for(let i=0;i<6;i++){
+        const x=.265+i*2.781;
+        v.bevel(x,4.56,x+.94,3.19,.029,.055,0x181920);
+        v.bevel(x+.94,3.19,x+1.512,3.19,.03,.053,0x181920);
+      }
+    }
+  }
+  function drinkingPlace(p,W,D){
+    const v=p.bay(0,D,1);
+    // Salt and damp below a riveted ventilation panel. No tracks near the lamp.
+    for(const x of [.408,1.891,3.885,4.786]){
+      v.timber(x,.005,.094,2.166,.076,.073,0x44352c);
+      for(const y of [.233,1.622])v.timber(x-.009,y,.112,.142,.093,.082,0x262326);
+    }
+    v.timber(.267,1.964,4.556,.156,.112,.108,0x513d2e);
+    v.timber(2.27,1.305,1.482,.45,.066,.035,0x212122);
+    v.frame(2.254,1.288,1.514,.483,.032,.083,0x58483c);
+    for(let j=0;j<7;j++)v.timber(2.302,1.353+j*.05,1.402,.023,.082,.028,0x534b3f);
+    for(let i=0;i<46;i++){
+      const x=.327+p.random()*4.35;
+      v.timber(x,.064,p.random()*.038+.009,.05+p.random()*.434,.04,0,p.pick([0x363638,0x3f3830,0x372b25]));
+    }
+  }
+  function pumpHall(p,W,D){
+    const v=p.bay(0,0);
+    for(const y of [3.34,3.564])mainPipe(v,.072,y,W-.15);
+    for(const x of [2.55,3.31,6.495]){
+      v.timber(x,.16,.135,3.232,.119,.117,0x48403a);
+      v.timber(x+.028,.163,.024,3.227,.123,0,0x796852);
+      for(const y of [.232,1.864,3.215])v.timber(x-.032,y,.199,.093,.147,.142,0x252427);
+    }
+    const h=p.bay(W,D,2);
+    mainPipe(h,.034,2.256,W-.062);
+    for(const x of [1.32,3.59,5.86,8.13,10.4,12.67]){
+      h.timber(x,.036,.042,2.223,.046,.033,0x272726);
+      h.timber(x-.2,2.094,.442,.051,.114,.092,0x44382b);
+    }
+  }
+  function accountOffice(p,W,D){
+    // The typists face the row of windows; old day books stay on the return
+    // wall, out of the gap between the sales ledger and the letter.
+    const v=p.bay(0,D,1);
+    v.timber(.514,.032,3.612,.399,.132,.106,0x443125);
+    for(let i=0;i<4;i++)v.frame(.565+i*.892,.094,.832,.244,.022,.155,0x63432c);
+    v.timber(.53,.428,3.576,1.591,.066,.043,0x3e302b);
+    v.frame(.514,.414,3.612,1.62,.057,.138,0x60402c);
+    for(let i=0;i<4;i++){
+      const y=.462+i*.379;
+      v.timber(.554,y,3.517,.039,.133,.088,umber);
+      for(let j=0;j<23;j++){
+        if(p.random()<.12)continue;
+        const x=.64+j*.147,h=.257+p.random()*.071;
+        v.timber(x,y+.04,.121,h,.113,.044,p.pick([0x685542,0x44322c,0x52473c,0x776451,0x4e5852]));
+        v.timber(x+.021,y+.103,.08,.061,.116,0,0xa79978);
+        v.timber(x,y+.061,.121,.009,.116,0,0x947e58);
+      }
+    }
+    v.timber(.478,2.024,3.68,.071,.15,.116,oak);
+    const rear=p.bay(W,D,2);
+    pigeonholes(p,rear,4.57,1.158,2.641,6,3,[0xbaa583,0xc8b693,0x826f56]);
+    for(let i=0;i<3;i++)p.bay(0,0).timber(.802+2.5*i,2.443,1.396,.079,.127,.123,0x644530);
+  }
+  function bathingBeach(p,W,D){
+    // The striped screens are set back beyond the dry edge of the beach.
+    // The sand, the blade, the swimmers and the exact burial pit stay clear.
+    const v=p.bay(W,D+1.174,2),a=v.at;
+    // Wooden decking on the landward side. Return both woven sides of
+    // each shelter so the screens keep their depth from an oblique angle.
+    for(let k=0;k<12;k++)v.timber(4.064+k*.754,.009,.743,.098,.673,1.462,p.pick([0x634e3b,0x705740,0x7b664f]));
+    for(let i=0;i<4;i++){
+      const x=4.2+i*2.24,c=[0x52697a,0x87604a,0x637a71,0x506476][i];
+      for(const u of [x,x+1.993])v.timber(u,.002,.067,2.122,.094,.089,0x756148);
+      for(let j=0;j<10;j++){
+        const u=x+.057+j*.195,tint=j%2?0xc9b686:c,b=1.869;
+        p.face(a(u,.121,.041),a(u+.195,.124,.041),a(u+.195,b,.041),a(u,b,.041),tint,.53,.85);
+        p.face(a(u,b,.041),a(u+.195,b,.041),a(u+.195,2.192,-.66),a(u,2.192,-.66),tint,.96,.96);
+        v.timber(u,1.742,.194,.125,.103,.022,tint);
+      }
+      for(const u of [x+.035,x+1.963])p.face(a(u,1.877,.043),a(u,2.192,-.666),a(u,.105,-.666),a(u,.105,.043),c);
+    }
+    // A low wooden groyne offshore; broken heights and a dark wet band.
+    // It neither enters the sand nor points to the buried weapon.
+    const sea=p.bay(0,-2.476);
+    for(let j=0;j<12;j++){
+      const u=12.973+j*.328,h=.17+p.random()*.267;
+      sea.timber(u,.005,.236,h,.126,.222,0x554737);
+      sea.timber(u,.005,.236,.092,.129,.206,0x343832);
+      sea.timber(u-.006,h-.016,.248,.031,.134,.244,0x8f826a);
+      if(j<11)sea.timber(u+.227,.039,.113,.083,.035,.051,0x5b5549);
+    }
+  }
+  function promontory(p,W,D){
+    // A distant broken ridge at the landward end. The shrine, four
+    // timed rocks and sun-shadow measurements get no extra silhouettes.
+    const v=p.bay(-1.65,D,1),a=v.at;
+    let top=1.036,cut=.125,split=.23;
+    for(let i=0;i<26;i++){
+      const x=.15+i*.564,x1=x+.564,next=.699+.44*Math.sin(i*.37)+p.random()*.41;
+      const depth=p.random()*.9,k=.224+.22*p.random();
+      const ledge=(u,h,t,s)=>[
+        a(u,.001,t+.073),a(u,h*s,t+.046),a(u,h*(s+.066),t-.097),a(u,h*.672,t-.344),
+        a(u,h*.706,t-.502),a(u,h,t-.607),a(u,h+.118,t-1.452)
+      ];
+      const l=ledge(x,top,cut,split),r=ledge(x1,next,depth,k);
+      for(const [j,c] of [[0,0x5d594e],[1,0x948d78],[2,0x6e695b],[3,0x9e977e],[4,0x676654],[5,0x6a714d]]){
+        const grad=.71+p.random()*.24;
+        p.face(l[j],r[j],r[j+1],l[j+1],c,grad*.87,grad);
+      }
+      top=next;cut=depth;split=k;
+    }
+    // Low, wind-bent marram along the distant shoreline.
+    const far=p.bay(0,-.823);
+    for(const u of [1.2,1.82,2.4,4.02,4.68,7.1,20.1,22.9,23.47,24.34,25.3,25.82]){
+      for(let j=0;j<12;j++){
+        const x=u+p.random()*.58,h=.113+p.random()*.25;
+        far.bevel(x,.002,x+.105+p.random()*.242,h,.021,.011+j*.014,p.pick([0x5a6443,0x8d845b,0x666e4a]));
+      }
+    }
+  }
+  function villa(p,W,D){
+    // Continue the stained-glass colours in a shallow rail above the service
+    // door. The actual garden door, glass partitions and stair remain operable.
+    const v=p.bay(0,0);
+    v.timber(4.642,2.62,3.113,.109,.085,.073,walnut);
+    v.timber(4.641,2.651,3.117,.016,.091,0,gilt);
+    for(const u of [4.754,5.182,6.997,7.398]){
+      v.timber(u,.102,.183,2.529,.063,.058,0x634531);
+      v.timber(u+.024,.254,.137,2.207,.066,0,0x835e3e);
+      v.timber(u-.025,2.44,.233,.177,.09,.077,0x5a391f);
+      const pt=v.at;
+      p.face(pt(u+.015,2.527,.094),pt(u+.09,2.453,.094),pt(u+.165,2.527,.094),pt(u+.09,2.608,.094),0x68877d);
+      v.timber(u-.036,.069,.255,.138,.085,.073,oak);
+    }
+    // Smoke-coloured damask on the inner wall facing the supper table.
+    const side=p.bay(0,D,1);
+    for(const u of [.428,1.536,2.644]){
+      side.timber(u,1.188,.725,1.303,.04,.036,0x414c47);
+      side.frame(u,1.188,.725,1.303,.034,.073,oak);
+      side.frame(u+.075,1.263,.575,1.153,.01,.054,0xad915a);
+      for(const d of [-1,1]){
+        side.bevel(u+.361,1.38,u+.361+d*.196,1.878,.012,.056,0xb59e75);
+        side.bevel(u+.361,2.302,u+.361+d*.196,1.878,.012,.056,0xb59e75);
+      }
+    }
+  }
+  function servants(p,W,D){
+    // The letter and the back of the chair are both evidence.
+    const rack=p.bay(0,D,1);
+    rack.timber(.383,1.774,2.315,.083,.129,.119,umber);
+    for(const x of [.487,.856,1.225,1.594,1.963,2.332]){
+      rack.timber(x,1.79,.059,.039,.157,.068,0x5a4430);
+    }
+    for(const [x,w,h,c] of [[.456,.354,.696,0xbeb7a8],[.841,.36,.63,0x92929b],[1.909,.532,.823,0xc1b7a0]])folded(p,rack,x,1.802,w,h,.149,c,0x676d73);
+    // Leave the metal bedstead exposed and keep the folded linen on its rail.
+  }
+  function prefecture(p,W,D){
+    const v=p.bay(0,0);
+    // Filing bays flank the office desk, not the window used for transmitted light.
+    pigeonholes(p,v,.491,1.381,2.432,6,4,[0xad9671,0x7b6951,0x877356,0xbba586]);
+    pigeonholes(p,v,3.01,1.381,1.635,4,4,[0xbea783,0x94795a,0x847868]);
+    const s=p.bay(W,D,2);
+    s.timber(.072,2.788,W-.144,.139,.093,.085,0x6c4932);
+    s.timber(.072,2.832,W-.144,.014,.095,0,gilt);
+    for(const x of [3.17,4.26,5.35]){
+      s.timber(x,1.37,.853,1.094,.058,.043,0x484c40);
+      s.frame(x,1.37,.853,1.094,.05,.082,0x765036);
+      s.frame(x+.08,1.45,.693,.934,.013,.064,0x97805a);
+    }
+  }
+  // Leaded, pointed lancets. These are decorative recesses, with no crests,
+  // numbers, lights or shapes copied from the family seal and its puzzle.
+  function lancet(p,v,x,y,w,h,depth,stone,inside){
+    const a=v.at,half=w*.5,rise=w*.726,shoulder=y+h-rise;
+    v.timber(x-half,y,w,h-rise,depth,.033,inside);
+    for(const sign of [-1,1]){
+      let prev=x+sign*half,b=shoulder;
+      v.timber(prev-.041,y,.082,h-rise,depth+.046,.085,stone);
+      for(let i=1;i<=7;i++){
+        const t=i/7,pt=x+sign*half*(1-t*t),top=shoulder+rise*(1.356*t-.356*t*t);
+        p.face(a(x,b,depth),a(prev,b,depth),a(pt,top,depth),a(x,top,depth),inside,.8,.8);
+        v.bevel(prev,b,pt,top,.082,depth+.05,stone);
+        v.bevel(prev-sign*.063,b-.032,pt-sign*.047,top-.046,.014,depth+.009,0x332e28);
+        prev=pt;b=top;
+      }
+    }
+    v.timber(x-.037,y,.074,h-.054,depth+.028,.055,stone);
+    v.timber(x-half-.11,y-.085,w+.22,.096,depth+.079,depth+.071,stone);
+  }
+  function castle(p){
+    const facade=p.bay(0,2.4);
+    // The side bays were black above the shutters. Continue the stone
+    // courses there; the rose glass and the entrance crest remain original.
+    for(const x of [1.591,4,14.41,16.61])lancet(p,facade,x,5.224,1.198,2.878,.103,0x817665,0x303a3d);
+    for(const [x,w] of [[.053,6.244],[11.653,6.294]]){
+      for(const y of [4.138,8.434]){
+        facade.timber(x,y,w,.159,.136,.123,0x776957);
+        facade.timber(x,y+.138,w,.052,.166,.151,0xaa9779);
+      }
+    }
+    const v=p.bay(6.4,3.8);
+    // Ribbed masonry on the blank panels under the wheel window.
+    for(const x of [.96,2.6,4.24]){
+      lancet(p,v,x,.941,.826,2.477,.174,0x967e67,0x504943);
+      for(let j=0;j<8;j++)v.timber(x-.366,1.069+j*.187,.732,.021,.186,.01,0x685d51);
+    }
+  }
+  function belfry(p,W,D){
+    const v=p.bay(W,D,2);
+    // Keep the clavier, the dagger and the circular high windows uncovered.
+    for(const x of [.61,1.63,2.54,5.46,6.37,7.39]){
+      v.timber(x-.111,.19,.222,3.004,.09,.072,0x523220);
+      for(let j=-1;j<=1;j++)v.timber(x+j*.055-.014,.437,.028,2.56,.107,.033,0x775337);
+      for(const y of [.18,3])v.timber(x-.179,y,.358,.215,.134,.13,0x433127);
+    }
+    for(const x of [.201,5.071]){
+      v.timber(x,3.19,2.728,.153,.13,.108,oak);
+      v.timber(x,.242,2.728,.057,.122,.119,0x6f513c);
+      for(let i=0;i<24;i++)v.timber(x+.048+i*.112,.317,.017,2.871,.063,.03,0x715440);
+    }
+  }
+  function nave(p,W,D){
+    // Opposite the stage. No extra shafts of light on the white garments.
+    const v=p.bay(W,D,2),east=p.bay(W,0,3);
+    for(const x of [1.66,4.198,6.738,9.27,11.812,14.35])lancet(p,v,x,2.281,1.563,4.931,.054,0x865f4c,0x534044);
+    for(const x of [6.671,9.396,12.121])lancet(p,east,x,2.281,1.563,4.931,.054,0x865f4c,0x534044);
+    for(const [wall,x,len] of [[v,.04,W-.08],[east,5.18,D-5.21]]){
+      wall.timber(x,2.035,len,.143,.083,.08,walnut);
+      wall.timber(x,2.109,len,.02,.085,0,0xa88b52);
+    }
+  }
+  function reception(p,W,D,H){
+    ballroom(p,W,D,H);
+    // Brass palms on the panel at either side of the curtain, with the
+    // guest list and the printed music left in their existing light.
+    const v=p.bay(W,D,2),front=p.bay(0,0);
+    for(const x of [1.42,W-1.42]){
+      const centre=x,base=2.141;
+      for(let j=-4;j<=4;j++){
+        const a=j*.228,len=.49-.031*Math.abs(j),u=centre+Math.sin(a)*len,y=base+Math.cos(a)*len;
+        v.bevel(centre,base,u,y,.018,.099,0xb88946);
+        v.bevel(u,y,u+Math.sin(a)*.189,y+Math.cos(a)*.189,.074,.098,0x916739);
+      }
+      v.timber(x-.173,base-.117,.346,.106,.115,.109,0x65462b);
+      v.timber(x-.118,base-.027,.236,.036,.107,.08,gilt);
+    }
+    for(const u of [1.83,4.029,4.557,6.999]){
+      folded(p,front,u,3.061,.235,2.746,.102,0x612937,0x9c7446);
+      front.timber(u-.024,1.443,.283,.056,.125,.045,gilt);
+    }
+    front.timber(1.741,3.041,5.495,.122,.16,.148,oak);
+    front.timber(1.749,3.099,5.481,.012,.162,0,gilt);
+  }
+  function auditorium(p,W,D){
+    // An open pleated stage travelling curtain frames the wedding dais.
+    const v=p.bay(0,0);
+    for(const x of [.467,11.845]){
+      const edge=x<1?1:-1;
+      for(let k=0;k<8;k++){
+        const u=x+.674*k;
+        folded(p,v,u,4.751,.678,4.51-.024*Math.cos(k*.63),.092,0x69343a,0x9c7d4e);
+        v.timber(u,4.618,.679,.14,.138,.092,0x59202c);
+      }
+      const x1=edge===1?x+5.415:x-.151;
+      v.timber(x1,.128,.144,4.832,.122,.108,0x493626);
+      v.timber(x1-.061,4.458,.266,.204,.149,.126,0x92714c);
+    }
+    v.timber(.178,4.742,W-.356,.206,.181,.17,walnut);
+    v.timber(.158,4.886,W-.316,.085,.221,.209,0x946940);
+    v.timber(.187,4.779,W-.374,.017,.186,0,gilt);
+  }
+  function villageInn(p){
+    const wall=p.bay(0,0);
+    wall.timber(.173,1.478,3.273,.067,.125,.118,0x523928);
+    for(const x of [.382,1.688,3.194])wall.timber(x,.861,.068,.633,.077,.056,0x64422f);
+    // Stacks of plain bowls on the high back shelf.
+    for(const u of [1.819,2.066,2.311,2.858]){
+      const n=2+Math.floor(p.random()*4);
+      for(let k=0;k<n;k++){
+        const h=1.548+k*.054,a=wall.at;
+        p.face(a(u+.022,h,.109),a(u+.168,h,.109),a(u+.194,h+.052,.117),a(u-.005,h+.052,.117),0xa19b85,.51,1.01);
+        wall.timber(u-.005,h+.046,.199,.009,.122,.116,0xbdb39e);
+      }
+    }
+    wall.timber(.155,.056,3.289,.131,.059,.047,0x513426);
+    folded(p,wall,1.276,1.486,.344,.509,.132,0x888775,0x514f46);
+  }
+  // The rails are outside the walkable rectangle. The stop timetable, road,
+  // stone monument and luggage stay clear from both directions.
+  function ruralRail(p,v,start,n){
+    for(let i=0;i<=n;i++){
+      const x=start+1.597*i,h=.893+p.random()*.084;
+      v.timber(x,.002,.097,h,.122,.096,p.pick([0x644e36,0x635240,0x584836]));
+      v.timber(x-.003,h-.033,.103,.035,.127,.105,0x524133);
+      for(const y of [.248,.642]){
+        if(i<n)v.bevel(x+.031,y,x+1.663,y+.014,.091,.089,0x796246);
+        v.timber(x+.037,y,.021,.021,.127,.014,0x302c23);
+      }
+      if(i<n)for(let j=0;j<7;j++){
+        const u=x+.125+p.random()*1.402;
+        v.bevel(u,.006,u+.071,.13+p.random()*.189,.029,.18+j*.018,p.pick([0x626c43,0x666d4d,0x7c8052]));
+      }
+    }
+  }
+  function busShelter(p,W,D){
+    ruralRail(p,p.bay(0,-.476),5.672,6);
+    ruralRail(p,p.bay(W,D+.412,2),.23,4);
+    // Tuck a second fence line behind the waiting shed, without crossing
+    // the torii approach or suggesting a new route through the scene.
+    ruralRail(p,p.bay(W+.517,0,3),1.114,5);
+  }
+  function ruralRoad(p,W,D){
+    ruralRail(p,p.bay(-.491,D,1),.532,7);
+    ruralRail(p,p.bay(0,-.521),1.21,5);
+    // Low timber curb behind the roadside grass.
+    const v=p.bay(W+.604,0,3);
+    for(let i=0;i<6;i++){
+      const x=4.192+i*1.821;
+      v.timber(x,.007,.113,.602,.107,.094,0x635746);
+      for(const y of [.109,.29,.466])v.timber(x,y,1.815,.139,.081,.065,0x706250);
+    }
+  }
+  function lodging(p,W,D){
+    // A shallow ventilating ranma on the long wall facing the inner rooms.
+    const v=p.bay(0,0);
+    for(let i=0;i<6;i++){
+      const x=.051+i*1.82;
+      v.timber(x,2.093,1.709,.476,.033,.026,0x34302b);
+      v.frame(x,2.093,1.709,.476,.042,.078,0x6a4930);
+      for(let j=0;j<15;j++)v.timber(x+.103+j*.106,2.136,.021,.387,.053,.034,0x87603d);
+      v.timber(x+.031,2.32,1.643,.027,.064,.035,0x916c45);
+      v.timber(x-.018,.047,.068,2.548,.089,.082,0x5a422f);
+    }
+    v.timber(.007,2.556,W-.014,.102,.097,.094,0x513421);
+    v.timber(.007,.127,W-.014,.086,.065,.058,0x5d412d);
+  }
+  function isolation(p,W,D,H,mirror=false){
+    // One room appears both at dawn and after dark. Keep the same joints
+    // and finish on both visits. Never cover the actual knocking panel.
+    const side=mirror?p.bay(W,0,3):p.bay(0,D,1);
+    const x=mirror ? .208 : 1.864;
+    const wall=p.bay(0,0);
+    for(const v of [side,wall]){
+      const u=v===wall ? .187 : x;
+      v.timber(u,3.134,1.563,.098,.187,.037,0x3a494e);
+      v.timber(u,3.163,1.563,.021,.194,0,0x6e7871);
+      for(let j=0;j<5;j++)v.timber(u+.131+j*.32,3.108,.047,.144,.2,.047,0x435056);
+    }
+    // Same lime wash and irregular hairline cracks on the return visit.
+    let seed=mirror?194:191;
+    const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    for(let i=0;i<18;i++){
+      const u=x+.023+rand()*1.47,v=2.855+rand()*.252;
+      side.bevel(u,v,u+.003,3.146,.002+rand()*.003,.155,0x687677);
+    }
+    for(const [left,top,n] of [[.87,1.479,8],[.745,1.19,4],[.523,1.086,3]]){
+      let u=x+left,v=top;
+      for(let i=0;i<n;i++){
+        const next=u+(i%2?-.055:.011)-.034*rand(),y=v-.041-rand()*.038;
+        side.bevel(u,v,next,y,.003+rand()*.001,.155,0x434f52);
+        u=next;v=y;
+      }
+    }
+    side.timber(x,.085,1.566,.105,.18,.029,0x344245);
+    // A high air return over the bed. No new openings at eye height.
+    side.timber(x+.306,2.256,.86,.352,.173,.022,0x333c3d);
+    side.frame(x+.29,2.236,.892,.392,.028,.201,0x5e6b68);
+    for(let i=0;i<9;i++)side.timber(x+.333,2.288+.035*i,.807,.017,.192,.021,0x76817d);
+  }
+  function ward(p,W,D,H){
+    // The entire tiled wall above each door is also touchable. Keep the
+    // return grilles flush with the ceiling instead of skinning the walls.
+    const v=p.bay(0,0),a=v.at;
+    const pane=(x,z,w,d,y,c)=>p.face(a(x,y,z),a(x+w,y,z),a(x+w,y,z+d),a(x,y,z+d),c);
+    for(const z of [.421,D-.421]){
+      v.timber(.016,H-.057,W-.032,.056,z+.036,.072,0x465052);
+      pane(.016,z-.012,W-.032,.024,H-.059,0x727267);
+      for(let i=0;i<10;i++){
+        const x=.366+1.82*i,t=z<D/2?z:z-.427;
+        pane(x,t+.068,1.088,.291,H-.005,0x6e766f);
+        pane(x+.028,t+.095,1.032,.237,H-.008,0x364141);
+        for(let j=0;j<5;j++)pane(x+.037,t+.108+j*.045,1.014,.024,H-.012,0x797b6a);
+      }
+    }
+  }
   const plans={
+    '3.1':pitGate,'3.5':drinkingPlace,'3.9':pumpHall,
+    '7.0':accountOffice,'7.5':bathingBeach,'7.10':promontory,
+    '12.0':villa,'12.4':servants,'12.12':prefecture,
+    '13.1':castle,'13.6':belfry,'13.10':nave,
+    '14.1':reception,'14.5':auditorium,'14.13':villageInn,
+    '18.0':busShelter,'18.7':ruralRoad,'18.8':lodging,
+    '19.1':isolation,'19.2':ward,'19.4':(p,w,d,h)=>isolation(p,w,d,h,true),
+    '19.10':isolation,
     '5.0':newspaper,'5.2':surgery,'5.15':writingRoom,
     '6.1':bowKitchen,'6.8':cobbler,'6.11':bailey,
     '9.0':greenes,'9.3':stoneFront,'9.8':dressing,
@@ -854,7 +1271,7 @@ G.CaseArchitecture=G.CaseArchitecture||(()=>{
     '17.0':electricalWorks,'17.3':geta,'17.5':tobacconist,
     '2.1':library,'4.0':gallery,'4.5':loft,'7.11':well,
     '8.0':alley,'8.7':washroom,'11.8':lab,'11.9':study,'12.2':vestibule,
-    '14.1':ballroom,'14.15':tram,'16.1':cafe,'16.5':kitchen,'19.6':yard
+    '14.15':tram,'16.1':cafe,'16.5':kitchen,'19.6':yard
   };
   install();
   return {install,dress,clear};

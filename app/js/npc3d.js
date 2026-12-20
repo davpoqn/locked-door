@@ -87,6 +87,12 @@
   // The same witness can acquire a name, a chapter suffix or a different
   // outfit. The face must not change when one of those labels changes.
   const ensembles={
+    '03-koki':{kikuchi2:'kikuchi',kantoku:'asakawa'},
+    '07-kotou-no-oni':{hatsuyo2:'hatsuyo'},
+    '13-kokushikan':{},
+    '14-main':{oh0:'oh',doctor:'mun',gannan0:'gannan'},
+    '18-furenzoku':{kami1:'kamiyama',kami2:'kamiyama',k1:'keibu',k2:'keibu',k3:'keibu',
+      kose1:'kose',kose2:'kose',kose3:'kose'},
     '05-trent':{mghost:'martin'},
     '06-big-bow':{crowlrun:'crowl'},
     '09-greene':{rexghost:'rex'},
@@ -107,6 +113,39 @@
   // Profiles adjust the same VRM rig as the rest of the library. Keep
   // authored evidence (disguises, age, uniform, glasses and hair) intact.
   const portraits={
+    '03-koki':{
+      kakari:[.62,.43,.56,.51,.45],banin:[.44,.56,.36,.58,.32],
+      iwa:[.32,.64,.39,.62,.42],shina:[.23,.18,.29,.35,.26],
+      father:[.71,.38,.54,.42,.49],mother:[.36,.19,.38,.29,.34],
+      kogashira:[.42,.65,.51,.61,.37],asakawa:[.48,.66,.46,.73,.45],
+      kikuchi:[.62,.13,.27,.34,.36],women:[.33,.16,.26,.33,.21]
+    },
+    '07-kotou-no-oni':{
+      hatsuyo:[.17,.08,.15,.34,.24],miyamagi:[.67,.32,.56,.64,.48],
+      oldman:[.62,.27,.53,.42,.61],oldwoman:[.23,.23,.39,.28,.34],
+      moroto:[.40,.09,.17,.38,.30],toku:[.55,.5,.59,.41,.51]
+    },
+    '13-kokushikan':{
+      kumashiro:[.41,.57,.55,.74,.43],hazekura:[.73,.17,.32,.44,.52],
+      butler:[.65,.14,.69,.25,.48],shojuro:[.22,.24,.22,.49,.32],
+      critic:[.42,.39,.47,.53,.64],guard:[.31,.55,.48,.56,.32],
+      chizuko:[.35,.09,.13,.29,.20],tsutako:[.18,.17,.33,.24,.32]
+    },
+    '14-main':{
+      usher:[.22,.15,.26,.40,.26],oh:[.30,.50,.49,.66,.49],
+      mun:[.50,.14,.28,.30,.35],lim:[.53,.58,.55,.61,.39],
+      park:[.52,.22,.60,.49,.49],gannan:[.19,.15,.16,.24,.25],
+      driver:[.28,.41,.39,.44,.57],clerk:[.33,.19,.17,.44,.24],
+      daughter:[.28,.11,.24,.21,.30],hwang:[.66,.34,.49,.52,.38]
+    },
+    '18-furenzoku':{
+      genan:[.31,.35,.27,.49,.27],kamiyama:[.48,.61,.39,.57,.48],
+      keibu:[.60,.33,.66,.47,.51],kose:[.26,.31,.56,.43,.29],
+      hacchou:[.47,.35,.43,.59,.69],yomisugi:[.68,.18,.47,.26,.29],
+      akiko:[.21,.07,.16,.27,.22],yae:[.33,.15,.28,.32,.26],
+      kazuma:[.49,.19,.35,.48,.34],pika:[.51,.42,.34,.72,.53],
+      hitomi:[.55,.31,.29,.37,.34],tamon:[.36,.18,.34,.42,.28]
+    },
     '05-trent':{
       molloy:[.27,.73,.29,.78,.68], cupples:[.72,.04,.42,.25,.41],
       manager:[.52,.38,.64,.55,.47],stock:[.65,.16,.67,.35,.75],
@@ -255,6 +294,16 @@
     if(who && k==='m') tailor(s,who,o);
     if(actor){
       if(s.top==='shirt')s.waistcoat=true;
+      // Preserve the eye colour and costumes from the room. Body mass is
+      // intentional only on the men explicitly described as broad.
+      if(who.theme==='13-kokushikan'&&actor==='kumashiro')
+        Object.assign(s.morph,{npc_heavy:.24,npc_belly:.16});
+      if(who.theme==='03-koki'&&actor==='asakawa')
+        Object.assign(s.morph,{npc_old:.5,npc_broad:.9,npc_heavy:.5,npc_belly:.32});
+      if(who.theme==='18-furenzoku'&&actor==='kamiyama')
+        Object.assign(s.morph,{npc_heavy:.21,npc_belly:.14});
+      if(who.theme==='14-main'&&actor==='mun')s.morph.npc_soft=.42;
+      if(who.theme==='14-main'&&actor==='oh')s.beard=null;
       if(s.top==='rail')s.fixRail=true;
       if(who.theme==='15-tomurai'&&actor==='passenger')s.beard='stubble';
       if(who.theme==='09-greene'&&actor==='chester')
@@ -792,8 +841,7 @@
     if(holder.userData.radioOfficer)model.position.z-=.105;
     const placement=holder.userData.stance;
     if(placement){
-      // Offsets stay inside the 50 × 32 cm authored pick box. Keep every
-      // original floor pivot; moving the prop would also move its collider.
+      // The local pose stays inside its existing collision footprint.
       model.position.x+=placement[0];
       model.position.z+=placement[1];
     }
@@ -823,6 +871,11 @@
   }
 
   const stances={
+    '03-koki/4/banin':[-.117,-.045], '03-koki/4/kogashira':[.033,.024],
+    '03-koki/4/nurse':[.142,.103], '03-koki/6/women':[.018,.092],
+    '07-kotou-no-oni/3/oldman':[.19,-.136], '07-kotou-no-oni/3/oldwoman':[-.164,.051],
+    '18-furenzoku/11/keibu':[-.148,-.147],
+    '18-furenzoku/7/kose':[.08,-.052], '18-furenzoku/7/kamiyama':[-.102,.07],
     // Leave a sliver of daylight between the two uniforms on the stair.
     '10-toudaiki/2/kazama':[.078,0], '10-toudaiki/2/azu':[-.092,.028],
     // Keep the outer sleeve and hat inside the gallery railing.
@@ -834,6 +887,29 @@
     '15-tomurai/5/ando':[-.142,-.073], '15-tomurai/5/farmer':[.105,.084]
   };
   const welcomeTurns={
+    '03-koki/4/father':-.86,'03-koki/4/mother':-.71,'03-koki/4/kogashira':-.68,
+    '03-koki/4/nurse':-.87,'03-koki/4/junsa':.64,'03-koki/5/young':1.16,
+    '03-koki/6/women':-1.24,'03-koki/6/kakari':2.68,
+    '03-koki/7/kikuchi':.95,'03-koki/7/kakari':-.64,
+    '03-koki/9/kikuchi':2.15,'03-koki/9/kakari':1.05,
+    '07-kotou-no-oni/0/hatsuyo':-1.23,'07-kotou-no-oni/0/hatsuyo2':-1.23,
+    '07-kotou-no-oni/4/miyamagi':-2.37,'07-kotou-no-oni/7/moroto':.65,
+    '07-kotou-no-oni/12/moroto':1.42,
+    '13-kokushikan/1/kumashiro':-2.29,'13-kokushikan/2/butler':-1.99,
+    '13-kokushikan/5/shojuro':.68,'13-kokushikan/8/guard':-1.12,
+    '13-kokushikan/10/critic':-.96,'13-kokushikan/10/kumashiro':.77,
+    '13-kokushikan/11/kumashiro':.62,
+    '14-main/2/doctor':2.28,'14-main/5/det':-1.33,'14-main/9/mun':1.23,
+    '14-main/10/oh':.9,'14-main/15/driver':-1.25,'14-main/15/cop':1.38,
+    '14-main/18/clerk':1.18,'14-main/19/park':1.84,
+    '18-furenzoku/0/genan':.21,'18-furenzoku/1/kazuma':.66,
+    '18-furenzoku/2/keibu':-1.81,'18-furenzoku/4/keibu':1.13,
+    '18-furenzoku/5/keibu':1.89,'18-furenzoku/6/moroi':.84,
+    '18-furenzoku/7/kose':-2.03,'18-furenzoku/7/kami1':-1.83,
+    '18-furenzoku/7/kami2':-1.83,'18-furenzoku/8/k1':-1.16,
+    '18-furenzoku/8/k2':-1.16,'18-furenzoku/8/k3':-1.16,
+    '18-furenzoku/9/hitomi':.81,'18-furenzoku/11/k1':1.35,
+    '18-furenzoku/11/k2':1.35,'18-furenzoku/11/master':.59,
     // Local stance only. Keep the authored prop transform and pick box.
     '05-trent/0/molloy':.66,'05-trent/1/cupples':.78,'05-trent/1/manager':1.16,
     '05-trent/3/murch':.9,'05-trent/4/martin':1.11,'05-trent/5/martin':1.42,
@@ -884,6 +960,11 @@
         const actor=who.theme==='10-toudaiki'&&n===2?
           (o.hat==='hunting'?'azu':o.hat==='kepi'?'kazama':'mita'):id;
         holder.userData.stance=stances[who.theme+'/'+n+'/'+actor];
+        holder.userData.roleScene=who.theme;
+        // An approach from the old doorway can be behind the new entrance
+        // pose. Only live, standing witnesses turn a shoulder to listen.
+        holder.userData.turnToListener=!!holder.userData.hostTurn &&
+          /^(03|07|13|14|18)-/.test(who.theme)&&!o.ghost&&!holder.userData.stationary;
         holder.userData.coach=who.theme==='15-tomurai'&&n===0;
         holder.userData.profile=actor;
         if(who.theme==='10-toudaiki'&&n===2&&o.hat==='hunting')holder.userData.hostTurn=.54;
@@ -905,6 +986,15 @@
     if(holder.userData.doze)s0.h=1.20;
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, s0.h, 0.32), hullOff);
     box.position.y = s0.h / 2; box.userData.npcBox = true; holder.add(box);
+    if(holder.userData.stance){
+      // The narrow entrance view through two rows of witnesses must hit
+      // the visible body. Keep the authored box for navigation only.
+      const contact=box.clone(),[x,z]=holder.userData.stance;
+      box.userData.noPick=true;
+      contact.userData.noMeasure=true;
+      contact.position.x=x;contact.position.z=z;
+      holder.add(contact);
+    }
     if(who?.theme==='01-yellow-room'&&o._yellow){
       const w=holder.userData.witness=o._yellow;
       w.box=box;
@@ -1200,6 +1290,7 @@
     // 확대창의 위쪽 카메라를 향해 시선을 조금 들어 모자챙에 눈이 가리지 않게 한다.
     if (holder?.userData.npcPreview) wantX += .24;
     let attention=holder?.userData.npcPreview ? .74 : 0;
+    let shoulder=0, ear=0;
     if (eye && holder && B.head) {
       B.head.getWorldPosition(_hw);
       _d.copy(eye).sub(_hw);
@@ -1211,7 +1302,27 @@
           wantY = Math.max(-0.8, Math.min(0.8, yaw)); wantX = Math.max(-0.3, Math.min(0.3, pitch));
           attention=Math.min(1,(3.5-dist)/1.45)*(1-Math.abs(yaw)*.18);
         }
+        if(holder.userData.turnToListener&&dist<2.68&&!n.s.ghost){
+          // Lock the side through the +/- pi seam to avoid a snap when
+          // the camera crosses directly behind the listener.
+          if(!n.earSide||Math.abs(yaw)<2.72)n.earSide=yaw<0?-1:1;
+          const amount=Math.min(1,(2.68-dist)/.96);
+          ear=n.earSide*Math.abs(yaw);
+          shoulder=n.earSide*Math.min(.82,Math.max(0,Math.abs(yaw)-.58)*.72)*amount;
+          if(Math.abs(ear)>=1.6){
+            wantY=n.earSide*.91*amount;
+            wantX=Math.min(.17,Math.max(-.11,pitch))*amount;
+            attention=.57*amount;
+          }
+        }
       }
+    }
+    if(holder?.userData.turnToListener){
+      if(!shoulder)n.earSide=0;
+      n.turn=(n.turn||0)+(shoulder-(n.turn||0))*(1-Math.exp(-3.6*dt));
+      B.spine.rotation.y+=n.turn*.45;
+      B.chest.rotation.y+=n.turn*.55;
+      if(ear&&Math.abs(ear)<1.6)wantY=Math.min(.82,Math.max(-.82,ear-n.turn));
     }
     if(holder?.userData.cab){
       // The driver is almost two metres above the platform.
@@ -1268,6 +1379,44 @@
           B.lLA.rotation.y-=.081*press;
           wantX-=.093*nod+.16*press;
         }
+      }else if(actor==='park'){
+        // The blind fortune teller turns an ear to the voice, never his eyes.
+        wantY=(n.earSide||1)*(.19+.17*listen)+.017*br;wantX=-.11-.07*nod;
+        B.chest.rotation.y+=.081*listen;
+        B.lLA.rotation.y-=.46+.044*br;
+        attention=0;
+      }else if(holder.userData.roleScene==='03-koki'){
+        const listening=actor==='kikuchi'||actor==='kakari';
+        const worker=actor==='women'||actor==='banin'||actor==='kogashira';
+        if(listening){
+          B.chest.rotation.y+=.12*glance;
+          B.rUA.rotation.x+=.094*listen;B.rLA.rotation.y+=.49*listen;
+          wantX-=.068*nod;wantY+=.37*glance;
+        }else if(worker||actor==='shina'||actor==='mother'||actor==='father'){
+          const fatigue=.44+.27*br+.15*shift;
+          B.spine.rotation.x+=.093*fatigue;
+          B.lLA.rotation.y-=.25*fatigue+.17*listen;
+          wantX-=.15*glance+.072*nod;
+          wantY+=.21*glance*idle.side;
+        }
+      }else if(actor==='kumashiro'||actor==='keibu'||actor==='kose'||actor==='hazekura'){
+        const inward=actor==='kose'||actor==='hazekura';
+        B.chest.rotation.y+=(inward?-.063:.094)*listen;
+        B.rUA.rotation.x+=.13*listen;
+        B.rLA.rotation.y+=(inward?.34:.65)*listen;
+        wantY+=(inward?-.33:.25)*glance;
+        wantX-=.103*nod+.076*glance;
+      }else if(actor==='moroto'||actor==='miyamagi'||actor==='mun'||actor==='oh'){
+        const studying=actor==='mun'||actor==='miyamagi';
+        B.chest.rotation.x+=(studying?.069:.026)*listen;
+        B.lLA.rotation.y-=(studying?.39:.16)*listen;
+        wantX-=(studying?.21:.067)*glance+.05*nod;
+        wantY+=.32*glance*idle.side;
+      }else if(actor==='genan'||actor==='usher'||actor==='butler'||actor==='yae'){
+        B.spine.rotation.x+=.081*listen;
+        B.chest.rotation.x+=.052*nod;
+        wantX-=.118*nod;
+        wantY+=(actor==='genan'?-.36:.17)*glance;
       }else if(actor==='anma'){
         // Listen with one ear. Do not have the blind student track the lens.
         wantY=.22+.13*listen;wantX=-.086-.052*nod;
@@ -1315,6 +1464,7 @@
         wantX-=.072*nod;wantY+=.18*glance*idle.side;
       }
     }
+    if(actor==='park'&&holder.userData.stationary){wantY=.12;wantX=-.11;attention=0}
     const w=holder?.userData.witness;
     if(w){
       const stray=w.still?0:beat((w.time+n.ph*2)%7.8,.58,1.02,.9);

@@ -21,19 +21,19 @@ G.registerRoom('12-crystal-stopper', 10, {
       actions: [{ label: '구멍 폭을 같은 손글씨에 대 본다', if: '!measured', set: 'measured', say: '편지의 "gare"를 쓴 폭에 대 보니 첫 구멍은 꼭 네 글자 폭이다. 아래 가장자리에 y나 g처럼 아래로 내리긋는 꼬리가 반쯤 남았다. 둘째 구멍도 네 글자 폭인데, 아래 가장자리에는 아무 꼬리도 없다.' }] },
     { id: 'chaix', model: 'booklet-1824', at: [3.2, 0.94], y: 0.745, rot: -90, name: '철도 시간표',
       look: `<div class="paper">호텔 비치용 철도 시간표 겨울호. 파리의 큰 역과 침대차(sleeping-car) 행선지:
-· Gare de Lyon(리옹역): Marseille, Toulon, Cannes, Nice, Menton
-· Gare de l’Est(동역): Nancy, Metz, Strasbourg
-· Gare du Nord(북역): Calais, Bruxelles, Cologne
-· Gare d’Austerlitz(오스테를리츠역): Bordeaux, Toulouse
-· Gare Montparnasse(몽파르나스역): Rennes, Brest</div>` },
+· Gare de Lyon<wbr>(리옹역): Marseille, Toulon, Cannes, Nice, Menton
+· Gare de l’Est<wbr>(동역): Nancy, Metz, Strasbourg
+· Gare du Nord<wbr>(북역): Calais, Bruxelles, Cologne
+· Gare d’Austerlitz<wbr>(오스테를리츠역): Bordeaux, Toulouse
+· Gare Montparnasse<wbr>(몽파르나스역): Rennes, Brest</div>` },
     { id: 'table', model: 'franklin-writing-table', at: [3.3, 1.3], rot: -90, name: '글쓰기 탁자',
       look: '호두나무 탁자에 녹색 압지와 놋쇠 촛대. 압지에 거꾸로 찍힌 글씨 자국은 너무 흐리다.',
       lock: {
         need: { proof: 'measured', say: '편지의 빈자리에 남은 획과 글자의 폭을 같은 필적으로 재 보자.' },
-        id: 'south', log: '호텔 객실에서 가위로 오린 두 구멍의 폭과 남은 획을 읽었다. 짐을 보낸 역은 리옹역이고, 침대차 행선지는 니스다.', type: 'choice', labels: ['짐을 보낸 역', '침대차 행선지'],
+        id: 'south', log: '짐을 맡긴 곳은 리옹역이다. 시간표에 남은 침대차가 가는 곳은 니스다. 역 이름과 목적지를 바꿔 읽을 뻔했다.', type: 'choice', labels: ['짐을 보낸 역', '침대차 행선지'],
         slotOptions: [['리옹역', '동역', '북역', '오스테를리츠', '몽파르나스'], ['마르세유', '메스', '칸', '니스', '브레스트']],
         answer: ['리옹역', '니스'], maxTries: 3, button: '수첩에 적는다',
-        prompt: '오려 낸 두 낱말은 무엇이었나. <b>짐을 보낸 역과 침대차의 행선지.</b><br><small>칸을 누르면 보기가 바뀐다.</small>',
+        prompt: '오려 낸 자리엔 서로 다른 지명이 있었다. 잘린 획과 구멍 너비로 짐을 보낸 역과 침대차가 닿을 도시를 따로 찾자.',
       } },
     { id: 'mantilla', model: 'mantilla', at: [1.2, 2.8], y: 0.66, rot: 20, name: '침대 위의 만티야',
       look: '검은 비단 레이스 만티야. 옅은 제비꽃 향. 빅투아르가 받아 온 경고 편지의 향과 같다.' },
@@ -49,6 +49,7 @@ G.registerRoom('12-crystal-stopper', 10, {
     '네 글자 역과 꼬리 있는 글자를 가진 역의 교집합을 구하면 역이 하나로 정해지고, 그 역의 침대차 행선지 가운데 네 글자이면서 아래로 내리긋는 꼬리가 없는 것이 두 번째 칸입니다.',
   ],
   fragment: {
+    brief: '가위로 지운 두 자리가 남쪽을 가리킨다. 먼저 떠난 클라리스를 따라가야 한다.',
     title: '남쪽 열차',
     text: '리옹역, 니스. 나는 그날 밤 열차를 탔다. 그러나 리옹역에서부터 도브레크의 사설탐정 자코브가 가짜 전보로 나를 몬테카를로로, 산레모로, 제노바로 끌고 다녔다. 사흘을 버린 뒤에야 속은 줄 알았다.<br><br>3월 10일 정오, 니스 북쪽 언덕의 큰 호텔. 클라리스는 130호, 도브레크는 이중문 하나 너머 129호. 샴페인 점심이 차려지고 파란 전보가 펼쳐졌다. « Exécution aura lieu mardi matin. » 이중문 사이 틈에 숨은 내가 클로로포름 솜을 들고 뛰어든 것은 그녀가 고개를 끄덕이려던 순간이었다.',
   },

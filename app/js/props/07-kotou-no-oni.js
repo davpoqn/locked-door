@@ -436,16 +436,37 @@
     desc: '회계 클러크인 화자의 주판. 古道具屋の客 — 주판에 놓던 어떤 숫자에서 칠보 꽃병 한 쌍의 기억이 떠오른다. 다이쇼 시대 표준인 윗알 1·아랫알 5의 五つ玉(4알식은 1938년 이후), 17자리, 흑단색 틀, 대나무 살(고증 추정).',
     build: () => {
       const g = grp(), L = 0.32, D = 0.092, n = 17, pitch = 0.0176, beam = -0.014;
-      [-1, 1].forEach((s) => g.add(B(L, 0.02, 0.008, K.lacq, 0, 0.011, s * (D / 2 - 0.004))));
-      [-1, 1].forEach((s) => g.add(B(0.01, 0.02, D - 0.016, K.lacq, s * (L / 2 - 0.005), 0.011, 0)));
-      g.add(B(L - 0.02, 0.016, 0.006, K.lacq, 0, 0.011, beam));
-      for (let i = 0; i < n; i++) {
-        const xx = -((n - 1) / 2) * pitch + i * pitch;
-        g.add(C(0.0012, 0.0012, D - 0.016, K.bamboo, xx, 0.011, 0, { rx: PI / 2, seg: 5, ink: false }));
-        g.add(C(0.0082, 0.0082, 0.0085, 0x3a2a20, xx, 0.011, -0.03, { rx: PI / 2, seg: 8, t: 0.0008 }));   // 윗알(올린 상태)
-        for (let k = 0; k < 5; k++) g.add(C(0.0082, 0.0082, 0.0085, 0x3a2a20, xx, 0.011, 0.0035 + 0.0066 + k * 0.0088 + 0.006, { rx: PI / 2, seg: 8, t: 0.0008 }));
-        if (i % 3 === 1) g.add(C(0.0014, 0.0014, 0.001, 0xd8d0b8, xx, 0.0195, beam, { ink: false, seg: 6 }));   // 梁의 점
+      for (const sign of [-1, 1]) {
+        g.add(B(L, .02, .008, K.lacq, 0, .011, sign * (D/2-.004)));
+        g.add(B(.01, .02, D-.016, K.lacq, sign * (L/2-.005), .011, 0));
       }
+      g.add(B(L-.02, .016, .006, K.lacq, 0, .011, beam));
+      // Five lower beads must fit between the beam and the frame even when
+      // none are engaged. Use the four journal columns, not printed figures.
+      const lower = [1, 0, 2, 3], upper = [false, true, false, true];
+      const profile = [[0,-.0036],[.0032,-.0036],[.0075,-.0006],[.0075,.0006],[.0032,.0036],[0,.0036]];
+      const beads = [0x653821, 0xb36c30].map(color =>
+        lathe(profile, color, 0, 0, 0, { rx: PI/2, seg: 12, ink: false }));
+      for (let i=0; i<n; i++) {
+        const x=(i-8)*pitch, j=i-(n-4), on=lower[j] || 0;
+        g.add(C(.0012, .0012, D-.016, K.bamboo, x, .011, 0, {rx:PI/2, seg:6, ink:false}));
+        const bead=(z,active)=>{
+          const b=beads[active?1:0].clone();
+          b.position.set(x,.011,z); g.add(b);
+        };
+        bead(upper[j] ? -.02065 : -.0338, upper[j]);
+        for(let k=0;k<5;k++) {
+          bead(k<on ? -.00735 + k*.0074 : .03425-(4-k)*.0074, k<on);
+        }
+      }
+      g.add(C(.0025,.0025,.001,0xf8e6b6,8*pitch,.0195,beam,{ink:false,seg:14}));
+      // Only the recentered inspection copy needs to face the hand camera.
+      g.addEventListener('added', function facePage() {
+        g.removeEventListener('added', facePage);
+        if (g.userData.spaceEntry || !g.userData.propDef) return;
+        g.rotation.set(0.695, 0.355, 0, 'YXZ');
+        g.position.applyEuler(g.rotation);
+      });
       return g;
     },
   });

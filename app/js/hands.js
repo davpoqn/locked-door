@@ -4,6 +4,137 @@ G.Hands=(()=>{
   // A short question, independent of the discovered entries and of L.answer.
   // Keep the full testimony, rules, notes and illustrations in their original nodes.
   const questions={
+    // The compact cue and the full source prompt share the same fold.
+    '03.1.report':'운반부의 등과 행선지에서 무엇을 알 수 있나?',
+    '03.2.statement':'그때 내 등불은 어디 있었고 곁에는 누가 있었나?',
+    '03.3.lastSample':'기사가 마지막 시료를 뽑은 시각은?',
+    '03.4.alibi':'두 사건이 일어날 때 가족들은 어디 있었나?',
+    '03.5.lamp121':'누구의 등이고 왜 꺼졌나?',
+    '03.6.bait':'감독이 가져간 것 중 무엇이 사라졌나?',
+    '03.7.inside':'뼈가 놓인 자리와 틈이 생긴 때는?',
+    '03.8.argument':'그날 아침 어둠 속에서 누가 오시나를 안았나?',
+    '03.9.signal':'케이지를 불러 타고 올라갈 때 종을 어떻게 칠까?',
+    '03.9.motive':'감독이 본 바다와 막장의 불은 어떻게 이어지나?',
+    '07.0.call':'로마자를 소리로 옮기면 누구의 이름인가?',
+    '07.0.books':'주판의 합계는 몇 엔인가?',
+    '07.1.draw':'그녀가 본 풍경을 가까운 것부터 그리면?',
+    '07.2.entry':'그날 밤 들어온 곳은 어디로 이어졌나?',
+    '07.3.out':'새벽 손님은 어떻게 가게를 벗어났나?',
+    '07.4.item':'협박장에 적힌 물건은 밤마다 어디 있었나?',
+    '07.5.sand':'정오에 단도는 어떻게 요새 안에 들어갔나?',
+    '07.6.night':'24일 밤부터 이튿날 낮까지 아이의 동선은?',
+    '07.7.cipher':'표지 속 네 줄의 방위와 말뜻은?',
+    '07.8.house':'하쓰요가 세 살 때 본 곳은 어디인가?',
+    '07.9.report':'히데가 말한 사람은 누구였나?',
+    '07.10.zu':'두 거리가 같을 때의 오후 시각과 각도, 배율은? 배율은 0.1 단위로 적자.',
+    '07.10.kami':'옛날부터 서로 마주 본 두 표지는?',
+    '07.11.third':'그날 용마루 끝의 그림자는 어디 닿았나?',
+    '07.11.uchi':'둘째 줄의 ‘손방의 귀신’은 무엇인가?',
+    '07.12.cut':'무엇이 어디서 어떻게 줄을 끊었나?',
+    '07.12.tide':'물이 빠질 때까지 어디서 버틸까?',
+    '07.12.rokudo':'첫 줄부터 끝까지 무엇을 가리키나?',
+    '12.0.exit':'누가 구조를 청했고 무슨 일이 있었나?',
+    '12.0.placard':'가운데 핀과 둘레 홈 셋에 맞는 열쇠는?',
+    '12.1.panel':'틈이 보이고 속이 빈 패널은?',
+    '12.1.room1':'잠긴 방을 어떻게 드나들며 무엇을 노렸나?',
+    '12.2.climber':'손님은 어느 층에 멈췄고 몸집은 어땠나?',
+    '12.3.search':'무엇을 어디에 어떤 모습으로 숨겼나?',
+    '12.3.maryland':'수색 뒤 책상에서 사라진 물건은?',
+    '12.4.fourth':'새벽 네 시의 방문객과 경고는 어떻게 이어지나?',
+    '12.5.sample':'마개의 속과 밤손님의 출입 경로는?',
+    '12.6.word':'잉크 얼룩에 가린 일곱 글자는?',
+    '12.6.order':'견본과 주문한 마개는 어떻게 다른가?',
+    '12.7.height':'강물과 채광창의 높이 차는 몇 m인가?',
+    '12.7.route':'언제 어느 길로 고문실에 닿을까?',
+    '12.8.bar':'어느 창살의 어디를 자를까?',
+    '12.8.letter':'누구의 글씨이며 도브레크가 믿을 만한가?',
+    '12.9.where':'도브레크가 말한 장소와 물건은?',
+    '12.10.south':'짐을 보낸 역과 침대차의 행선지는?',
+    '12.11.stopper':'담뱃잎 속 마개는 어디서 열리고 무엇이 들었나?',
+    '12.12.verdict':'종이와 필적에 남은 네 단서가 일치하나?',
+    '12.12.real':'진짜 수정 마개는 무엇이고 어디 있었나?',
+    '13.1.crest':'상처 무늬와 같은 관은 어디 있나?',
+    '13.2.knights':'갑옷 두 기를 회랑으로 옮긴 까닭은?',
+    '13.3.first':'부인의 선택과 잠긴 문은 어떻게 이어지나?',
+    '13.4.dial':'문지방에 왼발로 멈추려면 몇 걸음일까?',
+    '13.4.doll':'인형은 무엇을 할 수 있고 무엇이 문을 잠갔나?',
+    '13.5.arcade':'투구가 바뀌고 문이 닫힌 순서는?',
+    '13.6.rose':'흰 틈을 따라 한 칸에 한 글자씩 붙여 쓰면?',
+    '13.6.sounds':'방울과 종소리는 각각 어디서 났나?',
+    '13.7.compass':'오른쪽·왼쪽·오른쪽 차례로 맞출 방위는?',
+    '13.7.clock':'안에서 무엇이 언제 문을 열었나?',
+    '13.8.arrow':'시위를 태운 것과 창 높이를 맞춘 사람은?',
+    '13.9.holbein':'낱말의 첫 글자를 표로 풀어 붙여 쓰면?',
+    '13.9.lawn':'누가 장화를 거꾸로 신고 왜 잔디를 넘었나?',
+    '13.10.concert':'두 번째 곡에서 불이 꺼지자 무슨 일이 있었나?',
+    '13.11.kuss':'문에 남은 네 글자는 무엇을 가리키나?',
+    '13.11.final':'흑사관의 죽음을 꾸민 사람과 그 까닭은?',
+    '14.1.clown':'광대는 언제 어느 문으로 드나들었나?',
+    '14.2.wound':'등 뒤에서 찔렀다면 상처와 방향이 맞을까?',
+    '14.3.hide':'이선배가 사라져 유불란으로 나타나려면?',
+    '14.3.sec':'순사가 나 모퉁이에 닿기까지 몇 초인가?',
+    '14.4.face':'세 사람 중 누구와도 닮지 않게 꾸미려면?',
+    '14.5.env':'네 편지를 부친 곳과 소인의 명령은?',
+    '14.5.white':'흰 두루마기의 목격자와 사라진 경로는?',
+    '14.6.shadow':'어디에 서야 남쪽 커튼에 그림자가 질까?',
+    '14.6.night':'어젯밤 커튼에 누구의 그림자가 비쳤나?',
+    '14.7.hole':'천장 구멍은 어느 방과 이어지고 어디가 보이나?',
+    '14.7.when':'편지를 마칠 가장 이른 시각은? 네 자리로 적자.',
+    '14.8.trace':'문에서 구멍까지 먼지에 무엇이 남았나?',
+    '14.8.eye':'어떤 열쇠를 썼고 천장에 무엇이 있었나?',
+    '14.9.drop':'봉투가 떨어진 들창과 그 방의 상태는?',
+    '14.10.dagger':'어느 쪽에서 단도를 꽂았고 창밖에서 손이 닿았나?',
+    '14.11.safe':'교장 선생님이 쓴 세 자리 번호는?',
+    '14.11.wire':'샌프란시스코의 누구에게 무슨 전보를 칠까?',
+    '14.12.photo':'세 사진은 언제 찍혔고 같은 얼굴인가?',
+    '14.12.guest':'손님은 황세민과 무슨 관계인가?',
+    '14.13.eye':'맨 위 칸에서 누구의 입술을 읽을 수 있나?',
+    '14.13.pil':'오상억의 보고와 딸의 기록이 일치하나?',
+    '14.14.trapl':'어느 바위 밑에 덫을 놓았나?',
+    '14.14.shot':'숲과 두 사람이 선 자리의 거리는?',
+    '14.14.who':'네 장면의 증언을 겹치면 누가 남나?',
+    '14.15.wait':'경찰차는 신호에 몇 초나 멈췄나?',
+    '14.15.swap':'신호가 바뀌기 전 오상억은 어디로 옮겨 탔나?',
+    '14.16.partner':'모자와 유서가 가리키는 상대는?',
+    '14.17.seat':'삼등실에 들어오는 사람을 보려면 어느 자리일까?',
+    '14.17.och':'오첨지의 말과 소지품은 누구와 이어지나?',
+    '14.18.cut':'풍선이 떠오를 때 줄은 어떻게 끊겼나?',
+    '14.18.drift':'풍선은 어디로 가서 언제 내릴까?',
+    '14.19.yuseo':'마지막 손짓은 안방 어디를 가리켰나?',
+    '14.19.final':'두 여인의 정체와 사건의 전말은?',
+    '18.0.mukae':'마중을 가려면 몇 시에 나설까? 24시간제로 적자.',
+    '18.1.guests':'손님을 각각 누가 불렀나?',
+    '18.2.ch1':'위조 편지의 종이와 열쇠는 어디서 왔나?',
+    '18.3.hide':'누가 언제 어느 쪽에서 문을 잠갔나?',
+    '18.3.bell':'침대 밑에서 무슨 일이 있었고 방울은 누구 것인가?',
+    '18.4.ch2':'약은 언제 어느 그릇에 들어갔나?',
+    '18.5.tamao':'불이 꺼졌을 때 컵과 쟁반은 어떻게 됐나?',
+    '18.6.kazari':'두 방에 일부러 남긴 물건은 무엇인가?',
+    '18.7.route':'신사 뒤에서 5분 머물고 뒷문까지 최소 몇 분인가?',
+    '18.7.ch3':'쪽지의 행방과 지구사의 죽음은 어떻게 이어지나?',
+    '18.8.scene':'무엇을 신었고 칼은 어디서 났나?',
+    '18.8.ch4a':'피카이치가 있던 곳에서 문과 계단이 다 보이나?',
+    '18.9.path':'발자국의 순서와 도망친 길은?',
+    '18.9.ch4':'그녀의 편은 어디 있었고 어느 쪽으로 달아났나?',
+    '18.10.cup':'잔의 흠을 따라가면 누가 어느 잔을 들었나?',
+    '18.10.ch5a':'피카이치는 무엇을 듣고 어떻게 했나?',
+    '18.11.ch5b':'세 사람의 알리바이가 버스 시각과 맞나?',
+    '18.12.bellmean':'방울 때문에 누가 의심받았고 누구는 진실을 알았나?',
+    '18.12.final':'두 공범과 가즈마의 잔은 어떻게 이어지나?',
+    '19.1.wake':'눈을 뜬 때와 방에 남은 내 흔적은?',
+    '19.2.corridor':'밤새 부르던 목소리는 어디서 들렸나?',
+    '19.3.mirror':'제복과 소지품의 흔적은 누구에게 맞나?',
+    '19.4.room6':'환자는 언제 누구의 지시로 이 방에 왔나?',
+    '19.5.genko':'종소리 사이의 원고 순서는?',
+    '19.5.morning':'엽서를 받은 멘쿠로 만지는 누구인가?',
+    '19.6.field':'눈앞에 보이는 열 사람은 언제의 모습인가?',
+    '19.7.dozo':'누가 불을 켰고 무엇이 펼쳐져 있었나?',
+    '19.7.statue':'사적기의 기록과 미륵상 속 재가 일치하나?',
+    '19.8.reizou':'지운 번호와 시신을 둔 칸은?',
+    '19.8.autopsy':'관에 남은 사람과 살아서 걸어 나간 사람은?',
+    '19.9.date':'두 신문 중 어느 날짜가 오늘이고 그 목소리는 무엇인가?',
+    '19.9.name':'나는 누구이며 누가 두루마리를 건넸나?',
+    '19.10.loop':'다음 종은 언제 울리고 나는 어디서 눈을 뜰까?',
     '05.0.wire':'부검 전에 닿는 열차는 몇 시에 도착하나? (24시간제)',
     '05.1.road':'역에서 바다까지 무엇을 차례로 지나나?',
     '05.2.habits':'평소 차림과 어디가 달라졌나?',
@@ -31,10 +162,10 @@ G.Hands=(()=>{
     '06.8.heard':'엿들은 말은 각각 누구를 가리켰나?',
     '06.9.window':'가장 이른 귀가와 가장 늦은 출발 시각은?',
     '06.10.dark':'누가 불을 껐고 톰은 어디로 나갔나?',
-    '06.11.door':'이모가 늦잠을 잔 사이 침실에 들어갈 수 있었나?',
+    '06.11.door':'이모가 늦잠을 잔 사이 침실 출입은 가능했나?',
     '06.12.judge':'문을 연 순간과 첫 투고를 어떻게 설명할까?',
     '09.0.plan':'서쪽 진입로와 동쪽 강가의 방 주인은 각각 누구인가?',
-    '09.1.rebut':'손의 위치와 두 총성 사이의 간격은 맞아떨어지나?',
+    '09.1.rebut':'두 총성의 간격과 손의 위치가 맞아떨어지나?',
     '09.2.ada1':'에이다가 쓰러질 무렵 방 안에서 무슨 일이 있었나?',
     '09.3.report':'눈길의 두 줄은 어떤 신발로 언제 찍혔나?',
     '09.4.chester':'총을 쏜 자리와 덧신의 주인은 어떻게 이어지나?',
@@ -151,11 +282,27 @@ G.Hands=(()=>{
     '16.10.talk':'이유 없이 대답이 늦어진 말은 몇 번인가?',
     '16.10.final':'격자가 닫힌 그 밤 무슨 일이 있었나?'
   };
-  const second=c=>/^(05|06|09|10|15|17)-/.test(c?.themeId||'');
-  const inWave=c=>second(c)||/^(02|04|08|11|16)-/.test(c?.themeId||'');
+  const third=c=>/^(03|07|12|13|14|18|19)-/.test(c?.themeId||'');
+  const volume=c=>third(c)||/^(05|06|09|10|15|17)-/.test(c?.themeId||'');
+  const inWave=c=>volume(c)||/^(02|04|08|11|16)-/.test(c?.themeId||'');
   function arrangeVolume(work,paper,c,prop){
     const clean=[];
     const field=work.querySelector('.fw-field'),foot=work.querySelector('.fw-foot');
+    // Keep free strokes on boards that fit. When the rows run below the
+    // viewport, a vertical start should scroll rather than mark several
+    // answers at once. Tapping a row or starting a drag sideways still works.
+    const key=c.themeId.slice(0,2)+'.'+c.n+'.'+prop.lock.id;
+    if(field&&['03.1.report','07.0.call','07.1.draw'].includes(key)){
+      const boxes=[work.querySelector('.wb-tray'),work.closest('#modal-body')].filter(Boolean);
+      const fit=()=>work.classList.toggle('case-pan',boxes.some(b=>b.scrollHeight>b.clientHeight+2));
+      fit();
+      if(typeof ResizeObserver==='function'){
+        const resize=new ResizeObserver(fit);
+        for(const el of [field,...boxes])resize.observe(el);
+        clean.push(()=>resize.disconnect());
+      }else work.classList.add('case-pan');
+    }
+    if(key==='14.7.when')work.classList.add('case-watch');
     // Re-opening a desk can restore an answer without a matching undo stack.
     // Never remove Clear when that happens, or when a model has its own state.
     const undo=foot?.querySelector('[data-undo]');
@@ -226,7 +373,8 @@ G.Hands=(()=>{
     const text=full.querySelector(':scope>p');
     if(!text)return;
     modal.classList.add('reading-desk');
-    if(second(c))modal.classList.add('case-volume');
+    if(volume(c))modal.classList.add('case-volume');
+    if(third(c))modal.classList.add('case-third');
     // The old short-prompt exception hides its fold when there are no pins.
     // These pages always use a question, including an empty notebook.
     paper.classList.remove('brief-question');
@@ -262,7 +410,7 @@ G.Hands=(()=>{
     }
     const tip=work.querySelector('.fw-tip');
     if(tip)G.Typeset?.apply(tip);
-    if(second(c))arrangeVolume(work,paper,c,prop);
+    if(volume(c))arrangeVolume(work,paper,c,prop);
     // A sketch and its legend need a single reading surface. Separate
     // scrollers on a short phone left just a sliver of the street visible.
     const legend=work.querySelector(':scope>.wb-instructions');
@@ -370,7 +518,7 @@ G.Hands=(()=>{
     fold(false);
     active?.stopGuide?.();
     active?.stopVolume?.();
-    if(active)document.getElementById('modal')?.classList.remove('reading-desk','case-volume');
+    if(active)document.getElementById('modal')?.classList.remove('reading-desk','case-volume','case-third');
     active?.button.remove();
     active=null;
   }
@@ -402,7 +550,7 @@ G.Hands=(()=>{
     const root=document.createElement('dialog');
     root.className='hand-sheet';
     if(inWave(c))root.classList.add('case-pages');
-    if(second(c))root.classList.add('case-volume');
+    if(volume(c))root.classList.add('case-volume');
     root.setAttribute('aria-label','추리 수첩');
     const scrolls=Array.from(document.querySelectorAll('#modal-body,.wb-tray,.wb-file,.fw-field,.modal-actions,.wb-instructions,.wb-content,.dial-paper,.dial-entry,.case-spread'))
       .map(el=>[el,el.scrollLeft,el.scrollTop]);
@@ -410,7 +558,7 @@ G.Hands=(()=>{
     const tabs=[['notes','사진 보드']];
     if(cards.length)tabs.push(['cards','단서 카드']);
     if(st.inv.length)tabs.push(['items','가방']);
-    if(second(c)&&!rows.length&&tabs.length>1)tabs.shift();
+    if(volume(c)&&!rows.length&&tabs.length>1)tabs.shift();
     const back=!desk&&returnAction(c,prop);
     root.innerHTML='<header><button type="button" data-return>'+(desk?'‹ 문제로':'‹ 돌아가기')+'</button><strong tabindex="-1" autofocus>'+esc(G.Space.nameOf(prop))+'</strong></header>'+
       (tabs.length>1?'<nav>'+tabs.map(([id,title])=>'<button type="button" data-tab="'+id+'">'+title+'</button>').join('')+'</nav>':'')+

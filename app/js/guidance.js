@@ -237,7 +237,7 @@ G.Guidance = (() => {
       ],
       motive: [
         '오타루 거래소의 메모를 가방 속 전화 메모와 조합하세요.',
-        '균열을 발견할 수 있었던 때와 두 사람의 작업이 멎은 때를 표시하세요.',
+        '균열을 볼 수 있었던 때와 각자 작업을 멈춘 때를 표시하세요.',
         '현장 소식이 전달되는 순서로 매매 시작과 끝을 설명할 수 있나요? 먼저 정보를 가진 쪽을 따져 보세요.',
       ],
     },
@@ -252,7 +252,7 @@ G.Guidance = (() => {
       concl: [
         '하숙방 책장에서 책과 잡지를 꺼내세요. 책상의 편지와 대조해 보세요.',
         '표지에 쓰인 이름과 출판 기록을 구별하고, 봉투 소인을 날짜순으로 놓으세요.',
-        '그 시각에 방안을 내내 볼 수 있었나요? 같은 장소에서 다음 편지를 기다리는 방법도 검토하세요.',
+        '그 시각 내내 방안이 보였나요? 같은 장소에서 다음 편지를 기다리는 방법도 검토하세요.',
       ],
     },
     '04.2': {
@@ -440,7 +440,7 @@ G.Guidance = (() => {
       manuscript: [
         '호텔에서 건판을 현상하고 종이에 남은 자국과 대조하세요.',
         '지문으로 이어지는 이동과 증인이 들은 행선지를 구분하세요.',
-        '가정한 동기가 맞다면 왜 같은 말을 두 사람에게 들려줄 필요가 있었을까요?',
+        '그 동기가 맞다면 왜 양쪽에 같은 말을 전했을까요?',
       ],
     },
     '05.12': {
@@ -851,7 +851,7 @@ G.Guidance = (() => {
       order: [
         '등대 구내 흙바닥의 성냥으로 가자마의 손촛대를 켜세요. 꼭대기에 올라 두 증언을 펼치세요.',
         '각자 들은 대목을 짧게 나눠 같은 소리가 겹치는 끝을 찾으세요.',
-        '겹친 대목은 한 번만 남기세요. 계단을 옮겨 간 순서대로 읽어도 두 사람의 기록이 모두 이어지나요?',
+        '겹친 대목은 한 번만 남기세요. 계단을 옮겨 간 순서대로 읽어도 양쪽 기록이 모두 이어지나요?',
       ],
     },
     '10.3': {
@@ -966,7 +966,7 @@ G.Guidance = (() => {
       chosho9: [
         '옆방 맹장지에서 들리는 대화를 끝까지 적고 청취서를 펼쳐 보세요.',
         '방문 증언과 다른 사람이 자리를 비운 구간을 겹치세요.',
-        '장소에 있었다고 한 사람마다 그 시간을 증명할 사람이 따로 있나요?',
+        '각자 그 시각에 거기 있었다는 증인이 따로 있나요?',
       ],
     },
     '12.0': {
@@ -1016,7 +1016,7 @@ G.Guidance = (() => {
       fourth: [
         '침대 밑 사다리로 발코니를 살피고 날짜별 흔적을 모으세요.',
         '계단의 털실을 마티뇽 가 침실 연결문의 쇠못에 대세요. 편지 틈의 실과 향도 대조하세요.',
-        '다른 날의 방문을 한 사람에게 돌려도 가져간 것과 남은 것이 모두 설명되나요?',
+        '매번 같은 사람이 왔다면 가져간 것과 남은 것이 모두 설명되나요?',
       ],
     },
     '12.5': {
@@ -1206,7 +1206,7 @@ G.Guidance = (() => {
     },
     '14.2': {
       wound: [
-        '거울 앞에서 보인 장면과 두 사람의 증언을 대조하세요.',
+        '화장대에 비친 모습을 부인과 의사의 증언과 견주세요.',
         '거울에 비친 사람과 실제 사람의 좌우를 나눠 그리세요.',
         '각자 서 있던 자리에서 같은 장면을 떠올려 보세요. 기록에 쓰인 단위도 확인하세요.',
       ],
@@ -1396,7 +1396,7 @@ G.Guidance = (() => {
       ],
       final: [
         '점자 책을 들고 술집의 홍서방 딸을 만나세요. 안방의 글과 이전 조서의 흉터 기록을 보세요.',
-        '글을 읽는 방식과 입술의 특징을 두 사람에게 따로 붙이세요.',
+        '각자 어떤 방식으로 글을 읽었나요? 입술의 특징도 따로 짚으세요.',
         '옷차림을 바꿔도 기록과 맞나요? 그 관계를 이용하면 누가 이득을 얻는지 보세요.',
       ],
     },
@@ -2021,6 +2021,8 @@ G.Guidance = (() => {
     '17': ['방문 기록', '계산실 장부', '여관의 기록', '계단의 목격담', '셋방의 동전', '거래 확인', '신문 여백', '축제 거리', '인쇄소의 거래', '아침의 셋방']
   };
 
+  const investigations = new Set(['03', '07', '12', '13', '14', '18', '19']);
+
   function place(c, p, fallback) {
     const key = c.themeId.slice(0, 2) + '.' + c.n + '.' + p.lock.id;
     if (!fallback && c.metric && G.Play?.cur === c && Array.isArray(c.st?.inv)) {
@@ -2028,6 +2030,12 @@ G.Guidance = (() => {
       if (task) return task;
     }
     if (!fallback && c.metric && G.Play?.cur === c && observationNames[key]) return observationNames[key];
+    // 잠긴 답안 장치의 이름이나 위치가 앞 단계 조사의 목적지가 되지 않게 한다.
+    if (!fallback && c.metric && G.Play?.cur === c && investigations.has(c.themeId.slice(0, 2))
+        && (p.if && !G.Play.cond?.(p.if) || p.lock.if && !G.Play.cond?.(p.lock.if)
+            || p.lock.need && G.Play.lockReady?.(p) === false || c.st?.flags?.[p.lock.id + '_open'])) {
+      return neutral[key] || '현장 기록 대조';
+    }
     // A live hint uses a matching object name as a walk-to shortcut. Do
     // not send the detective to the exit if the observation is elsewhere.
     if (!fallback && c.themeId === '01-yellow-room' && G.Play?.cur === c && Array.isArray(c.st?.inv)) {
@@ -2060,6 +2068,27 @@ G.Guidance = (() => {
     // 화면에서 직접 연 관문은 위의 focus를 우선한다.
     if (c.metric && remaining.length) {
       const here = c.themeId.slice(0, 2) + '.' + c.n;
+      // 일부 이전 저장은 관문을 통과한 장면만 보존한다.
+      if (here === '03.9' && flags.cageDown) return 'motive';
+      if (here === '07.0' && flags.books_done) return 'call';
+      if (here === '07.11' && flags.well_open) return 'uchi';
+      if (here === '12.6' && flags.word) return 'order';
+      if (here === '13.4' && flags.walked) return 'doll';
+      if (here === '13.6' && flags.behindnote) return 'sounds';
+      if (here === '13.7' && flags.opened) return 'clock';
+      if (here === '13.9' && flags.crestnote) return 'lawn';
+      if (here === '13.11' && flags.kussnote) return 'final';
+      if (here === '14.3' && flags.sec5) return 'hide';
+      if (here === '14.5' && flags.env4) return 'white';
+      if (here === '14.8' && flags.dust) return 'eye';
+      if (here === '14.11' && flags.anderson) return 'wire';
+      if (here === '14.12' && flags.three) return 'guest';
+      if (here === '14.13' && flags.eye_ok) return 'pil';
+      if (here === '14.14' && (flags.trapd || flags.trapl_open)) return flags.shotd || flags.shot_open ? 'who' : 'shot';
+      if (here === '14.17' && flags.seated) return 'och';
+      if (here === '14.18' && flags.cutd) return 'drift';
+      if (here === '14.19' && flags.yuseo) return 'final';
+      if (here === '19.5' && flags.genko) return 'morning';
       if (here === '09.6' && flags.pan_open) return 'device';
       if (here === '09.9') {
         if (flags.pages_ok && flags.name_ok) return 'final';
@@ -2456,7 +2485,7 @@ G.Guidance = (() => {
       case '16.9.verdict':
         if (!has('oldbulb') && !has('bulbtest')) return lead('방금 대화한 상대에게 전등 이야기를 들어 보세요. 당시의 일을 시험할 물건을 받을 수 있어요.',
           '처음 관찰한 상태와 누군가 손을 댄 뒤의 상태를 나누세요.');
-        if (!has('bulbtest')) return lead('헌책방 안방으로 돌아가세요. 낡은 전구를 끼우고 전등에서 어떤 동작을 해 볼 수 있는지 살펴보세요.',
+        if (!has('bulbtest')) return lead('헌책방 안방으로 돌아가세요. 낡은 전구를 끼우고 전등에서 가능한 동작을 확인하세요.',
           '같은 전등에서 동작을 달리하면 결과가 달라지나요? 시험을 마치면 하숙으로 돌아오세요.');
         break;
       case '16.10.final':
@@ -2647,10 +2676,10 @@ G.Guidance = (() => {
         if (back(7)) return next(has('matches') ? '성냥을 챙겼어요. 잠긴 서재로 돌아가세요.' : '책상 위 재떨이 곁에서 성냥갑을 챙기세요.', '잠긴 서재에 있는 낮은 독서 의자에서 사용할 수 있어요.');
         if (!f['c.open']) return lead('안락의자와 책의 위치를 확인하고 붙박이 옷장 문을 여세요.');
         if (!f['c.lit']) return lead('붙박이 옷장을 밝히려면 위에 늘어진 끈을 당겨 보세요.');
-        if (f['g.match'] && f['g.dry']) return lead('본을 대고 뒤집어 봤을 때의 결과를 앞길의 눈 자국과 비교하세요.');
+        if (f['g.match'] && f['g.dry']) return lead('본을 맞댄 뒤 밑창도 뒤집어 앞길의 눈 자국과 비교하세요.');
         break;
       case '09.5.inside':
-        if (f['l.open'] && !f['l.lift']) return lead('방금 연 벽장 안쪽을 더 살펴보세요. 안에 든 것을 들어 볼 수 있나요?');
+        if (f['l.open'] && !f['l.lift']) return lead('방금 연 벽장 안쪽을 더 살펴보세요. 안에 든 것을 들면 밑에 무엇이 보이나요?');
         if (f['l.lift'] && !f['j.done']) return lead('대위에게 수색할 당시의 일을 물어보세요. 벽장 안쪽을 본 시점이 중요해요.');
         break;
       case '09.6.device':
@@ -2841,7 +2870,7 @@ G.Guidance = (() => {
         if (!seen.chumon) return lead('인쇄소에서 주문 장부를 펼치세요. 손님이 거래할 때마다 남기는 표시가 무엇인가요?');
         return lead('계산대에서 평소 대금 처리 방식을 살펴보세요. 거리에서 확인한 주문처와 연결되나요?');
       case '17.8.shelf':
-        if (done || f.packed) return next('보자기를 챙겼으면 인쇄소 앞 유리문으로 나가세요.', '방에 돌아가 꾸러미를 자세히 풀어 볼 수 있어요.');
+        if (done || f.packed) return next('보자기를 챙겼으면 인쇄소 앞 유리문으로 나가세요.', '방에 돌아가면 꾸러미를 풀 수 있어요.');
         break;
       case '17.9.jodan':
         if (!f.laughed) return lead('보자기를 가져온 일을 이불 속에 누운 사람에게 말해 보세요.', '반응을 보고 밤에 풀어 쓴 문장을 다시 확인하세요.', '신문 여백을 쓸 수 있게 되면 눈에 띄는 표시부터 원문과 대조하세요.');
@@ -2859,6 +2888,428 @@ G.Guidance = (() => {
     return lines;
   }
 
+  // 조사할 때와 이미 지난 현장에서 물건을 회수할 때를 구별한다.
+  // 초안, 오답 수와 정오 판정은 참조하지 않는다. 단계는 기존 저장 값 그대로 읽는다.
+  function investigation(c, key, lines) {
+    const { flags: f = {}, seen = {}, inv = [], phase } = c.st || {};
+    const has = id => inv.includes(id);
+    const [book, number, id] = key.split('.');
+    const here = book + '.' + number;
+    const save = G.Save?.data?.themes?.[c.themeId];
+    const shared = save?.flags || {};
+    const back = n => save?.cleared?.[c.n] && save.states?.[n] && !save.cleared[n];
+    const lead = (a, b, d) => [a, b || lines[1], d || lines[2]];
+    const resume = (a, b) => [a, b, '여기서 푼 문제는 다시 풀지 않아도 돼요.'];
+    switch (here) {
+      case '03.1':
+        if (back(3) || back(7)) return resume(has('mylamp') ? '예비 등을 들고 조사하던 곳으로 돌아가세요.' : '감시소의 예비 안전등을 살펴보세요.', '불이 켜진 등을 가방에 챙기면 표면에 남은 흔적을 비출 수 있어요.');
+        if (!has('denpyo') && !f['stub.open']) return lead('케이지 앞 바닥에 떨어진 종이를 챙기세요. 창구에서 기록을 대조할 수 있어요.');
+        if (f['stub.open']) return lead('창구에서 본 기록과 입갱부를 옆에 놓으세요. 같은 번호가 같은 사람을 뜻할까요?');
+        break;
+      case '03.2':
+        if (f.fell) return lead('닫힌 철문에서 사고 직전의 장면을 떠올리세요. 불빛이 닿지 않던 부분도 있었나요?');
+        if (f.boom) return lead('소리가 난 뒤 갈림길로 돌아가 전철기를 다시 살펴보세요.');
+        if (f.kick) return lead('탄차가 멈춘 뒤 어둠 속에 있던 사람 쪽을 보세요. 어떤 소리가 이어지나요?');
+        if (f.push) return lead('밀려간 탄차가 어디에서 멈췄는지 확인하세요. 처음 있던 자리와 구별하세요.');
+        if (f['lamp.hung']) return lead(f['pts.thrown'] ? '갈림길을 맞췄다면 불을 걸어 둔 탄차를 밀어 보세요.' : '갈림길에서 레버를 조작하세요. 불을 단 탄차가 어느 길을 따를까요?');
+        break;
+      case '03.3':
+        if (f['seal.lit']) return lead('철문을 비춰 본 결과와 분석 기구 옆의 기록을 대조하세요.');
+        if (has('mylamp')) return lead('예비 등을 철문에 비춰 보세요. 분석 기구를 쓸 수 있던 때를 기록과 견주세요.');
+        break;
+      case '03.4':
+        if (has('callnote')) return lead('방금 받은 전화 메모와 목격 기록을 비교하세요. 둘 다 같은 시각을 가리키나요?');
+        break;
+      case '03.5':
+        if (has('lamp121')) return lead('주운 등을 흔들어 보고 명부를 대조하세요. 등을 들던 사람과 주인이 같을까요?');
+        break;
+      case '03.6':
+        if (back(8)) return resume(has('dosu') ? '물건을 챙겼어요. 덤프장으로 돌아가세요.' : '봉쇄된 갱도의 시신 주변에서 떨어진 물건을 챙기세요.', '덤프장의 짐을 조사한 뒤 주인을 확인할 때 쓰세요.');
+        if (f.barred) return lead('입구를 막았으면 시신 곁의 물건과 갱 안으로 가져올 수 있던 물건을 견주세요.');
+        break;
+      case '03.7':
+        if (f['crack.lit'] && !f.tasted) return lead('방금 밝힌 틈을 다시 조사하세요. 그 자리에 남은 것이 주변과 다른가요?');
+        break;
+      case '03.8':
+        if (f.argued || f.argument_open) {
+          if (!f.d12) return resume('재현을 마쳤어요. 뒤에 도착한 탄차들의 짐을 하나씩 조사하세요.', '먼저 도착한 쪽부터 장부를 빼고 뒤집어 보세요.');
+          if (!f.d13) return resume('방금 뒤집은 탄차 바로 다음에 도착한 짐을 확인하세요.', '같은 방법으로 뒤집고 달라진 점을 살피세요.');
+          return resume(has('dosu') ? '짐에서 발견한 사람에게 갱도에서 챙긴 물건을 보여 주세요.' : '봉쇄된 갱도로 돌아가 시신 곁에 떨어진 물건을 챙기세요.', '덤프장에서 짐을 뒤집은 뒤 만난 사람에게 물건의 내력을 확인하세요.');
+        }
+        if (!f.rA || !f.rB) return lead('등을 단 위치가 다른 두 탄차를 각각 밀어 보세요. 멈춰 선 사람 쪽에서 무엇이 보이나요?');
+        return lead('재현에서 확인한 시야와 오시나의 말을 맞춰 보세요. 얼굴을 봤는지도 다시 물으세요.');
+      case '03.9':
+        if (id === 'motive') {
+          if (has('jiki')) return lead('거래소와 갱내 기록을 겹쳐 보세요. 그때 누가 어떤 소식을 알 수 있었나요?');
+          if (!has('stocknote')) return lead('장거리 전화로 거래소에 연락하세요. 갱내에서 받은 메모와 견줄 기록이 필요해요.');
+          return lead('가방에서 거래소 기록과 갱내 전화 메모를 조합하세요.');
+        }
+        break;
+      case '07.0':
+        if (id === 'call') return lead('출납장과 타자기에 남은 시각을 나란히 적으세요. 책상 아래도 살펴보세요.');
+        break;
+      case '07.1':
+        if (f.heard) return lead('하쓰요에게 해가 뜨는 방향과 풀밭을 물으세요. 들은 풍경을 같은 시점에서 그리세요.');
+        break;
+      case '07.2':
+        if (back(6)) return resume(has('cane') || has('cane2') ? '본을 챙겼어요. 이케부쿠로 응접실로 돌아가세요.' : '앞 격자문 처마 등 밑에서 자국의 본을 뜨세요.', '응접실에서 의자 쪽 창밖의 흔적과 직접 맞대 보세요.');
+        if (f['ag.open']) return lead('열어 둔 곳을 손전등으로 비추세요. 이웃과의 경계가 어디에 있는지 확인하세요.');
+        break;
+      case '07.3':
+        if (f['crawl.look'] && !f['vase.meas']) return lead('밑에서 본 통로의 폭과 가게에 남은 물건의 크기를 줄자로 비교하세요.');
+        break;
+      case '07.5':
+        if (phase !== '1230') return lead('손목시계로 같은 장소의 다른 시각을 확인하세요. 모래 위에서 무엇이 달라지나요?');
+        break;
+      case '07.6':
+        if (f.cane6) return lead('비교한 자국과 응접실에서 들은 설명을 맞춰 보세요. 물건과 사람의 길을 따로 그리세요.');
+        if (!f.mo1 || !f.demo) return lead('응접실에서 모로토와 이야기하세요. 말로 들은 동작을 눈앞에서 시험할 수 있나요?');
+        if (!f.shot) return lead(has('gold') ? '모로토에게 받은 물건을 소년이 앉은 의자에서 확인하세요.' : '재현을 지켜봤다면 모로토에게 물건을 받으세요.');
+        if (!has('lantern')) return lead('소리가 난 뒤 모로토에게 창밖을 비출 도구를 부탁하세요.');
+        if (!f.outside) return lead('의자 쪽 창에서 초롱을 들어 바깥을 비추세요.');
+        return lead(has('cane') ? '처마 밑에서 떠 온 본을 의자 쪽 창의 흔적에 대 보세요.' : '기자키의 집으로 돌아가 앞 격자문의 처마 등 밑에서 본을 뜨세요.');
+      case '07.7':
+        if (!f.mo1) return lead('셋방에서 모로토에게 먼저 물어보세요. 벽과 석고상의 상태도 살피세요.');
+        if (!f.broken) return lead('석고상에서 이음새를 찾고 손이 닿는 부분을 조사하세요.');
+        if (!has('ango')) return lead('가방에서 석고상 안에 있던 책을 살펴보세요. 들뜬 표지를 벌릴 수 있나요?');
+        return lead('표지에서 나온 종이와 방 안의 사전을 견주세요. 같은 낱말에 다른 뜻도 있나요?');
+      case '07.8':
+        if (has('cane2')) return lead('저택 안의 흔적에 응접실에서 대조한 본을 맞대세요. 대문에서는 수첩의 그림을 확인하세요.');
+        break;
+      case '07.9':
+        if (phase === 'morn') return lead('안개가 걷히면 뒤 창에서 신호를 보내고 담 밖에 떨어진 조각에 줄자를 대세요.');
+        if (phase === 'dawn') return lead('해 뜨기 전 담과 지붕을 살피고 안개가 걷힌 뒤 같은 곳을 다시 확인하세요.');
+        break;
+      case '07.10':
+        if (id === 'zu') return lead('손목시계로 관측 시각을 바꾸세요. 그림자 끝에서 나침반으로 잰 방향을 축도와 맞춰 보세요.');
+        break;
+      case '07.11':
+        if (id === 'third' && phase !== 'p1725') return lead('가방의 시계로 기다리세요. 지붕에서 뻗은 그림자가 어디에 닿는지 확인하세요.');
+        if (id === 'uchi') {
+          if (!has('ball')) return lead('모로토에게 내려갈 장비를 부탁하세요. 안쪽을 밝힐 물건도 챙기세요.');
+          if (!f.roped) return lead(has('rope') ? '긴 밧줄을 우물에서 사용하세요.' : '우물 곁의 어구용 밧줄을 챙기세요.');
+          if (!f.down) return lead('묶어 둔 밧줄을 몸에 걸고 우물 안으로 내려가세요.');
+          if (!f.m3) return lead('우물 안에서 성냥을 켜고 조금씩 내려가세요. 불이 꺼지는 지점이 같은가요?');
+        }
+        break;
+      case '07.12':
+        if (id === 'cut') {
+          if (!f.lost) return lead('불을 들고 단을 내려서세요. 발밑을 따라 이어지는 것이 있나요?');
+          if (!f.found) return lead('굴방에서 바닥을 더듬어 이어지던 실을 찾으세요.');
+          if (!f.ref) return lead('단으로 돌아가 여분의 실을 모서리에 문지르세요. 잘린 끝과 어떻게 다른가요?');
+          if (!f.rewound) return lead(has('ball2') ? '찾은 실 끝에 실타래를 대고 다시 감아 보세요.' : '단 아래에 떨어진 실타래를 챙기세요.');
+        }
+        if (id === 'tide' && !f.jutt) return lead('막다른 주머니에서 잠시 쉬세요. 불을 붙인 뒤 떨어뜨린 것이 어디로 가나요?');
+        if (id === 'rokudo' && phase === 'dark') {
+          if (!f.w3) return lead('가방에서 야광 시계를 살펴보세요. 한쪽 벽을 계속 짚으면서 걸으면 어디에 닿나요?');
+          if (!f.toku) return lead('어둠 속에서 모로토와 함께 기척이 들리는 쪽에 귀를 기울이세요.');
+          if (!f.gold) return lead('굵은 끈의 시작점을 살핀 뒤 끈을 따라가세요. 처음 지나온 길과 비교하세요.');
+        }
+        break;
+      case '12.0':
+        if (id === 'placard' && !has('leo_keys')) return lead('배선실 바닥에 흩어진 물건부터 챙기세요. 구멍의 모양과 견줄 단서가 있어요.');
+        if (id === 'exit' && !has('stopper') && !f.got_stopper) return lead('방금 연 벽장 안을 확인하세요. 안에 남은 물건을 챙기면 호수 쪽으로 갈 수 있어요.');
+        break;
+      case '12.1':
+        if (back(4)) return resume(shared.wool ? '쇠못을 확인했어요. 하인 방으로 돌아가세요.' : '저택 난간에서 챙긴 털실을 살롱 쪽 연결문에 대 보세요.', '쇠못에 남은 것과 비교하고 하인 방에서 날짜별 방문 흔적을 맞춰 보세요.');
+        if (id === 'panel' && f.sun && !f.tap) return lead('빛이 들어올 때 살롱으로 이어지는 문을 두드리세요. 소리도 같은가요?');
+        if (id === 'panel' && f.tap && !f.sun) return lead('두드린 곳이 어떻게 보이나요? 창을 열어 빛을 들이세요.');
+        if (id === 'room1' && !f.arm) return lead('연결문에서 열린 곳에 손을 넣어 보세요. 그 자리에서 닿는 범위를 짚으세요.');
+        break;
+      case '12.2':
+        if (!f.rail) return lead('계단에서 난간을 직접 짚으세요. 손이 닿는 높이에 남은 흔적이 있나요?');
+        if (!has('wool')) return lead('짚었던 난간을 다시 조사하세요. 붙어 있는 것을 챙겨 두면 나중에 견줄 수 있어요.');
+        break;
+      case '12.3':
+        if (back(6)) return resume(shared.twisted ? '술병을 확인했어요. 앙기앵 서재로 돌아가세요.' : '휴지통에서 챙긴 쪽지를 오래된 술병 세트에 대 보세요.', '서재에 두고 온 견본과 쪽지의 기록이 일치하는지 보세요.');
+        if (back(8)) return resume(shared.hand ? '필적을 확인했어요. 절벽으로 돌아가세요.' : f.drawer ? '서랍에서 찾은 영수증에 편지를 대 보세요.' : '서재 책상에서 서랍을 여세요. 편지와 글씨를 비교할 기록이 필요해요.', '연금 영수증과 편지를 대조하면 절벽의 덤불에서 이어서 추리할 수 있어요.');
+        if (back(11) && shared.maryland) return resume('화병에서 필요한 기록을 찾았어요. 호텔로 돌아가세요.', '봉지를 처음 보았을 때와 비교해 보세요.');
+        if (id === 'maryland' && !f.cmp) return lead('지하에서 가져온 기록과 수색표를 펴세요. 서재 책상에서 물건을 하나씩 대조하세요.');
+        break;
+      case '12.4':
+        if (!shared.wool && !has('wool')) return lead('라마르틴 저택 현관으로 돌아가 계단 난간에 붙은 것을 챙기세요.');
+        if (!shared.wool) return lead('파리의 침실로 돌아가세요. 난간에서 얻은 털실을 살롱 쪽 연결문에 대 보세요.',
+          '서로 다른 방문에서 같은 흔적이 남았는지 비교하세요.');
+        if (!f.hung) return lead(has('ladder') ? '창에 사다리를 걸어 발코니에 닿는지 살펴보세요.' : '침대 밑에 발코니를 살펴볼 도구가 있어요. 창가에서 쓸 수 있나요?');
+        return lead('발코니 창에서 여러 날의 움직임을 차례로 확인하세요.', '쇠못에서 본 것과 편지에 남은 흔적을 견주세요.');
+      case '12.5':
+        if (f.drawer && !f.lit) return lead('서랍 속 물건을 꺼내 빛에 비추세요. 손으로 느껴지던 것과 같나요?');
+        if (f.lit) return lead('침대 머리에서 비춰 본 물건에 긁힌 자국도 있나요? 처음 빌라의 물건과 견주세요.');
+        break;
+      case '12.6':
+        if (!has('note6') && !shared.twisted) return lead('책상 곁 휴지통에 남은 종이를 챙기세요. 지워진 글씨가 보이나요?');
+        if (!has('invoice')) return lead('벽난로에서 타다 남은 기록을 챙기세요. 휴지통에서 얻은 종이와 견주어 보세요.');
+        if (id === 'order') return lead(shared.twisted ? '안락의자에서 송장과 침실 기록을 대조하세요. 어느 흔적이 먼저 생겼나요?' : '휴지통에서 찾은 쪽지를 도브레크의 서재에 가져가세요. 오래된 술병 세트와 비교하세요.');
+        break;
+      case '12.7':
+        if (id === 'height' && !f['ivy.open']) return lead('망루 잔해에서 가려진 곳을 걷어 내고 소책자의 단면도와 비교하세요.');
+        break;
+      case '12.8':
+        if (id === 'bar') {
+          if (!f.tap || !f.feel) return lead(f.tap ? '창살마다 양 끝을 만져 보세요. 소리가 달랐던 곳에서 손끝의 느낌도 다른가요?' : '채광창 굴의 창살을 하나씩 두드리세요. 울림이 달라지는 곳이 있나요?');
+        } else if (shared.hand) return lead('절벽 덤불에서 편지를 다시 읽으세요. 영수증에서 확인한 필적과 행동이 일치하나요?');
+        break;
+      case '12.9':
+        if (back(11)) return resume(has('marie') ? '후작의 기록을 챙겼어요. 도브레크의 서재로 돌아가세요.' : '걸상 곁에 있는 수첩 쪽을 챙기세요.', '서재에 처음 갔을 때의 수색표와 비교하세요.');
+        if (has('marie')) return lead('수첩에 적힌 문답을 앞에서부터 읽으세요. 대답이 이어지지 않는 곳은 어디인가요?');
+        break;
+      case '12.11':
+        if (!shared.maryland) return lead(has('marie') ? '봉지를 조사하고 도브레크의 서재로 돌아가세요. 수첩 쪽과 그날의 수색표를 견주세요.' : '봉지에서 지하 방으로 돌아가세요. 걸상 곁의 수첩 쪽이 필요해요.',
+          '그날 수색한 물건 중 지금 모습이 달라진 것이 있나요?', '서재에서 화병을 살피고 원래 무엇이 놓였는지 확인한 뒤 호텔로 돌아오세요.');
+        if (!f.torn) return lead('호텔에서 노란 봉지를 다시 살펴보세요. 띠를 뜯으면 무엇이 나오나요?');
+        if (!has('hstopper') && !f.opened) return lead('뜯어 놓은 봉지에서 안에 든 물건을 꺼내세요. 가방에서 여러 부분을 시험할 수 있어요.');
+        return lead('가방에 담은 물건을 구간별로 만져 보세요. 처음 견본과 어떻게 다른가요?');
+      case '12.12':
+        if (id === 'verdict' && !f.safe) return lead('사무실 금고를 먼저 확인하세요. 종이를 견줄 자료가 필요해요.');
+        if (id === 'real' && !has('realball')) return lead('앞선 감정을 마쳤어요. 책상에서 지워지지 않은 후보를 조사하고 안쪽도 살펴보세요.');
+        break;
+      case '13.1':
+        if (back(8)) {
+          if (shared.rainbow) return resume('분수에서 빛을 확인했어요. 무구실로 돌아가세요.', '창에서 본 것과 디딤돌에서 본 것을 대조하세요.');
+          return resume('창가에서 적은 메모를 펴고 분수에서 디딤돌을 시험하세요.', '바로 앞에서 물방울이 어떻게 보였는지 기억하세요. 관찰 위치가 달라지면 빛의 방향도 달라져요.');
+        }
+        break;
+      case '13.2':
+        if (back(3)) return resume(has('yfilter') ? '필터를 챙겼어요. 열지 않는 방으로 돌아가세요.' : '잔에서 얻은 기록을 들고 큰 홀의 사진기 상자에서 필터를 빌리세요.', '필터를 과일 접시에 대고 눈에 보이는 차이를 확인하세요.');
+        if (back(11)) {
+          if (has('plate_set')) return resume('건판을 맞췄어요. 지하 묘소로 돌아가세요.', '관 뚜껑의 기록과 겹쳐 보세요.');
+          return resume(has('plate') ? '가방에서 건판 파편을 맞추세요.' : '예고장에서 알아낸 조각상을 큰 홀에서 조사하세요. 모형의 뒷면도 확인하세요.', '파편을 모아 건판으로 맞춘 뒤 지하 묘소로 돌아가세요.');
+        }
+        if (f.moved && !f.face) return lead('갑옷을 옮겼으면 계단에서 그림을 바라보세요. 조명을 하나씩 바꿔 같은 부분이 가려지는지 확인하세요.');
+        break;
+      case '13.3':
+        if (back(11)) return resume(shared.tunnel ? '통로를 확인했어요. 지하 묘소로 돌아가세요.' : '도서실에서 읽은 문장을 벽난로의 돌과 대조하세요. 다른 점이 있는 돌을 움직일 수 있나요?', '길을 찾으면 묘소로 돌아가 문에 남은 글자를 보세요.');
+        if (!has('smemo') && !has('yfilter')) return lead('마시던 잔을 조사하세요. 바닥에 남은 것을 확인해 메모를 만드세요.',
+          '눈으로 본 색과 다른 감각으로 확인한 것이 일치하나요?', '확인한 것을 들고 큰 홀의 사진기 상자를 조사하면 비교에 쓸 도구를 빌릴 수 있어요.');
+        if (!has('yfilter')) return lead('잔에서 얻은 메모를 들고 큰 홀로 돌아가세요. 사진기 상자에서 도구를 빌릴 수 있어요.');
+        if (!f.yview) return lead('빌린 필터를 은제 접시에 대세요. 맨눈으로 볼 때와 구별되는 것이 있나요?');
+        break;
+      case '13.4':
+        if (back(6)) return resume(shared.strings ? '판벽 안을 확인했어요. 종루로 돌아가세요.' : '장미창에서 읽은 메모를 들고 대계단 뒤 빈방의 판벽을 조사하세요.', '안에 남아 있는 흔적을 확인한 뒤 종루로 돌아가 소리를 비교하세요.');
+        if (id === 'dial') {
+          if (!f.back) return lead('자동인형의 등판을 여세요. 안쪽에서 무엇이 움직일 수 있나요?');
+          if (!f.wound) return lead(f.hole ? '문에서 발견한 열쇠에 가방 속 실을 감아 보세요.' : '문 아래쪽을 조사하세요. 틈 사이로 맞은편이 보이나요?');
+          if (!f.measured) return lead(has('tape') ? '바닥 먼지 자국에 줄자를 대세요. 보폭을 계산할 기준이 필요해요.' : '자동인형을 조사하며 줄자를 빌리세요. 바닥에 남은 흔적을 잴 수 있어요.');
+        }
+        break;
+      case '13.5':
+        if (!f.restored) return lead('갑옷 회랑의 장치를 제자리로 돌리세요. 조명을 바꿨을 때 투구 뒤에 무엇이 드러나나요?');
+        break;
+      case '13.6':
+        if (id === 'sounds') {
+          if (!shared.strings) return lead('읽어 낸 문장에 나온 장소로 돌아가세요. 빈방에서 소리가 울리던 벽을 다시 조사하세요.');
+          if (!f.sealed) return lead(has('fiber') ? '장미창의 틈에 가져온 섬유를 대세요. 같은 소리가 다르게 들릴까요?' : '종루에 있는 식물에서 창의 틈을 시험할 재료를 구하세요.');
+          return lead('건반을 다시 시험하세요. 창의 상태만 달라졌을 때의 울림을 비교하세요.');
+        }
+        break;
+      case '13.7':
+        if (!f.box) return lead('가방의 열쇠로 쇠함부터 여세요. 안쪽에서 문자반의 기준이 보이나요?');
+        if (id === 'clock' && !f.struck) return lead('인형 시계를 열고 움직임을 지켜보세요. 소리와 맞물리는 때가 언제인가요?');
+        break;
+      case '13.8':
+        if (!has('mistnote') && !shared.rainbow) return lead('서쪽 창에서 앞뜰을 내려다보세요. 분수에 다가가기 전 위에서 본 모습을 기록하세요.');
+        if (!shared.rainbow) return lead('창에서 남긴 기록을 들고 앞뜰로 가세요. 분수의 디딤돌에서 같은 현상이 보이나요?');
+        return lead('무구실로 돌아왔으면 창 높이를 바꿔 보세요. 앞뜰 분수와 창의 위치가 어떻게 달라 보이나요?');
+      case '13.9':
+        if (id === 'lawn') {
+          if (!f.hatch || !has('pkey') && !f.pin) return lead('서가의 쪽문 안을 살펴보세요. 책을 펼쳐 약품실에 들어갈 도구를 찾으세요.');
+          if (!f.pin) return lead('책에서 얻은 열쇠를 약품실 문에 쓰세요.');
+          if (!f.yel) return lead('발코니에서 잔디밭이 보이나요? 필터를 쓰기 전후의 모습을 대조하세요.');
+        }
+        break;
+      case '13.10':
+        if (f.water && f.heat && !f.wrapped) return lead('세면대와 난로의 상태를 확인했으면 스위치에서 가방 속 재료를 시험하세요.');
+        if (f.wrapped && !f.blackout) return lead('방금 감아 둔 스위치를 움직여 보세요. 눈에 보이는 것과 들리는 것을 구별하세요.');
+        break;
+      case '13.11':
+        if (!shared.tunnel) return lead('열지 않는 방으로 돌아가세요. 도서실에서 얻은 문장을 벽난로 장식과 대조하세요.',
+          '돌마다 같은 표시가 남아 있나요? 실제로 움직이는지 시험하세요.', '길이 열리면 묘소로 돌아와 문에 남은 글자와 예고장을 비교하세요.');
+        if (id === 'kuss') return lead('묘소의 문과 그 옆 예고장을 함께 읽으세요. 비슷한 글자의 모양도 확인하세요.');
+        if (!has('plate_set')) return lead(has('plate') ? '가방에서 건판 파편을 맞춰 보세요.' : '큰 홀로 돌아가세요. 방금 예고장에서 알아낸 모형의 뒷면을 조사하세요.',
+          '건판 조각은 가방에서 맞출 수 있어요.', '건판을 맞춘 뒤 지하 묘소로 돌아오세요. 관 뚜껑에 새긴 기록과 대조하세요.');
+        break;
+      case '14.1':
+        if (!has('card')) return lead('홀 선반의 카드를 챙기세요. 연주 순서표와 비교할 수 있어요.');
+        break;
+      case '14.2':
+        if (back(16)) return resume(shared.dohwa ? '옷의 뒷면까지 확인했어요. 위층 응접실로 돌아가세요.' : '그물 베일이 달린 모자를 들고 침실 양복장에서 의상 뒤를 확인하세요.', '옷장에서 알아낸 사실과 응접실의 기록을 대조하세요.');
+        if (!f.sat || !f.heard) return lead('화장대 의자에 앉아 거울을 보고 침대에서 부인의 말을 들으세요. 같은 방향을 보고 있었나요?');
+        if (!f.blade) return lead('손수건에 싸인 물건도 확인하세요. 의사가 말한 깊이와 나란히 비교하세요.');
+        break;
+      case '14.3':
+        if (back(4)) return resume(has('monocle') ? '도랑을 확인했어요. 탐정 사무소로 돌아가세요.' : '사무소에서 가져온 회중전등으로 골목 끝 도랑을 비추세요.', '발견한 물건을 사무소 진열장에 대 보세요.');
+        break;
+      case '14.4':
+        if (f.mono) return lead('진열장에서 비교한 것을 떠올리며 경대 앞에서 수배 메모를 확인하세요.');
+        if (has('monocle')) return lead('막다른 골목에서 찾아온 것을 가장품 진열장에 맞춰 보세요.');
+        if (!has('torch')) return lead('탐정 사무소의 양수 책상 서랍을 여세요. 골목의 어둠을 밝힐 도구가 있어요.');
+        return lead('태평동 골목으로 돌아가 막다른 끝을 조사하세요. 도랑에 불을 비춰 보세요.');
+      case '14.5':
+        if (back(11)) return resume(shared.address ? '주소를 확인했어요. 교장실로 돌아가세요.' : '교장실에서 챙긴 명함을 들고 부민관 강당에서 명부를 살펴보세요.', '명부에서 찾은 주소를 교장실 전보 용지와 견주어 보세요.');
+        break;
+      case '14.6':
+        if (back(8)) return resume(shared.ceiling ? '천장을 확인했어요. 수집실로 돌아가세요.' : '편지를 들고 작업실 천장을 살펴보세요. 위층 바닥에서 본 흔적과 비교하세요.', '같은 지점을 위아래에서 보았을 때의 차이를 기록하세요.');
+        if (id === 'shadow') return lead('작업등이 켜졌을 때 방 안에서 자리를 바꿔 보세요. 커튼에 드리운 윤곽을 각각 비교하세요.');
+        break;
+      case '14.7':
+        if (id === 'hole' && !has('plan')) return lead('침실에서 평면도를 챙기세요. 침대에 누워 위를 볼 때 어느 곳과 맞닿을까요?');
+        break;
+      case '14.8':
+        if (id === 'eye') {
+          if (!shared.ceiling) return lead('엘레지 편지를 가지고 삼청동 아뜨리에로 돌아가세요. 수집실 바닥과 맞닿은 곳을 확인하세요.');
+          return lead(f.peek ? '좌상 곁에서 잠긴 곳의 표면을 확인하세요. 구멍 너머까지 보인 부분과 비교하세요.' : '수집실 바닥 널판에 눈을 대 보세요. 아래에서 본 것과 어떻게 다른가요?');
+        }
+        if (f.lit) return lead('비춘 자리의 먼지를 문에서부터 따라가세요. 폭이 달라지는 부분은 어디인가요?');
+        break;
+      case '14.9':
+        if (!f.run && f.up) return lead('올려다본 자리에서 현관으로 가 보세요. 층계를 오른 뒤에도 같은 장면이 보이나요?');
+        if (f.run) return lead('직접 달려간 시간과 봉투가 떨어지던 순간을 대조하세요.');
+        break;
+      case '14.10':
+        if (!f.measure) return lead('의자를 조사해 거리를 재세요. 들창에서 몸을 내밀었을 때 어디까지 닿나요?');
+        break;
+      case '14.11':
+        if (id === 'safe') {
+          if (!f.drawer) return lead('책상 서랍을 열고 안에 남은 기록을 살피세요.');
+          if (!f.dark) return lead('창에 커튼을 내리세요. 압지철에 남은 글씨를 어떻게 읽을 수 있을까요?');
+          if (!f.mirror) return lead('방이 어두워졌으면 압지철을 다시 조사하세요. 창유리에 비친 것과 비교하세요.');
+        } else if (!shared.address) return lead(has('hwcard') ? '명함을 들고 부민관 강당으로 돌아가세요. 명부에서 주소를 찾으세요.' : '교장실에서 명함을 먼저 챙기세요. 부민관 명부에서 주소를 확인해야 해요.');
+        else return lead('교장실의 전보 용지와 편지를 대조하세요. 명부에서 알아본 주소도 확인하세요.');
+        break;
+      case '14.12':
+        if (back(14)) return resume(shared.munho ? '두 글씨를 비교했어요. 부부암으로 돌아가세요.' : '문호의 편지를 청운동 서재의 붓글씨 연습지에 나란히 놓으세요.', '눈에 띄는 획을 기억하고 부부암에서 편지를 다시 읽으세요.');
+        if (id === 'photo' && f.wopen) return lead('회중시계 속 사진을 다른 사진과 겹쳐 보세요. 잘린 모서리가 이어지는지 보세요.');
+        break;
+      case '14.13':
+        if (back(19)) return resume(shared.twin ? '이야기를 들었어요. 홍제리 초가로 돌아가세요.' : '초가에서 챙긴 책을 들고 시골 술집에 돌아가 주인의 딸과 이야기하세요.', '조서에서 확인할 수 있는 것과 방금 들은 말을 나눠 보세요.');
+        if (id === 'pil' && has('pildam')) return lead('주운 원고지의 문답을 보고서와 견주세요. 실제로 본 일을 말한 사람은 누구인가요?');
+        break;
+      case '14.14':
+        if (id === 'trapl') {
+          if (phase === 'past') return lead(f.tilt ? '발밑에서 움직인 자리와 남아 있는 지형을 짚어 보세요. 처음 보던 모습과 같은가요?' : '과거의 지형을 살펴보세요. 직접 무게를 실어 보면 처음과 다르게 움직이는 곳이 있나요?');
+          return lead('두 바위에 올라 편지를 펼치세요. 편지가 쓰인 때에도 지금과 같은 지형이었나요?');
+        }
+        if (id === 'shot') return lead(phase === 'past' ? '두 바위에서 자정으로 돌아오세요. 그날의 목격자들이 서 있던 위치를 확인하세요.' : '숲 쪽과 목격자가 서 있었다는 자리에서 각각 기슭을 바라보세요. 어디까지 보이나요?');
+        if (phase === 'past') return lead('두 바위에서 자정으로 돌아오세요. 편지와 목격 기록을 비교할 차례예요.');
+        if (!shared.munho) return lead('편지를 들고 청운동 서재에 돌아가세요. 연습지와 나란히 놓고 글씨를 비교하세요.');
+        return lead('벼랑에서 편지를 다시 확인하세요. 서재에서 대조한 글씨와 당시의 알리바이가 모두 맞나요?');
+      case '14.15':
+        if (id === 'wait') return lead('교통순경 곁에서 신호등이 회전하는 동안 차가 몇 대 지나가는지 세어 보세요.');
+        break;
+      case '14.16':
+        if (!shared.dohwa) return lead(has('veil') ? '명수대 화장실과 침실로 돌아가세요. 모자를 들고 양복장 안쪽을 다시 확인하세요.' : '남대문 앞 네거리에 남은 그물 베일 모자를 챙기세요.');
+        return lead('응접실에서 유서와 파나마모를 확인하세요. 옷장에서 본 물건과 대조하세요.');
+      case '14.17':
+        if (id === 'seat' && !f.s3) return lead('신문 구멍 너머를 다른 좌석에서도 확인하세요. 구석과 중간에서 보이는 범위가 같은가요?');
+        break;
+      case '14.18':
+        if (id === 'cut') return lead('윈치에 남은 끝과 점원의 증언을 따로 살펴보세요. 점원이 직접 본 순간은 언제인가요?');
+        if (!has('leaflet')) return lead('옥상 바닥에서 광고지를 챙기세요. 전망대 안내판과 비교할 이동 조건이 있어요.');
+        break;
+      case '14.19':
+        if (id === 'final') {
+          if (!shared.twin) return lead(has('braille') ? '시골 술집에 돌아가세요. 초가에서 찾은 책을 들고 홍서방의 딸에게 물으세요.' : '홍제리 초가에서 점자 책을 챙기세요. 시골 술집에 다시 확인할 일이 있어요.');
+          return lead('초가에서 안방의 글과 이전 조서에 남은 흉터 기록을 견주어 보세요.');
+        }
+        break;
+      case '18.0':
+        if (back(11)) return resume(has('timetable') ? '운행 시각을 적었어요. 광천 여관으로 돌아가세요.' : '정류장의 시각표를 조사하세요. 여관에서 받은 목록과 함께 봐야 해요.', '적어 온 시각을 여관에서 사람별 진술과 맞춰 보세요.');
+        break;
+      case '18.1':
+        if (!has('shitagaki')) return lead('객실에서 초대장을 쓴 사람에게 초안을 부탁하세요. 받은 편지와 나란히 읽으세요.');
+        break;
+      case '18.2':
+        if (back(3)) return resume(has('pantoufle') ? '실내화를 확인했어요. 위층 복도로 돌아가세요.' : '소파 밑 실내화에 복도에서 챙긴 물건을 맞춰 보세요.', '홀에서 직접 확인한 뒤 복도에서 처음 발견한 자리와 비교하세요.');
+        if (f.drawer) return lead('야에에게 서랍을 쓰는 사람과 여는 방법을 따로 물어보세요.');
+        break;
+      case '18.3':
+        if (back(8)) return resume(has('shisen') ? '복도에서 보이는 범위를 확인했어요. 아래층 안쪽 방으로 돌아가세요.' : '도면을 가지고 복도 끝 방문에 등을 대고 앉아 보세요.', '그 자리에서 직접 보이는 범위를 아래층의 증언과 비교하세요.');
+        if (id === 'bell') {
+          if (has('pantoufle')) return lead('홀에서 본 것과 위층의 먼지 자국을 비교하세요. 처음 목격된 자리와도 맞나요?');
+          if (has('cat-bell')) return lead('아래층 홀로 돌아가세요. 주운 물건을 소파 밑에 있는 실내화에 맞춰 보세요.');
+          return lead(f.lit ? '밝힌 자리에 남아 있는 작은 물건을 챙기세요.' : '손전등으로 낮은 곳의 먼지를 살펴보세요. 주변과 다른 흔적이 있나요?');
+        }
+        break;
+      case '18.4':
+        if (back(7)) return resume(has('sightline') ? '주방에서 볼 수 있는 범위를 확인했어요. 화장터 가는 길로 돌아가세요.' : '쏟아진 가방에서 챙긴 수첩을 들고 주방 탁자를 조사하세요.', '그림에 표시된 자리에 서서 직접 보이는 것을 확인하세요.');
+        break;
+      case '18.5':
+        if (f.amado) return lead('덧문을 살펴봤다면 하녀에게 어젯밤 일을 들으세요. 방 안에서 달라진 것은 무엇인가요?');
+        break;
+      case '18.6':
+        if (!seen.tamon) return lead('서재에서 다몬에게 두 방의 이야기를 들으세요. 누가 일부러 두었다고 직접 말한 물건이 있나요?');
+        break;
+      case '18.7':
+        if (id === 'route' && has('stopwatch')) return lead('받은 구간표를 펼치고 조릿대 너머를 확인하세요. 다녀온 길과 한쪽으로만 간 길을 구분하세요.');
+        if (id === 'ch3') {
+          if (has('sightline')) return lead('도요에게 그 숲에서 본 것을 물어보세요. 주방에서 확인한 시야와 비교하세요.');
+          if (!has('chigusa-techo')) return lead('길에 쏟아진 핸드백 안을 살펴보세요. 남겨진 그림을 챙기세요.');
+          return lead('수첩을 들고 주방으로 돌아가세요. 그림이 가리키는 탁자에 서서 보이는 범위를 확인하세요.');
+        }
+        break;
+      case '18.8':
+        if (id === 'ch4a') return lead(has('shisen') ? '복도에 앉았을 때 보였던 문과 증언을 대조하세요. 방을 나온 시각에 누가 있었나요?' : '도면을 들고 위층 복도로 돌아가세요. 복도 끝 방문에 등을 대고 앉아 보세요.');
+        break;
+      case '18.9':
+        if (id === 'path') return lead('정원 출입구에서 흔적이 겹치는 지점을 찾으세요. 히토미가 본 순서와 같나요?');
+        break;
+      case '18.10':
+        if (id === 'cup') return lead('야에에게 평소 상차림과 그날의 일을 따로 물어보세요. 식탁에서 각각의 잔에 남은 흠을 비교하세요.');
+        if (has('notebook')) return lead('가방에서 수첩과 증언 카드를 꺼내세요. 식탁에서 직접 본 손동작은 어느 부분인가요?');
+        break;
+      case '18.11':
+        if (has('timetable')) return lead('여관에서 받은 진술 목록을 정류장 시각표에 대 보세요. 같은 시각에 두 곳에 있어야 하는 사람이 있나요?');
+        if (has('alibi-list')) return lead('버스 정류장으로 돌아가세요. 경부가 준 목록을 들고 정류장 표에서 시각을 베껴 오세요.');
+        return lead('광천 여관의 경부에게 진술 목록을 받으세요. 사람마다 확인할 시간이 달라요.');
+      case '18.12':
+        if (id === 'bellmean' && f.bellin) return lead('신발에 대 본 물건을 형사에게 물어보세요. 처음과 지금의 판단이 왜 달라졌나요?');
+        break;
+      case '19.1':
+        if (back(6)) return resume(has('hitai') ? '흔적을 확인했어요. 해방치료장으로 돌아가세요.' : '아침에 일어났던 병실에서 창이 없는 벽을 조사하세요. 신문과 비교할 흔적이 있나요?', '긁힌 곳에 직접 이마를 대고 소리가 들린 쪽을 확인하세요.');
+        if (!f.dawn) return lead('침대에 누워 종이 울리는 소리를 세어 보세요. 바깥이 밝아질 때까지 무엇이 달라졌나요?');
+        if (!f.hatch) return lead('침대에서 소리를 들었으면 청색 판문의 배식구를 두드려 보세요.');
+        break;
+      case '19.3':
+        if (back(9)) return resume(has('tsutsumi') ? '신문지를 챙겼어요. 밤의 교수실로 돌아가세요.' : f.boxopen ? '편상화를 싼 신문지를 조사하세요. 호외와 견줄 날짜가 있어요.' : '욕실에서 옥색 보자기를 풀고 신발을 감싼 종이를 확인하세요.', '두 신문을 교수실에서 나란히 놓고 읽으세요.');
+        if (!f.boxopen) return lead('욕실에서 보자기의 쪽지를 읽고 풀어 보세요. 안에 든 것을 직접 착용하세요.');
+        break;
+      case '19.4':
+        if (back(8)) return resume(has('kami') ? '칸막이를 확인했어요. 해부실로 돌아가세요.' : '유품을 가지고 간병 일지가 있던 병실의 흰 무명 칸막이를 조사하세요.', '칸막이에 남은 것과 유품을 맞대고 해부실 기록을 다시 읽으세요.');
+        break;
+      case '19.5':
+        if (id === 'morning' && !f.stove) return lead('진열장 조사를 마쳤어요. 난로에서 그날의 장면을 이어 가세요.');
+        if (id === 'morning' && !f.dusted) return lead('난로 곁 보자기에 남은 것을 살펴보세요. 남창에서 보인 방향과 비교하세요.');
+        break;
+      case '19.6':
+        if (!has('hitai')) return lead('아침에 눈을 뜬 병실로 돌아가세요. 신문을 챙긴 뒤 창 없는 벽에 난 흠집을 확인하세요.',
+          '벽을 조사하며 이마를 대 보세요. 어떤 감각이 남아 있나요?', '해방치료장으로 돌아와 눈앞의 장면과 이전에 느낀 감각을 구별하세요.');
+        break;
+      case '19.7':
+        if (id === 'statue' && f.neck) return lead('목에서 확인한 것과 밑동을 견주고 사적기에서 같은 대목을 읽으세요.');
+        if (id === 'dozo' && f.mekuri) return lead('한지 아래에 드러난 부분과 경상 위 물감을 비교하세요. 누가 만질 수 있었나요?');
+        break;
+      case '19.8':
+        if (id === 'autopsy') {
+          if (has('kami')) return lead('병실의 칸막이와 대조한 결과를 해부대 가장자리의 시계와 함께 보세요.');
+          if (!has('ihatsu')) return lead('해부실에 남은 유품 꾸러미를 챙기세요. 병실에서 대조할 자료가 있어요.');
+          return lead('유품을 들고 간병 일지가 있던 병실로 돌아가세요. 흰 무명 칸막이와 대조하세요.');
+        }
+        break;
+      case '19.9':
+        if (id === 'date' && !has('tsutsumi')) {
+          if (!f.lift) return lead('밤의 교수실에서 조사서를 들춰 보세요. 아래에 끼워 둔 종이가 있어요.');
+          if (!has('gogai')) return lead('조사서를 들춘 자리에서 호외를 챙기세요. 날짜가 적힌 다른 자료와 견줄 수 있어요.');
+          return lead('호외를 들고 본관 욕실로 돌아가세요. 신발을 감쌌던 신문지를 챙기세요.');
+        }
+        if (id === 'name' && !f.end_seen) return lead(f.unwrap ? '상자에서 나온 두루마리를 끝까지 펼치세요. 흰 부분이 나와도 뒤가 더 남았나요?' : '밤의 교수실에 있는 신문지 꾸러미를 풀고 상자를 여세요.');
+        break;
+      case '19.10':
+        if (!seen.westwall) return lead('침대에서 일어나 두드리는 소리가 났던 곳을 확인하세요. 처음 들은 때와 비교하세요.');
+        break;
+    }
+    return lines;
+  }
+
   function forRoom(c) {
     const id = target(c);
     if (!id) return [];
@@ -2866,6 +3317,7 @@ G.Guidance = (() => {
     if (c.themeId === '01-yellow-room') return yellow(c, id, hints);
     const key = c.themeId.slice(0, 2) + '.' + c.n + '.' + id;
     if (c.metric && fieldTasks[c.themeId.slice(0, 2)]?.[c.n]) return fieldHints(c, key, hints);
+    if (c.metric && investigations.has(c.themeId.slice(0, 2))) return investigation(c, key, hints);
     return observationNames[key] && c.metric ? observationHints(c, key, hints) : hints;
   }
 

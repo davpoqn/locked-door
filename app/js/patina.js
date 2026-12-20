@@ -837,7 +837,9 @@ function archivalFloor(x,rm,style,r){
     const inv=group.matrixWorld.clone().invert(),m4=new THREE.Matrix4(),bb=new THREE.Box3();
     for(const e of visible){
       if(e.p.model==='common:person'&&e.group){
-        const u=e.group.position.x,v=e.group.position.z,theta=e.group.rotation.y;
+        const theta=e.group.rotation.y, [dx,dz]=e.group.userData.stance||[0,0];
+        const u=e.group.position.x+dx*Math.cos(theta)+dz*Math.sin(theta);
+        const v=e.group.position.z-dx*Math.sin(theta)+dz*Math.cos(theta);
         ctx.save();ctx.scale(512/w,512/d);ctx.translate(u,v);ctx.rotate(-theta);
         if(rm.title==='갱내 사무소'||rm.title==='역 구내'){
           // Perpendicular to the shoe, a small contact core and a broad
