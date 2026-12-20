@@ -94,3 +94,54 @@
 .journal-cards .xp-compare .xp-question,.journal-cards .journal-leaf .xp-question{
   color:#19463f;background:#24554c0f;border-left:3px solid #477265;
   font-weight:700;padding:5px 10px;text-wrap:pretty;margin:0 0 8px}
+
+/* Reuse the journal's existing photo sheet. Only the text scrolls, leaving
+   both ways back reachable in landscape or with larger fonts. */
+.ev-board .journal-view .xp-wave,
+.ev-board .journal-view .xp-foot,
+.ev-board .journal-view p.xp-observe{
+  font-family:"Gowun Batang",Batang,serif;line-height:1.55;letter-spacing:normal;
+  white-space:normal;word-break:keep-all;overflow-wrap:normal;color:#39291d}
+.ev-board .journal-view .xp-wave{
+  box-sizing:border-box;max-height:inherit;padding:10px 12px 6px;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr);gap:8px;text-align:left}
+.ev-board .journal-view .xp-wave h3{margin:0;outline:0;line-height:1.35}
+.ev-board .journal-view .xp-wave h4{margin:0 0 .38em;line-height:1.5;font-size:1em}
+.ev-board .journal-view .xp-wave .xp-review,
+.ev-board .journal-view .xp-wave .xp-others{
+  min-height:0;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;touch-action:pan-y;scroll-padding-block:6px}
+.ev-board .journal-view .xp-wave .xp-others,
+.ev-board .journal-view .xp-wave .xp-spread{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:8px}
+.ev-board .journal-view .xp-wave .xp-others{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr))}
+.ev-board .journal-view .xp-wave .xp-leaf{
+  min-width:0;padding:8px 10px;border:1px solid #ccbf9e;border-top:2px solid #956c3b;background:#fff9eb}
+.ev-board .journal-view .xp-wave p.xp-original{
+  margin:0;white-space:pre-line;line-height:1.7;word-break:keep-all;text-wrap:pretty}
+.ev-board .journal-view .xp-wave p.xp-observe,
+.ev-board .journal-view .ev-paper article p.xp-observe{
+  font-weight:700;background:#e5e6d5;border-left:3px solid #53776a;
+  margin:0 0 .48em;padding:5px 8px;color:#17483d;text-wrap:pretty}
+.ev-board .journal-view .xp-foot{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch}
+.ev-board .journal-view .xp-wave button,
+.ev-board .journal-view .ev-paper .xp-foot button{
+  font:700 1em/1.45 "Gowun Batang",Batang,serif;white-space:normal;
+  word-break:keep-all;overflow-wrap:normal;cursor:pointer;text-align:center;
+  min-width:0;min-height:46px;box-sizing:border-box;height:auto;margin:0;
+  padding:5px 6px;border:1px solid #bda680;border-radius:4px;
+  color:#402f1f;background:#eee2c6;box-shadow:none;touch-action:manipulation}
+.ev-board .journal-view .xp-wave .xp-others button{text-align:left;padding-inline:10px;background:#fff9eb}
+.ev-board .journal-view .xp-wave button.xp-end,
+.ev-board .journal-view .ev-paper .xp-foot button.ev-x{
+  grid-area:auto;border-color:#254b40;color:#fff2d5;background:#254b40}
+.ev-board .journal-view :is(.xp-wave,.xp-foot) button:focus-visible{
+  outline:2px solid #b67c38;outline-offset:-4px}
+@media(orientation:landscape){
+  .ev-board .journal-view .ev-paper>.xp-foot{
+    grid-column:1/-1;grid-row:3}
+  .ev-board .journal-view .ev-paper.xp-source article{grid-row:2}
+}

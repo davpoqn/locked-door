@@ -252,13 +252,79 @@ G.Artisan = (() => {
   // In landscape the canopy, carriage and figures would exceed the
   // short side of the viewport. Widen only the default near framing.
   const wideClose={'5.1':1.34,'15.1':1.90,'11.9':1.13,'19.2':1.12,'6.3':1.14};
+  // Cool returns preserve the silhouette of ink and timber in warm rooms.
+  // [sky, underside, key, sky/ambient/key gain, camera light gain].
+  // These are incident light colours, never a tint over the final image.
+  const returns={
+    vellum:[0xd3e4eb,0x936749,0xffebc2,1.11,1.08,.94,1],
+    silk:  [0xc7dcf3,0x8a5650,0xffedcd,1.09,1.08,.96,1],
+    shed:  [0xabc1d9,0x765754,0xfac599,1.15,1.13,.94,.95],
+    brass: [0xb4c9dc,0x905434,0xffc27b,1.08,1.08,.93,.88],
+    straw: [0xd7e5e4,0x937444,0xffefd9,1.12,1.06,.91,.87],
+    quay:  [0xb5d4de,0x565863,0xffdaaf,1.08,1.12,.93,1],
+    beam:  [0xa8bfd4,0x795648,0xfac289,1.16,1.16,.91,1.04],
+    moon:  [0x92add6,0x464968,0xb6cfed,1.17,1.16,.89,.92],
+    coral: [0x9cbed2,0x8a553d,0xffb168,1.12,1.04,.94,.90],
+    stone: [0xc1d7e5,0x645f50,0xffdeaa,1.06,1.08,.96,1],
+    ink:   [0xc1d8e3,0x776251,0xffead1,1.14,1.12,.94,1],
+    cedar: [0xb0c5d4,0x995431,0xffca8c,1.12,1.04,.91,.85],
+    lane:  [0x93accd,0x694650,0xffbf85,1.18,1.11,.92,.95]
+  };
+  // Keyed by the authored room number. Injuu and Yaneura start at zero.
+  const byRoom={
+    '02-leavenworth':[null,'vellum','silk','silk','vellum','shed','vellum','shed'],
+    '04-injuu':['brass','straw','silk','straw','straw','beam','quay','quay','moon','vellum','brass','straw','shed','brass'],
+    '08-yaneura':['lane','straw','beam','beam','brass','coral','beam','straw','brass','coral'],
+    '11-shinri-shiken':[null,'stone','straw','stone','straw','stone','ink','straw','ink','vellum'],
+    '16-d-zaka':[null,'cedar','lane','brass','cedar','moon','moon','lane','lane','vellum','cedar']
+  };
+  function reflectedLight(take,sky,ambient,sun,hand,t){
+    const {surface,moodBy,key}=take;
+    const st=G.Play?.cur?.st;
+    const mood=moodBy?.[st?.phase];
+    let which=surface;
+    if(mood==='night')which=key==='11.5'?'lane':'moon';
+    else if(mood==='lamp')which='brass';
+    else if(mood==='dusk')which=key==='4.7'?'coral':key==='11.9'?'brass':'shed';
+    else if(mood==='day'&&key==='2.5')which='vellum';
+    // With the faulty bulb fitted, light should come from the doorway.
+    // Keep the actual switch and point light entirely under room control.
+    const outage=key==='16.4'&&st?.flags?.oldin&&!st.flags.rejoin;
+    if(outage)which='moon';
+    const [a,b,c,h,f,k,near]=returns[which];
+    sky.color.lerp(t.setHex(a),.42);
+    sky.groundColor.lerp(t.setHex(b),.37);
+    sun.color.lerp(t.setHex(c),.46);
+    sky.intensity*=h;ambient.intensity*=f;sun.intensity*=k;
+    if(hand)hand.intensity*=near;
+    // A full eye-height fill is brighter at night than the roof apertures
+    // by day. Keep the practical shaft and knot light as the main sources.
+    const roof=key==='8.3'||key==='8.6'||key==='8.2'&&mood==='night';
+    if(roof){
+      sky.intensity*=.83;
+      sun.color.lerp(t.setHex(0xabc0d8),.55);
+      if(hand)hand.intensity*=.23;
+    }
+    if(key==='4.5'&&hand)hand.intensity*=.60;
+    if(key==='4.4'&&mood==='lamp'&&hand)hand.intensity*=.57;
+    if(key==='16.4'&&!outage&&hand)hand.intensity*=.68;
+    if(outage){
+      ambient.color.lerp(t.setHex(0x535f78),.8);
+      sky.intensity*=.70;sun.intensity*=.61;
+      if(hand)hand.intensity*=.25;
+    }
+  }
   function shot(rm,n){
     if(!rm || !rm.theme || !/^\d\d-/.test(rm.theme))return null;
     const key=parseInt(rm.theme,10)+'.'+n,raw=shots[key];
     if(!raw)return null;
     const [tone,power,angle,pan,depth=0,zoom]=raw;
     const wideAngle=key==='15.1'?26:key==='1.5'?46:angle;
-    return {key,tone,power:power/100,angle,pan,depth,zoom,wide:wideClose[key]||1,wideAngle};
+    const take={key,tone,power:power/100,angle,pan,depth,zoom,wide:wideClose[key]||1,wideAngle};
+    if(byRoom[rm.theme]?.[n]){
+      take.surface=byRoom[rm.theme][n];take.moodBy=rm.moodBy;
+    }
+    return take;
   }
   // Always start with the phase's original light values. Never change the
   // on/off state or bake a temporary source (e.g. a torch) into a surface.
@@ -270,6 +336,7 @@ G.Artisan = (() => {
     sky.intensity*=s;sun.intensity*=k;
     ambient.intensity*=1+(s-1)*.55;
     if(hand)hand.intensity*=take.power;
+    if(take.surface)reflectedLight(take,sky,ambient,sun,hand,t);
     // Preserve the contrast between the two *real* candle positions. The
     // near-eye fill would otherwise swamp both on the white spiral wall.
     if(take.key==='10.2'){
@@ -1560,6 +1627,7 @@ G.Artisan = (() => {
   function finishes(rm,scene){
     const pass=scene && shot(rm,G.Play?.cur?.n)?fixedPass(scene):null;
     const stock=new Map(),sheets=new Map(),theme=parseInt(rm.theme,10)||0;
+    const roomFinish=byRoom[rm.theme]?.[G.Play?.cur?.n];
     const place=styleOf(rm),cool=place==='steel'||place==='glaze';
     const dye=new T.Color('#'+tones[theme]),dusty=rm.outdoor||place==='steel';
     const identity=Array.from(rm.title||'').reduce((n,c)=>Math.imul(n,33)^c.charCodeAt(0),theme+9173);
@@ -2576,7 +2644,23 @@ G.Artisan = (() => {
         const src=m.material;
         if(!m.isMesh||!src?.color||m.userData.hull||!m.visible||m.isSkinnedMesh||src.transparent||src.alphaMap)return;
         const g=m.geometry.parameters||{},plane=m.geometry.type==='PlaneGeometry',rgb=src.color.getHex();
-        if(id==='tower-wall'&&m.geometry.type==='CylinderGeometry'&&src.map){
+        // Reduce diffuse albedo on light-facing sheets, not their printed
+        // textures. The paper fibres, numbers and watch markings stay intact.
+        if(theme===2&&roomNo===2&&id==='parlor-center-table'&&rgb===0xe7e2d7){
+          tone(m,'inquest',0xa5a3a0);
+        }else if(theme===8&&roomNo===0&&id==='barrack-kabe'&&plane&&src.map&&g.width===.5&&g.height===.75){
+          tone(m,'broadside',0xb5bdc6);
+        }else if(plane&&src.map&&src.isMeshToonMaterial&&theme===11&&roomNo===8&&
+           ['tango-card','rensou-hyou','myakuhaku-kiroku'].includes(id)){
+          tone(m,'blotter',0xa3b0bd);
+        }else if(plane&&src.map&&theme===16&&roomNo===1&&id==='hakubaiken-table'&&g.width===.88){
+          tone(m,'veins',0x99a6ae);
+        }else if(plane&&src.map&&src.isMeshToonMaterial&&
+          (theme===4&&roomNo===4&&id==='fusuma-2'||theme===16&&roomNo===4&&id==='fusuma-4')){
+          tone(m,'mulberry',0xbcbab5);
+        }else if(plane&&src.map&&theme===16&&roomNo===4&&id==='tatami-6jo'){
+          tone(m,'rush',0xd5d2cb);
+        }else if(id==='tower-wall'&&m.geometry.type==='CylinderGeometry'&&src.map){
           tone(m,'lime',0xaeb8bf);
         }else if(id==='clay-basket'&&m.geometry.type==='LatheGeometry'&&src.map){
           tone(m,'osier',0x9e8975);
@@ -2655,7 +2739,10 @@ G.Artisan = (() => {
       });
     }
     const coloured={
-      3:['clay-basket'],4:['shoji-2'],10:['tower-wall'],11:['niwa-matsu'],
+      2:['parlor-center-table'],8:['barrack-kabe'],
+      3:['clay-basket'],4:['shoji-2','fusuma-2'],10:['tower-wall'],
+      11:['niwa-matsu','tango-card','rensou-hyou','myakuhaku-kiroku'],
+      16:['hakubaiken-table','fusuma-4','tatami-6jo'],
       12:['servant-window-balcony','laurel-bush','lucarne-tunnel','ivy-stair'],
       13:['screened-nook','catafalque','sanetsu-bier'],
       14:['sammyeongyeong','gaekcha-chang','yang-deulchang','golmok-dam','eunhaeng-namu'],
@@ -2663,6 +2750,16 @@ G.Artisan = (() => {
       17:['keisan-dai','kyuryo-bukuro','time-card','nikai-mado'],19:['iron-bed']
     };
     function apply(root,p,opts=p.opts){
+      // Each one-metre slab already has a six-by-six joint pattern.
+      // The additional contour made every sixth joint a thick black stripe.
+      // Leave the slab, its footprint, wetness and evidence decals in place.
+      if(theme===1 && p.model==='tomette-floor'){
+        root.traverse(m=>{
+          if(!m.userData.hull&&!m.userData.ink)return;
+          const box=m.parent?.geometry?.parameters;
+          if(box?.width===1&&box.depth===1&&box.height===.025)m.visible=false;
+        });
+      }
       applyBase(root,p,opts);
       special(root,p.model.split(':').pop());
       interior(root,p);
@@ -2767,6 +2864,26 @@ G.Artisan = (() => {
           const plate=engine&&kind==='iron';
           const mtl=new T.MeshPhongMaterial({color,map:tex,specular:plate?0x17191e:metal?0x605442:matte?0x060605:0x20170f,
             shininess:plate?19:metal?54:matte?8:32,userData:{studio:true,surface:kind}});
+          // Room-local materials only. Printed diagrams, glass, decals, ink
+          // and skin have already left this path. No new texture or batch.
+          if(roomFinish){
+            if(kind==='oak'||kind==='upright'){
+              const dry=roomFinish==='beam'||roomFinish==='shed'||roomFinish==='stone'||roomFinish==='lane';
+              const lacquer=roomFinish==='cedar'||roomFinish==='silk';
+              mtl.specular.setHex(dry?0x0f0b09:lacquer?0x342217:0x1a1612);
+              mtl.shininess=dry?12:lacquer?44:26;
+              if(dry)mtl.color.lerp(new T.Color(0x9b8b79),.09);
+              else if(roomFinish==='ink'||roomFinish==='vellum'){
+                // Keep pale papers separated from the horizontal writing surface.
+                mtl.color.multiplyScalar(kind==='oak'?.90:1.04);
+              }
+            }else if(kind==='iron'||kind==='brass'){
+              mtl.specular.setHex(kind==='iron'?0x354453:0x564126);
+              mtl.shininess=kind==='iron'?34:44;
+            }else if(kind==='cloth'){
+              mtl.specular.setHex(0x030302);mtl.shininess=6;
+            }
+          }
           stock.set(key,mtl);
         }
         m.material=stock.get(key);
@@ -2792,6 +2909,26 @@ G.Artisan = (() => {
     return {apply,dispose,batch};
   }
 
+  // The lower red floor uses the repeated half-metre tile from Patina, not
+  // the separate evidence slabs above. Compress both black borders into
+  // one thin join. Work on the existing room canvas, retaining its dirt,
+  // age variation and edge shading. Never modify the shared source swatch.
+  function firedClay(rm,mat){
+    const cv=mat?.map?.image;
+    if(!cv?.getContext||!mat.isMeshPhongMaterial||mat.userData.firedClay)return;
+    const x=cv.getContext('2d'),w=cv.width,h=cv.height;
+    const cols=Math.round(rm.size[0]/rm.floorTile),rows=Math.round(rm.size[1]/rm.floorTile);
+    const tw=w/cols,th=h/rows;
+    const copy=paint(w,h);copy.drawImage(cv,0,0);
+    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+      const a=i*tw,b=j*th,l=Math.round(a),top=Math.round(b);
+      const width=Math.round(a+tw)-l,height=Math.round(b+th)-top;
+      x.drawImage(copy.canvas,a+.032*tw,b+.032*th,.936*tw,.936*th,l,top,width,height);
+      x.fillStyle='#4c241766';x.fillRect(l,top,width,.95);x.fillRect(l,top,.95,height);
+      x.fillStyle='#ffc38c40';x.fillRect(l+1,top+1,width-1,.72);
+    }
+    mat.userData.firedClay=true;mat.map.needsUpdate=true;
+  }
   function dress(rm,group,floor,scene,H,fp){
     if(rm.theme==='14-main' && rm.title==='명수대 무도회 홀')stageLights(group);
     if(rm.theme==='16-d-zaka'&&rm.title==='뒷골목'){
@@ -2858,9 +2995,23 @@ G.Artisan = (() => {
       if(rm.theme==='04-injuu'&&rm.title==='박물관 진열실')gallery(rm,group,floor);
     }
     const mat=floor.material;
+    if(rm.theme==='01-yellow-room'&&rm.floor==='#9a4b33'&&rm.floorStyle==='tile'&&rm.floorTile===.5)
+      firedClay(rm,mat);
     if(mat?.isMeshPhongMaterial&&mat.map&&['earth','gravel','boards','tile'].includes(rm.floorStyle)){
       mat.bumpMap=mat.map;
       mat.bumpScale=rm.floorStyle==='boards'?.014:rm.floorStyle==='tile'?.009:.023;
+      if(rm.theme==='01-yellow-room'&&mat.userData.firedClay)mat.bumpScale=.003;
+      const surface=byRoom[rm.theme]?.[G.Play?.cur?.n];
+      if(surface&&rm.floorStyle==='boards'){
+        const dry=surface==='beam'||surface==='shed';
+        const waxed=surface==='silk'||surface==='cedar'||surface==='vellum';
+        mat.bumpScale=dry?.011:.007;
+        mat.specular.setHex(dry?0x090807:waxed?0x241b12:0x131210);
+        mat.shininess=dry?12:waxed?41:23;
+      }else if(surface&&rm.outdoor&&rm.floorStyle==='earth'){
+        mat.bumpScale=.014;
+        mat.specular.setHex(surface==='lane'?0x706964:0x67716c);
+      }
     }
   }
   return {garden,pavilion,foliage,dress,wall,partition,verge,finishes,shot,illuminate};

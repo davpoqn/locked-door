@@ -1029,7 +1029,10 @@ G.Play = (() => {
       return p.lock.cards.every(id=>found.has(id)) && (!nd.proof || !!cur.st.flags[nd.proof]);
     }
     const { st } = cur;
-    if (st.flags[`${p.lock.id}_open`] || st.locks?.[p.lock.id]) return true;
+    if (st.flags[`${p.lock.id}_open`]) return true;
+    // A saved attempt predating the attic evidence rule is only a draft.
+    const attic = cur.themeId==='08-yaneura' && cur.n===6 && p.lock.id==='night6';
+    if (!attic && st.locks?.[p.lock.id]) return true;
     // Check existing actions and permanent inventory before a new deduction.
     // A time-specific trace must be seen in the right phase. One-shot items
     // already in older saves still count even if no cards were recorded then.
@@ -2025,12 +2028,11 @@ G.Play = (() => {
     // A place, object or witness can itself be a candidate. Neither the label nor
     // a walk-to action should settle an identification question.
     const place = shut.length ? G.Guidance.place(cur, focus) : '';
-    const canWalk = !!place && place === G.Space.nameOf(focus);
-    const where = canWalk && st.hints>=2 ? `<p class="hint-where">🔒 <b>${G.UI.esc(place)}</b> 이름표를 누르면 그리로 걸어갑니다.</p>` : '';
+    const namedTarget = !!place && place === G.Space.nameOf(focus);
+    const where = namedTarget && st.hints>=2 ? `<p class="hint-where"><b>${G.UI.esc(place)}</b> 가까이에서 사물이나 이름표를 누르세요.</p>` : '';
     let html = hs.slice(0, st.hints).map((h, i) => `<div class="fragment"><h4>힌트 ${i + 1} · ${HINT_KIND[i] || '가설 검증'}</h4><p>${h}</p>${i === 1 ? where : ''}</div>`).join('')
       || `<p>아직 본 힌트가 없습니다.</p><p class="shop-note">먼저 살필 곳을 짚고, 단서를 비교한 뒤, 내 추리가 맞는지 확인할 방법을 알려드려요.</p>`;
     const actions = [];
-    if (st.hints >= 1 && canWalk) actions.push({ label: `🔒 ${G.UI.esc(place)}${josa(place, '으로', '로')} 가기`, quiet: true, onClick: () => G.Space.goTo(focus) });
     html = G.Honors.hint(cur)+html;
     const shown=st.hints;
     const open = () => { if(cur?.st!==st || st.hints!==shown || shown>=hs.length)return; st.hints=shown+1; G.Save.persist(); hint(); };

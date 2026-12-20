@@ -234,7 +234,7 @@ G.registerStory('02-leavenworth', (K) => {
         fx: `<text x="1250" y="470" font-family="Gowun Batang" font-weight="700" font-size="150" fill="#fff4d6" opacity=".14">?</text>` })) },
 
     // 7. 사라진 하녀
-    { cap: '그 밤, 몸종 한나도 사라졌다. 마차 마당 풀밭엔 반쯤 탄 양초 하나.', svg: () => page(`
+    { cap: '아침 종이 울렸는데도 몸종 한나는 오지 않았다. 마차 마당 풀밭에 양초가 뒹굴었다.', svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-night)"/>${stars(30, 63, 260)}${moon(560, 80)}
         <g filter="url(#sb-cut)"><rect x="780" y="110" width="820" height="690" fill="#36271f"/><rect x="770" y="96" width="840" height="20" fill="#241a15"/></g>
         ${[[830, 300], [980, 300], [1130, 300], [1280, 300], [1430, 300], [830, 460], [1130, 460], [1280, 460], [1430, 460]].map(([x, y]) => `<rect x="${x}" y="${y}" width="56" height="96" fill="#121827"/><rect x="${x - 6}" y="${y - 14}" width="68" height="10" fill="#5f483b"/>`).join('')}

@@ -1,0 +1,77 @@
+/* Paper apparatus. Coordinates and type sizes are independent so the board
+   can rotate without scaling the tap targets or the captions. */
+#modal.wave-lab .modal-box {
+  width:min(96vw,610px);font-family:"Gowun Batang",serif;
+  max-height:calc(97vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height:calc(97dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+#modal.wave-lab .modal-head{padding:5px 8px;gap:6px;flex:none;flex-wrap:wrap}
+#modal.wave-lab .modal-head h3{font:700 1rem/1.4 "Gowun Batang",serif;letter-spacing:normal}
+#modal.wave-lab .modal-head h3:before{content:none}
+#modal.wave-lab .modal-head>span{margin-inline-start:auto}
+#modal.wave-lab #modal-body {
+  display:block;overflow:auto;overscroll-behavior:contain;background:none;
+  min-height:0;padding:10px 9px 10px 14px;line-height:1.5;
+}
+#modal.wave-lab .wp-sheet {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:9px;
+  font:400 1rem/1.48 "Gowun Batang",serif;letter-spacing:normal;
+  word-break:keep-all;overflow-wrap:normal;user-select:none;-webkit-user-select:none;
+}
+#modal.wave-lab :is(.wp-sheet button,#modal-actions button,.wp-sheet summary){
+  font-family:inherit;font-size:1rem;word-break:keep-all;white-space:normal;
+  line-height:1.4;min-width:44px;min-height:44px;letter-spacing:normal;
+  touch-action:manipulation;cursor:pointer;overflow-wrap:normal;
+}
+#modal.wave-lab .wp-sheet p{margin:0;text-align:center;text-wrap:balance}
+#modal.wave-lab .wp-sheet .wp-question{font-weight:700;font-size:1.06rem;color:#352a1e}
+#modal.wave-lab .wp-sheet .wp-notice{color:#624e38;margin-top:5px}
+#modal.wave-lab .wp-sheet .wp-miss{color:#812c21;font-weight:700}
+#modal.wave-lab .wp-readout:empty,#modal.wave-lab .lock-msg:empty,#modal.wave-lab .wp-board[hidden]{display:none}
+#modal.wave-lab .wp-column{display:contents}
+#modal.wave-lab .wp-copy,#modal.wave-lab .wp-board{min-width:0;min-height:0}
+#modal.wave-lab .wp-copy{grid-row:1}
+#modal.wave-lab .wp-board{grid-row:2}
+#modal.wave-lab .wp-readout{margin-top:8px;padding:4px 7px;background:#e4d4b1;border-block:1px solid #aa8753}
+#modal.wave-lab .wp-readout>div{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;justify-content:space-between;padding:2px 0}
+#modal.wave-lab .wp-readout b{color:#174f47}
+#modal.wave-lab .wp-board svg {
+  display:block;width:100%;max-width:410px;height:auto;aspect-ratio:5/3;touch-action:none;
+  margin:auto;background:radial-gradient(ellipse at center,#f6e6c3,#e0c899);
+  border:1px solid #795a33;outline:1px solid #bc9f67;outline-offset:2px;
+  stroke-linecap:round;stroke-linejoin:round;cursor:crosshair;
+}
+#modal.wave-lab .wp-board svg text{font-family:"Gowun Batang",serif}
+#modal.wave-lab .wp-tool{display:grid;gap:5px;margin-top:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal.wave-lab .wp-tool button{padding:4px 5px;background:#f3e5c6;border:1px solid #937858;border-radius:3px;color:#3b2f24}
+#modal.wave-lab .wp-tool button[aria-pressed=true]{background:#28524d;color:#fff6dd;border-color:#163637}
+#modal.wave-lab .wp-tool button:focus-visible{outline:3px solid #396789;outline-offset:1px}
+#modal.wave-lab .wp-slot{display:flex;flex-direction:column;justify-content:center}
+#modal.wave-lab .wp-slot b{color:#174e45}
+#modal.wave-lab .wp-slot:last-child:nth-child(odd),#modal.wave-lab .wp-tool details,#modal.wave-lab .wp-four {grid-column:1/-1}
+#modal.wave-lab .wp-sheet[data-model=mat] .wp-slot:last-child{grid-column:auto;flex-direction:column}
+#modal.wave-lab .wp-sheet[data-model=trace] .wp-slot:last-child{grid-column:1/-1;flex-direction:row;gap:6px;flex-wrap:wrap;align-items:center}
+#modal.wave-lab .wp-sheet[data-model=pins] .wp-tool{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.3rem),1fr))}
+#modal.wave-lab .wp-sheet[data-model=trace] .wp-four{grid-template-columns:repeat(auto-fit,minmax(4.7rem,1fr))}
+#modal.wave-lab .wp-sheet[data-model=trace] .wp-four button{padding-inline:2px}
+#modal.wave-lab .wp-slot{gap:1px}
+#modal.wave-lab .wp-slot:last-child:nth-child(3){flex-direction:row;align-items:center;gap:6px;flex-wrap:wrap}
+#modal.wave-lab .wp-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#modal.wave-lab .wp-tool .wp-address{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:5px}
+#modal.wave-lab .wp-address[aria-pressed=true]{text-decoration:line-through}
+#modal.wave-lab .wp-month{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px}
+#modal.wave-lab #modal-actions {display:flex;flex:none;justify-content:center;max-height:none;gap:7px;padding:5px 8px 9px;flex-wrap:wrap}
+#modal.wave-lab #modal-actions button{padding:6px 9px;font-weight:700;flex:1 1 auto}
+#modal.wave-lab #modal-actions button:disabled{background:#dbcfb1;border:1px solid #b59f77;opacity:1;color:#73634f;cursor:default;box-shadow:none}
+@media (orientation:landscape) and (max-height:540px){
+  #modal.observe.lockbox.wave-lab .modal-box{width:min(97vw,1000px);height:calc(98vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:calc(98dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  #modal.wave-lab #modal-body{padding-block:6px;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  #modal.wave-lab .wp-sheet {grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);grid-template-rows:minmax(0,1fr);align-items:center;column-gap:15px;row-gap:0}
+  #modal.wave-lab .wp-column{display:block;max-height:100%;min-width:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-inline:1px}
+  #modal.wave-lab .wp-board{grid-column:2;grid-row:1;height:100%;display:grid;place-items:center;padding:4px 0}
+  #modal.wave-lab .wp-board svg{max-height:100%;height:auto;width:100%;min-height:0;display:block}
+  #modal.wave-lab .wp-sheet:has(.wp-board[hidden]) .wp-column{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:no-preference){
+  #modal.wave-lab .wp-tool button:active{box-shadow:inset 0 2px 4px #362d1950}
+}

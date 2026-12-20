@@ -236,6 +236,7 @@ G.Space = (() => {
     return {e,point};
   }
   function steerStart(){
+    if(obs.active&&obs.touching)suppressFieldTap?.();
     if(obs.active&&obs.home&&obs.phase!=='reading')stopApproach();
   }
   function beginTrip(t,returnTo=null){
@@ -263,7 +264,8 @@ G.Space = (() => {
         if(leaf){leaf.rotation.y=-1.3;leaf.updateMatrixWorld(true)}
         const frame=G.Framing19?.aim?.({room,n:G.Play.cur?.n,entry:t.e,point:p.clone(),
           x:u,z:v,eye:FP.stand.y,yaw:t.yaw,pitch:t.pitch,pitchMax,zoom:t.zoom,aspect:camera.aspect});
-        if(frame&&[frame.yaw,frame.pitch,frame.zoom].every(Number.isFinite)){
+        if(frame&&[frame.yaw,frame.pitch,frame.zoom].every(Number.isFinite)&&
+            !blockedPortrait(t,frame)){
           const delta=frame.yaw-FP.yaw;
           t.yaw=FP.yaw+Math.atan2(Math.sin(delta),Math.cos(delta));
           t.pitch=clamp(frame.pitch,PITCH[0],pitchMax);
@@ -278,6 +280,16 @@ G.Space = (() => {
       t.duration=window.matchMedia('(prefers-reduced-motion:reduce)').matches ? .01 : .115;
     }
     FP.walkT=FP.walkAmp=0;
+  }
+  // 복도 모퉁이에서 보이는 사람을 눌렀을 때, 얼굴을 향하는 구도가
+  // 칸막이 뒤로 넘어가면 실제로 짚은 지점을 유지한다. 위치는 바꾸지 않는다.
+  function blockedPortrait(t,frame){
+    if(!t.point||t.e.p.model!=='common:person')return false;
+    const p=new V(0,0,-1).applyEuler(new THREE.Euler(frame.pitch,frame.yaw,0,'YXZ'));
+    const at=project(p.add(camera.position));
+    if(at.behind)return true;
+    const front=pickAt(at.x,at.y,true).e;
+    return front&&front!==t.e&&front.def.kind==='wall';
   }
   function detailHinge(entry){
     if(entry?.p.model!=='benjo-ana'||entry.behindDoor||!entry.visible||!obs.active||
@@ -313,6 +325,7 @@ G.Space = (() => {
     if(FP.target)return approachSurvey(FP.target,dt);
     if(obs.home)return;
     const moved=!!(inp.turn||inp.x||inp.y);
+    if(moved&&!obs.moving&&obs.touching)suppressFieldTap?.();
     if(moved||FP.walkAmp)updateFp(dt,false,inp);
     if(moved){obs.moving=true;rememberView()}
     else if(obs.moving)endWalk();
@@ -322,7 +335,7 @@ G.Space = (() => {
     obs.moving=false;
   }
   // ---------- 입력: 탭, 휠 확대, 두 손가락 확대, 1인칭 끌어 돌리기 ----------
-  let cancelGesture=null;
+  let cancelGesture=null,suppressFieldTap=null;
   // Some architectural models are built as one mesh group with their floor.
   // Only their bare, horizontal walking surface counts. Doors, windows, props
   // on the boards, and the separate name label keep their own inspection.
@@ -344,13 +357,37 @@ G.Space = (() => {
     if(G.Play.cur?.n===8&&(model==='car-unten-dai'||model==='car-koubu-za')&&p.y<=.041&&p.z>1.15)return p;
     if(model==='coach-bay'&&p.y<=.055)return p;
   }
+  // 이름표 갱신은 매 프레임 일어나지 않는다. 눌렀을 때와 뗐을 때
+  // 실제로 보이는 지점을 재확인해 가려진 물건과 먼 발자국을 거른다.
+  function labelSurface(label){
+    const r=canvas.getBoundingClientRect();
+    const trace=(x,y)=>{
+      if(x<r.left||y<r.top||x>=r.right||y>=r.bottom)return;
+      const hit=pickAt(x,y);
+      if(hit.e===label&&!bareSurface(hit))return hit.point;
+    };
+    const underMouse=FP.mouse&&!FP.drag&&trace(FP.mouse.x,FP.mouse.y);
+    if(underMouse)return underMouse;
+    const center=trace(r.left+r.width/2,r.top+r.height/2);
+    if(center)return center;
+    // 화면 중앙에서 벗어난 자물쇠도 현재 화면에서 직접 닿는 면만 허용한다.
+    for(const part of [null,.78,.22]){
+      const p=label.center.clone();
+      if(part!==null)p.y=label.box.min.y+(label.box.max.y-label.box.min.y)*part;
+      const q=project(roomG.localToWorld(p));
+      if(q.behind)continue;
+      const point=trace(q.x,q.y);
+      if(point)return point;
+    }
+  }
   function fieldHit(x,y,label){
     if(label){
       // A lock tag may briefly outlive the view that produced it. A wall
       // between us and the lock must invalidate that old contact too.
       if(!label.visible||!label.group.visible||!label.interactive||label.behindDoor||!entries.includes(label))return {id:null};
       if(label.p.lock&&label!==near&&!canReach(label,FP.stand.x,FP.stand.z,Infinity))return {id:null};
-      return {id:label.id,e:label};
+      const point=labelSurface(label);
+      return point?{id:label.id,e:label,point}:{id:null};
     }
     if(FP.target?.shade>.64)return {id:null};
     const raw=pickAt(x,y);
@@ -388,6 +425,7 @@ G.Space = (() => {
   function bindPointer() {
     const pts = new Map();
     let gesture=null;
+    suppressFieldTap=()=>gesture?.suppressTap?.();
     const tracked=new Map();
     function resetField(){
       gesture?.cancel();tracked.clear();FP.drag=null;
@@ -1318,6 +1356,8 @@ G.Space = (() => {
     }
     // Align the rendered prop and its collision and picking bounds together.
     // Scene coordinates only. Inventory miniatures and puzzle data stay intact.
+    if(obs.active&&room.theme==='16-d-zaka'&&G.Play.cur?.n===9&&e.p.deco&&e.p.model==='hon-yama')
+      g.position.set(1.68,0,.968);
     if(obs.active)switch(parseInt(room.theme,10)+'.'+G.Play.cur?.n+'.'+e.id){
       case '0.1.letter':g.position.set(2.55,.875,1.75);break; // on top of the ledger
       case '1.1.astra3':if(e.p.model==='common:astra-pot')g.position.x-=1.01;break;
@@ -1369,6 +1409,13 @@ G.Space = (() => {
       case '7.12.cutend':g.position.set(6.61,.035,4.05);break;
       case '7.12.refP':g.position.set(12.08,.606,7);break;
       case '8.2.astra0':g.position.y=.58;break;
+      // 정오에 문설주 뒤에 어깨만 보이던 투기꾼을 같은 복도 안쪽의
+      // 빈 폭으로 반걸음 옮긴다. 실제 발 위치와 충돌 범위도 함께 잰다.
+      case '8.7.soba':
+        if(e.p.model==='common:person'&&e.p.at[0]===4.2&&e.p.at[1]===1.8){
+          g.position.x+=.15;g.position.z-=.19;g.rotation.y=-2.5;
+        }
+        break;
       case '8.5.tatami':g.scale.z=.91;g.position.z-=.117;break; // expose the entry sill
       case '9.9.wills':g.position.y=.675;break;
       case '10.3.astra0':g.position.set(3.17,0,2.62);break;
@@ -1388,6 +1435,31 @@ G.Space = (() => {
       case '15.1.can':g.position.set(10.53,1.93,3.22);break;
       case '15.3.postend':g.position.set(13.68,.365,7.98);break;
       case '15.5.crumbp':g.position.y=.011;break;
+      // 하숙방의 벽 책더미는 아래쪽이 90cm 깊다. 벼루와 고발 메모가
+      // 책 속에 묻히지 않도록 각각 받침을 안쪽에 두고 실제 높이에 얹는다.
+      case '16.9.yama':{
+        g.position.set(1.055,0,1.128);
+        const cover=g.children.filter(m=>m.isMesh&&!m.userData.hull&&m.geometry.parameters?.height>.018)
+          .sort((a,b)=>b.position.y-a.position.y)[0];
+        if(cover){
+          const {width,depth}=cover.geometry.parameters;
+          if(width>0&&depth>0){
+            cover.scale.set(.464/width,1,.344/depth);
+            cover.position.x=cover.position.z=0;cover.rotation.y=-g.rotation.y;
+          }
+        }
+        break;
+      }
+      case '16.9.suzuri':
+      case '16.9.hanshi0':case '16.9.hanshi1':case '16.9.hanshi2':
+      case '16.9.verdict':{
+        const note=e.id==='verdict',ink=e.id==='suzuri';
+        const stack=entries.find(a=>a.p.model==='hon-yama'&&!!a.p.deco===note);
+        if(stack?.top)g.position.set(note?stack.group.position.x:(ink ? .928 : 1.165),
+          stack.top+.001,note?stack.group.position.z:1.128);
+        break;
+      }
+      case '16.9.bojima':g.position.x=1.705;break;
       case '17.9.satsu':g.position.z=1.25;g.position.y=.052;break;
       case '18.3.dust':g.position.x+=.39;break;
       case '19.3.tokei':g.position.set(.35,.219,2.18);break;
@@ -1582,6 +1654,7 @@ G.Space = (() => {
       const p = e.p;
       e.behindDoor = (sealed && p.at[0] < 3.1 && p.at[1] < 2.2) ||
         (room.theme==='04-injuu'&&G.Play.cur?.n===6&&(e.id==='wall'||e.id==='shizuko')&&!cond('door.open')) ||
+        (room.theme==='04-injuu'&&G.Play.cur?.n===7&&e.id==='hole'&&!cond('bj.open|@0800')) ||
         (room.theme==='08-yaneura'&&G.Play.cur?.n===4&&e.id==='kouA'&&!cond('oshi.open'));
       e.visible = (!p.if || cond(p.if)) && !(p.take && st.flags['got_' + p.take]);
       if (e.visible) buildEntry(e);
@@ -2168,6 +2241,10 @@ G.Space = (() => {
     ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const hits = ray.intersectObjects(pickList, false);
+    // 낮은 다락 들보와 좁은 복도의 인물이 눈에 닿는 곳에서는 카메라 앞
+    // 잘린 면이 화면에 보이지 않는데도 광선을 먼저 가로챌 수 있다.
+    const clip=obs.active&&room?.theme==='08-yaneura'&&(G.Play.cur?.n===6||G.Play.cur?.n===7);
+    const view=clip&&camera.matrixWorldInverse.elements;
     let found = null;
     let net=null;
     for (const h of hits) {
@@ -2176,6 +2253,10 @@ G.Space = (() => {
       const shell=m.userData.wall&&shells.get(m);
       if(shell?.faded && shell.fade<.5 && !fpMode() && room?.outdoor)continue;
       let e = entryOf(m);
+      if(clip&&(e?.p.model==='yaneura-bay'||e?.p.model==='common:person')){
+        const p=h.point;
+        if(-(view[2]*p.x+view[6]*p.y+view[10]*p.z+view[14])<camera.near)continue;
+      }
       if(e && (!e.visible || !e.group.visible || (e.faded && e.fade < .5 && (!e.canopy || m.userData.canopy))))continue;
       // Raycaster also intersects meshes below a closed/hidden group.
       let parent=m.parent;
@@ -2200,6 +2281,8 @@ G.Space = (() => {
         // A finish (e.g. wallpaper with a handprint) is decorative. Only
         // a real wall mesh must stop even the short surface picking ray.
         if(obs.active&&m.userData.wall)break;
+        // 변소 옆 부잔교를 눌렀을 때 바닥 아래 장선까지 조사하지 않는다.
+        if(obs.active&&found.e.p.model==='hatchakujo'&&e?.p.model==='benjo-ana')break;
         if (h.distance > found.d + 0.12) break;
         if (e && e.visible && e.interactive && e !== found.e) return { e, point: h.point };
         continue;
@@ -2338,7 +2421,11 @@ G.Space = (() => {
   function approachObject(e,confirmed=false,point=null) {
     if(!room||!e?.interactive||!e.visible||!entries.includes(e)||G.UI.blocking())return;
     if(e.behindDoor)return G.UI.toast('문이 잠겨 있어 안쪽은 살펴볼 수 없어요.',1600);
-    if(obs.active)return beginTrip(inspectTrip(e,point));
+    if(obs.active){
+      const contact=point||labelSurface(e);
+      if(contact)return beginTrip(inspectTrip(e,contact));
+      return;
+    }
     const fp=fpMode(),x=fp?FP.stand.x:st.px,z=fp?FP.stand.z:st.py;
     const t={e,x:e.center.x,z:e.center.z,walkOnly:!fp,point};
     if(!confirmed&&point&&floorDetail(e))t.spot=roomG.worldToLocal(point.clone());

@@ -1,13 +1,15 @@
-// The 1938 masquerade. Stage coordinates are metres above the parquet of band-dan.
+// The 1938 masquerade and the treatment yard. Stage coordinates are metres
+// above the parquet of band-dan. Yard coordinates use the room origin.
 // One indexed, coloured mesh per moving section. No rig, texture or per-frame geometry.
 window.G.CastMotion=(()=>{
   const T=THREE, V=T.Vector3, PI=Math.PI;
   const ink=0x19141c, wool=0x282332, satin=0x47404c, ivory=0xffefd1, brass=0xc49442, gold=0xffdb87;
   const yAxis=new V(0,1,0);
-  function sculpt(){
+  function sculpt(limit=Infinity){
     const xyz=[], rgb=[], indices=[];
     // Each row is a horizontal ellipse. Connect neighbouring rings and close the ends.
     function shape(col,rows,n=10,q){
+      n=Math.min(limit,n);
       const base=xyz.length/3,C=new T.Color(col),v=new V();
       for(let j=0;j<rows.length;j++){
         const [x,y,z,w,d]=rows[j];
@@ -124,9 +126,6 @@ window.G.CastMotion=(()=>{
       rod(ink,[0,.553,.117],[0,.095,.324],.012,.027);
       rod(ink,[0,.11,.321],[0,.046,.347],.024,.056);
       for(let j=0;j<8;j++)oval(gold,0,.464-j*.044,.178+.021*j,.011,.008,.01,5);
-    }else if(kind==='drum'){
-      rod(ivory,hands[0],[-.288,.303,.497],.008,.005);
-      rod(ivory,hands[1],[.312,.146,.501],.008,.005);
     }else if(kind==='fan'){
       for(let j=-6;j<=6;j++){
         const a=j*.162;
@@ -181,6 +180,14 @@ window.G.CastMotion=(()=>{
       const mesh=g.finish(cloth);own(mesh.geometry);
       mesh.position.set(x,y,z);mesh.rotation.y=rot;section.add(mesh);return mesh;
     };
+    // Read the sound player's clock once for the whole ensemble. It already
+    // accounts for the recorded pickup, seeks and crossfades.
+    let phase=0,playing=false;
+    run?.push(()=>{
+      const beat=G.Sound?.bandBeat?.();
+      playing=Number.isFinite(beat);
+      phase=playing?beat*2*PI:0;
+    });
     // Four seated wind players, a drummer behind the snare, and a standing bassist.
     for(const [i,[x,z,k,a]] of [
       [-1.28,.14,'horn',-.47],[-.58,.28,'reed',.205],[.012,.14,'reed',-.32],[.94,.28,'horn',.44],
@@ -195,14 +202,157 @@ window.G.CastMotion=(()=>{
       player(body,k,i%2?0x313345:0x282732,[0xdda984,0xb17755,0xeaaf80][i%3],i);
       make(low,x,0,z,a);
       const upper=make(body,x,i===5?.848:.569,z,a);
+      let snare,cymbal;
+      if(k==='drum'){
+        // The hand is the pivot. At full stroke the tips reach the snare
+        // and the cymbal on the existing stage, whose y values are .62/.96.
+        const stick=(at,tip,name)=>{
+          const g=sculpt();g.rod(ivory,[0,0,0],tip,.008,.0045);
+          const m=g.finish(cloth);own(m.geometry);
+          upper.add(m);m.position.fromArray(at);m.name=name;return m;
+        };
+        snare=stick([.184,.267,.238],[.092,-.183,.298],'Snare stick');
+        cymbal=stick([-.14,.211,.24],[-.343,.204,.034],'Cymbal stick');
+        snare.rotation.x=-.22;cymbal.rotation.z=-.18;
+      }
       run?.push(t=>{
-        const beat=t*3.8+i*.21;
-        upper.rotation.x=.045+.022*sin(beat)+(i===4?.032*sin(beat*2):0);
-        upper.rotation.z=.029*cos(beat*.5);
-        upper.rotation.y=a+.037*sin(beat*.25);
+        const bar=playing?phase/3:t*.74;
+        const sway=bar+i*.19;
+        upper.rotation.x=.028+(playing?.014:.005)*cos(sway)+(playing&&i===4?.012*cos(phase):0);
+        upper.rotation.z=(playing?.029:.008)*sin(sway);
+        upper.rotation.y=a+.029*sin(sway*.5);
+        if(snare){
+          snare.rotation.x=playing?-.36*(1-Math.pow(.5+.5*cos(phase),5)):-.22;
+          cymbal.rotation.z=playing?-.27*(1-Math.pow(.5+.5*cos(bar),14)):-.18;
+        }
       });
     }
     if(run)for(const e of d.entries)if(e.group?.userData.sway)run.push(e.group.userData.sway);
   }
-  return {guest,stage};
+  // The treatment yard is the narrator's remembered scene only. Motions
+  // have no hit targets, shadows on the sand, sounds or persistent state.
+  const courtyards=new WeakMap();
+  function makeYard(c){
+    const d=G.Space?.debug;
+    if(!d?.roomG||d.room!==c.stage)return;
+    const furrows=d.entries.find(e=>e.id==='une');
+    if(!furrows)return;
+    const root=new T.Group(),cloth=fabric(),parts=[];
+    root.name='Treatment yard recollection';
+    const figure=(x,z,angle,h,role,colour,seed)=>{
+      const lower=sculpt(7),body=sculpt(9),{shape,oval,rod}=body;
+      const person=new T.Group();
+      const ground=(z>13.9||x>15.7||x<.6) ? .062 : (x<2 ? .046 : .007);
+      person.name='Yard '+role;person.position.set(x,ground,z);
+      person.scale.setScalar(h/1.65);person.rotation.y=angle;root.add(person);
+      const skin=[0xca9777,0xd6ac86,0xb98266,0xcc9e82][seed%4];
+      const hair=role==='tiller'||role==='watch'?0x86827c:seed%2?0x352d28:0x2b2628;
+      const sash=role==='raker'?0xe9e2cf:seed%2?0x53453f:0x394450;
+      const seam=seed%2?0xccc0aa:0xb6ad99;
+      const wide=role==='dance'||role==='watch'||role==='crown';
+      const clothEnd=wide?.144:.316;
+      for(const sign of [-1,1]){
+        const foot=sign*(wide?.086:.115);
+        lower.rod(0xa49c8a,[foot,.061,.006],[sign*.099,.39,0],.052,.079,5);
+        lower.oval(0x4a3c30,foot,.035,.041,.061,.033,.116,6);
+        if(!wide)lower.rod(colour,[foot,.206,0],[sign*.09,.577,0],.082,.108,6);
+      }
+      lower.shape(colour,[[0,clothEnd,0,.209,.142],[0,.63,0,.169,.125],[0,.91,0,.146,.118]],12);
+      lower.shape(sash,[[0,.80,0,.161,.128],[0,.89,0,.161,.127]],12);
+      lower.rod(sash,[-.118,clothEnd,.126],[.068,.835,.119],.009,.009,4);
+      shape(colour,[[0,-.039,0,.154,.117],[0,.22,0,.174,.126],[0,.408,0,.191,.102],[0,.456,0,.085,.073]],12);
+      rod(skin,[0,.398,0],[0,.564,.006],.06);
+      rod(seam,[.062,.436,.083],[-.094,.151,.113],.019,.011,5);
+      rod(seam,[-.062,.436,.083],[.002,.326,.118],.019,.012,5);
+      shape(skin,[[0,.488,.056,.044,.045],[0,.54,.025,.09,.096],[0,.624,.01,.114,.122],[0,.724,0,.102,.107],[0,.762,0,.058,.063]],12);
+      oval(hair,0,.686,-.025,.121,.121,.128,12);
+      oval(hair,-.034,.719,.07,.08,.047,.064);
+      if(wide)oval(hair,0,.707,-.127,.09,.077,.082);
+      for(const sign of [-1,1]){
+        oval(skin,.108*sign,.599,.001,.022,.032,.026,6);
+        oval(hair,.101*sign,.674,.027,.019,.056,.05,6);
+        rod(ink,[.028*sign,.615,.128],[.061*sign,.619,.116],.005,.006,4);
+        rod(hair,[.025*sign,.648,.128],[.067*sign,.652,.112],.004,.007,4);
+      }
+      rod(skin,[0,.587,.119],[0,.57,.141],.015,.008);
+      oval(0x733f39,0,.536,.116,.023,.004,.005,6);
+      if(role==='crown'){
+        shape(0x8a4536,[[0,.703,0,.132,.133],[0,.769,0,.14,.138]],12);
+        for(let i=0;i<8;i++){
+          const a=i*PI/4;
+          rod(0x9c503b,[sin(a)*.128,.758,cos(a)*.128],[sin(a)*.153,.845,cos(a)*.153],.041,.002,5);
+        }
+      }
+      const hands={
+        tiller:[[-.084,.233,.29],[.089,.087,.401]],
+        raker:[[-.056,.105,.271],[.179,-.041,.265]],
+        dance:[[-.453,.523,.074],[.432,.645,.046]],
+        crown:[[-.173,.556,.166],[.165,.562,.172]],
+        watch:[[-.128,.118,.159],[.042,.641,.191]],
+        fold:[[-.038,.047,.226],[.042,.105,.218]]
+      }[role];
+      hands.forEach((hand,i)=>{
+        const sign=i?1:-1;
+        const shoulder=[.173*sign,.384,0];
+        const elbow=[sign*(role==='dance'?.337:.231),hand[1]>.44?.365:.139,.082];
+        rod(colour,shoulder,elbow,.079,.068);
+        oval(colour,...shoulder,.081,.067,.081,6);
+        oval(colour,...elbow,.068,.073,.068,6);
+        const edge=hand.map((n,k)=>n*.77+.23*elbow[k]);
+        rod(colour,elbow,edge,.071,.057);rod(skin,edge,hand,.033,.03);
+        oval(skin,...hand,.038,.043,.047,6);
+      });
+      if(role==='tiller'){
+        rod(0x826344,[-.173,.301,.238],[.305,-.41,.80],.016);
+        rod(0x4b4643,[.305,-.41,.80],[.305,-.505,.91],.044,.074);
+      }
+      for(const [g,level] of [[lower,0],[body,.86]]){
+        const m=g.finish(cloth);m.position.y=level;m.userData.noMeasure=true;
+        person.add(m);
+        if(level)parts.push({m,role,seed});
+      }
+    };
+    // Keep the cast inside existing obstacle footprints. The bare path to
+    // the trees, entrance, cigar and holes must stay open.
+    figure(1.57,7.04,1.33,1.54,'tiller',0x716553,0);
+    figure(1.36,8.69,1.13,1.71,'raker',0x252832,1);
+    figure(11.08,.697,-.39,1.54,'crown',0x73524d,2);
+    figure(6.18,14.014,2.02,1.59,'fold',0x536263,3);
+    figure(4.83,14.014,2.87,1.58,'watch',0x665a52,4);
+    figure(7.08,14.014,2.67,1.48,'dance',0x674d55,5);
+    figure(11.67,14.014,-2.59,1.61,'dance',0x6a735f,6);
+    figure(.545,3.77,1.31,1.65,'fold',0x3d4c58,7);
+    figure(15.835,10.93,-1.66,1.55,'watch',0x76594b,8);
+    figure(15.835,7.9,-1.14,1.62,'fold',0x48595a,9);
+    // finish marks materials as individually owned. This one is shared by
+    // the cast, so release it once with the root via Space.disposeTree.
+    cloth.userData.fieldwork=false;root.userData.fieldMaterials=[cloth];
+    d.roomG.add(root);
+    const record={root,parts,furrows,still:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
+    courtyards.set(c,record);return record;
+  }
+  function yard(c,time){
+    let record=courtyards.get(c);
+    if(!record?.root.parent){
+      if(c.st.flags.real)return;
+      record=makeYard(c);if(!record)return;
+    }
+    const {root,parts,furrows,still}=record;
+    root.visible=!c.st.flags.real&&furrows.visible;
+    if(!root.visible)return;
+    const t=still?0:time;
+    for(const {m,role,seed} of parts){
+      const p=t*(.78+.047*seed)+seed*1.13;
+      if(role==='tiller')m.rotation.set(.32+.148*cos(2.13*t),.062*sin(p),.017);
+      else if(role==='raker'){
+        // Briefly look up from the furrows towards the south window.
+        const look=Math.pow(.5+.5*cos(t*.89+1.71),6);
+        m.rotation.set(.18+.155*cos(p)-.46*look,.21*sin(p*.72)+1.05*look,-.04);
+      }
+      else if(role==='dance')m.rotation.set(.05+.07*cos(p),.36*sin(p),.146*sin(p*1.47));
+      else if(role==='watch')m.rotation.set(-.081+.036*sin(p),.17*sin(p*.7),.043);
+      else m.rotation.set(.084+.061*sin(p),.103*cos(p*.5),.026*sin(p));
+    }
+  }
+  return {guest,stage,yard};
 })();

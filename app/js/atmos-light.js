@@ -147,6 +147,7 @@ G.AtmosLight=(()=>{
     clear();
     if(!c||!d?.roomG||!d.room?.size||!d.entries||c.themeId==='00-tutorial')return;
     const {roomG,room,entries}=d,[w,z]=room.size;
+    const sideLight=['02-leavenworth','04-injuu','08-yaneura','11-shinri-shiken','16-d-zaka'].includes(c.themeId);
     const layer=new T.Group(),owned=new Set(),swaps=[],beams=[],lamps=[];
     layer.name='Diffuse light';roomG.add(layer);
     const r=rng(c.themeId+'/'+c.n);
@@ -334,7 +335,9 @@ G.AtmosLight=(()=>{
     if(!room.outdoor&&!room.voids?.length){
       for(const e of entries){
         if(beams.length>=3)break;
-        if(!e.visible||!e.center||!e.box||e.top<.65||!/window|casement|창문|유리창|채광창/.test(e.p.model+' '+e.p.name))continue;
+        const paper=sideLight&&/^(shoji|shoji-2|engawa-shoji|garasu-shoji)$/.test(e.p.model);
+        const sash=sideLight&&/^(shosai|shinshitsu|yokan|garasu|dozo|hakubaiken|nikai-ura)-?mado$/.test(e.p.model);
+        if(!e.visible||!e.center||!e.box||e.top<.65||!(paper||sash||/window|casement|창문|유리창|채광창/.test(e.p.model+' '+e.p.name)))continue;
         const {x,z:y}=e.center;
         const sides=[[x,1,0],[w-x,-1,0],[y,0,1],[z-y,0,-1]].sort((a,b)=>a[0]-b[0]);
         const [gap,dx,dz]=sides[0];
@@ -357,6 +360,14 @@ G.AtmosLight=(()=>{
         const plane=new T.Mesh(own(new T.PlaneGeometry(width,depth)),mat);
         plane.rotation.order='YXZ';plane.rotation.x=-Math.PI/2;plane.rotation.y=Math.atan2(dx,dz);
         plane.position.set(x+dx*(depth/2+.16),.005,y+dz*(depth/2+.16));plane.renderOrder=1;
+        // Project only onto the surface under the centre of the beam. Raised
+        // mats otherwise hide the entire wash. Do not lift it over furniture.
+        if(sideLight){
+          const a=plane.position.x,b=plane.position.z;
+          const matBelow=entries.find(o=>o.visible&&o.p.model.startsWith('tatami-')&&o.box&&
+            o.box.min.x<=a&&a<=o.box.max.x&&o.box.min.z<=b&&b<=o.box.max.z&&o.top>0&&o.top<.12);
+          if(matBelow)plane.position.y=matBelow.top+.003;
+        }
         layer.add(plane);
         const pos=new Float32Array(28*3);
         for(let j=0;j<pos.length;j+=3){
@@ -366,7 +377,7 @@ G.AtmosLight=(()=>{
         const geo=own(new T.BufferGeometry());
         geo.setAttribute('position',new T.BufferAttribute(pos,3));
         const dust=new T.Points(geo,own(new T.PointsMaterial({...add,size:.03,map:glow||(glow=halo()),color:0xffe6b7})));
-        dust.position.set(x,.03,y);layer.add(dust);beams.push({e,plane,dust,x,y,seed:r()*TAU});
+        dust.position.set(x,.03,y);layer.add(dust);beams.push({e,plane,dust,x,y,seed:r()*TAU,sideLight,paper});
       }
     }
     // Follow actual lights, including switches, without changing their intensities.
@@ -377,11 +388,15 @@ G.AtmosLight=(()=>{
       if(!associated&&!def)continue;
       const origin=light.position.clone();
       if(light.parent!==roomG)origin.sub(roomG.position);
-      const practical=associated||entries.find(e=>e.visible&&e.center&&/lamp|lantern|candle|sconce|fireplace|등불|촛대/.test(e.p.model+' '+e.p.name)&&e.center.distanceTo(origin)<1.15);
+      // In the back room, the replacement bulb uses three mutually
+      // exclusive prop groups on a single fixture. Follow the live one.
+      const fixture=c.themeId==='16-d-zaka'&&c.n===4&&def?.if
+        ?entries.filter(e=>e.p.model==='tsuri-dento'&&Math.hypot(e.p.at[0]-origin.x,e.p.at[1]-origin.z)<.15):null;
+      const practical=associated||fixture?.[0]||entries.find(e=>e.visible&&e.center&&/lamp|lantern|candle|sconce|fireplace|등불|촛대/.test(e.p.model+' '+e.p.name)&&e.center.distanceTo(origin)<1.15);
       if(!practical)continue;
       const dot=new T.Sprite(own(new T.SpriteMaterial({...add,map:glow||(glow=halo()),color:light.color})));
       dot.scale.setScalar(1.65);layer.add(dot);
-      lamps.push({dot,light,practical,seed:r()*TAU});
+      lamps.push({dot,light,practical,seed:r()*TAU,fixture});
     }
     frame(c,d,0,0);
   }
@@ -390,18 +405,25 @@ G.AtmosLight=(()=>{
     const {lamps,beams,reduced}=live,t=reduced?0:(time||0)*.001;
     for(const [e,pane] of live.panes)pane.visible=!!(e.visible&&e.group?.visible);
     for(const [l,old,value] of live.bounce)if(l.intensity===old)l.intensity=value;
-    const day=(d.room.moodBy?.[c.st?.phase]||d.room.mood)==='day';
-    for(const {e,plane,dust,x,y,seed} of beams){
+    const mood=d.room.moodBy?.[c.st?.phase]||d.room.mood,day=mood==='day';
+    for(const {e,plane,dust,x,y,seed,sideLight,paper} of beams){
       const on=e.visible&&!(e.opts?.closed||e.opts?.shut||e.opts?.shutters||e.opts?.boarded);
       plane.visible=dust.visible=on;
       if(!on)continue;
       plane.material.color.setHex(day?0xffdfad:0xb7cdfc);
       plane.material.opacity=(day?.137:.056)*(.96+.04*Math.cos(seed+t*.45));
+      if(sideLight){
+        if(mood==='dusk')plane.material.color.setHex(0xffb87d);
+        if(paper)plane.material.opacity*=.54;
+        if(mood==='lamp'||mood==='night')plane.material.opacity*=.68;
+      }
       dust.position.set(x+.048*Math.sin(seed+t*.38),.05+.049*Math.sin(seed+t*.52),y+.059*Math.sin(t*.45));
       dust.material.opacity=(day?.48:.23)*(.86+.14*Math.cos(seed+t*.63));
+      if(sideLight)dust.material.opacity*=day?.65:.22;
     }
-    for(const {light,dot,practical,seed} of lamps){
-      dot.visible=light.visible&&light.intensity>.01&&practical.visible;
+    for(const {light,dot,practical,seed,fixture} of lamps){
+      dot.visible=light.visible&&light.intensity>.01&&
+        (fixture?fixture.some(e=>e.visible&&e.opts?.lit):practical.visible);
       if(!dot.visible)continue;
       dot.position.copy(light.position);
       if(light.parent!==d.roomG)dot.position.sub(d.roomG.position);

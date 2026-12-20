@@ -1208,15 +1208,33 @@
     desc: '원작 五 「天井板に隙間が出来ていて、多分灰汁洗をした為に、そんなに板がそり返ったのであろう、下から薄い光がさしていた」. 천장 위에서 본 삼나무 판(먼지·거미줄), 野縁受け 두 줄. 상태: o.trace 손발 자국, o.linger 오래 머문 자리의 크게 흐트러진 먼지(시계 소리 자리), o.gap 아래 방 불빛이 새는 틈, o.lifted 판 한 장을 들어낸 구멍(o.below=dark 면 押入れ·헛간 위처럼 어둡다).',
     build: (o = {}) => atticFloor(o),
   });
-  function botan(o = {}) {        // 장갑 똑딱이 장식 단추(지름 14mm, 쥐색 무광, 속 빈 공기 모양)
-    const g = new THREE.Group(), mat = T.mat(C.btn, { side: THREE.DoubleSide });
-    const tex = TX('botan', 128, 128, (x, w, h) => {
-      x.fillStyle = '#7c7e7f'; x.beginPath(); x.arc(64, 64, 64, 0, 7); x.fill();
-      x.strokeStyle = 'rgba(40,42,44,.6)'; x.lineWidth = 3; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.stroke(); x.beginPath(); x.arc(64, 64, 30, 0, 7); x.stroke();
-      const t = 'R.K.BROS.CO.'; x.font = `bold 17px ${GOTH}`; x.textAlign = 'center'; x.textBaseline = 'middle';
-      Array.from(t).forEach((ch, i) => { const a = (i / t.length) * PI * 2 - HP; x.save(); x.translate(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); x.rotate(a + HP); x.fillStyle = 'rgba(200,202,204,.7)'; x.fillText(ch, -1, -1); x.fillStyle = 'rgba(40,42,44,.85)'; x.fillText(ch, 1, 1); x.restore(); });
-      x.fillStyle = 'rgba(150,152,154,.5)'; x.beginPath(); x.arc(64, 64, 18, 0, 7); x.fill();
+  function buttonFace(){
+    return TX('botan',384,384,(x)=>{
+      x.scale(3,3);
+      const steel=x.createLinearGradient(10,5,111,123);
+      ['#848786','#c7c8c1','#999e9e','#b5b3ab','#67696d'].forEach((c,i)=>steel.addColorStop(i*.25,c));
+      x.fillStyle=steel;x.fillRect(0,0,128,128);
+      x.lineWidth=1.8;
+      for(const [radius,col] of [[61,'#e7e5da'],[59,'#585956'],[31,'#e7e2d6'],[29,'#666965']]){
+        x.strokeStyle=col;x.beginPath();x.arc(64,64,radius,0,2*PI);x.stroke();
+      }
+      const letters='R.K.BROS.CO.';
+      x.font='bold 19px Georgia,serif';x.textAlign='center';x.textBaseline='middle';
+      Array.from(letters).forEach((ch,i)=>{
+        const a=i/letters.length*2*PI-HP;
+        x.save();x.translate(64+Math.cos(a)*45,64+Math.sin(a)*45);x.rotate(a+HP);
+        x.fillStyle='#e6e6df';x.fillText(ch,-.65,-.5);x.fillStyle='#272a2c';x.fillText(ch,.5,.6);x.restore();
+      });
+      const r=rng(432);
+      for(let i=0;i<38;i++){
+        const a=r()*2*PI;x.strokeStyle=i%2?'#34333126':'#f5f1d04a';x.lineWidth=.32;
+        x.beginPath();x.arc(64,64,3+r()*58,a,a+r()*.75);x.stroke();
+      }
     });
+  }
+  function botan(o = {}) {
+    const g = new THREE.Group(), mat = T.mat(C.btn, { side: THREE.DoubleSide });
+    const tex=buttonFace();
     g.add(M(new THREE.LatheGeometry([[0.0068, 0], [0.007, 0.0028], [0.0064, 0.0042], [0.0055, 0.0047], [0, 0.0048]].map(([a, b]) => new THREE.Vector2(a, b)), 20), mat, 0, 0, 0, { t: 0.0004 }));
     g.add(M(new THREE.CircleGeometry(0.0056, 24), new THREE.MeshToonMaterial({ map: tex }), 0, 0.00485, 0, { rx: -HP, ink: false }));
     g.add(M(new THREE.CylinderGeometry(0.0062, 0.0066, 0.0026, 20, 1, true), mat, 0, 0.0013, 0, { ink: false }));
@@ -1236,8 +1254,13 @@
       add(g, B(0.6, 0.009, 0.6, 0x9a8a72, 0, 0.0045, 0, { t: 0.003, edges: false }), flat(0.6, 0.6, dustTex('tsuri', true, { seed: 77, linger: true }), 0, 0.0092, 0));
       add(g, B(0.6, 0.045, 0.06, C.sugiOld, 0, 0.0315, 0), B(0.045, 0.46, 0.045, C.sugiOld, 0, 0.284, 0), Y(0.12, 0.13, 0.6, C.matsu, 0, 0.55, 0, { rz: HP, seg: 12, t: 0.006 }), S(0.56, 0.008, 0.12, C.dust, 0, 0.674, 0, { edges: false }));
       [0.07, 0.1].forEach((y) => g.add(S(0.006, 0.006, 0.04, 0x3a3a3a, 0, y, 0.035)));
-      if (o.taken) g.add(M(new THREE.CircleGeometry(0.008, 16), T.mat(0xa5835a), 0.05, 0.0098, 0.06, { rx: -HP, ink: false }));
-      else { const b = botan(); b.position.set(0.05, 0.0094, 0.06); g.add(b); }
+      const seat=TX('button-seat',128,128,(x)=>{
+        const grad=x.createRadialGradient(64,64,2,64,64,64);
+        ['#bb996c','#bd9869','#50341c','#6d492b00'].forEach((c,i)=>grad.addColorStop([0,.51,.61,1][i],c));
+        x.fillStyle=grad;x.fillRect(0,0,128,128);
+      });
+      g.add(aSheet(.023,.023,seat,.05,.0096,.06,{rx:-HP}));
+      if (!o.taken) { const b = botan(); b.position.set(.05,.0097,.06); g.add(b); }
       g.add(aSheet(0.3, 0.25, webTex(), 0.12, 0.3, -0.02, { ry: 0.3 }));
       return at(g, 0.05, 0.015, 0.06);
     },
@@ -1530,17 +1553,18 @@
     const g = new THREE.Group(), c = o.color || C.glove, t = 0.002;
     const palm = ball(0.05, c, 0, 0.013, 0, { t }); palm.scale.set(0.92, 0.27, 1.05); g.add(palm);
     [[0.031, 0.07], [0.011, 0.08], [-0.009, 0.077], [-0.029, 0.062]].forEach(([dx, len], i) => {
-      const x = dx * thumbSide, z0 = -0.045, z1 = z0 - len;
+      const x = dx * thumbSide, z0 = -.031, z1 = -.045 - len;
       add(g, rod([x, 0.012, z0], [x * 1.06, 0.011, z1], 0.0095, c, { r2: 0.0085, seg: 8, t }), ball(0.0085, c, x * 1.06, 0.011, z1, { t }));
       if (i < 3) g.add(S(0.002, 0.0005, 0.03, 0x2a1a10, x, 0.0225, z0 + 0.03, { ink: false }));
     });
-    add(g, rod([thumbSide * 0.04, 0.011, -0.005], [thumbSide * 0.078, 0.011, -0.05], 0.011, c, { r2: 0.0095, seg: 8, t }), ball(0.0095, c, thumbSide * 0.078, 0.011, -0.05, { t }));
+    add(g, rod([thumbSide * .034, 0.011, -0.005], [thumbSide * .057, 0.011, -0.05], 0.011, c, { r2: 0.0095, seg: 8, t }), ball(0.0095, c, thumbSide * .057, 0.011, -0.05, { t }));
     const cuff = Y(0.042, 0.045, 0.075, c, 0, 0.016, 0.085, { rx: HP, seg: 14, t }); cuff.scale.set(1, 1, 0.42); g.add(cuff);
     g.add(M(new THREE.CircleGeometry(0.04, 14), T.mat(C.gloveL), 0, 0.016, 0.1226, { s: [1, 0.42, 1], ink: false }));
     add(g, S(0.002, 0.0006, 0.035, 0x2a1a10, thumbSide * 0.012, 0.0335, 0.065, { ink: false }), S(0.022, 0.003, 0.016, c, thumbSide * 0.012, 0.034, 0.072, { t: 0.001 }));
     const sx = thumbSide * 0.019, sy = 0.035, sz = 0.072;
     g.add(tor(0.0045, 0.0012, 0x8a8a84, sx, sy + 0.0012, sz, { rx: HP, ts: 14, t: 0.0004 }));
-    if (btn) { const b = botan(); b.scale.setScalar(0.85); b.position.set(sx, sy + 0.0015, sz); g.add(b); }
+    if(btn){const b=botan();b.position.set(sx,sy+.0015,sz);g.add(b);}
+    else g.add(Y(.0035,.0035,.0015,0x19120d,sx,sy+.0007,sz,{ink:false,seg:12}));
     return g;
   }
   function glovePair(rBtn, lBtn, o = {}) {
@@ -1550,10 +1574,44 @@
     if (o.tissue) g.add(S(0.34, 0.0008, 0.32, 0xf2efe6, 0, 0.0004, -0.01, { ink: false }));
     return g;
   }
+  function driverGloves(fitted){
+    const pair=glovePair(fitted,true);
+    pair.addEventListener('added',function compare(){
+      pair.removeEventListener('added',compare);
+      if(pair.userData.spaceEntry||!pair.userData.propDef)return;
+      // Same fasteners, same order and states, seen under a magnifier.
+      const plate=TX('wrists-'+Number(fitted),928,388,(x)=>{
+        const r=rng(163);
+        for(const [u,cap] of [[231,true],[697,fitted]]){
+          x.save();x.translate(u,190);
+          x.fillStyle='#372419';x.beginPath();x.ellipse(0,0,191,187,0,0,7);x.fill();
+          x.strokeStyle='#aa8048';x.lineWidth=6;x.stroke();x.clip();
+          x.fillStyle='#513221';x.fillRect(-191,-128,385,258);
+          for(let j=0;j<1250;j++){
+            x.fillStyle=j%2?'#be977234':'#23160d59';x.fillRect(r()*370-185,r()*250-125,1+r()*5,2);
+          }
+          x.strokeStyle='#a17957';x.lineWidth=4;x.setLineDash([11,7]);
+          for(const y of [-117,117]){x.beginPath();x.moveTo(-180,y);x.lineTo(180,y);x.stroke();}
+          x.setLineDash([]);
+          if(cap){
+            x.beginPath();x.arc(0,0,137,0,7);x.clip();x.drawImage(buttonFace().image,-137,-137,274,274);
+          }else{
+            for(const [radius,tint] of [[107,'#22160f'],[100,'#868077'],[93,'#ccc1ab'],[83,'#63584b'],[75,'#19110b']]){
+              x.fillStyle=tint;x.beginPath();x.arc(0,0,radius,0,7);x.fill();
+            }
+          }
+          x.restore();
+        }
+      });
+      pair.add(aSheet(.26,.109,plate,0,.021,.199,{rx:-HP}));
+      pair.position.z-=.039;pair.scale.setScalar(.73);
+    });
+    return pair;
+  }
   R('unten-tebukuro', {
     name: '운전수의 겨울 장갑(오른손 단추 없음)', room: '8 帳場 자동차 안', kind: 'hand', size: [0.24, 0.04, 0.27],
     desc: '원작 八 「武骨な手先に似合わしからぬ上等の手袋」, 「時候はずれの冬物」, 「運転手の右手にはめた手袋の飾釦がとれてしまって、ホックの坐金丈けしか残っていない」. 짙은 밤색 영국제(泉屋 감정) 가죽 겨울 장갑, 안감 양모. 왼손에는 「R・K・BROS・CO・」 장식 단추, 오른손은 坐金만. 11/28 로쿠로가 아오키에게 줌. 상태: o.fitted 이면 천장에서 주운 단추를 오른손 坐金에 끼운다(꼭 맞음).',
-    build: (o = {}) => glovePair(!!o.fitted, true),
+    build: (o = {}) => driverGloves(!!o.fitted),
   });
   // ======================================================================
   // 9. 洋館 一階 六郎の書斎 — 九

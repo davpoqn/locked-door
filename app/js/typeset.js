@@ -3,8 +3,9 @@ window.G=window.G||{};
 G.Typeset=(()=>{
   const dynamic='#lib-note-lines,#lib-note small,#lib-pg-text,#lib-last-text,#toast,#post-guide,#insp-body,#insp-title,#modal-title,#modal-actions,#todo>span,#study-guide';
   const prose=dynamic+',p,.say,.pcap,.cap,.paper,.lines,.return-place,blockquote,.ev-paper,.ko-sentence,.inq-msg,.bt-discovery,.modal-body,.lock-msg,.fw-guide,.hint-text,.memo-text';
-  const excluded='pre,code,textarea,[contenteditable],svg,canvas,.lock-row,.fw-work,.ko-group,.ko-strip,select,option';
-  const labels='button,label,li,dd,dt,summary,h1,h2,h3,h4,.menu-row,.modal-actions,.modal-title,.modal-head,.fw-guide,.sb-caption,.cast-role';
+  const excluded='pre,code,textarea,[contenteditable],svg,canvas,.lock-row,.ko-group,.ko-strip,select,option';
+  const deskCopy='#modal.reading-desk :is(.wb-summary,.question-full,.i186-help,.r187-instruction,.fw-tip)';
+  const labels='button,label,li,dd,dt,summary,h1,h2,h3,h4,.menu-row,.modal-actions,.modal-title,.modal-head,.fw-guide,.fw-tip,.hud-center .case-name,#place-name,.sb-caption,.cast-role';
   // Preserve ordinary spaces, including when the text is copied or read aloud.
   // Priority matters for phrases such as "그 두 쪽의", where groups overlap.
   const units=/(?:^|[\s(「『“‘"《〈])((?:(?:한두|두세|서너|몇|첫|마지막|스무|(?:열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)?(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|열|스물|서른|마흔|쉰|예순|일흔|여든|아흔|제?\d+(?:[.:,]\d+)*)[ \t]+(?:번|초|분|시간|시|년|월|일|개|명|장|곳|층|쪽|칸|권|점|줄|걸음|마리|대|배|조|살|회|개비|발|벌|송이|자루|통|병|잔|매|가지|쌍|짝|가닥|묶음|다발|마디|끈|매듭|조각|번째|글자|단계|바퀴|거리|발자국|명|구|원|달|차례|cm|mm|km|m|kg|g)[가-힣]{0,6}|(?:그|이|저|지난|어느|같은|다음)[ \t]+(?:밤|날|때|곳|쪽|사람|시각|순간|방|책|장|사건|아침|저녁)[가-힣]{0,5})[,.…!?。！？"'”’」』》〉)]*)(?=$|\s)/gu;
@@ -26,6 +27,8 @@ G.Typeset=(()=>{
       if(!/[가-힣]/.test(n.data)||(!n.data.includes(' ')&&!/[가-힣]{17}/.test(n.data)))continue;
       const el=n.parentElement;
       if(!el||el.closest(excluded)||!el.closest(prose+','+labels))continue;
+      // Do not rewrite nodes used by the working model or input engine.
+      if(el.closest('.fw-work')&&!el.closest(deskCopy))continue;
       nodes.push(n);
     }
     for(const n of nodes){

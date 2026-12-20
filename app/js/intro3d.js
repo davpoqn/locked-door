@@ -1397,6 +1397,8 @@ G.Intro3D = (() => {
     let i = 0; while (i < cams.length - 2 && t > cams[i + 1][0]) i++;
     const [t0, s0] = cams[i], [t1, s1] = cams[i + 1], k = io(win(t0, t1, t));
     const A = shots[nm(s0)], B = shots[nm(s1)];
+    // A hidden webview can run its first frame before resize builds the shots.
+    if (!A || !B) return;
     _cp.lerpVectors(A.p, B.p, k); _cl.lerpVectors(A.l, B.l, k);
     if (shake > 0) { _cp.x += Math.sin(clock * 90) * shake; _cp.y += Math.cos(clock * 77) * shake; }
     camera.position.copy(_cp); camera.lookAt(_cl);
@@ -1681,7 +1683,7 @@ G.Intro3D = (() => {
   }
   function checkSize() {
     const cv = renderer && renderer.domElement;
-    if (cv && cv.clientWidth && cv.clientHeight && (cv.clientWidth !== sizeW || cv.clientHeight !== sizeH)) resize();
+    if (cv && (!shots.A || (cv.clientWidth && cv.clientHeight && (cv.clientWidth !== sizeW || cv.clientHeight !== sizeH)))) resize();
   }
 
   function start(m) {

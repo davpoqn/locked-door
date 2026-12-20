@@ -92,7 +92,7 @@ G.Sound = (() => {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return noise;
   }
-  // 녹음 소리(app/sfx, 모두 CC0 — app/vendor/LICENSES.txt): 처음 화면·서재의 구두 소리와 나무 문. 파일에서 구간만 잘라 튼다.
+  // 녹음별 출처는 app/vendor/LICENSES.txt에 있다. key_turn은 다른 네 녹음과 달리 CC0가 아니다.
   // 아직 못 불러왔으면 아래 합성 소리로 대신한다.
   const SAMPLES = { step: 'sfx/step.mp3', door_open: 'sfx/door_open.mp3', door_close: 'sfx/door_close.mp3', key_turn: 'sfx/key_turn.wav', page: 'sfx/page.mp3' };
   const PAGE_AT = [1.25, 5.85, 10.05];   // page.mp3 안에서 책장을 한 장 넘기는 소리가 시작하는 곳(초, 각각 약 1.2초)
@@ -119,7 +119,8 @@ G.Sound = (() => {
     // A quick turn crops off the landing edge. Calibrate to the whole
     // recorded leaf so the remaining friction is not amplified in its place.
     const reference=name==='page'?1.25:dur;
-    const t = ctx.currentTime + 0.005, gain = Math.min(4, level / peakOf(name, off, reference));
+    const witness=name==='page'&&G.Foley?.inDialogue?.();
+    const t = ctx.currentTime + 0.005, gain = Math.min(4, level / peakOf(name, off, reference))*(witness?.67:1);
     const src = ctx.createBufferSource(); src.buffer = b;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + fadeIn);
@@ -132,7 +133,7 @@ G.Sound = (() => {
       if(again)settle(t);
       const air=ctx.createBiquadFilter();
       air.type='highshelf';air.frequency.value=2340;
-      air.gain.value=t<answerUntil?-10:again?-8.5:-5.6;
+      air.gain.value=t<answerUntil?-10:witness?-9:again?-8.5:-5.6;
       src.playbackRate.value=again?1.036:.966;
       g.connect(air);air.connect(direct());
       turn={src,g};
@@ -511,7 +512,8 @@ G.Sound = (() => {
       lastPage=lastPage<0?Math.floor(Math.random()*n):(lastPage+1+Math.floor(Math.random()*(n-1)))%n;
       if(playSample('page',PAGE_AT[lastPage],under?.345:turn?.68:1.25,under?.118:turn?.264:.323,.034,under?.153:turn?.23:.34))return;
       if(under){hiss(t,.14,'bandpass',1100,.74,.025,.09,.076);return}
-      hiss(t, 0.28, 'bandpass', 2400, 0.7, 0.03, 0.22, 0.22, 5200); hiss(t + 0.2, 0.06, 'lowpass', 900, 1, 0.002, 0.05, 0.18);
+      const voice=G.Foley?.inDialogue?.();
+      hiss(t, 0.28, 'bandpass', 2400, 0.7, 0.03, 0.22, voice?.14:.22, voice?3280:5200); hiss(t + 0.2, 0.06, 'lowpass', 900, 1, 0.002, 0.05, voice?.12:.18);
     },
     keyturn: (t) => {   // 꽂은 열쇠가 저절로 돈다: 녹음(key_turn.wav, 0.11초에 찰칵 → 0.58초에 철컥). 없으면 합성 딸깍딸깍 철컥
       if (playSample('key_turn', 0, 0.85, 0.7, 0.002, 0.08)) return;
@@ -593,6 +595,7 @@ G.Sound = (() => {
       if(name==='tick'&&garden(G.Play?.cur)&&G.Play.cur.st?.held==='tpl_boot'&&document.querySelector?.('.fw-print .fw-sole')){
         hiss(t+.003,.092,'bandpass',1320,.91,.009,.073,.154,516);return;
       }
+      if((name==='wrong'||name==='tick'||name==='page'||name==='thud')&&G.Foley?.panelSound?.(name))return;
       SOUNDS[name](t + 0.01);
     } catch (e) { /* 소리 장치 없음 */ }
   }
@@ -875,9 +878,61 @@ G.Sound = (() => {
 
   // Reuse one tiny routing graph per ambient layer. The level node is separate
   // from fade-in/out, so moving a meter never restarts a wave or a clock tick.
+  // The band follows the already playing score, including a saved seek.
+  // First downbeat and tempo come from nocturnes.cjs / nocturnes-score.cjs.
+  // During a crossfade only the incoming player's clock owns the stage.
+  function bandBeat(){
+    const c=G.Play?.cur,m=G.Music;
+    if(c?.themeId!=='14-main'||c.n!==1||document.hidden||!m?.original||m.muted)return null;
+    const s=m.state;
+    if(s?.ctx!=='running'||s.lead!=='14'||!s.source?.includes('14-nocturne.'))return null;
+    const lead=s.voices.find(v=>v.busy&&v.key==='14'&&!v.handed&&!v.stopAt);
+    return lead&&lead.gain>0&&Number.isFinite(lead.t)?(lead.t-.074)*78/60:null;
+  }
+
+  // Preserve each room's existing sound sources, direction and audibility.
+  // Only attenuate: e.g. a stopped clock with level 0 must stay silent.
+  function colourField(a,name){
+    const c=G.Play?.cur;
+    if(!c)return;
+    const n=c.n,street=name==='crowd'||name==='wind'||name==='tram';
+    let level=1,cut=Infinity;
+    switch(c.themeId){
+      case '02-leavenworth':
+        if(n===5&&name==='rain'){level=.91;cut=3270}
+        else if(name==='clock'){level=.86;cut=3720}
+        else if(name==='crowd'){level=.75;cut=1220}
+        break;
+      case '04-injuu':
+        if(n===5||n===8){level=.74;cut=1130}
+        else if(n===10&&name==='steam'){level=.72;cut=1540}
+        else if(name==='clock'){level=.9;cut=3640}
+        break;
+      case '08-yaneura':
+        if(n===2||n===3||n===6){level=name==='clock'?.68:.88;cut=name==='clock'?1160:1860}
+        else if(n!==0&&street){level=.81;cut=1680}
+        break;
+      case '11-shinri-shiken':
+        if(name==='clock'){level=n===8?.57:.87;cut=n===8?1770:3960}
+        else if(n===6&&street){level=.84;cut=2170}
+        break;
+      case '16-d-zaka':
+        if(name==='insects'){level=c.stage?.outdoor?.9:.73;cut=c.stage?.outdoor?6700:3690}
+        else if(name==='shakuhachi'){level=.68;cut=2550}
+        else if(n===1&&street){level=.83;cut=2090}
+        break;
+      default:return;
+    }
+    if(G.Foley?.inDialogue?.()){
+      level*=name==='crowd'||name==='shakuhachi'?.51:.74;
+      cut=Math.min(cut,street?1210:2490);
+    }
+    a.level*=level;a.cut=Math.min(a.cut,cut);
+  }
   function place(L,first=false){
     if(!L.level)return;
     const a=G.RoomTone?.field?.(L.name)||{pan:0,level:1,cut:16000};
+    colourField(a,L.name);
     const t=ctx.currentTime;
     const smooth=(param,value,eps)=>{
       if(!param||!Number.isFinite(value))return;
@@ -994,7 +1049,7 @@ G.Sound = (() => {
   }
 
   return {
-    play, yellowCue, bookSound, stopBooks, setMute, stopIntro, setVolume, ambience, measure, spaceForAnswer, yieldPage, KINDS: AMB_KINDS.slice(),
+    play, yellowCue, bandBeat, bookSound, stopBooks, setMute, stopIntro, setVolume, ambience, measure, spaceForAnswer, yieldPage, KINDS: AMB_KINDS.slice(),
     foleyBus:()=>unlocked&&ctx?.state==='running'&&!muted()&&!document.hidden?{ctx,out,buffers}:null,
     get volume() { return vol(); },
     context: () => (unlocked ? ctx : null), tryStart,   // 배경음악(G.Music)이 같은 소리 장치를 쓴다

@@ -88,6 +88,113 @@ G.Experience=(()=>{
   // entry points use the same card tab. Keep the draft inside that tab and
   // leave the independent photo board, hints and the live mechanism alone.
   const yellow='01-yellow-room';
+  // These stories use the photo journal, not the Yellow Room's collected
+  // cards. Each prompt is anchored to text already on ONE open page. There
+  // is no list of useful props or preferred partners, even for beginners.
+  const photoBooks=new Set(['02-leavenworth','04-injuu','08-yaneura','11-shinri-shiken','16-d-zaka']);
+  const observations={
+    '02':{
+      1:[/문턱|문설주|통로|복도|안락의자/,'출입 방향','이 자리에 서면 어느 쪽의 움직임이 보이나요?'],
+      2:[/진술|증언|어젯밤|사진|캐비닛 카드/,'확인한 범위','기록에서 직접 확인할 수 있는 특징은 무엇인가요?'],
+      3:[/종이|글자|뭉치|조각|화격자/,'남은 모양','원래 모습에 관해 남은 부분만으로 무엇을 알 수 있나요?'],
+      4:[/편지|종이|글씨|풀칠|조각/,'글의 앞뒤','한 줄의 끝과 다음 줄의 시작이 자연스럽게 이어지나요?'],
+      5:[/습자|종이|글씨|필체|전보/,'획의 모양','같은 글자가 나올 때 획의 끝을 살펴볼까요?'],
+      6:[/용지|원고|봉투|편지지|필기함/,'종이의 특징','크기와 재질 중 실제로 확인한 것은 무엇인가요?'],
+      7:[/보고서|사본|형사|증언|기록/,'기록과 판단','쓴 사람의 판단을 빼면 어떤 사실이 남나요?']
+    },
+    '04':{
+      0:[/진열장|얼굴|머리|바라보|여인/,'마주 본 방향','반대편에서 바라보면 좌우가 어떻게 달라지나요?'],
+      1:[/협박|소설|편지|봉투|\d+월/,'날짜의 기준','글을 쓴 날과 글 속에 나온 날을 구별해 볼까요?'],
+      2:[/눈에|보이|보였|내다|들여다/,'시선이 닿는 곳','이 자리에서 눈으로 확인할 수 있는 범위는 어디까지인가요?'],
+      3:[/천장판|천장|사이로|틈|휘어/,'틈의 폭','어느 쪽이 움직일 때 틈이 벌어질까요?'],
+      4:[/괘종|시계|바늘|시 \d+분/,'시각의 기준','시계가 가리킨 때와 실제 시각을 구별해 볼까요?'],
+      5:[/먼지|자국|판자|마룻|발자국/,'표면의 변화','어느 부분에서 표면의 모양이 달라지나요?'],
+      6:[/부러|찢어|꺾였|조각|천장판/,'힘을 받은 곳','어느 방향으로 힘이 가해질 때 이 모양이 될까요?'],
+      7:[/매표|표를|배가|발착|기선/,'본 사람의 자리','여기서 누군가를 알아보려면 어느 쪽을 보고 있어야 할까요?'],
+      8:[/운전|거울|차창|뒷좌석|핸들/,'보는 각도','앉은 자리가 달라지면 보이는 모습도 달라질까요?'],
+      9:[/일기|편지|책장|서류|글씨/,'기록의 출처','쓴 사람과 가지고 있던 사람을 구별할 근거가 있나요?'],
+      10:[/창대|처마|블라인드|층|높이/,'높이와 거리','거리는 어디부터 어디까지 재야 하나요?'],
+      11:[/달력|요일|월|일자|휴일/,'날짜의 간격','어느 날을 기준으로 앞뒤 날짜를 셌나요?'],
+      12:[/머리|빗|비녀|거울|차림/,'겉모습의 변화','잠깐 사이에도 바뀔 수 있는 특징은 무엇인가요?'],
+      13:[/전화|신문|일기|편지|보고|글씨/,'그때의 기록','당시에 알던 내용과 나중에 덧붙인 판단을 나눠 볼까요?']
+    },
+    '08':{
+      0:[/골목|함석|벽|뒤쪽|사이로/,'가려진 방향','몸을 조금 옮기면 가려지는 곳이 어디인가요?'],
+      1:[/선반|벽장|이불|윗칸|위 칸/,'손이 닿는 높이','발을 어디에 두느냐에 따라 손이 닿는 곳이 달라지나요?'],
+      2:[/모서리|구간|마룻대|간격/,'방향과 간격','몸을 돌리기 전과 후에 진행 방향이 어떻게 달라지나요?'],
+      3:[/구멍|옹이|틈|천장판/,'시야의 폭','보는 위치를 살짝 옮겨도 같은 범위가 보일까요?'],
+      4:[/고리짝|얹|포개|위 칸|아래 칸/,'위아래 순서','다른 것을 건드리지 않고 먼저 움직일 수 있는 것은 무엇인가요?'],
+      5:[/다다미|폭|치수|간격|한 눈/,'길이의 단위','어디까지를 한 단위로 세고 있나요?'],
+      6:[/어둠|어긋|구간|돌 판|모서리/,'자리의 기준','방향을 잃지 않으려면 어떤 지점을 기준으로 삼을까요?'],
+      7:[/아침|시계|소리|시 \d+분|일어나/,'알게 된 순서','일이 벌어진 때와 알게 된 때를 구별해 볼까요?'],
+      8:[/잠그|자물쇠|미닫이|나사|천장|이음매/,'안팎의 차이','반대편에서 손을 뻗어도 같은 동작을 할 수 있나요?'],
+      9:[/이제는|이후|그 밤|평소|버릇|예전/,'습관과 변화','예전에도 그랬던 일과 새로 달라진 일을 나눠 볼까요?']
+    },
+    '11':{
+      1:[/발자국|길바닥|봉당|마루|격자문|쪽문/,'바닥과 출입','이곳을 지나면 흔적이 어디까지 이어질 수 있나요?'],
+      2:[/병풍|금박|폭에|그림/,'보이는 면','서 있는 위치가 바뀌면 같은 면을 볼 수 있나요?'],
+      3:[/굽|게다|댓돌|자국/,'디딘 모양','무엇을 디뎠는지 짐작할 수 있는 모양이 남았나요?'],
+      4:[/서랍|책상|쪽지|책장|글자/,'놓인 순서','순서를 셀 때 어느 쪽을 처음으로 보았나요?'],
+      5:[/돌담|틈|그늘|깊이/,'보이는 깊이','겉에서 본 크기와 안쪽의 깊이를 따로 생각해 볼까요?'],
+      6:[/대장|지갑|엔권|금액|수령/,'수량과 합계','개수와 금액을 섞지 않고 각각 셀 수 있나요?'],
+      7:[/사전|사림|단어|심리|양서/,'읽은 흔적','책이 있다는 사실과 실제로 읽은 흔적을 구별할 수 있나요?'],
+      8:[/스톱워치|크로노|반응|기록계|자극어|단어|초에/,'측정 구간','어느 순간부터 어느 순간까지 잰 시간인가요?'],
+      9:[/진술|물었|대답|받아 적|청취|질문/,'질문과 대답','질문에 이미 들어 있던 말과 새로 나온 말을 나눠 볼까요?']
+    },
+    '16':{
+      1:[/커피\s*잔|잔에|잔을|잔이|잔만/,'잔을 센 기준','누가 마신 잔인지 구분해서 셀 수 있나요?'],
+      2:[/맞은편|건너편|가게|가로등|큰길|노점/,'바라본 방향','서 있는 쪽을 바꾸면 왼쪽에 보이던 것이 어디에 보일까요?'],
+      3:[/격자|장지|들여다|비치는/,'시야와 가림','가만히 볼 때와 움직이면서 볼 때 무엇이 달라질까요?'],
+      4:[/전등|전구|소켓|스위치|불빛/,'빛의 상태','불이 켜졌을 때와 꺼졌을 때 각각 무엇을 볼 수 있나요?'],
+      5:[/문|출입|마루방/,'지나갈 수 있는 폭','문이 움직이는 범위와 사람이 설 자리를 따로 살펴볼까요?'],
+      6:[/마당|게다|댓돌|흙|담장/,'지나간 흔적','그쪽으로 오갔다면 발밑에 무엇이 닿았을까요?'],
+      7:[/창|격자|지붕/,'시야의 끝','창 안과 창 밖에서 보이는 범위가 같을까요?'],
+      8:[/장지문|쪽문|판자 담|골목/,'문 안팎','문을 열지 않고도 알 수 있는 차이가 있나요?'],
+      9:[/지문|찍힌|겹친/,'겹치는 방향','위치를 조금 바꾸면 겹치는 부분은 어떻게 달라질까요?'],
+      10:[/잡담|순서|대화|수첩|화제/,'이야기의 순서','화제가 바뀐 지점을 기준으로 앞뒤를 나눠 볼까요?']
+    }
+  };
+  const neutral=[
+    [/시계|바늘|시각|[0-9]시/,'시간의 기준','어느 순간을 기준으로 시간을 세었나요?'],
+    [/소리|들렸다|들린다|울렸/,'들리는 범위','어느 자리에서 들은 소리인가요?'],
+    [/자국|흔적|흠집|긁힌/,'남은 모양','어떤 움직임이 이 모양을 남길 수 있을까요?'],
+    [/시야|비친|보인|가려|어두|깜깜/,'보이는 범위','이 자리에서 어디까지 확인할 수 있나요?'],
+    [/“|말했|했다며|증언|진술/,'말의 출처','이 사람이 직접 확인한 부분은 어디까지일까요?'],
+    [/아래|왼쪽|오른쪽|앞쪽|뒤쪽|옆에|안쪽|위에/,'위치의 기준','무엇을 기준으로 위치를 설명하고 있나요?'],
+    [/종이|편지|기록|문서|신문/,'기록의 출처','기록한 사람과 기록한 때를 확인할 수 있나요?'],
+    [/모양|재질|빛깔|색깔|무늬/,'구별되는 특징','비슷한 물건과 구별할 만한 특징은 무엇인가요?']
+  ];
+  // Only use the title the player has read, never a prop name from the
+  // scene. In particular, not every entry about a person is testimony.
+  const subjects=[
+    [/문턱|장지|미닫이|여닫이|격자문|판자문|연결문|쪽문|(?:쪽|방|계단) 문/,'문의 양쪽','문 양쪽에서 확인할 수 있는 부분이 어떻게 다른가요?'],
+    [/창문|[쪽북남서동]창|창틀|커튼|유리문|장지 창/,'시야의 차이','보는 쪽에 따라 가려지는 범위가 어떻게 달라지나요?'],
+    [/지도|골목|모서리|출입구|방 입구/,'방향의 기준','어느 쪽을 바라보고 방향을 정했나요?'],
+    [/전구|전등|램프|양초|선풍기|가스등/,'작동 상태','작동 중인지 구별할 수 있는 표시는 무엇인가요?'],
+    [/책장|서랍|벽장|장식장|양복장|옷장|궤짝|문서 상자|선반|찬장|책상/,'정돈된 상태','어느 부분까지 직접 살펴보았나요?'],
+    [/사진|그림|화장 거울|진열장|체경/,'보는 각도','같은 모습을 다른 각도에서 보면 달라지는 게 있을까요?'],
+    [/의견서|보고서|명함|속기록|차림표|수첩|쪽지|화선지|메모|원고|신문/,'기록의 단위','무엇을 한 항목으로 묶어 적었나요?'],
+    [/베개|담요|시트|이부자리|찻그릇|탁자|방석|벤치|뒷좌석|안락의자/,'쓰인 자리','이 자리가 어떻게 쓰였는지 보여 주는 흔적이 있나요?'],
+    [/천장|옹이|돌 판|판자|판 위|다다미|뜰|마루/,'표면의 상태','주변과 표면이 다른 부분이 있나요?'],
+    [/형사|주인|하녀|의사|기자|노인|판사|주임|검시관|순사|장수|서기|운전수|부인/,'관찰의 근거','직접 관찰한 모습과 다른 사람의 말을 구별할 수 있나요?']
+  ];
+  function observe(c,id,entry){
+    if(!photoBooks.has(c?.themeId)||!entry?.text||entry.n!==c.n||
+       !(c.st?.seen?.[id]||c.st?.astra?.[id]?.seen))return null;
+    const tier=level(c);
+    if(!tier||tier===4)return null;
+    if(tier===3)return {tier};
+    const theme=observations[c.themeId.slice(0,2)]?.[c.n];
+    const text=entry.text;
+    const rule=theme?.[0].test(text)?theme:neutral.find(r=>r[0].test(text))||
+      subjects.find(r=>r[0].test(entry.name||''));
+    // A neutral observation shouldn't prompt a search for a hidden clue.
+    // Offer a reading method only after the user deliberately compares two.
+    if(!rule)return tier===1?{tier,defer:true,question:'두 기록에서 직접 확인한 사실은 각각 무엇인가요?'}:
+      {tier,axis:'관찰과 추측'};
+    const [,axis,question]=rule;
+    return tier===1?{tier,question}:{tier,axis};
+  }
   // Choose a reading question using only the FIRST card the reader picked.
   // Changing the other card must never act as a test for a correct pairing.
   // No card IDs, titles, answers, witness names, numbers or locations in cues.
@@ -351,7 +458,7 @@ G.Experience=(()=>{
     const first=base?.[0]||'';
     // Keep the mechanism's own gesture and constraints at every level.
     // Yellow's new sheets already have their own controls and instruction.
-    if(c.themeId===yellow)return {tier,plain:true,direct:first,model:null};
+    if(c.themeId===yellow||photoBooks.has(c.themeId))return {tier,plain:true,direct:first,model:null};
     const line=(action,short,rule,compare)=>{
       if(tier===4)return rule;
       if(tier===3)return rule||short;
@@ -371,7 +478,7 @@ G.Experience=(()=>{
   const modelCues=Object.fromEntries(Object.entries(devices).map(([key,d])=>[key.slice(0,2),d[3]]));
   function rehearsal(c,k){
     const tier=level(c),pair=modelCues[k.slice(0,2)];
-    if(!pair||!tier||tier>2||!c.themeId.startsWith(k.slice(0,2)+'-'))return null;
+    if(!pair||!tier||tier>2||!c.themeId.startsWith(k.slice(0,2)+'-')||photoBooks.has(c.themeId))return null;
     // The clock's built-in instruction stays identical at every level.
     if(c.themeId===yellow){
       if(!c.st?.inv?.includes('record')&&!c.st?.flags?.got_record)return null;
@@ -411,5 +518,5 @@ G.Experience=(()=>{
     return g.model?'한 가지만 바꿔 다시 기록해 보세요. 두 가설의 차이를 짚어 드릴게요.':
       '수첩과 다른 점을 찾아 한 칸만 바꿔 보세요.';
   }
-  return {ask,asking:()=>!!survey,detach,seal,complete,level,guide,field,dial,retry,rehearsal};
+  return {ask,asking:()=>!!survey,detach,seal,complete,level,guide,field,dial,retry,rehearsal,observe};
 })();

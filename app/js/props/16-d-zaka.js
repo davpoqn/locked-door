@@ -295,11 +295,48 @@
     name: '냉커피 한 잔', room: '1 白梅軒', kind: 'hand', size: [0.14, 0.2, 0.15], role: '분위기',
     desc: '원작 上 「冷しコーヒー」 — 私는 한 잔을 10분 걸려 마시며 싼 커피를 리필한다. 얼음 상자에 식힌 커피를 두꺼운 유리컵에, 얼음 한 조각·밀짚 빨대(麦わら)·긴 숟가락, 받침 접시. 고증 추정. 상태: o.empty 이면 바닥에 조금만 남는다.',
     build: (o = {}) => {
-      const g = new THREE.Group(), lv = o.empty ? 0.02 : 0.1;
+      const g = new THREE.Group(), lv = o.empty ? 0.006 : 0.1;
+      // Three spent glasses at the narrator's place, one investigation.
+      // The ashtray is tucked just behind the first saucer. Keep the
+      // fourth glass and Akechi's order separate on the other side.
+      if (o.empty) {
+        const batch = grp();
+        const shell = lathe([[.03,.01],[.034,.012],[.038,.13],[.04,.132],[.036,.132],[.032,.02],[0,.02]],0,0,0,0,{mat:GLASS,ink:false,seg:24});
+        const cup=grp();
+        add(cup, sY(.069,.065,.01,C.porcelain,0,.005,0,{seg:24,ink:false}),shell,
+          sY(.031,.029,lv,0x3c2214,0,.02+lv/2,0,{seg:24,ink:false}),
+          tor(.038,.0011,0xc6d3ce,0,.131,0,{rx:HP,ts:24,ink:false}),
+          tor(.031,.0012,0x895132,0,.02+lv,0,{rx:HP,ts:24,ink:false}),
+          rod([.008,.023,0],[.023,.185,.03],.0028,0xc3a06d,{ink:false}));
+        // The room already has two decorative glasses and one active
+        // glass. Only reconstruct that set on the isolated work surface.
+        cup.position.set(.024,.001,0);batch.add(cup);
+        batch.addEventListener('added',function arrange(){
+          batch.removeEventListener('added',arrange);
+          if(batch.userData.spaceEntry||!batch.userData.propDef)return;
+          const row=G.Space?.debug?.room?.props?.filter(p=>p.model==='hiyashi-coffee'&&p.opts?.empty);
+          const slots=row?.length===3?row.map(p=>p.at):[[.85,.5],[.98,.72],[1.12,.46]];
+          slots.forEach(([x,z],i)=>{
+            const item=i?cup.clone():cup;
+            item.position.set(x-slots[0][0]+.024,.001,z-slots[0][1]);
+            if(i)batch.add(item);
+          });
+          const box=new THREE.Box3().setFromObject(batch);
+          const center=box.getCenter(new THREE.Vector3());
+          const span=box.getSize(new THREE.Vector3());
+          const ratio=.186/Math.max(span.x,span.z);
+          batch.position.sub(center).multiplyScalar(ratio);
+          batch.scale.setScalar(ratio);
+        });
+        return batch;
+      }
       add(g, sY(0.07, 0.065, 0.01, C.porcelain, 0, 0.005, 0, { seg: 24 }));
       g.add(lathe([[0.03, 0.01], [0.034, 0.012], [0.038, 0.13], [0.04, 0.132], [0.036, 0.132], [0.032, 0.02], [0, 0.02]], 0, 0, 0, 0, { mat: GLASS, ink: false, seg: 18 }));
       add(g, sY(0.031, 0.029, lv, 0x2b1a10, 0, 0.02 + lv / 2, 0, { seg: 16, ink: false }));
-      if (!o.empty) g.add(S(0.022, 0.018, 0.022, 0xdfeef2, 0.006, 0.02 + lv - 0.004, 0.004, { mat: GLASS, ink: false, rz: 0.3 }));
+      const ice=T.mat(0xcdd7cd,{transparent:true,opacity:.79,depthWrite:false});
+      g.add(S(.022,.018,.022,0xdfeef2,-.01,.02+lv-.002,.005,{mat:ice,ink:false,rz:.24,ry:.41}));
+      g.add(tor(.038,.0011,0xc6d3ce,0,.131,0,{rx:HP,ts:24,ink:false}));
+      g.add(tor(.03,.0014,0x985631,0,.02+lv,0,{rx:HP,ts:24,ink:false}));
       add(g, rod([0.008, 0.03, 0], [0.03, 0.2, 0.02], 0.0035, 0xd8c07a), rod([-0.01, 0.02, 0.005], [-0.035, 0.17, 0.03], 0.002, C.nickel), S(0.012, 0.003, 0.02, C.nickel, -0.037, 0.171, 0.032, { t: 0.001 }));
       add(g, S(0.025, 0.004, 0.012, 0xf3f0e6, 0.05, 0.012, 0.045, { t: 0.001 }));    // 설탕 각
       return g;
@@ -307,7 +344,8 @@
   });
 
   function clockDial(h, m) {
-    return TX('dial-' + h + '-' + m, 256, 256, (x, w, hh) => {
+    return TX('dial-' + h + '-' + m, 512, 512, (x) => {
+      x.scale(2,2);
       x.fillStyle = '#efe9d8'; x.beginPath(); x.arc(128, 128, 124, 0, 7); x.fill();
       x.strokeStyle = '#2a2622'; x.lineWidth = 2; x.beginPath(); x.arc(128, 128, 112, 0, 7); x.stroke();
       x.fillStyle = '#1d1a17'; x.font = `bold 30px ${MIN}`; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -315,7 +353,7 @@
       for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2 - HP; x.save(); x.translate(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92); x.font = `bold 22px ${MIN}`; x.fillText(RN[i], 0, 0); x.restore(); }
       for (let i = 0; i < 60; i++) { const a = (i / 60) * PI * 2; x.fillRect(128 + Math.cos(a) * 108 - 1, 128 + Math.sin(a) * 108 - 1, 2, 2); }
       const hand = (ang, len, wd) => { x.save(); x.translate(128, 128); x.rotate(ang); x.fillStyle = '#111'; x.beginPath(); x.moveTo(-wd / 2, 10); x.lineTo(0, -len); x.lineTo(wd / 2, 10); x.fill(); x.restore(); };
-      hand((((h % 12) + m / 60) / 12) * PI * 2, 56, 8); hand((m / 60) * PI * 2, 86, 5);
+      hand((((h % 12) + m / 60) / 12) * PI * 2, 57, 13); hand((m / 60) * PI * 2, 82, 9);
       x.beginPath(); x.arc(128, 128, 6, 0, 7); x.fill();
       x.beginPath(); x.arc(92, 160, 4, 0, 7); x.arc(164, 160, 4, 0, 7); x.fill();       // 태엽 구멍
     });
@@ -953,9 +991,27 @@
     return g;
   }
   function fpPaint(x, cx, cy, rx, ry, rot, color, seed, lw) {    // 지문 융선(와상문 + 고리)
-    const r = rng(seed); x.save(); x.translate(cx, cy); x.rotate(rot); x.strokeStyle = color; x.lineWidth = lw;
-    for (let i = 2; i < 15; i++) { const a0 = r() * 6, gap = 0.2 + r() * 0.5; x.beginPath(); x.ellipse(0, 0, (rx * i) / 15, (ry * i) / 15, 0, a0, a0 + PI * 2 - gap); x.stroke(); }
-    for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(-rx, ry * (0.5 + i * 0.12)); x.quadraticCurveTo(0, ry * (0.2 + i * 0.12), rx, ry * (0.55 + i * 0.12)); x.stroke(); }
+    const r=rng(seed);x.save();x.translate(cx,cy);x.rotate(rot);
+    x.beginPath();x.ellipse(0,0,rx,ry,0,0,2*PI);x.clip();
+    x.strokeStyle=color;x.lineWidth=lw*.69;x.lineCap='round';
+    const lean=(r()-.5)*.27;
+    // Uneven ridges bend around the core. A second contact must leave
+    // the first print readable on both sides of the overlap.
+    for(let j=1;j<=15;j++){
+      const edge=j/15,skip=r()*PI*2;
+      x.beginPath();
+      for(let i=0;i<=70;i++){
+        const a=i*PI/35+skip,dh=edge*(1+.034*Math.sin(3*a+j*.16));
+        const u=rx*(Math.cos(a)*dh+lean*(1-edge)+Math.sin(2*a)*.11*edge);
+        const v=ry*(Math.sin(a)*dh*.83-.165+Math.cos(a)*.12*edge);
+        if(i===0||r()<.029)x.moveTo(u,v);else x.lineTo(u,v);
+      }
+      x.stroke();
+    }
+    for(let i=0;i<7;i++){
+      x.beginPath();x.moveTo(-rx,ry*(.33+i*.061));
+      x.quadraticCurveTo(rx*.15,ry*(1.18+i*.05),rx,ry*(.22+i*.07));x.stroke();
+    }
     x.restore();
   }
   R('tsuri-dento', {
@@ -1791,10 +1847,11 @@
     desc: '원작 下: 私가 「懐」에서 꺼낸 半紙에 오른손 엄지로 지문 하나를 찍고, 마른 뒤 같은 손가락에 다시 먹을 묻혀 방향을 바꿔 그 위에 꾹 누르자 서로 엇갈린 이중 지문이 또렷이 남았다 — 지문은 선이라 선 사이에 앞 지문이 남는다(덮어 지울 수 없다). 半紙 한 장(24 × 33cm), 품에 넣었던 네 겹 접힌 자국, 먹물 엄지 지문 둘이 약 50° 엇갈려 겹쳤다. 상태: o.stage=0(빈 종이)|1(하나)|2(겹침, 기본).',
     build: (o = {}) => {
       const st = o.stage === undefined ? 2 : o.stage;
-      const tex = TX('hanshi-' + st, 256, 352, (x, w, h) => {
+      const tex = TX('hanshi-' + st, 768, 1056, (x) => {
+        x.scale(3,3);const w=256,h=352;
         agePaper(x, w, h, '#f1ede2', 83, 4); x.strokeStyle = 'rgba(160,150,130,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke();
         if (st >= 1) { fpPaint(x, 128, 170, 34, 50, 0.1, 'rgba(22,20,18,.82)', 11, 2.4); x.fillStyle = 'rgba(20,18,16,.12)'; x.beginPath(); x.ellipse(128, 170, 36, 52, 0.1, 0, 7); x.fill(); }
-        if (st >= 2) { fpPaint(x, 136, 176, 34, 50, 0.95, 'rgba(22,20,18,.7)', 13, 2.2); }
+        if (st >= 2) { fpPaint(x, 143, 180, 34, 50, 1.12, 'rgba(45,34,24,.76)', 13, 2.2); }
       });
       return grp(flat(0.24, 0.33, tex, 0, 0.001, 0), M(new THREE.PlaneGeometry(0.24, 0.33), T.mat(0xf1ede2, { side: THREE.DoubleSide }), 0, 0.0005, 0, { rx: -HP, ink: false }));
     },

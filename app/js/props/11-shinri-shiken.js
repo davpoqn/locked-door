@@ -814,7 +814,8 @@
     vwrite(x, [name], { right: sx + 22 * s, top: sy + 6 * s, size: 20 * s, lh: 1.05, color: '#1e1a16' });
   }
   function byobuTex(panelNo, torn) {
-    return tex('byobu-' + panelNo + (torn ? '-t' : ''), 512, 980, (x, w, h) => {
+    return tex('byobu-' + panelNo + (panelNo===1&&torn ? '-t' : ''),768,1470,x=>{
+      x.scale(1.5,1.5);const w=512,h=980;
       const r = rng(171 + panelNo);
       x.fillStyle = '#b8974a'; x.fillRect(0, 0, w, h);
       for (let yy = 0; yy < h; yy += 62) for (let xx = 0; xx < w; xx += 62) { x.fillStyle = `rgba(${r() < 0.5 ? '255,240,190' : '90,70,30'},${0.04 + r() * 0.08})`; x.fillRect(xx, yy, 62, 62); }
@@ -832,9 +833,15 @@
       x.fillStyle = 'rgba(201,164,74,.6)'; for (let i = 0; i < h; i += 18) { x.fillRect(4, i, 6, 6); x.fillRect(w - 10, i + 9, 6, 6); }
       if (torn && panelNo === 1) {      // 小町 얼굴의 一寸 찢어짐
         const cx = KOMACHI[5] * w, cy = (1 - KOMACHI[6]) * h;
-        x.fillStyle = '#d8cdb0'; x.beginPath(); x.moveTo(cx - 12, cy - 10); x.lineTo(cx + 2, cy - 3); x.lineTo(cx - 4, cy + 4); x.closePath(); x.fill();
-        x.strokeStyle = '#1a120c'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(cx - 14, cy - 12); x.lineTo(cx - 6, cy - 4); x.lineTo(cx - 2, cy - 7); x.lineTo(cx + 4, cy + 2); x.lineTo(cx + 9, cy + 6); x.stroke();
-        x.strokeStyle = 'rgba(80,60,30,.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx - 16, cy - 15); x.lineTo(cx + 12, cy + 9); x.stroke();
+        x.save();x.translate(cx,cy);x.rotate(.57);
+        const rag=[[-14,-1],[-7,-2],[-5,-5],[-1,-1],[4,-3],[7,1],[14,1],[8,2],[3,1],[0,4],[-6,1]];
+        x.fillStyle='#382114';x.beginPath();rag.forEach(([u,v])=>x.lineTo(u,v));x.fill();
+        x.strokeStyle='#f8ebc5';x.lineWidth=1.7;x.beginPath();rag.slice(6).forEach(([u,v])=>x.lineTo(u,v));x.stroke();
+        for(let i=0;i<14;i++){
+          const u=r()*19-10;x.strokeStyle=i%2?'#795635':'#efe8d3';x.lineWidth=.6;
+          x.beginPath();x.moveTo(u,1.1);x.lineTo(u+2,-r()*3);x.stroke();
+        }
+        x.restore();
       }
     });
   }
@@ -847,32 +854,77 @@
       const a = (PI - (o.fold || 140) * PI / 180) / 2;
       [[1, 0], [-1, 1]].forEach(([side, no]) => {      // side 1 = 오른쪽 짝(+x)
         const P = new THREE.Group();
-        add(P, B(PW - 2 * f, PH - 2 * f, t * 0.7, 0xcfc6ae, 0, 0, 0, { t: 0.0015, edges: false }), S(PW - 2 * f, PH - 2 * f, byobuTex(no, torn), 0, 0, t * 0.35 + 0.0006), S(PW - 2 * f, PH - 2 * f, byobuBackTex(), 0, 0, -t * 0.35 - 0.0006, { ry: PI }));
+        add(P, B(PW - 2 * f, PH - 2 * f, t * 0.57, 0xcfc6ae, 0, 0, 0, { ink:false }), S(PW - 2 * f, PH - 2 * f, byobuTex(no, torn), 0, 0, t * 0.35 + 0.0006), S(PW - 2 * f, PH - 2 * f, byobuBackTex(), 0, 0, -t * 0.35 - 0.0006, { ry: PI }));
         add(P, B(PW, f, t, K.byobuF, 0, PH / 2 - f / 2, 0, { t: 0.0015 }), B(PW, f, t, K.byobuF, 0, -PH / 2 + f / 2, 0, { t: 0.0015 }), B(f, PH - 2 * f, t, K.byobuF, -PW / 2 + f / 2, 0, 0, { t: 0.0015 }), B(f, PH - 2 * f, t, K.byobuF, PW / 2 - f / 2, 0, 0, { t: 0.0015 }));
         [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sy]) => P.add(B(0.045, 0.045, t + 0.004, K.brassD, sx * (PW / 2 - 0.0225), sy * (PH / 2 - 0.0225), 0, { t: 0.001 })));
         if (no === 0) { const tag = tex('byobu-tag', 64, 128, (x, w, h) => { agePaper(x, w, h, '#e9dfc6', 193, 3); vwrite(x, ['11월 4일', '맡음'], { right: 44, top: 8, size: 15, step: 22, hand: true }); }); P.add(S(0.04, 0.08, tag, -PW / 2 + 0.08, -PH / 2 + 0.12, -t / 2 - 0.0012, { ry: PI })); }
         if (no === 1 && torn) {      // 찢어져 들뜬 종이 조각
           const fx = (KOMACHI[5] - 0.5) * (PW - 2 * f), fy = (KOMACHI[6] - 0.5) * (PH - 2 * f);
-          const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.018, 0.012), dmat(0xd8cdb0)); fl.position.set(fx - 0.006, fy + 0.004, t * 0.35 + 0.004); fl.rotation.set(0.5, 0.3, 0.4); P.add(fl);
+          // Keep one edge attached to the printed layer. The other edge
+          // curls away only a couple of millimetres, following the tear.
+          const curl=new THREE.BufferGeometry();
+          curl.setAttribute('position',new THREE.Float32BufferAttribute([
+            -.014,.007,0,-.005,.001,0,.004,-.004,0,.012,-.009,0,
+            -.012,.003,.001,-.008,-.004,.003,.002,-.008,.002,.008,-.009,.0006
+          ],3));
+          curl.setIndex([0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3]);curl.computeVertexNormals();
+          const fl=new THREE.Mesh(curl,dmat(0xe1cd9e));fl.position.set(fx,fy,t*.35+.0007);P.add(fl);
         }
         P.position.set(side * (PW / 2) * Math.cos(a), PH / 2, (PW / 2) * Math.sin(a)); P.rotation.y = -side * a;
         g.add(P);
       });
-      return centerXZ(g);
+      const screen=centerXZ(g);
+      screen.addEventListener('added',function compareFaces(){
+        screen.removeEventListener('added',compareFaces);
+        if(screen.userData.spaceEntry||!screen.userData.propDef)return;
+        // Show all six equally. Each sample is taken from its current
+        // panel, so an intact screen cannot reveal the later damage.
+        const faces=tex('portraits-'+Number(torn),1200,210,(x,w,h)=>{
+          x.fillStyle='#432f1a';x.fillRect(0,0,w,h);
+          [5,3,4,2,1,0].forEach((id,i)=>{
+            const k=KASEN[id],img=byobuTex(k[4],torn).image;
+            const u=k[5]*img.width,v=(1-k[6])*img.height;
+            x.drawImage(img,u-57,v-58,114,114,9+199*i,10,187,187);
+            x.strokeStyle='#c6a669';x.lineWidth=2;x.strokeRect(8+199*i,9,189,189);
+          });
+        });
+        screen.add(S(1.64,.287,faces,0,-.183,.09));
+        screen.scale.setScalar(.83);screen.position.y+=.27;
+      });
+      return screen;
     },
   });
 
-  const zabutonTex = (c, pierced) => tex('zabuton-' + c + (pierced ? '-p' : ''), 256, 256, (x, w, h) => {
+  const zabutonTex = (c,pierced)=>tex('zabuton-'+c+(pierced?'-p':''),768,768,x=>{
+    const w=256,h=256;x.scale(3,3);
     if (c === 'b') { x.fillStyle = '#6a4a36'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 16) { x.fillStyle = i % 32 ? 'rgba(30,20,14,.5)' : 'rgba(200,170,120,.35)'; x.fillRect(i, 0, 5, h); } }   // 茶 縞 木綿
     else {      // 紫 銘仙 矢絣
       x.fillStyle = '#4e3550'; x.fillRect(0, 0, w, h);
       for (let yy = 0; yy < h; yy += 32) for (let xx = 0; xx < w; xx += 32) { x.fillStyle = (xx / 32 + yy / 32) % 2 ? '#d8c8b8' : '#6e4a6a'; x.beginPath(); x.moveTo(xx + 4, yy); x.lineTo(xx + 16, yy + 10); x.lineTo(xx + 28, yy); x.lineTo(xx + 28, yy + 20); x.lineTo(xx + 16, yy + 30); x.lineTo(xx + 4, yy + 20); x.closePath(); x.fill(); }
     }
     speck(x, w, h, 60, '#1a1214', 2, 201, 0.05, 0.15);
-    if (pierced) {      // 마른 얼룩(흑갈색)과 칼 구멍 — 수위상 작게
-      x.fillStyle = 'rgba(52,26,18,.55)'; x.beginPath(); x.ellipse(w * 0.52, h * 0.48, 34, 26, 0.4, 0, 7); x.fill();
-      x.fillStyle = 'rgba(40,20,14,.35)'; x.beginPath(); x.ellipse(w * 0.6, h * 0.55, 20, 12, 0.9, 0, 7); x.fill();
-      x.fillStyle = '#0e0a08'; x.beginPath(); x.ellipse(w * 0.52, h * 0.48, 9, 2.2, 0.4, 0, 7); x.fill();
+    // Thin silk weft and tension from the corner ties.
+    for(let i=0;i<512;i++){
+      x.fillStyle=i%3?'#34233228':'#fff7ee24';x.fillRect(i/2,0,.17,h);
+    }
+    const shade=x.createRadialGradient(118,107,40,130,128,174);
+    shade.addColorStop(0,'#f2cd950f');shade.addColorStop(.68,'#26102a1c');shade.addColorStop(1,'#1d0d28aa');
+    x.fillStyle=shade;x.fillRect(0,0,w,h);
+    if(pierced){
+      const r=rng(209);x.save();x.translate(137,119);x.rotate(.34);
+      for(let j=0;j<230;j++){
+        const u=r()*PI*2,d=Math.sqrt(r());
+        x.fillStyle=j%3?'#381c19a0':'#49251b84';x.beginPath();
+        x.ellipse(26*d*Math.cos(u),14*d*Math.sin(u),1+r()*7,.3+r()*3,r()*.3,0,2*PI);x.fill();
+      }
+      x.fillStyle='#140f13';x.beginPath();x.moveTo(-9.5,0);x.quadraticCurveTo(-.8,-4.1,10.4,0);
+      x.quadraticCurveTo(1.1,3.4,-9.5,0);x.fill();
+      x.lineWidth=.72;x.strokeStyle='#e6c8ae';x.stroke();
+      for(let i=0;i<21;i++){
+        const u=r()*13-7;x.lineWidth=.3;x.beginPath();x.moveTo(u,1.5);
+        x.lineTo(u+r()*1.5,r()*2+1.5);x.stroke();
+      }
+      x.restore();
     }
   });
   R('zabuton', {
@@ -884,7 +936,7 @@
       [[0, -1], [0, 1]].forEach(([, s]) => g.add(Cy(0.03, 0.03, W - 0.04, col, 0, 0.032, s * (D / 2 - 0.03), { rz: HP, seg: 10, t: 0.002 })));
       [-1, 1].forEach((s) => g.add(Cy(0.03, 0.03, D - 0.04, col, s * (W / 2 - 0.03), 0.032, 0, { rx: HP, seg: 10, t: 0.002 })));
       [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => g.add(Ba(0.012, 0xc9a44a, sx * (W / 2 - 0.02), 0.05, sz * (D / 2 - 0.02), { ink: false })));
-      g.add(Ba(0.008, 0xc9a44a, 0, 0.066, 0, { ink: false }));
+      const tie=Ba(.007,0xc9a44a,0,.066,0,{ink:false});tie.scale.y=.45;g.add(tie);
       return g;
     },
   });
@@ -1810,7 +1862,11 @@
   function rensouTex(marked) {
     return tex('rensou' + (marked ? '-m' : ''), 1040, 1480, (x, w, h) => {
       agePaper(x, w, h, '#efe9da', 831, 7, '120,100,60');
-      const L = 60, Rr = w - 50, colX = [L, 120, 170, 360, 560, 690, 890, Rr], top = 250, rh = 38;
+      const L=34,Rr=w-34,colX=[L,98,144,322,516,650,862,Rr],top=250,rh=38;
+      for(let i=0;i<30;i++){
+        if(i%2){x.fillStyle='#5e482012';x.fillRect(L,top+i*rh,Rr-L,rh);}
+        if(i&&i%5===0){x.fillStyle='#4f3726b8';x.fillRect(L,top+i*rh-1,Rr-L,2);}
+      }
       x.fillStyle = '#1d1a17'; x.textAlign = 'center'; x.textBaseline = 'middle';
       x.font = `bold 44px ${FM}`; x.fillText('연상 진단표', w / 2, 82);
       x.font = `20px ${FM}`; x.textAlign = 'right'; x.fillText('다이쇼 13년 12월 18일', Rr, 132); x.textAlign = 'center';
@@ -1826,9 +1882,14 @@
       RENSOU.forEach((row, i) => {
         const y = top + rh * i + rh / 2;
         if (i) { x.beginPath(); x.moveTo(L, top + rh * i); x.lineTo(Rr, top + rh * i); x.stroke(); }
-        x.font = `20px ${FM}`; x.fillText(String(row[0]), (colX[0] + colX[1]) / 2, y);
-        x.font = `bold 24px ${FM}`; x.fillText(row[1], (colX[1] + colX[2]) / 2, y);
-        x.font = `26px ${FM}`; [2, 3, 4, 5, 6].forEach((c) => x.fillText(row[c], (colX[c] + colX[c + 1]) / 2, y));
+        x.font=`24px ${FM}`;x.fillText(String(row[0]),(colX[0]+colX[1])/2,y);
+        x.font=`bold 26px ${FM}`;x.fillText(row[1],(colX[1]+colX[2])/2,y);
+        for(let c=2;c<=6;c++){
+          const numeric=c===4||c===6;
+          x.font=numeric?`bold 30px ${FM}`:`29px ${FM}`;
+          x.fillStyle=numeric?'#25333d':'#1d1a17';x.fillText(row[c],(colX[c]+colX[c+1])/2,y);
+        }
+        x.fillStyle='#1d1a17';
       });
       x.font = `19px ${FM}`; x.textAlign = 'left'; x.fillText('주: ○표는 범죄에 관계있는 단어', L, top + rh * 30 + 40);
       if (marked) {      // 明智의 빨간 연필 표시(게임 창작): 植木鉢 0.6 < 緑 0.7, 絵→屏風

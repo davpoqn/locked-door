@@ -827,12 +827,14 @@
   const FUSHI_R = 0.03, FUSHI_r = 0.0175;            // 위쪽 지름 2寸(구름 모양), 아래쪽 지름 1寸 남짓
   const fushiTopTex = () => tex('fushi-top', 128, 128, (x, w, h) => {
     x.clearRect(0, 0, w, h);
-    const pts = cloudPts(58, 77);
+    const pts = cloudPts(53, 77);
     x.beginPath(); pts.forEach(([u, v], i) => (i ? x.lineTo(64 + u, 64 + v) : x.moveTo(64 + u, 64 + v))); x.closePath();
     const gr = x.createRadialGradient(60, 66, 4, 64, 64, 60); gr.addColorStop(0, '#5a3418'); gr.addColorStop(0.6, '#7a4a24'); gr.addColorStop(1, '#4a2a14');
     x.fillStyle = gr; x.fill();
     x.strokeStyle = 'rgba(30,16,6,.6)'; x.lineWidth = 1.4; for (let i = 1; i < 7; i++) { x.beginPath(); x.ellipse(62, 66, i * 8, i * 6.2, 0.25, 0, 7); x.stroke(); }
     x.fillStyle = 'rgba(200,150,70,.35)'; x.beginPath(); x.ellipse(52, 56, 8, 4, 0.4, 0, 7); x.fill();   // 송진 윤기
+    x.beginPath();x.moveTo(110,49);x.quadraticCurveTo(96,58,104,67);x.strokeStyle='#34190c';x.lineWidth=3;x.stroke();
+    x.beginPath();x.moveTo(108,49);x.quadraticCurveTo(94,58,102,67);x.strokeStyle='#d59650';x.lineWidth=1.6;x.stroke();
   });
   function fushiPlug(x0, y0, z0, rot = 0) {
     const g = grp(), top = cloudPts(FUSHI_R - 0.0006, 77), bot = cloudPts(FUSHI_r - 0.0006, 77);
@@ -844,13 +846,101 @@
     g.position.set(x0, y0, z0); g.rotation.y = rot;
     return g;
   }
+  // View straight down. Only the top surfaces can be seen from here.
+  function bedside(){
+    return tex('knot-view',800,800,x=>{
+      const r=rng(208);
+      const box=(u,v,a,b,c)=>{x.fillStyle=c;x.fillRect(u,v,a,b);};
+      const oval=(u,v,a,b,c,t=0)=>{
+        x.beginPath();x.ellipse(u,v,a,b,t,0,2*PI);x.fillStyle=c;x.fill();
+      };
+      const stroke=(u,v,a,b,c,t)=>{
+        x.beginPath();x.moveTo(u,v);x.lineTo(a,b);x.strokeStyle=c;x.lineWidth=t;x.stroke();
+      };
+      x.translate(400,400);x.scale(.91,.91);x.translate(-400,-400);
+      box(-60,-60,920,920,'#ad935c');
+      for(let j=-60;j<860;j+=5)box(-60,j,920,1,r()<.55?'#d4b673':'#76613d');
+      for(let j=-50;j<860;j+=24)box(j,-60,1,920,'#62462c59');
+      box(-60,111,920,26,'#404039');box(-60,119,920,5,'#75644a');
+      box(-38,196,538,735,'#2319168f');box(-50,172,540,730,'#9b7450');
+      box(-50,182,530,730,'#ddc99d');box(464,182,6,730,'#c1a978');
+      x.save();x.shadowColor='#24161693';x.shadowBlur=16;x.shadowOffsetY=12;
+      box(21,240,445,198,'#e3d5b2');x.restore();
+      for(const u of [35,446])box(u,240,7,198,'#b49767');
+      for(let i=0;i<31;i++)stroke(r()*333+95,254+r()*140,363,343,'#a585573c',1);
+      const fill=(d,col)=>{x.fillStyle=col;x.fill(new Path2D(d));};
+      const pen=(d,col,b)=>{x.lineWidth=b;x.strokeStyle=col;x.stroke(new Path2D(d));};
+      // The light falls across the sleeper from the lower right.
+      oval(358,350,99,118,'#4a2d2377',-.24);
+      fill('M161 610 Q174 470 225 454 L341 414 L411 413 Q478 439 493 506 L480 654Z','#4a4841');
+      for(let i=0;i<26;i++)stroke(194+i*11,481,160+i*12,557,'#cbb88959',2);
+      fill('M331 389 L409 406 L417 467 L373 506 L311 453Z','#926044');
+      fill('M257 457 L310 424 L380 511 L421 433 L454 456 L398 551Z','#c2b79a');
+      stroke(314,433,370,501,'#e4ceaa',8);stroke(430,439,375,526,'#807257',4);
+      oval(295,349,14,27,'#a36e4f',-.33);oval(454,337,12,25,'#ce9267',.32);
+      fill('M298 295 Q345 222 431 278 L452 318 L443 385 L422 424 L401 437 L365 433 L324 399 L301 356Z','#c48b60');
+      fill('M384 282 L428 281 L446 320 L440 376 L419 416 L401 431 L387 426 L380 396 L389 370 L383 332Z','#daaa78');
+      fill('M303 343 Q270 297 295 263 Q275 267 270 273 Q290 239 324 236 Q361 199 422 242 Q460 259 451 328 L442 337 L428 293 Q392 294 353 265 Q332 298 312 304 L317 339Z','#292120');
+      for(let j=0;j<53;j++){
+        const a=r()*22;
+        pen('M '+(350+a)+' '+(225+r()*38)+' Q '+(285+a)+' 242 '+(288+r()*21)+' '+(278+r()*38),j%4?'#47322c70':'#87644855',1.4);
+        pen('M '+(339+a)+' '+(221+a)+' Q 430 '+(232+a)+' '+(439+r()*11)+' '+(287+a),'#7e645145',1.2);
+      }
+      fill('M312 323 Q344 306 367 325 L365 332 Q333 319 312 329Z M401 321 Q415 307 440 315 L441 319 L403 327Z','#3c291f');
+      pen('M322 341 Q343 349 363 338 M403 334 Q422 341 436 332','#503327',3);
+      pen('M325 350 Q341 356 353 348 M410 345 Q418 349 432 342','#9d684b',1.8);
+      fill('M382 323 L396 365 L390 376 L376 368Z','#a96d4b');
+      pen('M366 370 Q377 367 381 373 L398 371 L403 365','#77422d',2.8);
+      oval(399,400,18,11,'#8c4b3c',-.19);oval(400,399,14,7,'#371d1c',-.19);
+      pen('M384 394 Q396 390 411 392','#ce9171',3);
+      for(let i=0;i<87;i++){
+        const u=r()*54+366,v=r()*9+380;
+        stroke(u,v,u-2,v+3,'#553b30a6',1.1);
+      }
+      fill('M23 528 Q204 489 331 506 Q444 547 499 515 L497 840 L25 841Z','#425154');
+      for(let i=0;i<33;i++)stroke(40+i*14,543,63+i*14,818,'#a2ae9754',2);
+      pen('M27 541 Q206 502 325 518 Q432 557 496 530','#a7967c',53);
+      pen('M27 536 Q206 497 325 513 Q432 552 496 525','#e0cea6',47);
+      pen('M27 536 Q206 503 325 520 Q432 560 496 532','#b9ad8d',2);
+      for(let j=0;j<3;j++){
+        x.save();x.shadowColor='#211302b3';x.shadowOffsetY=9;x.shadowBlur=8;
+        if(j===0)box(497,316,134,170,'#171310');
+        if(j===1)oval(679,388,49,43,'#916134');
+        if(j===2)oval(778,415,34,34,'#572710');
+        x.restore();
+      }
+      box(505,325,118,152,'#ad7735');box(509,329,110,144,'#451710');box(515,336,98,130,'#ae3722');
+      for(let i=0;i<5;i++){
+        const u=523+14*i;box(u+2,349,12,106,'#4d2314');box(u,346,11,105,'#eee3c5');
+        box(u,346,3,105,'#fff8de');box(u,445,11,7,'#aa7746');
+      }
+      for(let i=0;i<6;i++){
+        const v=344+i*22;
+        for(let j=0;j<6;j++)oval(605+Math.sin(j*PI/3)*4,v+Math.cos(j*PI/3)*4,2,3,'#e5ae50',-j*PI/3);
+      }
+      for(const u of [657,702]){
+        oval(u,380,19,21,'#5a3521');oval(u,376,18,19,'#cc8c37');oval(u-3,372,11,9,'#eed280');
+      }
+      x.beginPath();x.arc(680,388,40,PI,2*PI);x.strokeStyle='#f2c867';x.lineWidth=6;x.stroke();
+      box(678,367,4,19,'#543e28');box(673,365,15,7,'#e8bd64');
+      oval(778,415,30,30,'#d77f20');oval(778,415,24,24,'#733813');
+      for(let j=0;j<9;j++)stroke(778,415,778+21*Math.sin(j*2*PI/9),415+21*Math.cos(j*2*PI/9),'#eeb046',2);
+      for(let i=0;i<12700;i++)box(r()*870-35,r()*870-35,.5+r()*2,.6+r(),i%3?'#42200e19':'#ffeda52a');
+      x.setTransform(1,0,0,1,0,0);
+      const fall=x.createRadialGradient(400,400,200,400,400,410);
+      fall.addColorStop(0,'#1e140800');fall.addColorStop(.84,'#351e0d18');fall.addColorStop(1,'#120e0bd9');
+      box(0,0,800,800,fall);
+    });
+  }
   R('fushiana-ita', {
     name: '옹이구멍이 난 천장판(엔도 방 위)', room: '3·6 옹이구멍 지점 / 8 遠藤의 방(아래에서)', kind: 'floor', size: [1.27, 0.087, 0.91],
     desc: '원작 三 「径二寸ばかりの雲形をして、糸よりも細い光線が洩れている」 「はがした後の節穴が、杯形に下側が狭くなっていますので、その木の節を元々通りつめてさえ置けば、下へ落ちる様なことはなく」 「下側の狭い方でも直径一寸以上」. 遠藤 방 구석 천장의 杉 판 세 장(폭 42cm, 틈 3mm)과 아래 竿縁 둘, 위 野縁 하나. 가운데 판의 옹이는 위가 넓고(구름 모양 지름 약 6cm) 아래가 좁은(지름 3.5cm) 술잔형이라 마개처럼 도로 끼운다. 다른 틈은 「幅はせいぜい一分内外」. 밑면 y=0 을 방 천장 2.42m에 맞춘다. 상태: o.plug=\'attached\'(처음 발견: 반쯤 붙은 옹이, 반 바퀴 금) | \'in\'(떼었다가 도로 끼움, 기본) | \'out\'(빼서 옆에 둠, 구멍이 열림), o.lit(아래 방 전등: 틈과 구멍으로 빛이 샌다).',
     build: (o = {}) => {
       const g = grp(), bw = 0.42, gap = 0.003, L = 0.91, y0 = 0.035, th = 0.012, plug = o.plug || 'in';
       const bm = grainMat('endo-ceil', '#cda97a', '#9a7448', { n: 18, wave: 3, seed: 91, w: 128, h: 256 });
-      const kx = 0.02, kz = 0.1;
+      // Stay clear of the .045 m joist along the right lip of the board.
+      // The board, beam, player path and floor heights are unchanged.
+      const kx = -.017, kz = .1;
       [-1, 1].forEach((s) => g.add(B(bw, th, L, 0xffffff, s * (bw + gap), y0 + th / 2, 0, { mat: bm, t: 0.0015 })));
       // 가운데 판: 위층(넓은 구멍) + 아래층(좁은 구멍) — 술잔형
       const holeTop = cloudPts(FUSHI_R, 77).map(([u, v]) => [kx + u, -kz + v]);
@@ -878,8 +968,25 @@
         g.add(fushiPlug(kx, y0 + 0.0002, kz));
         g.add(torus(FUSHI_R - 0.0004, 0.0009, lit ? lmat(glowC) : DARK, kx, y0 + th + 0.0002, kz, { rx: HP, ts: 24, ink: false }));
       } else {
-        g.add(fushiPlug(kx + 0.11, y0 + th, kz - 0.05, 0.7));
-        g.add(bsheet(FUSHI_r * 1.8, FUSHI_r * 1.6, lit ? lmat(0xffe8b8) : DARK, kx, y0 + 0.0006, kz, { rx: -HP }));
+        // The removed plug is in the notebook inventory. Do not leave
+        // another copy sitting on the plank.
+        if(lit&&G.Play?.cur?.n===3){
+          const below=bedside();
+          const disk=new THREE.Mesh(new THREE.CircleGeometry(FUSHI_r,44),new THREE.MeshBasicMaterial({map:below}));
+          // This board sits over the attic lining at y0 + .0095.
+          // Keep the view just inside the opening, above the lining.
+          disk.position.set(kx,y0+.0101,kz);disk.rotation.x=-HP;g.add(disk);
+          g.addEventListener('added',function lookThrough(){
+            g.removeEventListener('added',lookThrough);
+            if(g.userData.spaceEntry||!g.userData.propDef)return;
+            // The isolated copy shows the same opening at eye level.
+            // Face the existing UVs toward the overhead inspection camera.
+            const frame=new THREE.Mesh(new THREE.RingGeometry(.408,.437,72),T.mat(0x50351d));
+            frame.rotation.x=-HP;frame.position.set(kx,.095,0);g.add(frame);
+            disk.scale.setScalar(.408/FUSHI_r);
+            disk.position.set(kx,.095,0);
+          });
+        }else g.add(bsheet(FUSHI_r * 1.8, FUSHI_r * 1.6, lit ? lmat(0xffe8b8) : DARK, kx, y0 + .0101, kz, { rx: -HP }));
       }
       if (lit) [[-bw / 2 - gap / 2, -0.4, 0.2], [bw / 2 + gap / 2, -0.1, 0.42]].forEach(([xx, a, b]) => g.add(glowBox(glowC, 0.0025, 0.002, b - a, xx, y0 + th * 0.5, (a + b) / 2)));
       return at(g, kx, y0 + th + 0.01, kz);

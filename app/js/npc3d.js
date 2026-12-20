@@ -85,6 +85,12 @@
   function lightness(hex) { const c = new THREE.Color(hex || '#333'); const hsl = {}; c.getHSL(hsl); return hsl; }
 
   function resolve(o, who, kindHint) {
+    // The middle landing uses decorative holders without IDs. Keep the
+    // same officer's uniform, hair and facial proportions at all three levels.
+    if(who?.theme==='10-toudaiki'&&G.Play?.cur?.n===2){
+      const key=o.hat==='cap'?'mita0':o.hat==='kepi'?'kazama0':o.hat==='hunting'?'azu0':null;
+      if(key)who={theme:who.theme,id:key,name:{mita0:'미타무라',kazama0:'가자마',azu0:'아즈마야 소장'}[key]};
+    }
     const look = (who && G.NpcLooks && G.NpcLooks[who.theme] && (G.NpcLooks[who.theme][who.id] || G.NpcLooks[who.theme][who.name])) || {};
     const name = (who && (who.name || who.id)) || '';
     const r = (salt) => hash(name + '|' + salt + '|' + (o.topColor || '') + (o.height || ''));
@@ -448,6 +454,22 @@
     collarFits.set(source,geo);
     return geo;
   }
+  // The white inset of the radio officer's jacket extended below the two
+  // lapels. Taper it towards the first brass button; keep the source shared
+  // by other occupations intact, including the original skin weights.
+  const officerInsets=new WeakMap();
+  function officerShirt(source){
+    if(officerInsets.has(source))return officerInsets.get(source);
+    const g=source.clone(),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      if(y<1.288||y>1.392||z>-.078||Math.abs(x)>.072)continue;
+      const rise=Math.min(1,Math.max(0,(y-1.312)/.077));
+      const width=.003+.044*rise;
+      p.setXYZ(i,Math.min(width,Math.max(-width,x)),y,z+.008*(1-rise));
+    }
+    officerInsets.set(source,g);return g;
+  }
   function collar(source){
     if(collarFits.has(source))return collarFits.get(source);
     const geo=source.clone(),p=geo.attributes.position;
@@ -569,6 +591,8 @@
         m.geometry=comb(m.geometry,s.hair,s.hat);
       if(s.k==='f'&&part==='Hair_nihon')m.geometry=hairKnot(m.geometry);
       if(s.waistcoat&&part==='Bottom_trousers')m.geometry=underVest(m.geometry);
+      if(s.capTrim==='signal'&&part==='Top_rail'&&[].concat(m.material).some(mt=>mt.name==='npc_white'))
+        m.geometry=officerShirt(m.geometry);
       if(part==='Skin_core'&&s.k==='m'&&hide.has('Skin_torso')&&s.top!=='kimono')
         m.geometry=collar(m.geometry);
       if(s.k==='m'&&/^Top_(tailcoat|kimono|happi|hanbok_m)$/.test(part))
@@ -680,6 +704,7 @@
     // authored interaction pivot, marker, collision box and preview pose.
     const turn=preview ? 0 : holder.userData.hostTurn||0;
     if(turn)model.rotation.y+=turn;
+    if(holder.userData.radioOfficer)model.position.z-=.105;
     const idle = {
       reading,cafe,doze,storyteller:holder.userData.storyteller,
       side: reading ? 1 : seed < .5 ? 1 : -1, pace: 1.27 + seed * .44,
@@ -707,6 +732,15 @@
 
   const welcomeTurns={
     // Local stance only. Keep the authored prop transform and pick box.
+    '07-kotou-no-oni/11/moroto':-1.78,
+    '02-leavenworth/2/mary':1.77,'02-leavenworth/7/gryce':1.17,
+    '04-injuu/4/shizuko':.92,'04-injuu/7/oldman':1.52,'04-injuu/9/shizuko':.71,
+    '04-injuu/10/shizuko':1.79,'04-injuu/11/aoki':2.18,
+    '08-yaneura/8/gouda':-.56,
+    '11-shinri-shiken/3/otake':1.45,'11-shinri-shiken/6/kakari':-1.01,
+    '11-shinri-shiken/9/kasa1':.33,
+    '16-d-zaka/2/akechi':1.86,'16-d-zaka/8/kobayashi':-1.31,'16-d-zaka/8/kobayashi2':-1.31,
+    '16-d-zaka/10/shujin':1.12,'16-d-zaka/10/akechi':-1.26,'16-d-zaka/10/akechi2':-1.26,
     '08-yaneura/7/kimi1':-.12, '08-yaneura/7/sugi':-.12,
     '11-shinri-shiken/2/g4old':1.14, '11-shinri-shiken/2/g3old':1.14,
     '15-tomurai/1/osada':.08, '18-furenzoku/5/yae':1.68, '18-furenzoku/12/keibu':-.65,
@@ -720,6 +754,12 @@
     if (o._npcPreview) holder.userData.npcPreview = true;
     else if(who)holder.userData.hostTurn=welcomeTurns[who.theme+'/'+G.Play?.cur?.n+'/'+who.id];
     holder.userData.doze=o.seatedDoze&&!o._npcPreview;
+    if(!o._npcPreview&&who){
+      const n=G.Play?.cur?.n;
+      if(who.theme==='10-toudaiki'&&n===2&&o.hat==='cap')holder.userData.radioOfficer=true;
+      if(who.theme==='11-shinri-shiken'&&n===9&&who.id==='kasa1')holder.userData.judge=true;
+      if(who.theme==='16-d-zaka'&&n===2&&who.id==='akechi')holder.userData.browsing=true;
+    }
     holder.userData.cab=!o._npcPreview&&who?.theme==='15-tomurai'&&who.id==='osada'&&G.Play?.cur?.n===1;
     holder.userData.storyteller=!o._npcPreview&&who?.theme==='15-tomurai'&&who.id==='oldman'&&G.Play?.cur?.n===0;
     if(who?.theme==='16-d-zaka' && /^akechi2?$/.test(who.id) && G.Play?.cur?.n===9)holder.userData.studyHost=true;
@@ -1031,6 +1071,30 @@
       B.spine.rotation.x-=.075;
       wantX=-.42+.018*br;
     }
+    if(holder?.userData.radioOfficer){
+      // At the stair landing the listener is close, just above eye level.
+      // Keep the head from pitching into the collar as the camera passes.
+      wantX=Math.min(.19,Math.max(-.13,wantX));
+      wantY=Math.min(.55,Math.max(-.55,wantY));
+      B.spine.rotation.x-=.035;
+    }
+    if(holder?.userData.judge){
+      // Pause with one sleeve held at the wrist. The desk and the visiting
+      // card must stay readable while his attention shifts to the guest.
+      const hold=.5+.5*Math.sin(t*.64);
+      B.rUA?.rotation.set(.25+.02*br,0,-1.32);
+      B.rLA?.rotation.set(0,1.87+.13*hold,-1.05);
+      B.lUA?.rotation.set(.10+.01*br,0,1.37);
+      B.lLA?.rotation.set(0,-1.55-.09*hold,.77);
+      B.chest.rotation.y+=.034*hold;
+      wantX-=.101*settle;
+    }
+    if(holder?.userData.browsing){
+      // He is looking into the empty shop and turns to address the player.
+      const glance=beat((t+1)%8.3,.9,2.04,1.15);
+      B.chest.rotation.y-=.18*glance;
+      wantY-=.88*glance;
+    }
     if(idle.doze){
       const nod=(.5+.5*Math.sin(t*1.15))**4;
       B.spine.rotation.x=.071+.013*br;
@@ -1058,6 +1122,8 @@
   }
   function tick(dt, time, eye) {
     const t = time / 1000;
+    const c=G.Play?.cur;
+    if(c?.themeId==='19-dogura-magura'&&c.n===6)G.CastMotion?.yard?.(c,t);
     for (const h of live) {
       if (!h.parent) { if ((h.userData.gone = (h.userData.gone || 0) + dt) > 3) live.delete(h); continue; }
       h.userData.gone = 0;

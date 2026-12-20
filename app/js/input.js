@@ -102,7 +102,10 @@ G.Input = (() => {
       if(points.size)mode='blocked';else cancel();
       return tap?'tap':null;
     }
-    return {down,move,up,cancel};
+    // 다른 손으로 걷기 시작한 경우, 먼저 짚고 있던 화면을 놓아도
+    // 조사하지 않는다. 그 손으로 계속 끌어 시선을 바꿀 수는 있다.
+    function suppressTap(){for(const p of points.values())p.target=null}
+    return {down,move,up,cancel,suppressTap};
   }
   let owner = null, sx=0, sy=0;
   function release() {

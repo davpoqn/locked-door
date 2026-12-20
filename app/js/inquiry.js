@@ -275,6 +275,76 @@ G.Inquiry = (() => {
     }
   }
   const boardPositions=new WeakMap();
+  // An optional reading tool, never a selection in the answer sheet.
+  // Keep both pages inside the same dialog so the board position, the
+  // original photograph and any puzzle underneath survive a comparison.
+  function photoStudy(dlg,c,records,id,close){
+    const first=records.get(id);
+    const help=G.Experience?.observe?.(c,id,first);
+    if(!help)return;
+    const paper=dlg.querySelector('.ev-paper'),article=paper.querySelector('article');
+    const el=(tag,cls,txt)=>{
+      const node=document.createElement(tag);
+      if(cls)node.className=cls;
+      if(txt)node.textContent=txt;
+      return node;
+    };
+    const button=(txt,cls,fn)=>{
+      const b=el('button',cls,txt);b.type='button';b.onclick=fn;return b;
+    };
+    if(help.question&&!help.defer)article.prepend(el('p','xp-observe',help.question));
+    // Restrict both selectors to the current reading, including after a
+    // restart or a change of room while an older dialog is being dismissed.
+    const known=key=>records.has(key)&&
+      (c.st.seen?.[key]||c.st.astra?.[key]?.seen)&&records.get(key)?.text;
+    const others=[...records.keys()].reverse().filter(key=>key!==id&&known(key));
+    if(!others.length)return;
+    const allowed=key=>G.Play.cur===c&&dlg.isConnected&&G.Experience.level(c)===help.tier&&
+      known(key)&&known(id)&&entries(c).some(([name,e])=>name===key&&e===records.get(key));
+    const exit=paper.querySelector('.ev-x');
+    const open=button('기록 비교','xp-start',()=>pick());
+    const footer=el('div','xp-foot');
+    paper.classList.add('xp-source');
+    exit.replaceWith(footer);footer.append(open,exit);
+    const restore=()=>{
+      dlg.replaceChildren(paper);dlg.setAttribute('aria-label',first.name);
+      open.focus({preventScroll:true});
+    };
+    function show(content,title,action){
+      const reader=el('div','xp-wave'),head=el('h3','',title);
+      head.tabIndex=-1;
+      const foot=el('div','xp-foot');
+      foot.append(action,button('사진 보드로','xp-end',close));
+      reader.append(head,content,foot);
+      dlg.setAttribute('aria-label',title);
+      dlg.replaceChildren(reader);G.UI.glue?.(reader);
+      head.focus({preventScroll:true});
+    }
+    function pick(){
+      if(!allowed(id))return close();
+      const list=el('div','xp-others');
+      for(const key of others){
+        if(!known(key))continue;
+        const b=button(records.get(key).name,'',()=>compareWith(key));
+        list.append(b);
+      }
+      show(list,'함께 읽을 기록',button('돌아가기','',restore));
+    }
+    function compareWith(key){
+      if(!allowed(id)||!allowed(key))return close();
+      const read=el('div','xp-review');
+      const pair=el('div','xp-spread');
+      for(const record of [first,records.get(key)]){
+        const note=el('div','xp-leaf');
+        note.append(el('h4','',record.name));
+        if(record===first&&help.axis)note.append(el('p','xp-observe',help.axis));
+        if(record===first&&help.question)note.append(el('p','xp-observe',help.question));
+        note.append(el('p','xp-original',record.text));pair.append(note);
+      }
+      read.append(pair);
+      show(read,'기록 비교',button('다시 고르기','',pick));
+    }
+  }
   function board(body,rows,review){
     const state=G.Play.cur.st,esc=G.UI.esc;
     const sheet=body.querySelector('[data-sheet=notes]');
@@ -321,6 +391,7 @@ G.Inquiry = (() => {
       dlg.innerHTML='<div class="ev-paper"><small>조사 기록　'+String(order.indexOf(id)+1).padStart(2,'0')+'</small><h3>'+esc(item.name)+'</h3>'+photo(id)+
         '<article><p>'+esc(item.text)+'</p>'+linked.map(card=>'<details><summary>'+esc(card.title)+'</summary><p>'+esc(card.text)+'</p></details>').join('')+
         '</article><button type="button" class="ev-x" autofocus>사진 보드로</button></div>';
+      if(!review)photoStudy(dlg,c,records,id,closePhoto);
       G.UI.glue?.(dlg);
       dlg.querySelector('.ev-x').onclick=closePhoto;
       dlg.onclick=e=>{if(e.target===dlg)closePhoto();};

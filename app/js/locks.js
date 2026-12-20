@@ -63,7 +63,8 @@ G.Locks = (() => {
     G.Guidance?.focus(G.Play.cur, L.id);
     const s = state(L);
     const yellow=G.Yellow?.page(G.Play.cur,L);
-    const sheet=yellow?.[2];
+    const wave=G.WavePuzzles?.page(G.Play.cur,L);
+    const sheet=wave?.[2]||yellow?.[2];
     if(sheet)classic=false;
     // The two reordered finales retain all compatible picks from build 181.
     if(L.from181&&!s.sectionOrder){
@@ -117,12 +118,12 @@ G.Locks = (() => {
     const prompt = yellow?.[1] || ((mode||coaching) ? L.prompt.replace(/칸을 누르면 (?:보기|시각|글자|그림 조각|이름)[이가] 바뀐다\.?\s*/g,'').replace(/<br\s*\/?>\s*<small>\s*<\/small>/g,'') : L.prompt);
     G.UI.modal({
       // A witness or location in the title can itself be one of the choices.
-      title: yellow?.[0] || (ownerAtOpen?.themeId && G.Guidance?.place ? G.Guidance.place(ownerAtOpen,obj,obj.name) : obj.name),
-      html: sheet ? G.Yellow.html() : `<p>${prompt}</p><div data-desk-pins>${G.Inquiry.pinned(G.Play.cur)}</div><div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
+      title: wave?.[0] || yellow?.[0] || (ownerAtOpen?.themeId && G.Guidance?.place ? G.Guidance.place(ownerAtOpen,obj,obj.name) : obj.name),
+      html: wave ? G.WavePuzzles.html() : sheet ? G.Yellow.html() : `<p>${prompt}</p><div data-desk-pins>${G.Inquiry.pinned(G.Play.cur)}</div><div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
       desk: { classic },
       actions: [{ label: mode ? '추리 확인' : phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => confirm?.() }],
       close: () => { closed=true; clearTimeout(settle); desk?.dispose(); G.Save.persist(); },
-      focus: obj, cls: sheet ? 'lockbox yr-modal' : mode ? (yellow?'yr-device ':'')+ 'lockbox fw-modal'+(mode==='route'?' route-desk':'') : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
+      focus: obj, cls: wave ? 'lockbox wave-lab' : sheet ? 'lockbox yr-modal' : mode ? (yellow?'yr-device ':'')+ 'lockbox fw-modal'+(mode==='route'?' route-desk':'') : 'lockbox',   // 자물쇠 창은 세로 화면에서 높이를 넉넉히(돋보기 원은 접는다). style.css
       after: (body) => {
         const lockEl = body.querySelector('.padlock'), slotsEl = body.querySelector('.lock-slots');
 
@@ -280,7 +281,9 @@ G.Locks = (() => {
         // their own explicit record button.
         const liveBoard=mode&&!['study','shadow','rail','rebuild'].includes(mode);
         const revising=()=>liveBoard&&!!(s.rechecks||s.total||s.wrong);
-        if(sheet){
+        if(wave){
+          desk=G.WavePuzzles.bind(body.querySelector('.wp-sheet'),ownerAtOpen,L,s,actions);
+        }else if(sheet){
           const root=body.querySelector('.yr-sheet');
           desk=G.Yellow.bind(root,ownerAtOpen,L,s,actions,
             (i,value)=>value===L.answer[i],attempt=>{
@@ -331,7 +334,7 @@ G.Locks = (() => {
           };
         }
         if(mode&&!sheet)G.Workbench?.mount(body,ownerAtOpen,L,mode);
-        G.Lesson?.attach?.(body,ownerAtOpen,obj,classic,()=>{
+        if(!wave)G.Lesson?.attach?.(body,ownerAtOpen,obj,classic,()=>{
           if(!current()||solved)return false;
           clearTimeout(settle);
           return true;
@@ -393,7 +396,8 @@ G.Locks = (() => {
             msg.textContent=(first+1)+'번째와 '+(again+1)+'번째 칸이 같아요. 서로 다른 값을 넣어 주세요.';
             if(!desk)focusWheel(again);
             msg.scrollIntoView?.({block:'nearest'});return; }
-          const right = choice ? JSON.stringify(picked) === JSON.stringify(L.answer) : val.toUpperCase() === String(L.answer).toUpperCase();
+          const right = (!wave || desk.consistent()) &&
+            (choice ? JSON.stringify(picked) === JSON.stringify(L.answer) : val.toUpperCase() === String(L.answer).toUpperCase());
           if (right) {
             solved = true; if(actions)actions.hidden=false; const replay=desk?.win(); delete s.hand; delete s.cross; delete s.draft; delete s.letters; delete s.rechecks; delete s.retryLast;
             inputs.forEach((x) => {x.classList.add('off');if(!dial)x.readOnly=true});
@@ -402,7 +406,7 @@ G.Locks = (() => {
             if(sheet){
               // The desk itself is the replay. Do not queue a second general
               // evidence animation or allow rapid taps to advance twice.
-              G.FX?.noted(body.querySelector('.yr-board'),scored);
+              G.FX?.noted(body.querySelector(wave?'.wp-board':'.yr-board'),scored);
               let pending=true;
               const finish=()=>{
                 if(!pending)return;

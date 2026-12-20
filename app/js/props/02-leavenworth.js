@@ -344,9 +344,12 @@
         g.add(Cy(0.022, 0.026, 0.03, C.brass, x, 0.015, z, { t: 0.003 }));
       });
       if (o.whittled !== false) {
-        const fresh = 0xc9a271;
-        [[0.42, 0.04], [0.38, -0.05], [0.33, 0.02]].forEach(([y, rz]) =>
-          g.add(B(0.004, 0.028, 0.03, fresh, 1.42 + 0.046, y, 0.42 + 0.01, { rz, t: 0.002 })));
+        const fresh=0xc9a271;
+        [[.42,.04,.049],[.38,-.05,.056],[.33,.02,.048]].forEach(([y,rz,radius],i)=>{
+          g.add(B(.004,.027,.014,fresh,1.42+radius,y,.421,{rz,ink:false}));
+          const chip=walnutCurl(i);
+          chip.position.set(1.495+.028*i,.001,.37+.047*i);chip.rotation.y=[.24,-.66,1.8][i];g.add(chip);
+        });
       }
       return g;
     },
@@ -929,18 +932,45 @@
 
   // 권총: 스미스 앤드 웨슨 소형 팁업 리볼버(.32 림파이어). 서 있는 자세로 만든다: 총구 +x, 위 +y, 두께 z.
   // 원점은 실린더 축. 약실 수는 원작대로 7(o.chambers로 바꿀 수 있음).
+  // The face is shared by the assembled cylinder and the loose item.
+  // Local -Z and +Y correspond to the right and top of this texture.
+  function chamberFace(n,smut) {
+    return tex('face-'+n+'-'+Number(smut),512,512,(x,w,h)=>{
+      const r=rng(62),grad=x.createLinearGradient(20,42,435,512);
+      ['#50606b','#8b9599','#627481','#495964'].forEach((s,i)=>grad.addColorStop(i/3,s));
+      x.fillStyle=grad;x.fillRect(0,0,w,h);x.lineCap='round';
+      for(let i=0;i<230;i++){
+        const a=r()*PI*2;
+        x.beginPath();x.arc(256,256,r()*255,a,a+.05+r());
+        x.strokeStyle=i%3?'#2f35413d':'#d2ddd942';x.lineWidth=.5+r();x.stroke();
+      }
+      for(let i=0;i<n;i++){
+        const a=PI/2+i*PI*2/n, u=256-Math.cos(a)*167.82, v=256-Math.sin(a)*167.82;
+        x.beginPath();x.arc(u,v,61,0,2*PI);x.strokeStyle='#c2cbc9';x.lineWidth=5;x.stroke();
+        if(!smut||i!==3)continue;
+        for(let j=0;j<119;j++){
+          const t=1.7+r()*4.2;
+          x.beginPath();x.arc(u,v,55+r()*20,t,t+.07+r()*.86);
+          x.strokeStyle=j%4?'#130e0a5e':'#37282177';x.lineWidth=.7+r()*5;x.stroke();
+        }
+        for(let j=0;j<270;j++){
+          const t=1.44+r()*4.9,d=59+r()*25;
+          x.fillStyle='#130f0da6';x.fillRect(u+d*Math.cos(t),v+d*Math.sin(t),1+r()*3,1+r()*3);
+        }
+      }
+    });
+  }
   function cylinderParts(g, o, cx = 0) {
     const n = o.chambers || 7, L = 0.032, Rr = 0.018;
     g.add(Cy(Rr, Rr, L, o.cylColor || C.blued, cx, 0, 0, { rz: PI / 2, seg: 28 }));
     g.add(Cy(0.004, 0.004, L + 0.004, C.steel, cx, 0, 0, { rz: PI / 2, t: 0.0008 }));
+    const face=new THREE.Mesh(new THREE.CircleGeometry(Rr,28),T.mat(0xffffff,{map:chamberFace(n,o.smut!==false)}));
+    face.rotation.y=PI/2;face.position.set(cx+L/2+.00012,0,0);g.add(face);
     for (let i = 0; i < n; i++) {
       const a = PI / 2 + i * PI * 2 / n, y = Math.sin(a) * 0.0118, z = Math.cos(a) * 0.0118;
       g.add(Cy(0.0041, 0.0041, 0.0015, 0x0b0b0c, cx + L / 2 + 0.0002, y, z, { rz: PI / 2, ink: false, seg: 12 }));
       if (o.loaded !== false) g.add(Ba(0.0036, 0x8b8c8e, cx + L / 2 - 0.0008, y, z, { ink: false }));
-      if (o.smut !== false && i === 3) {
-        const t = new THREE.Mesh(new THREE.TorusGeometry(0.0052, 0.0007, 6, 20, PI * 1.3), basic(0x141210));
-        t.position.set(cx + L / 2 + 0.0012, y, z); t.rotation.y = PI / 2; t.rotation.x = 0.6; g.add(t);
-      }
+
       g.add(B(0.004, 0.0016, 0.0016, 0x101418, cx - 0.004, Math.sin(a + PI / n) * Rr, Math.cos(a + PI / n) * Rr, { ink: false }));
     }
     g.add(Cy(0.012, 0.012, 0.003, o.cylColor || C.blued, cx - L / 2 - 0.0015, 0, 0, { rz: PI / 2, seg: n * 2, t: 0.0008 }));
@@ -1035,6 +1065,7 @@
     desc: '총에서 빼낸 실린더를 뒷면으로 세워 앞면(약실 입구)이 위로 오게 한 것. 약실 7개 중 하나의 가장자리에 희미한 그을음 고리. 상태: o.loaded=false 빈 약실, o.smut=false 그을음 없음, o.chambers 약실 수.',
     build: (o) => {
       const c = new THREE.Group(); cylinderParts(c, o); c.rotation.z = PI / 2;
+      c.rotation.x=.46;
       return center(grp(c));
     },
   });
@@ -1143,6 +1174,23 @@
     },
   });
 
+  function walnutCurl(i){
+    // One ribbon per cut. The dark polished exterior and pale inner
+    // fibres follow the same curve rather than intersecting rectangles.
+    const g=new THREE.BufferGeometry(),v=[],c=[],idx=[];
+    const dark=new THREE.Color(0x512d18),light=new THREE.Color(0xe0ae6b);
+    for(let j=0;j<=12;j++){
+      const t=j/12,a=t*(1.9+i*.27)-.9,w=.0048*Math.sin(PI*(.08+t*.85));
+      const x=(t-.5)*(.023+i*.003),y=.001+.011*(1-Math.cos(a));
+      for(let k=0;k<3;k++){
+        v.push(x,y+.001*k,w*(k-1.2));(k?light:dark).toArray(c,c.length);
+      }
+      if(j)for(let k=0;k<2;k++){const p=(j-1)*3+k;idx.push(p,p+1,p+4,p,p+4,p+3);}
+    }
+    g.setIndex(idx);g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();
+    return new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+  }
   R('penknife-shavings', {
     name: '주머니칼과 탁자 다리 나뭇조각', room: '방1 서재(탁자 위·의자 근처 바닥)', kind: 'hand', size: [0.14, 0.016, 0.09],
     mat: '자개 손잡이 주머니칼, 강철 날, 호두나무 부스러기(겉은 검고 속은 밝음)',
@@ -1155,14 +1203,18 @@
       g.add(ext(h, 0.009, 0xe8e2d4, -0.02, 0.0045, 0.02, { rx: -PI / 2 }));
       [-0.062, 0.014].forEach((x) => g.add(B(0.006, 0.0095, 0.0125, C.nickel, x, 0.0047, 0.02, { t: 0.0008 })));
       g.add(ext(shape([[0, -0.004], [0.042, -0.004], [0.052, 0.0], [0.04, 0.005], [0, 0.005]]), 0.0015, C.steel, 0.016, 0.004, 0.02, { rx: -PI / 2 }));
-      const r = rng(21);
-      for (let i = 0; i < 3; i++) {
-        const x = -0.03 + i * 0.03, z = -0.025 + r() * 0.02;
-        g.add(B(0.018, 0.003, 0.009, C.walnutD, x, 0.0015, z, { ry: r() * 3, t: 0.0008 }));
-        g.add(B(0.016, 0.0015, 0.007, 0xc9a271, x, 0.0035, z, { ry: r() * 3, ink: false }));
-      }
-      g.add(torus(0.006, 0.0012, 0xc9a271, 0.055, 0.003, -0.02, { arc: PI * 1.4, rx: 0.3, t: 0.0006 }));
-      return center(grp(g));
+      const chips=grp();
+      [-.038,-.004,.035].forEach((x,i)=>{
+        const chip=walnutCurl(i);chip.position.set(x,0,i===1?-.013:-.023);chip.rotation.y=[-.45,.18,-.27][i];chips.add(chip);
+      });
+      g.add(chips);
+      const wrapper=center(grp(g));
+      wrapper.addEventListener('added',function place(){
+        wrapper.removeEventListener('added',place);
+        // On site these same three pieces lie at the foot of the table.
+        if(wrapper.userData.spaceEntry)chips.visible=false;
+      });
+      return wrapper;
     },
   });
 

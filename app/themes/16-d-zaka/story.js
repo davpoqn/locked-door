@@ -337,7 +337,7 @@ G.registerStory('16-d-zaka', (K) => {
     } },
 
     // 5. 그날 밤(2): 열리지 않는 장지문, 책 도둑 넷
-    { cap: '그 뒤로 장지문은 열리지 않았다. 빈 가게에서 책을 품고 간 사람만 넷.', dark: true, svg: () => page(`${sky(0)}
+    { cap: '책을 품에 넣고 나가는 손님을 보았다. 그런데 가게 안에서 부르는 소리가 없다.', dark: true, svg: () => page(`${sky(0)}
         <rect x="100" y="0" width="1400" height="810" fill="${WOOD}" filter="url(#sb-cut)"/>
         <rect x="190" y="30" width="1220" height="120" fill="#141823"/>${Array.from({ length: 120 }, (_, i) => `<rect x="${194 + i * 10.2}" y="30" width="4.5" height="120" fill="${WOOD}"/>`).join('')}
         ${bookShop(130, 230, 1340, 580, { seed: 29, st: 'closed' })}
@@ -353,7 +353,7 @@ G.registerStory('16-d-zaka', (K) => {
         ${[[330, '하나'], [640, '둘'], [960, '셋'], [1270, '넷']].map(([x, t], i) => `<g filter="url(#sb-cut)"><rect x="${x - 54}" y="${468 - (i % 2) * 18}" width="108" height="56" rx="6" fill="${PAPER}"/></g>${pen(x, 510 - (i % 2) * 18, t, 46, RED)}`).join('')}`) },
 
     // 6. 그날 밤(3): 캄캄한 안방
-    { cap: '장지문 너머 안방은 캄캄했다. 불을 켜자, 방구석에 안주인이 쓰러져 있었다.', dark: true, sfx: 'thud', svg: () => {
+    { cap: '우리가 헌책방에 들어서자 묵은 종이 냄새가 훅 끼쳤다. 불러도 대답이 없었다.', dark: true, sfx: 'thud', svg: () => {
       const r = rnd(53); let spines = '';
       for (let k = 0; k < 6; k++) { let x = 162; const by = 236 + k * 84; spines += `<rect x="150" y="${by + 70}" width="470" height="8" fill="#2e2016"/>`; while (x < 610) { const w = 14 + r() * 14, hh = 46 + r() * 22; spines += `<rect x="${n(x)}" y="${n(by + 70 - hh)}" width="${n(w - 2)}" height="${n(hh)}" fill="${SPINE[Math.floor(r() * SPINE.length)]}"/>`; x += w; } }
       return page(`<rect width="1600" height="900" fill="url(#sb-night)"/>

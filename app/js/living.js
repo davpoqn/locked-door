@@ -117,15 +117,34 @@ window.G.Living=(()=>{
       }
       const x=tree?.center.x??W*.32,z=tree?.center.z??D*.48;
       const leaf=new T.BufferGeometry();
-      leaf.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.03,.16,.26,.5,0,0,-.5,0,0,.5,0,0,.01,.14,-.25],3));
+      const garden=c.themeId==='01-yellow-room'&&c.n===1;
+      const eye=garden&&d.camera?new T.Vector3():null;
+      if(garden){
+        // A tapered blade with a crease and a short petiole. Keep the
+        // original instancing, flight paths, per-leaf seeds and draw count.
+        leaf.setAttribute('position',new T.Float32BufferAttribute([
+          -.39,.01,0, -.28,.056,.112, -.125,.085,.165, .06,.071,.168, .27,.06,.101,
+          .5,.052,0, .26,.018,-.111, .02,.056,-.169, -.17,.036,-.147, -.3,.045,-.094,
+          -.015,-.022,.008, -.51,.032,.019, -.35,.009,-.021
+        ],3));
+        leaf.setIndex([0,1,10,1,2,10,2,3,10,3,4,10,4,5,10,5,6,10,6,7,10,7,8,10,8,9,10,9,0,10,0,11,12]);
+        if(eye)run.push(()=>d.roomG.worldToLocal(d.camera.getWorldPosition(eye)));
+      }else leaf.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.03,.16,.26,.5,0,0,-.5,0,0,.5,0,0,.01,.14,-.25],3));
       const autumn=parseInt(c.themeId,10)===1;
       scatter(leaf,key==='garden'?36:8,(o,t,[a,b,h,k,l],i)=>{
         const anchor=crowns.length?crowns[i%Math.min(3,crowns.length)].center:null;
         const f=(a+t*(.105+.048*b))%1,v=Math.min(1,f*1.48);
         o.position.set((anchor?.x??x)+(.5-k)*4+v*(1.65+.6*sin(2*t+9*h)),.035+(1-v)*(2.6+2*b),(anchor?.z??z)+(.5-l)*5-v*.9*cos(1.4*t+21*a));
         o.rotation.set((1-v)*sin(t*4+7*b)*2,k*9+v*6,(1-v)*cos(t*3+h)*2);
-        o.scale.setScalar((.108+b*.092)*Math.min(1,f*10,(1-f)*7));
-      },autumn?[0xbb7134,0xe3ae52,0x8f7136,0xca8c31]:[0x718445,0x8b914e,0x647338]);
+        let size=garden ? .058+b*.047 : .108+b*.092;
+        if(eye){
+          // In room coordinates even when the entire level is translated.
+          // Collapse before reaching the near plane, without opacity sorting.
+          const a=Math.max(0,Math.min(1,(eye.distanceTo(o.position)-.62)/1.15));
+          size*=a*a*(3-2*a);
+        }
+        o.scale.setScalar(size*Math.min(1,f*10,(1-f)*7));
+      },garden?[0x965933,0xba873c,0x766038,0xa86531]:autumn?[0xbb7134,0xe3ae52,0x8f7136,0xca8c31]:[0x718445,0x8b914e,0x647338]);
       if(tree&&key==='garden'){
         // A small flock leaves the shrubs once. Fold the two wings independently on takeoff.
         const birds=new T.BufferGeometry();

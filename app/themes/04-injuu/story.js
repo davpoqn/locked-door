@@ -305,7 +305,7 @@ G.registerStory('04-injuu', (K) => {
         ${kimonoM({ x: 1500, y: 770, h: 130, hat: 'kasa', flip: true })}<path d="M1468 690L1384 778" stroke="${INK}" stroke-width="5"/>`) },
 
     // 7 남은 것들
-    { cap: '천장 위에도, 편지 봉투에도, 이상한 흔적이 남아 있었다.', svg: () => page(`
+    { cap: '소리를 들었다는 곳과 편지 봉투를 수첩에 그렸다. 내가 직접 본 것은 어디까지일까?', svg: () => page(`
         <rect width="1600" height="900" fill="${BG}"/>
         ${[[330, 420, 'dust'], [800, 420, 'button'], [1270, 420, 'mail']].map(([x, y, k], i) => `
           <g filter="url(#sb-cut)"><path d="M${x + 150} ${y + 150}L${x + 240} ${y + 260}" stroke="#5a3a1c" stroke-width="34" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="215" fill="${GOLD}"/></g>
@@ -329,7 +329,7 @@ G.registerStory('04-injuu', (K) => {
         <g font-family="Nanum Pen Script" font-size="40" fill="${INK}" text-anchor="middle"><text x="330" y="720">천장 위 먼지 속의 자국</text><text x="800" y="720">천장 위에 떨어진 쥐색 단추</text><text x="1270" y="720">소인이 매번 다른 봉투</text></g>`, BG) },
 
     // 8 수상한 움직임: 슌데이가 마지막으로 살았다는 셋집. 문에는 팻말만
-    { cap: '슌데이는 2년 새 셋집을 일곱 군데나 옮기고 사라졌다. 문엔 팻말만 남았다.', dark: true, svg: () => page(`
+    { cap: '기자 혼다가 찾아갔던 셋집은 일곱 군데. 그가 아는 마지막 집에는 팻말만 남았다.', dark: true, svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-dusk)"/>${stars(14, 31, 120)}
         <path d="M0 210Q400 250 800 200T1600 220" stroke="#11141f" stroke-width="3" fill="none"/><path d="M0 236Q500 280 900 226T1600 250" stroke="#11141f" stroke-width="2" fill="none"/>
         ${rowHouses(-20, 330, 790, '#1d2030', 41, 0.6)}${rowHouses(1290, 1640, 790, '#1d2030', 43, 0.3)}

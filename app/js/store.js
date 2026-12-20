@@ -106,9 +106,13 @@ G.Store = (() => {
   }
   function present(kind,current,book) {
     return new Promise((resolve) => {
-      let rewarded = false, over = false;
+      let rewarded = false, over = false, presenting = false;
       const subs = [];
-      const on = (ev, fn) => subs.push(Promise.resolve().then(()=>AdMob.addListener(ev,fn)));
+      // The SDK's events are global. A callback arriving while listeners are
+      // still being attached cannot belong to this presentation.
+      const on = (ev, fn) => subs.push(Promise.resolve().then(()=>AdMob.addListener(ev,item=>{
+        if (presenting && !over) fn(item);
+      })));
       const timeout = setTimeout(()=>fin(null),120000);
       const fin = (v) => {
         if (over) return;
@@ -122,7 +126,13 @@ G.Store = (() => {
       if (kind === 'stage') {
         on('interstitialAdDismissed', () => fin(true));
         on('interstitialAdFailedToShow', () => fin(null));
-        Promise.all(subs).then(()=>!over && AdMob.showInterstitial()).catch(()=>fin(null));
+        Promise.all(subs).then(()=>{
+          if (over || !current()) return fin(null);
+          // A concurrent purchase restore can remove this ad during setup.
+          if (G.Shop?.adFree(book)) return fin(true);
+          presenting = true;
+          return AdMob.showInterstitial();
+        }).catch(()=>fin(null));
       } else {
         const reward = item => {
           if (!over && Number.isFinite(item?.amount) && item.amount > 0) rewarded = true;
@@ -134,6 +144,7 @@ G.Store = (() => {
         Promise.all(subs).then(()=>{
           if(over || !current())return fin(null);
           if(G.Shop?.adFree(book))return fin(true);
+          presenting = true;
           return AdMob.showRewardVideoAd();
         }).then(reward,()=>fin(rewarded ? true : null));
       }
