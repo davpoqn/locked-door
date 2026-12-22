@@ -48,7 +48,7 @@ G.registerRoom('15-tomurai', 7, {
     { id: 'diagram', model: 'train-diagram', at: [3.6, 0], rot: 0, name: '운행 도표',
       look: '<div class="paper">열차 운행 도표 Y―N 간(발췌)\n붉은 실선 상행 야간 여객 — B 4.40 통과, 커브(237마일) 4.42, H 착 4.52\n남색 실선 상행 화물(D50 444) — B 5.10 통과, 커브 5.12, H 착 5.30\n초록 점선 하행 화물 — 커브 5.05(하행선)</div>',
       lock: {
-        id: 'train', log: '상행 여객은 벌써 지나갔다. 5시 5분의 화물은 하행선이다. 다음 상행은 5시 12분에 커브를 지나는 444호 화물이다.', type: 'choice', labels: ['노린 열차'],
+        id: 'train', need: { anySeen: ['runlog', 'ledger'], say: '운행 기록에서 그 아침 실제로 지난 열차를 확인하자.' }, log: '상행 여객은 벌써 지나갔다. 5시 5분의 화물은 하행선이다. 다음 상행은 5시 12분에 커브를 지나는 444호 화물이다.', type: 'choice', labels: ['노린 열차'],
         slotOptions: [['야간 여객', '444호 화물', '하행 화물']],
         answer: ['444호 화물'], maxTries: 2, button: '도표에 줄을 긋는다',
         prompt: '3월 11일 새벽 4시 47분에서 49분 사이다. 돼지가 그 자리에 남았다면 어떤 열차가 먼저 그 선로를 지났을까?',

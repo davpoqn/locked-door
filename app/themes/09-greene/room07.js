@@ -114,7 +114,7 @@ II권 943쪽 — <i>Selbstschüsse</i> … <i>Stiefelknecht</i>
     { id: 'markham', model: 'common:person', at: [4.4, 8.0], rot: 200, opts: { top: 'coat', topColor: '#2c2c30', bottomColor: '#24242a', hat: 'top', hatColor: '#151518', hair: 'short', hairColor: '#6a6560', height: 1.82 }, name: '마크햄',
       look: '성냥불 너머로 서가를 올려다본다. "미국에서 손꼽힐 범죄학 장서로군. 아홉 나라 말로."',
       lock: {
-        id: 'reader', log: '밀랍 본과 촛농은 복제 열쇠와 수십 밤의 독서를 가리킨다. 독일어 책과 숨긴 덧신도 나왔다. 마비는 그린 부인의 증상이지만 독자는 아직 모른다.', type: 'choice', button: '밤 손님을 적는다',
+        id: 'reader', need: { anySeen: ['drapes', 'vshelf', 'gross', 'chair'], say: '서가나 의자 주위를 살펴보자. 누군가 책을 꺼내 읽은 흔적이 있을까?' }, log: '밀랍 본과 촛농은 복제 열쇠와 수십 밤의 독서를 가리킨다. 독일어 책과 숨긴 덧신도 나왔다. 마비는 그린 부인의 증상이지만 독자는 아직 모른다.', type: 'choice', button: '밤 손님을 적는다',
         labels: ['열쇠', '빛', '몇 번', '읽는 말', '숨긴 것', '책이 가리키는 이'],
         slotOptions: [
           ['부인 열쇠를 빌림', '복제 열쇠', '자물쇠를 땄다'],

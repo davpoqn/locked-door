@@ -1,6 +1,34 @@
-// Temporary first-person framing. All distances and target points are in room metres.
-// No scene edits: this runs once, after the walk and the contact point have been chosen.
+// First-person framing. Targets are in room metres. Never move the player's
+// feet, the contact point or a room's interactive objects to dress a shot.
 G.Framing19 = (() => {
+  // Space applies negative pitches only to a first visit without a saved
+  // heading. Keep the authored light, zoom and overhead angle intact.
+  // Each pair is the opening pan from the room's base heading and pitch.
+  const arrivals={
+    '2.3':[22,-8],       // keep the corridor witness clear of the partition
+    '4.8':[21,-7],       // back seat, mirror and right-hand drive
+    '6.4':[-37,-1],      // put the numbered terrace and its upper windows together
+    '7.9':[-14,-7],      // look down the wall from the hiding place
+    '7.11':[114,-.3],    // align the hiding rock and the end of the gable wall
+    '9.0':[0,-8],        // corridor balustrade beyond Chester's shoulder
+    '10.2':[-46,-10.3],  // tower keeper on the left, expose the inner stair
+    '10.4':[6,-5],       // wet rocks against the sea horizon
+    '11.1':[-16,-7],     // look through the gate rather than into the hedge
+    '12.0':[51,-9],      // down the entrance hall, clear of the glass mullion
+    '12.2':[-18,-8],     // garden door and landing
+    '14.5':[-22,-5],      // a view across the aisle to the wedding piano
+    '14.15':[19,-.3],    // gate above the tracks, keeping the signal in sight
+    '19.6':[42,-8]       // sight line past the paulownia trunks
+  };
+  const art=G.Artisan;
+  if(art?.shot && !art.shot.arrivals19){
+    const shot=art.shot;
+    art.shot=function(rm,n){
+      const take=shot.call(this,rm,n), opening=arrivals[take?.key];
+      return opening ? {...take,pan:opening[0],angle:opening[1]} : take;
+    };
+    art.shot.arrivals19=true;
+  }
   const clamp = (a, lo, hi) => Math.max(lo, Math.min(a, hi));
   const valid = p => p && Number.isFinite(p.x+p.y+p.z);
   const short = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -112,6 +140,29 @@ G.Framing19 = (() => {
     }
   }
 
+  // A deep enclosure's geometric centre may be behind the seat back or
+  // below the well lip. Fit the working surface and the actual contact
+  // together. A side approach or a tap on the base may need its own ray.
+  function workingFace(key,e,origin,point,pitchMax,aspect){
+    let focus,zoom;
+    if(key==='14.15:signal' && point.y>1.4){
+      focus=e.center.clone().setY(e.box.min.y+2.55);zoom=1.54;
+    }else if(key==='7.11:well'){
+      focus=e.center.clone().setY(e.box.max.y-.10);zoom=1.28;
+    }else if(key==='4.8:front' && point.y>.85 && origin.z>1.23){
+      focus=e.center.clone().set(.87,1.117,.102);zoom=1.32;
+    }else return;
+    const distance=Math.hypot(origin.x-focus.x,origin.z-focus.z);
+    if(distance<.25)return;
+    const yaw=Math.atan2(origin.x-focus.x,origin.z-focus.z);
+    const pitch=Math.atan2(focus.y-origin.y,distance);
+    if(pitch>pitchMax || pitch< -1.34)return;
+    const extent=projected(origin,yaw,pitch,aspect);
+    const scale=Math.min(zoom,.82/extent(point.x,point.y,point.z));
+    if(!(scale>=1) || !lineOfSight(e,origin,focus,.63))return;
+    return {yaw,pitch,zoom:scale};
+  }
+
   function aim({room,n,entry:e,point,x,z,eye,yaw,pitch,pitchMax=.94,zoom,aspect}) {
     if(!/^(0[1-9]|1[0-9])-/.test(room?.theme)||!valid(point)||!valid(e?.center)||
       !valid(e.box?.min)||!valid(e.box.max)||!(aspect>0)||!Number.isFinite(x+z+eye+yaw+pitch+zoom+aspect))return;
@@ -133,6 +184,11 @@ G.Framing19 = (() => {
     const rack=room.theme==='14-main' && +n===1 && model==='band-dan' && bandView(e,origin,point,wide);
     const seated=room.theme==='15-tomurai' && +n===0 && actor && e.opts?.seatedDoze;
     const key=parseInt(room.theme,10)+'.'+n+':'+e.id;
+    // At arm's length the window is above the pitch limit. Keep the
+    // original high contact, but leave room for the eaves in landscape.
+    if(key==='7.11:gable' && pitch>=pitchMax-.001)return {yaw,pitch,zoom:1};
+    const working=workingFace(key,e,origin,point,pitchMax,aspect);
+    if(working)return working;
     const person=actor && portraits.has(key) && portrait(e,origin,wide);
     const detail=!actor && detailView(key,e,origin);
     let focus=point;

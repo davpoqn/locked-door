@@ -66,7 +66,7 @@ G.registerRoom('09-greene', 0, {
     { id: 'chester', model: 'common:person', at: [2.8, 9.2], rot: 180, opts: { top: 'jacket', topColor: '#4a4238', bottomColor: '#3a3530', hair: 'short', hairColor: '#c9a86a', height: 1.72 }, name: '체스터 그린',
       look: '마흔쯤, 살집이 붙기 시작한 몸에 꽉 끼는 칼라. 호박 홀더에 러시아 담배를 꽂아 문다. 사건을 검사에게 가져온 사람이 그다.<div class="paper">체스터 — "방은 복도 양쪽에 셋씩이오. 침실끼리는 하나도 통하지 않소. 단 어머니 방과 에이다 방 사이에만 드레싱룸이 있지. 에이다 방 문과 내 방 문은 복도를 사이에 두고 서로 마주 보고 있소. 그리고 내 방은 줄리아 방 바로 옆이라, 간밤 첫 총소리를 똑똑히 들었소."</div>',
       lock: {
-        id: 'plan', log: '진입로 쪽은 렉스, 에이다, 그린 부인. 강 쪽은 줄리아, 체스터, 시벨라. 체스터를 따라 동쪽 맨 앞의 줄리아 방부터 본다.', type: 'choice', button: '약도를 보여 준다', distinct: true,
+        id: 'plan', need: { anySeen: ['dE1', 'dE2', 'dE3', 'dW1', 'dW2', 'dW3', 'dW4', 'nurse', 'sproot'], say: '복도 문과 그 곁에 있던 사람부터 살피자. 계단에서 난 소리가 어디까지 들렸을까?' }, log: '진입로 쪽은 렉스, 에이다, 그린 부인. 강 쪽은 줄리아, 체스터, 시벨라. 체스터를 따라 동쪽 맨 앞의 줄리아 방부터 본다.', type: 'choice', button: '약도를 보여 준다', distinct: true,
         labels: ['서·앞', '서·중', '서·뒤', '동·앞', '동·중', '동·뒤'],
         options: ['줄리아', '체스터', '시벨라', '렉스', '에이다', '그린 부인'],
         answer: ['렉스', '에이다', '그린 부인', '줄리아', '체스터', '시벨라'], maxTries: 3,

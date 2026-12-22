@@ -591,18 +591,29 @@
   // The white inset of the radio officer's jacket extended below the two
   // lapels. Taper it towards the first brass button; keep the source shared
   // by other occupations intact, including the original skin weights.
-  const officerInsets=new WeakMap();
-  function officerShirt(source){
-    if(officerInsets.has(source))return officerInsets.get(source);
+  const officerInsets=new WeakMap(),officerTies=new WeakMap();
+  function officerShirt(source,tie){
+    const cache=tie?officerTies:officerInsets;
+    if(cache.has(source))return cache.get(source);
     const g=source.clone(),p=g.attributes.position;
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      if(tie){
+        // The knot divided into two pieces at the join between shirt
+        // and tie. Keep the silk above the cotton, under the lapels.
+        if(y>=1.337&&y<1.466&&z<-.06&&Math.abs(x)<.032){
+          const a=Math.min(1,(y-1.337)/.035,(1.466-y)/.028);
+          const tuck=Math.max(0,Math.min(1,(y-1.39)/.025,(1.438-y)/.014));
+          p.setXYZ(i,x,y+.013*tuck,z-.004*a);
+        }
+        continue;
+      }
       if(y<1.288||y>1.392||z>-.078||Math.abs(x)>.072)continue;
-      const rise=Math.min(1,Math.max(0,(y-1.312)/.077));
+      const rise=Math.min(1,Math.max(0,(y-1.33)/.059));
       const width=.003+.044*rise;
-      p.setXYZ(i,Math.min(width,Math.max(-width,x)),y,z+.008*(1-rise));
+      p.setXYZ(i,Math.min(width,Math.max(-width,x)),y,z+.016*(1-rise));
     }
-    officerInsets.set(source,g);return g;
+    cache.set(source,g);return g;
   }
   function collar(source){
     if(collarFits.has(source))return collarFits.get(source);
@@ -725,8 +736,11 @@
         m.geometry=comb(m.geometry,s.hair,s.hat);
       if(s.k==='f'&&part==='Hair_nihon')m.geometry=hairKnot(m.geometry);
       if(s.waistcoat&&part==='Bottom_trousers')m.geometry=underVest(m.geometry);
-      if((s.capTrim==='signal'||s.fixRail)&&part==='Top_rail'&&[].concat(m.material).some(mt=>mt.name==='npc_white'))
-        m.geometry=officerShirt(m.geometry);
+      if((s.capTrim==='signal'||s.fixRail)&&part==='Top_rail'){
+        const mat=[].concat(m.material);
+        if(mat.some(mt=>mt.name==='npc_white'))m.geometry=officerShirt(m.geometry,false);
+        else if(s.capTrim==='signal'&&mat.some(mt=>mt.name==='npc_top2'))m.geometry=officerShirt(m.geometry,true);
+      }
       if(part==='Skin_core'&&s.k==='m'&&hide.has('Skin_torso')&&s.top!=='kimono')
         m.geometry=collar(m.geometry);
       if(s.k==='m'&&/^Top_(tailcoat|kimono|happi|hanbok_m)$/.test(part))
@@ -838,12 +852,22 @@
     // authored interaction pivot, marker, collision box and preview pose.
     const turn=preview ? 0 : holder.userData.hostTurn||0;
     if(turn)model.rotation.y+=turn;
-    if(holder.userData.radioOfficer)model.position.z-=.105;
     const placement=holder.userData.stance;
     if(placement){
-      // The local pose stays inside its existing collision footprint.
+      // Keep the same local offset on the contact volume and shoe shadow.
       model.position.x+=placement[0];
       model.position.z+=placement[1];
+      if(placement[2]){
+        model.position.y+=placement[2];
+        if(G.Toon?.canvasTex){
+          const shade=shoeShade();
+          shade.scale.set(.91,.82,1);
+          shade.position.set(placement[0],placement[2]+.005,placement[1]+.035);
+          shade.userData.noMeasure=true;
+          shade.material.userData.fieldwork=true;
+          holder.add(shade);
+        }
+      }
     }
     const idle = {
       reading,cafe,doze,storyteller:holder.userData.storyteller,
@@ -871,13 +895,20 @@
   }
 
   const stances={
-    '03-koki/4/banin':[-.117,-.045], '03-koki/4/kogashira':[.033,.024],
+    '02-leavenworth/2/mary':[-.225,-.177], '02-leavenworth/2/molly':[-.027,.062],
+    '04-injuu/3/shizuko':[.107,-.124],
+    '03-koki/4/banin':[-.075,-.024], '03-koki/4/kogashira':[.023,.006],
+    '03-koki/4/kakari':[-.197,.127],
+    '03-koki/6/kakari':[.162,.015],
+    '03-koki/8/kikuchi':[-.11,-.189],
     '03-koki/4/nurse':[.142,.103], '03-koki/6/women':[.018,.092],
     '07-kotou-no-oni/3/oldman':[.19,-.136], '07-kotou-no-oni/3/oldwoman':[-.164,.051],
     '18-furenzoku/11/keibu':[-.148,-.147],
     '18-furenzoku/7/kose':[.08,-.052], '18-furenzoku/7/kamiyama':[-.102,.07],
     // Leave a sliver of daylight between the two uniforms on the stair.
     '10-toudaiki/2/kazama':[.078,0], '10-toudaiki/2/azu':[-.092,.028],
+    // Stand on the middle of the first 20 cm tread (30–54 degrees).
+    '10-toudaiki/2/mita':[.254,-.104,.20],
     // Keep the outer sleeve and hat inside the gallery railing.
     '10-toudaiki/7/mita':[0,-.077], '10-toudaiki/7/azu':[0,.041],
     // Stand beside the open fusuma rather than in the path of the sightline.
@@ -887,6 +918,8 @@
     '15-tomurai/5/ando':[-.142,-.073], '15-tomurai/5/farmer':[.105,.084]
   };
   const welcomeTurns={
+    '02-leavenworth/3/molly':-.56,
+    '04-injuu/11/shizuko':-1.68,
     '03-koki/4/father':-.86,'03-koki/4/mother':-.71,'03-koki/4/kogashira':-.68,
     '03-koki/4/nurse':-.87,'03-koki/4/junsa':.64,'03-koki/5/young':1.16,
     '03-koki/6/women':-1.24,'03-koki/6/kakari':2.68,
@@ -894,7 +927,9 @@
     '03-koki/9/kikuchi':2.15,'03-koki/9/kakari':1.05,
     '07-kotou-no-oni/0/hatsuyo':-1.23,'07-kotou-no-oni/0/hatsuyo2':-1.23,
     '07-kotou-no-oni/4/miyamagi':-2.37,'07-kotou-no-oni/7/moroto':.65,
-    '07-kotou-no-oni/12/moroto':1.42,
+    // The opening camera is outside the rock dome. Listen toward the
+    // accessible floor inside the hall, not through the cave wall.
+    '07-kotou-no-oni/12/moroto':-2.16,
     '13-kokushikan/1/kumashiro':-2.29,'13-kokushikan/2/butler':-1.99,
     '13-kokushikan/5/shojuro':.68,'13-kokushikan/8/guard':-1.12,
     '13-kokushikan/10/critic':-.96,'13-kokushikan/10/kumashiro':.77,
@@ -923,13 +958,14 @@
     '10-toudaiki/1/sano':.76,'10-toudaiki/1/aki':.66,
     '10-toudaiki/3/azu':1.03,'10-toudaiki/5/azu':-.84,
     '10-toudaiki/7/mita':-1.54,'10-toudaiki/7/azu1':-.78,'10-toudaiki/7/azu2':-1.08,
-    '10-toudaiki/8/mita':.88,
+    '10-toudaiki/8/mita':.88,'10-toudaiki/8/azu':.34,
     '15-tomurai/1/yakuin':.69,'15-tomurai/1/sugimoto':.64,
     '15-tomurai/3/sen0':-1.64,'15-tomurai/3/sen1':-1.64,'15-tomurai/3/yoshioka':1.55,
     '15-tomurai/6/yoshioka':1.46,'15-tomurai/9/yoshioka':1.44,'15-tomurai/12/junsa':2.35,
     '17-nisen-douka/0/shihainin':1.81,'17-nisen-douka/2/banto':-1.53,
     '17-nisen-douka/2/jochu':2.46,'17-nisen-douka/3/okami':1.82,
-    '17-nisen-douka/4/watashi':2.08,'17-nisen-douka/7/banto':-1.3,'17-nisen-douka/8/shujin':-.89,
+    '17-nisen-douka/4/watashi':2.08,'17-nisen-douka/7/banto':-1.71,'17-nisen-douka/8/shujin':-.89,
+    '16-d-zaka/8/vendor':-.84,
     '07-kotou-no-oni/11/moroto':-1.78,
     '02-leavenworth/2/mary':1.77,'02-leavenworth/7/gryce':1.17,
     '04-injuu/4/shizuko':.92,'04-injuu/7/oldman':1.52,'04-injuu/9/shizuko':.71,
@@ -946,6 +982,18 @@
     '11-shinri-shiken/8/shoki':.81, '15-tomurai/11/ekiin':.34,
     '06-big-bow/3/aunt':.79
   };
+  function shoeShade(){
+    const map=G.Toon.canvasTex('witness-shadow',64,64,x=>{
+      const shade=x.createRadialGradient(32,32,0,32,32,32);
+      shade.addColorStop(0,'rgba(18,9,7,.66)');shade.addColorStop(.54,'rgba(18,9,7,.29)');
+      shade.addColorStop(1,'rgba(18,9,7,0)');x.fillStyle=shade;x.fillRect(0,0,64,64);
+    });
+    const shadow=new THREE.Mesh(new THREE.PlaneGeometry(.46,.46),
+      new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+    shadow.rotation.x=-Math.PI/2;
+    shadow.userData.noPick=true;
+    return shadow;
+  }
   function make(o = {}, who = null) {
     if (o.masque && G.CastMotion && !o._npcPreview) return G.CastMotion.guest(o);
     const holder = new THREE.Group();
@@ -955,7 +1003,7 @@
     if(!o._npcPreview&&who){
       const n=G.Play?.cur?.n;
       const id=identity(who,o);
-      if(id){
+      if(id||who.theme==='10-toudaiki'&&n===2){
         holder.userData.stationary=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         const actor=who.theme==='10-toudaiki'&&n===2?
           (o.hat==='hunting'?'azu':o.hat==='kepi'?'kazama':'mita'):id;
@@ -973,7 +1021,10 @@
           holder.userData.hostTurn=[.23,-.24,.29,-.55,-.66][o.platformCoat];
         }
       }
-      if(who.theme==='10-toudaiki'&&n===2&&o.hat==='cap')holder.userData.radioOfficer=true;
+      if(who.theme==='10-toudaiki'&&n===2&&o.hat==='cap'){
+        holder.userData.radioOfficer=true;
+        holder.userData.hostTurn=-.34;
+      }
       if(who.theme==='11-shinri-shiken'&&n===9&&who.id==='kasa1')holder.userData.judge=true;
       if(who.theme==='16-d-zaka'&&n===2&&who.id==='akechi')holder.userData.browsing=true;
     }
@@ -981,18 +1032,31 @@
     holder.userData.storyteller=!o._npcPreview&&who?.theme==='15-tomurai'&&who.id==='oldman'&&G.Play?.cur?.n===0;
     if(who?.theme==='16-d-zaka' && /^akechi2?$/.test(who.id) && G.Play?.cur?.n===9)holder.userData.studyHost=true;
     if(who?.theme==='16-d-zaka'&&who.id==='akechi'&&G.Play?.cur?.n===1)holder.userData.cafeHost=true;
+    const scene=!o._npcPreview&&who?who.theme+'/'+G.Play?.cur?.n:'';
+    if(scene&&!holder.userData.stance)holder.userData.stance=stances[scene+'/'+who.id];
     const s0 = { h: o.height || (o.bottom === 'skirt' ? 1.58 : 1.72) };
     // 자리 상자(안 보임): 방이 크기를 재고 부딪힘을 잡는 데 쓴다(팔 벌린 T자 모양으로 재지 않게)
     if(holder.userData.doze)s0.h=1.20;
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, s0.h, 0.32), hullOff);
     box.position.y = s0.h / 2; box.userData.npcBox = true; holder.add(box);
-    if(holder.userData.stance){
+    const crowded=scene==='02-leavenworth/2'||scene==='03-koki/4'||scene==='03-koki/6'||scene==='03-koki/8';
+    if(holder.userData.stance||crowded){
       // The narrow entrance view through two rows of witnesses must hit
       // the visible body. Keep the authored box for navigation only.
-      const contact=box.clone(),[x,z]=holder.userData.stance;
+      const contact=box.clone(),[x,z,rise=0]=holder.userData.stance||[0,0];
       box.userData.noPick=true;
       contact.userData.noMeasure=true;
-      contact.position.x=x;contact.position.z=z;
+      contact.position.x=x;contact.position.z=z;contact.position.y+=rise;
+      if(crowded){
+        // The empty space over a shoulder must not intercept a visible
+        // face in the row behind. Both parts keep the same witness ID.
+        const head=contact.clone(),neck=s0.h-.32;
+        contact.scale.y=neck/s0.h;
+        contact.position.y=rise+neck/2;
+        head.scale.set(.55,.35/s0.h,.78);
+        head.position.y=rise+neck+.175;
+        holder.add(head);
+      }
       holder.add(contact);
     }
     if(who?.theme==='01-yellow-room'&&o._yellow){
@@ -1056,16 +1120,9 @@
     const [x,y,z,turn]=part.at;
     actor.position.set(x,y,z);actor.rotation.y=turn;actor.name='Witness '+part.role;
     if(!part.seat&&G.Toon?.canvasTex){
-      const map=G.Toon.canvasTex('witness-shadow',64,64,x=>{
-        const shade=x.createRadialGradient(32,32,0,32,32,32);
-        shade.addColorStop(0,'rgba(18,9,7,.66)');shade.addColorStop(.54,'rgba(18,9,7,.29)');
-        shade.addColorStop(1,'rgba(18,9,7,0)');x.fillStyle=shade;x.fillRect(0,0,64,64);
-      });
-      w.shadow=new THREE.Mesh(new THREE.PlaneGeometry(.46,.46),
-        new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
-      w.shadow.rotation.x=-Math.PI/2;
+      w.shadow=shoeShade();
       w.shadow.position.set(0,.004,.035);
-      w.shadow.userData.noPick=true;w.shadow.visible=!!w.pose;actor.add(w.shadow);
+      w.shadow.visible=!!w.pose;actor.add(w.shadow);
     }
     w.current=()=>entry.visible&&(!part.phase||c.st.phase===part.phase);
     w.doneNow=()=>!!c.st.flags?.[part.change];

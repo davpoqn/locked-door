@@ -57,11 +57,33 @@ html[lang="ko"] body .ko-strip:focus-visible { outline:2px solid #946922; }
   margin-top:0!important
 }
 #modal.observe:not(.lockbox) #modal-body>:not(p)+p,#insp-body>:not(p)+p{margin-top:8px!important}
+/* A leading notice has its own paper. It need not wait for the next
+   baseline of the ruled sheet underneath. */
+#modal.observe:not(.lockbox) #modal-body>.say:first-child{
+  margin-top:0!important;transform:none;padding:6px 9px;line-height:1.52
+}
+@media(orientation:landscape) and (max-height:360px){
+  #modal[data-observe19]:has(#modal-body>.say:first-child),
+  body:has(#modal[data-observe19]:not([hidden]) #modal-body>.say:first-child) #lens.observing19{--page:min(calc(var(--innerW)*.64),538px)}
+  #modal[data-observe19] #modal-body:has(>.say:first-child){padding:5px 8px 14px}
+  #modal[data-observe19].observe:not(.lockbox) #modal-body>.say:first-child{line-height:1.4;padding:3px 7px}
+  #modal[data-observe19]:has(#modal-body>.say:first-child) #modal-title{flex-basis:min-content;text-wrap:wrap}
+  #modal[data-observe19]:has(#modal-body>.say:first-child) #modal-actions{padding-block:3px;gap:5px;max-height:100px}
+}
 #modal:is(.story,.record) #modal-body>*{margin-top:0!important}
 #modal.story .fragment h4{line-height:1.8}
 #modal.story .fragment p{line-height:1.8}
 .journal-card p,.ev-board .ev-detail.journal-view article p{line-height:1.8!important}
 @supports (height:1lh){
+  /* Compute the rule from the paragraph's own font when mobile text
+     scaling enlarges only the text, independent of its container. */
+  #modal:not(.lockbox):not(.settings):not(.shop):not(.return-case):not(.journal) #modal-body>p:not(:has(img,table,svg,button,.ko-strip,sup,sub)),
+  #insp-body>p:not(:has(img,table,svg,button,.ko-strip,sup,sub)){line-height:max(1.8em,var(--rule,0px))}
+  /* Sentence spans can receive independent text enlargement. Leave
+     room below the deepest glyph before the next paper rule. */
+  #modal:not(.lockbox):not(.settings):not(.shop):not(.return-case):not(.journal) #modal-body>p:has(>.ko-sentence){
+    line-height:max(1.8em,var(--rule,0px),32px)
+  }
   #lib-note #lib-note-lines,#memo-text,
   #modal:not(.lockbox):not(.settings):not(.shop):not(.return-case):not(.journal) #modal-body>p:not(:has(img,table,svg,button,.ko-strip,sup,sub)),
   #insp-body>p:not(:has(img,table,svg,button,.ko-strip,sup,sub)),

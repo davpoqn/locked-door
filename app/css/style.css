@@ -1306,8 +1306,8 @@ body.mag-mode .mag-off { display: block; }
 :root { --sat: env(safe-area-inset-top, 0px); }
 
 /* ---------- 설정 탭(2026-12-11) ---------- */
-.set-tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; margin: 0 0 12px; padding: 4px; border-radius: 14px; background: #e6dcc4; }
-.set-tabs button { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 4px; border: 0; border-radius: 10px; background: transparent; color: #5d5446; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.set-tabs { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; padding: 4px; border-radius: 14px; background: #e6dcc4; }
+.set-tabs button { flex: 1 0 auto; min-width: max-content; min-height: 44px; padding: 0 2px; border: 0; border-radius: 10px; background: transparent; color: #5d5446; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .set-tabs button.on { background: #2b2620; color: #f6ecd6; }
 .set-tabs button:focus-visible { outline: 2px solid #b5761c; outline-offset: 1px; }
 .set-sec[hidden], .set-ver[hidden] { display: none !important; }

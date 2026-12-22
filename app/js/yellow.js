@@ -16,7 +16,21 @@ G.Yellow=(()=>{
     '10.yard':['안뜰','그가 사라진 길과 총탄의 행방을 짚으면 칼을 쥔 손과 창에 비친 얼굴은 누구일까요?'],
     '10.final':['봉인 편지','세 번이나 사라진 수법을 밝히고 법정에서 언제 누구를 지목할까요?','record']
   };
+  // Reuse the book's collapsible testimony sheet for long reports. These
+  // are still verbal deductions, and count as choices in the review.
+  const records={
+    '04.1.concl':['판권면의 이름','누구의 이름으로 어느 집을 찾아갈까요?'],
+    '04.10.iken':['검사에게 보낼 초고','그때 내가 믿었던 설명으로 다섯 줄을 이어요.'],
+    '04.12.accuse':['은신처에서 꺼낸 가설','주소의 중심과 내가 의심한 정체를 짚어요.'],
+    '04.13.last':['펜과 연필','확인한 기록과 사무카와의 추측을 나눠요.'],
+    '08.9.last':['두 사람의 기억','아케치가 짚은 단서와 나만 아는 일을 구별해요.'],
+    '11.4.saito4':['사이토의 일기','5월의 화분과 방문객, 그가 두려워한 병은 무엇일까요?'],
+    '16.10.final':['고발장에 못 쓴 말','손님 이야기와 그 밤의 행적을 어떻게 설명할까요?']
+  };
+  const fileKey=(c,L)=>c?.themeId?.slice(0,2)+'.'+c?.n+'.'+L.id;
   function page(c,L){
+    const rec=records[fileKey(c,L)];
+    if(rec)return [...rec,'record'];
     return c?.themeId==='01-yellow-room'?pages[c.n+'.'+L.id]:null;
   }
   const esc=x=>G.UI.esc(String(x));
@@ -168,12 +182,115 @@ G.Yellow=(()=>{
   }
   const filmQuestions=[pages['2.card'][1],'별채 안에서는 발에 무엇을 신고 있었을까요?',
     '세면실에서 장화와 꾸러미를 언제 다시 챙겼을까요?','그가 떠난 뒤 안에서 걸쇠를 건 사람은 누구일까요?'];
-  const filmChecks=[
-    '그 시각에 창이 열려 있었을까요? 자크가 오간 두 시각을 견줘 보세요.',
-    '그 차림으로 타일을 밟으면 무엇이 닿을까요? 바닥의 흔적과 비교해 보세요.',
-    '장화를 먼저 집어 드는 경우와 나중에 집어 드는 경우를 바꿔 보세요.',
-    '그 사람은 그때 어느 쪽에 있었을까요? 덧문 안쪽에 손이 닿는지도 살펴보세요.'
-  ];
+  // The strip records the player's hypotheses. The evidence on the left is
+  // copied from the collected statements, never inferred from the answer.
+  const edges=['이전','5시','5시 반','6시','이후'];
+  const span=(a,b,opts)=>b===a+1?opts[a]:edges[a]+'~'+edges[b];
+  const timePairs=opts=>edges.flatMap((_,a)=>edges.slice(a+1).map((_,i)=>[a,a+i+1,span(a,a+i+1,opts)]));
+  const stageTips=['시간선의 양 끝을 짚거나 이어요.','밑창을 타일에 찍고 결을 견줘요.',
+    '장화를 들 자리에 놓아 보세요.','안에서 걸쇠를 내릴 사람을 짚어요.'];
+  function filmReason(step,v){
+    return [
+      {'5시 전':'교수가 나가기 전에 창턱에 재가 있었나요?','5시~5시 반':'이때 들어왔다면 재와 진흙 중 어느 쪽이 위에 남을까요?',
+        '6시 뒤':'여섯 시에 닫힌 창이 다시 열린 적이 있나요?'},
+      {'징 장화':'딱딱한 징이 박힌 밑창으로도 가는 실밥이 찍힐까요?','나막신':'굽이 닿는 두 곳과 발 가운데의 결을 견줘요.'},
+      {'곧바로':'피가 떨어지기 전에 장화를 들면 방울의 가장자리가 어디서 끊길까요?','이튿날':'신발을 여기 둔다면 그날 밖으로 이어진 자국은 무엇으로 찍었을까요?'},
+      {'범인':'창밖에서 두 짝을 붙이고 안쪽 빗장을 내릴 수 있을까요?','자크':'교수가 걸쇠를 확인했을 때 자크는 돌아왔나요?'}
+    ][step][v]||'두 증언 사이에 창이 닫혀 있던 때까지 넣었나요?';
+  }
+  function hasFilm(c){
+    const {inv,flags,seen}=c.st;
+    return (inv?.includes('jtale')||flags?.got_jtale)&&seen?.dust&&
+      (G.Cards?.list?.(c.themeId)??c.st.cards??[]).some(x=>(x.id||x)==='r2-latch');
+  }
+  function filmDesk(board,L,state,change){
+    const pairs=timePairs(L.slotOptions[0]);
+    const index=a=>pairs.find(e=>e[2]===a[0])||[];
+    const at=i=>'<button type="button" data-mark="'+i+'" aria-pressed="false"></button>';
+    const impression=kind=>{
+      const lines=kind===0?Array.from({length:5},(_,j)=>disc(30+j%2*18,13+12*j,4,red)+disc(65-j%2*3,13+12*j,4,red)).join(''):
+        kind===1?Array.from({length:8},(_,j)=>line('M31 '+(11+j*7)+' q4 5 8 0t8 0t8 0t8 0',red,2)).join(''):
+        kind===2?line('M26 19H70M26 54H70',red,9):'';
+      return icon('<rect x="6" y="2" width="84" height="72" fill="#e3bf91" stroke="#976642"/>'+lines);
+    };
+    let hand,step=-1,start=-1,closed=false;
+    board.classList.add('yr-film');
+    const draw=(a,pin)=>{
+      const v=a[step],j=L.slotOptions[step].indexOf(v);
+      const [from=pin,to=pin]=index(a);
+      const evidence=board.querySelector('.yr-sample');
+      if(step===0){
+        const bars=Array.from({length:5},(_,i)=>line('M'+(12+18*i)+' 28v21',green)).join('');
+        evidence.innerHTML=icon(line('M12 38H84',green,2)+bars+(from>=0?
+          line('M'+(12+18*from)+' 38H'+(12+18*to),red,7)+disc(12+18*from,38,5,red)+disc(12+18*to,38,5,red):''))+
+          '<span>'+esc(v||((pin>=0?edges[pin]+'부터':'창문')+' …'))+'</span>';
+      }else if(step===1){
+        evidence.innerHTML='<span>문턱'+impression(1)+'</span><span>시험'+impression(j)+'</span>';
+      }else if(step===2){
+        const half='<path d="M27 37a15 15 0 1 0 0-30" fill="'+red+'"/>';
+        const trace=icon(half+disc(49,45,6,red)+line('M27 4V68',green,1));
+        const boot=line('M27 4V68',green,1);
+        evidence.innerHTML='<span>바닥'+trace+'</span><span>시험'+icon(j===0?disc(27,22,15,red)+disc(49,45,6,red):j===1?half+boot+disc(49,45,6,red):j===2?half+boot:'')+'</span>';
+      }else{
+        evidence.innerHTML=picture(3,v)+icon('<path fill="#b58954" d="M12 8H84V68H12Z"/>'+line('M48 8V68M16 13V63H41V13ZM55 13V63H80V13Z',paper)+
+          line('M32 36H'+(j<0?46:64),green,6)+disc(32,36,5,green))+'<span>'+esc(v||'안쪽')+'</span>';
+      }
+      board.querySelectorAll('[data-mark]').forEach((b,i)=>{
+        b.setAttribute('aria-pressed',String(!step?i===from||i===to:j===i));
+        b.classList.toggle('yr-span',!step&&from<i&&i<to);
+      });
+    };
+    const aim=i=>{
+      const a=hand.slice();
+      if(step===0){
+        const p=start<0?state.filmPin:start;
+        a[0]=p==null||p===i?null:span(Math.min(i,p),Math.max(i,p),L.slotOptions[0]);
+      }else a[step]=L.slotOptions[step][i];
+      return a;
+    };
+    function place(i){
+      if(closed||i<0)return;
+      const a=aim(i),pin=step===0&&!a[0]?i:null;
+      change(a,pin);
+    }
+    const above=e=>Number(document.elementFromPoint(e.clientX,e.clientY)?.closest('.yr-film [data-mark]')?.dataset.mark??-1);
+    const cancel=()=>{start=-1;if(!closed)draw(hand,state.filmPin??-1)};
+    const events=gesture(board,b=>{
+      if(closed||b.dataset.mark==null)return false;
+      start=+b.dataset.mark;return true;
+    },e=>{
+      const i=above(e);
+      if(i>=0)draw(aim(i),i);
+    },e=>{
+      const i=above(e);
+      if(i>=0)place(i);
+      else if(step===1&&document.elementFromPoint(e.clientX,e.clientY)?.closest('.yr-sample'))place(start);
+      cancel();
+    },cancel);
+    board.onclick=e=>{
+      const b=e.target.closest('[data-mark]');
+      if(b&&!events.active())place(+b.dataset.mark);
+    };
+    return {...events,dispose(){closed=true;events.dispose();board.onclick=null},render(a,i){
+      hand=a;
+      if(step!==i){
+        step=i;
+        const frames=['창문','신발','장화','걸쇠'];
+        board.innerHTML='<div class="yr-strip">'+frames.map((label,n)=>'<span'+(n===step?' aria-current="step"':'')+'>'+
+          (n<step?picture(n,hand[n]):'')+label+'</span>').join('')+'</div>';
+        if(i>=4)return;
+        const labels=[edges,L.slotOptions[1],['곧바로','다친 뒤','이튿날'],L.slotOptions[3]][i];
+        board.insertAdjacentHTML('beforeend','<div class="yr-sample" role="img"></div><div class="yr-marks">'+labels.map((_,n)=>at(n)).join('')+'</div>');
+        board.querySelectorAll('[data-mark]').forEach((b,n)=>{
+          if(!n)b.classList.add('current');
+          b.innerHTML=([1,3].includes(i)?picture(i,labels[n]):'')+'<span>'+esc(labels[n])+'</span>';
+        });
+      }
+      if(step===4)return;
+      draw(hand,state.filmPin??-1);
+      board.querySelector('.yr-sample').setAttribute('aria-label',['창문 시간선','문턱과 밑창 무늬','장화 가장자리와 핏방울','덧문 안쪽 걸쇠'][i]+' · '+(hand[i]||'미정'));
+    }};
+  }
   const shortClaims=['두 사람이 물가에서 만났다.','범인은 자전거를 타고 달아났다.','손수건의 핏방울은 코피다.',
     '장화에 돌을 묶어 가라앉혔다.','구두 자국과 다르작의 발이 같다.','달아난 사람은 다르작이다.'];
   const headings={
@@ -181,64 +298,112 @@ G.Yellow=(()=>{
     inn:['울음소리를 낸 이','소리를 듣고 나간 이','문지기 부부가 나간 이유','부부가 들은 총성'],
     final:['노란 방에서','갤러리에서','안뜰 끝에서','법정에서 밝힐 이름','지목할 시각']
   };
-  // A strip advances only when explicitly checked. Earlier frames are real
-  // submitted findings. Future frames never preview even an old saved guess.
   function frames(board,L,kind,c,change){
-    const strip=kind==='film',list=kind==='stamps';
-    let hand,step;
+    const list=kind==='stamps';
+    let hand;
     const opts=i=>L.slotOptions?.[i]||L.options;
     const claims=L.id==='larsan6'&&c.st.inv?.includes('claims');
-    const label=i=>strip?['창문','신발','장화','걸쇠'][i]:claims?shortClaims[i]:headings[L.id]?.[i]||L.labels[i];
+    const book=records[fileKey(c,L)];
+    const label=i=>claims?shortClaims[i]:book?L.labels[i]:headings[L.id]?.[i]||L.labels[i];
+    if(book)board.classList.add('yr-file');
     board.classList.add('yr-'+kind);
-    board.innerHTML=L.labels.map((_,i)=>'<button type="button" data-frame="'+i+'"><span></span>'+(strip?'<i></i>':'')+'<b></b></button>').join('');
+    board.innerHTML=L.labels.map((_,i)=>'<button type="button" data-frame="'+i+'"><span></span><b></b></button>').join('');
     const buttons=Array.from(board.querySelectorAll('button'));
-    const advance=(b,d)=>{
-      const i=+b.dataset.frame;
-      if(b.disabled||(strip&&i!==step))return;
-      const row=opts(i),at=row.indexOf(hand[i]),next=hand.slice();
-      next[i]=row[((at<0&&d<0?0:at)+d+row.length)%row.length];
-      change(next);
-    };
-    board.onclick=e=>{
-      const b=e.target.closest('button');
-      if(b)advance(b,1);
-    };
-    board.onkeydown=e=>{
-      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-        e.preventDefault();
-        advance(e.target,e.key==='ArrowRight'?1:-1);
-      }
-    };
-    const reset=()=>buttons.forEach(b=>b.style.removeProperty('--pull'));
-    const events=gesture(board,()=>true,(e,s,x)=>{
-      s.at.style.setProperty('--pull',Math.max(-12,Math.min(12,x*.25))+'px');
-    },(e,s,x,y)=>{
-      reset();
-      const box=board.getBoundingClientRect();
-      if(e.clientX>=box.left-12&&e.clientX<=box.right+12&&Math.abs(x)>Math.max(14,Math.abs(y)))advance(s.at,x<0?1:-1);
-    },reset);
-    function render(a,i){
-      step=i;hand=a;
-      buttons.forEach((b,j)=>{
-        const waiting=strip&&j>i,done=strip&&j<i,value=waiting?null:a[j];
-        b.disabled=strip&&i!==j;
-        b.classList.toggle('checked',done);
-        b.classList.toggle('current',strip&&i===j);
-        b.style.setProperty('--frame',j);
-        b.querySelector('span').textContent=label(j);
-        if(strip)b.querySelector('i').innerHTML=waiting?'<em>'+(j+1)+'</em>':picture(j,value);
-        b.querySelector('b').textContent=value||(waiting?'—':strip?'넘기기':'선택');
-        b.setAttribute('aria-label',label(j)+' · '+(value||'빈칸')+(done?' · 검증 완료':waiting?' · 다음 장면':' · 눌러 바꾸기'));
-      });
+    for(const section of L.sections||[]){
+      const h=document.createElement('strong');h.className='yr-section';
+      h.textContent=section.title;buttons[section.at]?.before(h);
     }
-    return {...events,render};
+    {
+      // Pick the ink once and place it on any matching rows. Claims without
+      // a shared scale keep their own list of people or times.
+      const palette=document.createElement('div');
+      palette.style.cssText='display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1';
+      let selected=list?0:-1,stamp=null;
+      board.prepend(palette);
+      function options(){
+        const menu=list?opts(0):selected<0?[]:opts(selected);
+        palette.hidden=!menu.length;
+        palette.replaceChildren();
+        menu.forEach((choice,i)=>{
+          const chip=document.createElement('button');
+          chip.type='button';chip.dataset.ink=i;chip.textContent=choice;
+          const active=list?stamp===choice:hand[selected]===choice;
+          chip.setAttribute('aria-pressed',String(active));
+          chip.style.cssText='display:block;min-height:44px;min-width:44px;flex:1 1 auto;text-align:center;'+(active?'background:#28524d;color:#fff6dd':'');
+          palette.append(chip);
+        });
+      }
+      board.onclick=e=>{
+        const el=e.target.closest('button');if(!el)return;
+        if(el.dataset.ink!=null){
+          if(list){
+            stamp=opts(0)[+el.dataset.ink];options();
+            palette.children[+el.dataset.ink]?.focus({preventScroll:true});
+          }else{
+            const next=hand.slice(),at=selected;
+            next[at]=opts(at)[+el.dataset.ink];selected=-1;
+            change(next);options();buttons[at].setAttribute('aria-expanded','false');
+            buttons[at].focus({preventScroll:true});
+          }
+          return;
+        }
+        const i=+el.dataset.frame;
+        if(!list){
+          selected=selected===i?-1:i;
+          buttons.forEach((b,j)=>b.setAttribute('aria-expanded',String(j===selected)));
+          if(selected>=0)buttons[i].after(palette);
+          options();G.Typeset?.apply(board);
+          if(selected>=0)palette.scrollIntoView({block:'nearest'});
+          return;
+        }
+        if(stamp==null){palette.scrollIntoView({block:'nearest'});palette.children[0]?.focus({preventScroll:true});return}
+        const next=hand.slice();next[i]=next[i]===stamp?null:stamp;change(next);
+      };
+      return {active:()=>false,dispose(){board.onclick=null},render(a){
+        hand=a;
+        buttons.forEach((b,j)=>{
+          b.querySelector('span').textContent=label(j);
+          b.querySelector('b').textContent=a[j]||'—';
+          if(!list)b.setAttribute('aria-expanded',String(j===selected));
+        });
+        options();
+      }};
+    }
   }
 
+  // The entry condition is also enforced on direct and restored maps.
+  function testimony(c,L){
+    const {flags={}}=c.st;
+    if(flags.route_open)return '';
+    const cards=G.Cards?.list?.(c.themeId)??c.st.cards??[];
+    const found=new Set(cards.map(x=>x.id||x));
+    if(!L.cards.every(id=>found.has(id)))return '“살펴본 흔적만으로는 담 너머까지 따라갈 수 없겠소.”';
+    const proof=flags.bootPair;
+    if(!proof)return '“보폭이 다른데, 같은 장화라고 할 수 있겠소?”';
+    if(typeof proof==='string'&&proof.includes('-')){
+      const [a,b]=proof.split('-');
+      if(!['pin','pout'].includes(a)||a===b||!['pin','pout','bush','hedge'].includes(b))
+        return '“다른 곳에 찍힌 자국도 대 보셨소?”';
+    }
+    return '';
+  }
+  function doorAnswer(board){
+    const b=board.querySelector('[data-node="현관문"]');
+    if(!b)return;
+    b.setAttribute('aria-label','다르작이 열쇠로 현관을 열었다');
+    b.classList.add('yr-open-door');
+    b.innerHTML='<svg viewBox="0 0 78 51" aria-hidden="true"><path d="M5 50V14Q39 -9 73 14V50Z" fill="#302519" stroke="#eadbaa" stroke-width="3"/>'+
+      '<path d="M10 49V15Q39 -2 68 15V49" fill="#ffc561"/>'+
+      '<g class="yr-leaf"><path d="M10 50V15Q39 -2 68 15V50Z" fill="#67412b" stroke="#24190f" stroke-width="2"/>'+
+      '<path d="M16 45V19H62V45ZM39 19V45" fill="none" stroke="#deae73" stroke-width="2"/>'+
+      '<g class="yr-key" stroke="#ffe099" stroke-width="4" fill="none"><path d="M58 33H36m5 0v6m-5 -6v5"/><circle cx="31" cy="33" r="5"/></g></g></svg>';
+  }
   function bind(root,c,L,state,action,validate,miss){
     const [title,prompt,kind]=page(c,L),film=kind==='film',map=kind==='garden';
     const options=i=>L.slotOptions?.[i]||L.options;
     const initial=state.hand||state.draft;
-    let hand=L.labels.map((_,i)=>options(i).includes(initial?.[i])?initial[i]:null);
+    let hand=L.labels.map((_,i)=>options(i).includes(initial?.[i])||film&&!i&&timePairs(options(0)).some(pair=>pair[2]===initial?.[i])?initial[i]:null);
+    if(film&&(hand[0]||!Number.isInteger(state.filmPin)||state.filmPin<0||state.filmPin>=edges.length))delete state.filmPin;
     if(map){
       const selected=[...new Set(hand.filter(Boolean))];
       hand=hand.map((_,i)=>selected[i]||null);
@@ -249,10 +414,19 @@ G.Yellow=(()=>{
     if(film)while(step<hand.length-1&&step<state.filmChecked&&hand[step]&&validate(step,hand[step]))step++;
     const question=root.querySelector('.yr-question'),guide=root.querySelector('.yr-tip'),board=root.querySelector('.yr-board');
     const history=[],undo=root.querySelector('.yr-undo');
+    const missing=map?testimony(c,L):film&&!hasFilm(c)?'자크의 증언과 세면실 바닥, 덧문을 먼저 살펴요.':'';
+    if(missing){
+      board.hidden=true;undo.hidden=true;action.disabled=true;
+      question.textContent=film?'별채의 저녁을 되짚는다.':'다르작이 열쇠를 쥔 채 기다린다.';
+      guide.textContent=missing;G.Typeset?.apply(root);
+      return {read:()=>null,check:()=>false,dispose(){}};
+    }
+    const valid=a=>Array.isArray(a)&&a.length===hand.length&&a.every((v,i)=>v==null||options(i).includes(v));
+    if(!film&&valid(state.yrPrevious))history.push(state.yrPrevious.slice());
     undo.classList.add('btn');
     action.before(undo);
-    const normal=map?'다섯 곳을 그어 잇거나 차례로 눌러요.':film?'밝은 칸을 밀거나 눌러 장면을 바꿔요.':
-      kind==='stamps'?'각 줄을 눌러 도장을 바꿔요.':'각 칸을 밀거나 눌러 기록을 바꿔요.';
+    const normal=map?'징 자리가 겹쳤다. 발길을 순서대로 이어요.':
+      kind==='stamps'?'도장을 고르고 해당 기록에 찍어요.':records[fileKey(c,L)]?'기록을 펼쳐 한 줄씩 적어요.':'기록을 펼쳐 사람과 시각을 짚어요.';
     const showTip=(s,bad=false)=>{
       guide.textContent=s;guide.classList.toggle('yr-miss',bad);
       G.Typeset?.apply(root);
@@ -260,28 +434,36 @@ G.Yellow=(()=>{
     const save=()=>{
       state.hand=hand.slice();state.draft=hand.slice();
       if(film)state.filmChecked=step;
+      if(!film&&history.length)state.yrPrevious=history[history.length-1].slice();
+      else delete state.yrPrevious;
       G.Save.persist();
     };
-    const apparatus=map?garden(board,c,L,change):frames(board,L,kind,c,change);
+    const apparatus=map?garden(board,c,L,change):film?filmDesk(board,L,state,change):frames(board,L,kind,c,change);
     function render(){
       question.textContent=film?filmQuestions[step]:prompt;
       apparatus.render(hand,step);
       action.disabled=film?!hand[step]:hand.includes(null);
       action.textContent=film?'이 장면 확인':map?'다르작에게 말하기':'추리 확인';
-      undo.disabled=film?!hand[step]&&!history.length:map?!hand[0]:!history.length&&!hand.some(Boolean);
-      showTip(normal);
+      undo.disabled=film?!hand[step]&&state.filmPin==null&&!history.length:map?!history.length&&!hand[0]:!history.length&&!hand.some(Boolean);
+      showTip(film?stageTips[step]:map?normal+' '+hand.filter(Boolean).length+'/'+hand.length:normal);
     }
-    function change(next){
-      if(dead||hand.every((x,i)=>next[i]===x))return;
-      if(!map){
-        history.push(hand);
-        if(history.length>32)history.shift();
-      }
+    function change(next,pin=null){
+      if(dead||hand.every((x,i)=>next[i]===x)&&(!film||(state.filmPin??null)===pin))return;
+      if(film){
+        history.push({old:hand.slice(),pin:state.filmPin});
+        if(pin==null)delete state.filmPin;
+        else state.filmPin=pin;
+      }else history.push(hand.slice());
+      if(history.length>32)history.shift();
       hand=next;save();render();G.FX?.tick?.();
     }
     undo.onclick=()=>{
       if(dead||apparatus.active())return;
-      if(history.length)hand=history.pop();
+      if(film){
+        const prev=history.pop();
+        if(prev?.pin==null)delete state.filmPin;else state.filmPin=prev.pin;
+        if(prev)hand=prev.old;else hand[step]=null;
+      }else if(history.length)hand=history.pop();
       else hand[film?step:hand.map(Boolean).lastIndexOf(true)]=null;
       save();render();G.FX?.tick?.();
       if(film)board.querySelector('.current')?.focus({preventScroll:true});
@@ -290,6 +472,7 @@ G.Yellow=(()=>{
     const dispose=()=>{if(!dead){dead=true;apparatus.dispose()}};
     function check(){
       if(dead||action.disabled||apparatus.active())return false;
+      if(map&&testimony(c,L)||film&&!hasFilm(c))return false;
       if(!film||step===hand.length-1)return true;
       if(!validate(step,hand[step])){
         miss([step,hand[step]]);reject();return false;
@@ -300,20 +483,37 @@ G.Yellow=(()=>{
       return false;
     }
     function reject(){
-      const text=film?filmChecks[step]:G.RetryLines?.[c.themeId.slice(0,2)+'.'+c.n+'.'+L.id];
+      action.disabled=true;
+      const text=film?filmReason(step,hand[step]):G.RetryLines?.[c.themeId.slice(0,2)+'.'+c.n+'.'+L.id];
       const tip=typeof text==='function'?text(c,hand.slice()):text;
-      showTip(tip||'이대로라면 현장의 흔적도 같은 모습일까요?',true);
+      const index=film?step:history.length?Math.max(0,hand.findIndex((x,i)=>x!==history[history.length-1][i])):0;
+      const book=records[fileKey(c,L)];
+      const prefix=film?hand[step]:map?hand[0]+' → '+hand[4]:(book?L.labels[index]:headings[L.id]?.[index]||L.labels[index])+' · '+hand[index];
+      const count=hand.filter(x=>x===hand[index]).length;
+      const test=film?tip:book?G.WavePuzzles?.objection?.(c,L,hand,history[history.length-1],true)||tip:map?(hand.includes('현관문')?'“열쇠를 쓰지 않고 이 문을 지날 수 있소?”':
+        hand.includes('노란방 창')?'“그 창의 쇠창살을 넘어설 틈이 있었소?”':
+        hand.indexOf('자갈길')>hand.indexOf('산울타리')?'“도랑을 지난 뒤에도 피가 자갈 쪽으로 이어졌소?”':
+        hand[4]==='정문 쪽'?'“도랑에서 미끄러진 발끝은 정문을 향했소?”':
+        hand[0]==='떡갈나무'?'“나무 밑에도 흙이 깊이 다져진 자리가 있소?”':
+        '“돌아오는 발과 나가는 발을 구별할 핏방울은 어디서 시작됐소?”'):
+        L.id==='sort'?'같은 시각으로 묶은 흔적이 '+count+'개예요. 그때 가구와 몸이 닿은 높이를 견줘요.':
+        L.id==='larsan6'?'그 주장과 같은 도장을 찍은 기록은 '+count+'개예요. 물속에서 확인한 것과 사람을 본 일을 나눠요.':
+        L.id==='jacq'?['권총을 꺼내려면 그 방에 드나들 틈이 있었을까요?', '꾸러미를 옮길 때 현관을 지킨 사람과 마주칠까요?', '그날에는 꾸러미가 도착했을까요? 전표의 날짜와 견줘요.'][index]:
+        L.id==='inn'?(hand[0]===hand[1]?'자기 자신을 부른 셈이 돼요.':['울음이 날 때 어디에 있었나요?', '소리가 난 곳까지 갈 수 있는 거리였나요?', '그 일을 숨겨야 증언을 바꿀 이유가 있었나요?', '총성이 들릴 때 부부는 어디에 있었나요?'][index]):
+        L.id==='final'?['빗장이 걸린 때에도 그 방에 사람이 남아 있어야 할까요?', '그 길이면 갤러리에서 몇 사람이 만나나요?', '추격이 끝난 자리에서 그쪽으로 발자국이 이어졌나요?', '소실된 사람과 추적자를 동시에 본 이가 있나요?', '그때 이름을 말해도 약속을 지킬 수 있나요?'][index]:tip;
+      showTip(prefix+' · '+(test||'현장에 같은 흔적을 남길 수 있을까요?'),true);
       if(!still()){
-        const target=film?board.querySelector('.current i'):map?board.querySelector('.yr-ink'):board;
+        const target=film?board.querySelector('.yr-sample'):map?board.querySelector('.yr-ink'):board;
         target?.animate?.([{opacity:1},{opacity:.5},{opacity:1}],{duration:340});
       }
       guide.scrollIntoView?.({block:'nearest'});
     }
     function win(){
-      dispose();delete state.filmChecked;
+      dispose();delete state.filmPin;delete state.filmChecked;delete state.yrPrevious;
       board.inert=true;undo.disabled=true;
       if(film)apparatus.render(hand,hand.length);
-      showTip(film?'네 장면이 한 저녁으로 이어졌다.':map?'흩어진 자국이 한 사람의 길로 이어졌다.':'현장과 기록이 맞아떨어졌다.');
+      if(map)doorAnswer(board);
+      showTip(records[fileKey(c,L)]?'그때의 진술을 기록했다.':film?'네 장면이 한 저녁으로 이어졌다.':map?'“징이 빠진 자리까지 같군.” 다르작이 열쇠를 돌렸다.':'현장과 기록이 맞아떨어졌다.');
       board.classList.add('yr-replay');
       board.scrollIntoView?.({block:'nearest'});
       return still()?0:map||film?1600:550;

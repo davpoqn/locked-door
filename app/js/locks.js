@@ -68,7 +68,9 @@ G.Locks = (() => {
     const lab=third?G.Wave3Puzzles:second?G.Wave2Puzzles:G.WavePuzzles;
     const wave=third||second||lab?.page(G.Play.cur,L);
     const sheet=wave?.[2]||yellow?.[2];
-    if(sheet)classic=false;
+    // A saved return target may still ask for a pre-192 dial. Reopen its
+    // actual instrument with the same hand, preserving keyboard text entry.
+    if(sheet||classic&&L.type!=='text'&&G.Fieldwork?.modeOf(G.Play.cur,L))classic=false;
     // The two reordered finales retain all compatible picks from build 181.
     if(L.from181&&!s.sectionOrder){
       for(const key of ['hand','draft']){
@@ -137,6 +139,11 @@ G.Locks = (() => {
           G.Experience?.dial(body,coaching);
         }
         function objection(described){
+          const local=G.Wave2Puzzles?.objection?.(ownerAtOpen,L,described,previousTrial)||
+            G.WavePuzzles?.objection?.(ownerAtOpen,L,described,previousTrial,false,coaching?.tier);
+          if(local)return local;
+          const testimony=G.Wave3Puzzles?.objection?.(ownerAtOpen,L,described,previousTrial,coaching?.tier);
+          if(testimony)return testimony;
           const normal=contradiction(ownerAtOpen,L,described,mode,phys);
           // The first tier should point back to the case too, not encourage
           // probing one option at a time. Keep the two terse tiers unchanged.
@@ -330,7 +337,8 @@ G.Locks = (() => {
           // A restored full answer may predate direct play. Let its owner
           // explicitly confirm it instead of solving it as a side effect of opening.
           if(actions)actions.hidden=!desk.read();
-          root.querySelector('[data-classic]').onclick = () => {
+          const keyboard=root.querySelector('[data-classic]');
+          if(keyboard)keyboard.onclick = () => {
             if (solved) return;
             G.UI.hide();
             open(obj,true);
@@ -436,8 +444,11 @@ G.Locks = (() => {
             return;
           }
           const st = G.Play.cur.st;
-          s.wrong++; s.total++; st.wrong++;
-          if(s.total===1)G.Direction?.cue(G.Play.cur,'doubt');
+          const sign=JSON.stringify(attempt),repeat=!sheet && s.retryLast===sign;
+          if(!repeat){
+            s.wrong++; s.total++; st.wrong++;
+            if(s.total===1)G.Direction?.cue(G.Play.cur,'doubt');
+          }
           if(sheet){
             desk.reject();G.Save.persist();return;
           }
@@ -445,7 +456,6 @@ G.Locks = (() => {
           // An exact repeat is detectable from our own log. It does not
           // reveal whether this trial is closer than any other trial.
           const stuck = s.total >= 3;
-          const sign=JSON.stringify(attempt),repeat=s.retryLast===sign;
           s.retryLast=sign;
           let note = objection(described);
           if(repeat&&stuck&&(!coaching||coaching.tier<3))note+=' 같은 시도를 반복해도 새로 얻을 단서는 거의 없어요.';
@@ -454,7 +464,7 @@ G.Locks = (() => {
             const ans = String(L.answer);
             const S = [...val].filter((d, i) => d === ans[i]).length;
             const B = [...val].filter((d) => ans.includes(d)).length - S;
-            (s.history = s.history || []).push({ g: val, s: S, b: B });
+            if(!repeat)(s.history = s.history || []).push({ g: val, s: S, b: B });
             note = `덜컥. ${S}S ${B}B`;
           }
           if (G.Post?.isCase(G.Play.cur)) note = '시계에 적은 시각에서 준비 시간을 더하면 출발 시각이 될까요?';

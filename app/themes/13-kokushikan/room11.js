@@ -35,7 +35,10 @@ G.registerRoom('13-kokushikan', 11, {
     ...[[0.5, 1.5, 90, 'paul'], [0.5, 3.6, 90, 'ignatius'], [15.5, 1.5, -90, 'hosius'], [15.5, 3.6, -90, 'paul']].map(([x, z, r, s]) => ({ model: 'crypt-atlas', at: [x, z], rot: r, opts: { saint: s }, deco: true })),
     { id: 'mask', model: 'bali-mask', at: [3.0, 0], rot: 0, state: { pressed: '$tunnel' }, name: '마왕 발리 가면 문',
       look: '묘실 북쪽 벽의 붉은 목각 가면. 한쪽 눈 막대가 튀어나왔다. 이쪽에선 열리지 않는다 — 갱도 쪽에서 오는 문이다.',
-      looks: [{ if: '$tunnel', text: '갱도에서 나온 문 안쪽에 흔적이 넷. 문틀에 분필로 크게 K. 문짝에 바늘 두 개가 나란히 꽂혔고, 그 아래로 젖은 섬유가 U자로 늘어졌다 — Ü. 떨어진 빗장이 바닥에 S자 긁힘을 두 번 그었다 — SS. 노부코는 이 길로 나갔다.' }] },
+      looks: [
+        { if: '!$tunnel&!has:crestnote', text: '문은 건너편에서만 밀 수 있다. 도서실에 남겨 둔 일이 떠올랐다. 시즈코의 책상에서 홀바인 책의 여백을 마저 읽어 보자.' },
+        { if: '!$tunnel&has:crestnote', text: '도서실에서 옮겨 적은 메모가 있다. 열지 않는 방의 벽난로 앞에서 다시 읽어 보자.' },
+        { if: '$tunnel', text: '갱도에서 나온 문 안쪽에 흔적이 넷. 문틀에 분필로 크게 K. 문짝에 바늘 두 개가 나란히 꽂혔고, 그 아래로 젖은 섬유가 U자로 늘어졌다 — Ü. 떨어진 빗장이 바닥에 S자 긁힘을 두 번 그었다 — SS. 노부코는 이 길로 나갔다.' }] },
     { id: 'kobold', model: 'elemental-warning', at: [3.6, 0.5], y: 0.9, rot: 0, opts: { kind: 'kobold' }, if: '$tunnel', name: '네 번째 예고장',
       look: '가면 문 옆 돌턱에 끼워 둔 종이. ‘Kobold sich mühen’ — 땅의 정령이여 애써라. 넷째 정령. 그 위에 연필로: "K"',
       lock: {

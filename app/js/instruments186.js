@@ -101,7 +101,9 @@ G.Instruments186=(()=>{
           region.dataset.wall=lit?wall:'';
           G.Resonance?.project(c,region,lit,ray[0],wall==='남쪽 벽');
           buttons=[['왼쪽',()=>{p[0]=clamp(a-15,180)}],[lit?'불 끄기':'불 켜기',step(1,2)],['오른쪽',()=>{p[0]=clamp(a+15,180)}]];
-          if(pos&&lit)changes=[[0,pos]];stamp='자리 기록';
+          // The unhandled drawing starts at 15°, inside the sofa zone.
+          // Changing the light alone is not a measured position.
+          if(pos&&lit&&(a!==init[id][0]||draft[0]))changes=[[0,pos]];stamp='자리 기록';
           break;
         }
         case '15': {
@@ -228,7 +230,9 @@ G.Instruments186=(()=>{
             p[1]=clamp(Math.round(Math.hypot(x-72,y-56)*10),999);
           };
           buttons=[[axis?'방위로':'거리로',step(2,2)],['−',step(axis,axis?1000:360,-1)],['＋',step(axis,axis?1000:360)]];
-          changes=mark([angle,len].map(z=>String(z).padStart(3,'0')).join(''));stamp='축도 기록';break;
+          if(a!==init[id][0]||b!==init[id][1]||draft.some(Boolean))
+            changes=mark([angle,len].map(z=>String(z).padStart(3,'0')).join(''));
+          stamp='축도 기록';break;
         }
         case '08': {
           const j=a%21,x=60+10*j,offset=Math.abs(j-10);

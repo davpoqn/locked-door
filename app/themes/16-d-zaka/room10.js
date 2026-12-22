@@ -63,7 +63,7 @@ G.registerRoom('16-d-zaka', 10, {
       opts: { top: 'coat', topColor: '#d8ccae', bottom: 'pants', bottomColor: '#5c5048', hair: 'curly', hairColor: '#151312', height: 1.66 },
       name: '아케치 고고로', look: '국수를 후루룩 넘기며 주인 쪽은 보지도 않는다. "수첩의 순서대로 말을 걸어 보시오. 시시한 이야기일수록 좋소."',
       lock: {
-        id: 'talk', log: '종소리나 끓는 물 때문이 아니었다. 격자에선 국자가 멎고, 쪽문에선 눈이 돌아가고, 손님 이야기엔 앞치마를 움켜쥐었다.', type: 'digits', labels: ['첫째', '둘째', '셋째'], answer: '578', maxTries: 4, button: '아케치에게 속삭인다',
+        id: 'talk', need: { anySeen: ['memo', 'shujin'], say: '주인의 말을 듣거나 아케치가 적은 순서를 읽어 보자. 어느 대목에서 말이 끊겼나?' }, log: '종소리나 끓는 물 때문이 아니었다. 격자에선 국자가 멎고, 쪽문에선 눈이 돌아가고, 손님 이야기엔 앞치마를 움켜쥐었다.', type: 'digits', labels: ['첫째', '둘째', '셋째'], answer: '578', maxTries: 4, button: '아케치에게 속삭인다',
         prompt: '“솥을 보느라 뜸을 들인 말은 빼시오.” 잡담 중 일손이나 소음 탓으로 설명되지 않는 반응 셋을 작은 번호부터 적자.',
         then: { say: '아케치가 수첩을 덮는다. "그 사람이오."' },
       } },

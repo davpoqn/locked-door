@@ -54,7 +54,7 @@ G.registerRoom('04-injuu', 13, {
     { id: 'nikki', model: 'samukawa-nikki', at: [0.85, 3.92], y: 0.3305, rot: 180, opts: { open: true }, name: '내 낡은 일기장',
       look: '마지막 장을 펼쳤다. 펜으로는 내게 남은 기록을 옮기고, 연필로는 그때 내가 내린 결론을 쓴다. 언젠가 한 줄을 더 지워야 할지도 모른다.',
       lock: {
-        id: 'last', log: '시계와 창밖 얼굴은 시즈코의 증언뿐이다. 히라타는 실재했고 행방을 모른다. 편지와 관찰, 단추와 일기의 한 줄을 그녀에게 돌린 것은 내 가설이다.', type: 'choice', button: '마지막 장을 적는다',
+        id: 'last', need: { anySeen: ['report', 'diaryR', 'yukan'], say: '조사 결과나 그날 적은 글을 읽고, 직접 본 일부터 추리자.' }, log: '시계와 창밖 얼굴은 시즈코의 증언뿐이다. 히라타는 실재했고 행방을 모른다. 편지와 관찰, 단추와 일기의 한 줄을 그녀에게 돌린 것은 내 가설이다.', type: 'choice', button: '마지막 장을 적는다',
         conclusionTitle: '사무카와의 마지막 기록',
         aha: '펜으로 옮긴 세 줄은 남는다. 나머지 네 줄을 지우게 될 날이 올까?',
         sections: [

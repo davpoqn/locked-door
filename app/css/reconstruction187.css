@@ -16,7 +16,7 @@
 #modal .r187 svg:active{cursor:grabbing}
 #modal .r187-instruction,#modal .r187-results{padding:4px 6px;line-height:1.45;text-wrap:pretty}
 #modal .r187-results{color:#f5d495;min-height:1.5em}
-#modal .r187-observed{font-size:15px;line-height:1.56;margin-block:4px;color:#492f1c;word-break:keep-all;font-family:"Gowun Batang",Batang,serif}
+#modal .r187-observed{font-size:.9375rem;line-height:1.56;margin-block:4px;color:#492f1c;word-break:keep-all;font-family:"Gowun Batang",Batang,serif}
 #modal .r187-observed summary{min-height:38px;padding:8px;cursor:pointer;border-top:1px dashed #896840}
 #modal .r187-observed div{padding:0 8px 8px}
 #modal .r187 :is(.r187-actions,.r187-axes,.r187-adjust){display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;align-items:center}

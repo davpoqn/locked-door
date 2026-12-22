@@ -301,7 +301,9 @@ body:has(#modal.has-hand:not([hidden])) #held{visibility:hidden}
 .ev-board .journal-view .ev-paper>*{grid-area:auto;position:static;order:0}
 .ev-board .journal-view .ev-paper h3{margin:0;line-height:1.4}
 .ev-board .journal-view .ev-paper img{max-height:min(30dvh,230px)}
-.ev-board .journal-view .ev-paper article{min-height:0;overflow:auto;overscroll-behavior:contain}
+/* The photo, title and return control stay in the grid. The article
+   scrolls inside its allotted rows, including a linked clue at the end. */
+.ev-board .journal-view .ev-paper article{min-height:0;align-self:stretch;overflow:auto;overscroll-behavior:contain}
 .ev-board .journal-view .ev-paper article p{margin:5px 0;overflow:visible}
 .ev-board .journal-view .ev-paper article p .ko-sentence{background:none}
 .ev-board .journal-view .ev-paper button.ev-x{
@@ -451,6 +453,11 @@ body:has(#modal.has-hand:not([hidden])) #held{visibility:hidden}
 @media (orientation:landscape) and (min-width:510px){
   .hand-sheet.case-pages [data-sheet=items]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-content:start}
   .hand-sheet.case-pages [data-sheet=items][hidden]{display:none}
+  /* A notebook insert such as the four-column word-association ledger
+     needs the whole page after it opens. The closed list stays two-up. */
+  .hand-sheet.case-pages [data-sheet=items]>details[open]:has(table){
+    grid-column:1/-1;min-width:0
+  }
   .hand-sheet.case-pages [data-sheet=items] [role=status]{grid-column:1/-1}
   .hand-sheet.case-pages [data-sheet=items] [role=status]:empty{display:none}
 }

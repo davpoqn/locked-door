@@ -7,6 +7,52 @@
 #lib-count span:last-child{color:#f6d494}
 .hon-hint,.hon-result{border-block:1px solid #93755080;padding:12px 0;margin:0 0 14px;line-height:1.5;overflow-wrap:anywhere}
 .hon-hint small,.hon-result small,.hon-case small{display:block;font-size:13px;line-height:1.55}
+/* After a reveal the hint itself belongs on the first screen. Keep the
+   score and offer readable below it, above the unchanged action row. */
+#modal:has(#modal-body>.hon-hint){
+  padding-block:calc(env(safe-area-inset-top) + 5px) calc(env(safe-area-inset-bottom) + 5px);
+  padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))
+}
+#modal .modal-box:has(#modal-body>.hon-hint){max-height:100%;min-width:0}
+#modal .modal-box:has(#modal-body>.hon-hint) .modal-head{min-height:50px;flex-shrink:0}
+#modal .modal-box:has(#modal-body>.hon-hint) .modal-head button{min-height:44px;margin-block:0}
+#modal #modal-body:has(>.hon-hint){overflow-anchor:none}
+#modal #modal-body>.hon-hint{
+  word-break:keep-all;overflow-wrap:normal;text-wrap:balance;line-height:1.48;
+  padding-block:7px;margin-block:0 8px
+}
+#modal #modal-body>.hon-hint small{line-height:1.55;margin-top:4px;word-break:keep-all}
+#modal #modal-body:has(>.hon-hint+.fragment){
+  display:flex;flex-direction:column;gap:8px;overflow-y:auto;
+  overscroll-behavior:contain;scroll-padding-block:6px;min-height:0
+}
+#modal #modal-body:has(>.hon-hint+.fragment)>*{flex:none;min-width:0;max-width:100%;margin-block:0}
+#modal #modal-body:has(>.hon-hint+.fragment)>.hon-hint{order:1}
+#modal #modal-body:has(>.hon-hint+.fragment)>.shop-note{order:2}
+#modal #modal-body:has(>.hon-hint)>.shop-note{
+  line-height:1.58;word-break:keep-all;background-image:none!important;color:#5d503e
+}
+@media (orientation:portrait) and (max-height:660px){
+  #modal .modal-box:has(#modal-body>.hon-hint) .modal-head{padding-block:3px}
+  #modal #modal-body:has(>.hon-hint){padding:8px 12px 12px;line-height:1.5}
+  #modal .modal-box:has(#modal-body>.hon-hint) #modal-actions:has(button:nth-child(2):last-child){
+    display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:6px;padding:7px 8px 10px
+  }
+  #modal .modal-box:has(#modal-body>.hon-hint) #modal-actions button{
+    padding:7px 4px;min-height:44px;min-width:0;white-space:normal;word-break:keep-all;line-height:1.45
+  }
+}
+@media (orientation:landscape) and (max-height:480px){
+  #modal .modal-box:has(#modal-body>.hon-hint){width:min(820px,100%)}
+  #modal #modal-body:has(>.hon-hint){padding:8px 12px 14px;line-height:1.48}
+  #modal #modal-body:has(>.hon-hint)>.fragment{padding-block:1px}
+  #modal #modal-body:has(>.hon-hint)>.fragment :is(h4,p){
+    line-height:1.48;margin-block:0;background-image:none!important
+  }
+  #modal #modal-body:has(>.hon-hint)>.fragment h4{margin-bottom:3px}
+  #modal .modal-box:has(#modal-body>.hon-hint) .modal-head{padding-block:3px}
+  #modal .modal-box:has(#modal-body>.hon-hint) #modal-actions{flex:none;padding-block:4px 7px}
+}
 .hon-result{display:grid;grid-template-columns:66px 1fr;align-items:center;gap:12px}
 .hon-result strong{font-size:16px}
 .hon-seal{border:4px double currentColor;color:#a7281b;transform:rotate(-13deg);width:64px;height:64px;display:grid;place-items:center;border-radius:50%;font:900 21px "Gowun Batang",serif;box-shadow:inset 0 0 0 2px #a7281b35}

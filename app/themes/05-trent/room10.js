@@ -79,7 +79,7 @@ G.registerRoom('05-trent', 10, {
         { label: '전조등의 카바이드 통을 연다', if: '!car.lamps', set: 'car.lamps', say: '전조등 아래 카바이드 통의 뚜껑을 돌려 열었다.' },
       ],
       lock: {
-        id: 'depart', log: '밤길 84마일에 4시간 12분이면 시속 20마일. 126마일에는 6시간 18분이 든다. 0시 12분이면 마틴이 자리를 뜨기 18분 전이다.', type: 'digits', labels: ['시', '시', '분', '분'], answer: '0012', maxTries: 3, button: '수첩에 셈한다',
+        id: 'depart', need: { proof: 'has:carlog', say: '자동차에서 운행 수첩을 꺼내자. 밤길을 달린 기록이 필요하다.' }, log: '밤길 84마일에 4시간 12분이면 시속 20마일. 126마일에는 6시간 18분이 든다. 0시 12분이면 마틴이 자리를 뜨기 18분 전이다.', type: 'digits', labels: ['시', '시', '분', '분'], answer: '0012', maxTries: 3, button: '수첩에 셈한다',
         prompt: '마틴이 계단을 지킬 때 이미 길에 올랐을까? 밤길 기록을 적용해 호텔에 아침 6시 30분까지 닿을 마지막 출발 시각을 적자. 24시간제 네 자리다.',
       } },
     { id: 'book', model: 'road-guide-book', at: [6.1, 2.0], y: 0.9, rot: -90, name: '도로 안내서',

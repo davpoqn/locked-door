@@ -76,3 +76,127 @@
 @media(prefers-reduced-motion:no-preference){
   #modal.wave-lab .wp-tool button:active{box-shadow:inset 0 2px 4px #362d1950}
 }
+
+/* Reference stamps stay together across the width of the loose leaf. */
+#modal.wave-lab .wp-sheet[data-model=slip] .wp-tool>.wp-pieces{
+  grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(100%,4.25rem),1fr));gap:4px
+}
+#modal.wave-lab .wp-sheet[data-model=slip] .wp-tool>.wp-pieces button{min-height:44px;white-space:nowrap}
+
+/* The text controls use the same map positions as touch. */
+#modal.wave-lab .wp-part:has(.wp-pieces,.wp-month) summary {
+  padding:9px 6px;border-bottom:1px solid #af9870;cursor:pointer
+}
+#modal.wave-lab .wp-pieces {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.4rem),1fr));
+  gap:5px;padding:5px 0
+}
+#modal.wave-lab .wp-sheet :is(.wp-month,.wp-pieces) button[aria-pressed=true] {
+  background:#224e46;color:#faedc8;box-shadow:inset 0 -3px #c69054
+}
+#modal.wave-lab .wp-sheet[data-model=sailing] .wp-month {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px
+}
+
+/* The board and the action strip stay outside the answer scrollport.
+   Local paper covers the two edge shadows as each end comes into view. */
+#modal.wave-lab .wp-tool button{scroll-margin-block:4px;touch-action:pan-y}
+#modal.wave-lab .wp-tool button :is(span,b){min-width:0;max-width:100%}
+#modal.wave-lab #modal-body{overflow-anchor:none}
+@media (orientation:landscape) and (max-height:540px){
+  #modal.wave-lab .modal-head{padding-block:2px}
+  #modal.wave-lab #modal-actions{padding:3px 8px 6px}
+  #modal.wave-lab #modal-body{padding:3px 8px;min-width:0}
+  #modal.wave-lab #modal-body>.wp-sheet {
+    min-height:0;min-width:0;padding:0;column-gap:11px;
+    grid-template-columns:minmax(0,1fr) minmax(0,min(47%,86vh))
+  }
+  #modal.wave-lab .wp-column{
+    min-height:0;max-height:100%;box-sizing:border-box;padding:3px 3px 6px;
+    overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:4px;
+    background:
+      linear-gradient(#f2ebda 35%,transparent) center top/100% 18px no-repeat local,
+      linear-gradient(transparent,#f2ebda 65%) center bottom/100% 18px no-repeat local,
+      linear-gradient(#62441d35,transparent) center top/100% 6px no-repeat scroll,
+      linear-gradient(transparent,#62441d35) center bottom/100% 6px no-repeat scroll;
+  }
+  #modal.wave-lab .wp-tool{margin-top:5px}
+  #modal.wave-lab .wp-copy .wp-notice{margin-top:2px}
+  #modal.wave-lab .wp-copy .wp-readout{margin-top:4px;padding-block:2px}
+  #modal.wave-lab .wp-sheet[data-model=fold] .wp-slot:nth-child(n+3){
+    grid-column:1/-1;flex-flow:row wrap;align-items:center;gap:2px 8px
+  }
+}
+/* A short phone still needs the whole height of the left leaf. Dock the
+   actions under the instrument, in their own track. There is no layer over
+   the answers, even when a button needs two lines at larger type sizes. */
+@media (orientation:landscape) and (min-width:510px) and (max-height:540px){
+  #modal.wave-lab .modal-box:has(.wp-sheet .wp-board:not([hidden])):not(:has(.lock-msg:not(:empty))){
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,min(48%,90vh));
+    grid-template-rows:auto minmax(0,1fr) auto;column-gap:7px;
+    grid-template-areas:"head head" "inputs board" "inputs commands"
+  }
+  @supports selector(:has(*)){
+    #modal.wave-lab .modal-head{grid-area:head}
+    #modal.wave-lab #modal-body:has(.wp-sheet .wp-board:not([hidden])):not(:has(.lock-msg:not(:empty))),
+    #modal.wave-lab #modal-body:not(:has(.lock-msg:not(:empty)))>.wp-sheet:has(.wp-board:not([hidden])){
+      display:contents;overflow:visible
+    }
+    #modal.wave-lab .wp-sheet:has(.wp-board:not([hidden])) .wp-column{
+      grid-area:inputs;align-self:center;width:100%;max-height:100%;
+      padding:6px 4px 9px 8px;scroll-padding-block:7px
+    }
+    #modal.wave-lab .wp-sheet .wp-board:not([hidden]){
+      grid-area:board;padding:7px 9px 6px 3px;box-sizing:border-box
+    }
+    #modal.wave-lab #modal-actions{
+      grid-area:commands;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+      gap:5px;padding:4px 8px 7px 2px
+    }
+    #modal.wave-lab #modal-actions button{padding-inline:3px}
+    #modal.wave-lab #modal-actions button:only-child{grid-column:1/-1}
+  }
+}
+
+/* Each paper control is a native disclosure. Let the entire summary take
+   the tap, including the current value, and keep a clear keyboard outline. */
+#modal.wave-lab .wp-tool .wp-part{min-width:0;scroll-margin-block:5px}
+#modal.wave-lab .wp-tool .wp-part>summary{
+  min-height:44px;box-sizing:border-box;line-height:1.42;
+  padding:9px 6px!important;color:#463620;border-bottom:1px solid #b6a07c!important;
+  text-wrap:wrap;touch-action:pan-y;scroll-margin-block:6px
+}
+#modal.wave-lab .wp-tool .wp-part>summary::marker{color:#815731}
+#modal.wave-lab .wp-part>summary::-webkit-details-marker{color:#815731}
+#modal.wave-lab .wp-part>summary b{color:#194c47;display:inline-block;max-width:100%;vertical-align:baseline}
+#modal.wave-lab .wp-part[open]>summary{background:#ead9b6;box-shadow:inset 3px 0 #87623d}
+#modal.wave-lab .wp-part>summary:focus-visible{outline:2px solid #275956;outline-offset:-2px}
+#modal.wave-lab .wp-tool:has(.wp-part){row-gap:2px;padding-bottom:3px}
+#modal.wave-lab .wp-tool .wp-part>div button{height:auto;line-height:1.4}
+/* Leave a thumb's width at the foot of the unfolded section. On the
+   first move the readout above it gains a line, consuming this slack. */
+#modal.wave-lab .wp-sheet:has(.wp-readout:empty) .wp-tool:has(.wp-part[open]:last-child){
+  padding-bottom:calc(1.7em + 17px)
+}
+/* The first assignment adds a two-line location note on narrow columns.
+   Allow a full swipe past the last pair before that note is inserted. */
+#modal.wave-lab .wp-sheet[data-model=post]:has(.wp-readout:empty) .wp-tool:has(.wp-part[open]:last-child){
+  padding-bottom:calc(3.4em + 18px)
+}
+@media (orientation:landscape) and (max-height:360px){
+  /* Keep room for a wrapped value before a tap so the chosen option
+     does not jump below the scrollport as the heading is updated. */
+  #modal.wave-lab .wp-tool .wp-part[open]>summary{
+    padding-block:4px!important;min-height:max(44px,calc(2.72em + 10px));line-height:1.36;align-content:center
+  }
+  #modal.wave-lab .wp-sheet[data-model=mantel] .wp-part[open]>summary b{display:block}
+  #modal.wave-lab .wp-tool .wp-part>div{grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr))!important}
+  #modal.wave-lab .wp-sheet[data-model=script] .wp-tool .wp-part>div{
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))!important
+  }
+}
+/* The keyring's last group contains a long, unbreakable place name.
+   Size the grid against the label, including when only text is enlarged. */
+#modal.wave-lab .wp-sheet[data-model=keyring] .wp-tool .wp-part>div{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))!important
+}

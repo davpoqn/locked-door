@@ -71,7 +71,7 @@ HIGUCHI HIGUCHI HIGUCHI HIGU…</div>
       look: '오늘 치 수출 송장의 합계를 옮겨 적는 칸만 비어 있다. "주판 그대로 장부에 옮겨 적고 퇴근하게." 계장의 말이다.',
       looks: [{ if: 'books_done', text: '합계 칸에 ‘금 일천오백이십팔 엔’을 적고 도장을 찍었다. 장부를 덮었다.' }],
       lock: {
-        id: 'books', log: '왼쪽부터 천, 백, 십, 일의 자리다. 1,528엔을 적고서야 책상을 떠날 수 있었다.', type: 'digits', labels: ['천', '백', '십', '일'], answer: '1528', maxTries: 3, button: '합계를 적는다',
+        id: 'books', need: { anySeen: ['soro'], say: '책상에 놓인 주판을 읽고 출납장에 옮기자. 어느 쪽이 일의 자리일까?' }, log: '왼쪽부터 천, 백, 십, 일의 자리다. 1,528엔을 적고서야 책상을 떠날 수 있었다.', type: 'digits', labels: ['천', '백', '십', '일'], answer: '1528', maxTries: 3, button: '합계를 적는다',
         prompt: '같이 나가려면 마감을 서둘러야겠다. 주판에 남은 합계를 엔으로 읽어 출납장에 옮기자.',
         then: { set: 'books_done', say: '장부를 덮었다. 계장이 모자를 집어 들며 "수고했네" 한다. 창가의 타자 소리는 아직 그치지 않았다.' },
       } },

@@ -90,7 +90,7 @@ G.registerRoom('02-leavenworth', 6, {
     { id: 'gryce', model: 'common:person', at: [3.3, 3.4], rot: -90, opts: { top: 'coat', topColor: '#3d3830', bottomColor: '#2e2b28', scarf: true, hair: 'short', hairColor: '#6b5a48', height: 1.72 }, name: '그라이스 형사',
       look: '그라이스 형사가 잉크병 뚜껑을 열었다 닫았다 한다. “한나가 쥐고 있던 고백서 말이오. 모서리를 잘라 스탬프는 없앴지. 헌데 가위로도 지우지 못한 게 있소.”',
       lock: {
-        id: 'paper', log: '고백서 첫 줄은 원래 다섯째다. 결함은 일곱째와 열여섯째. 넷째 묶음의 붙은 장을 떼어 다시 세니 열째 묶음에서만 한 장이 모자랐다.', type: 'digits', button: '감정 결과를 적는다', labels: ['묶음 십', '묶음 일', '원래 줄 십', '원래 줄 일'], answer: '1007', maxTries: 3,
+        id: 'paper', need: { proof: 'q.lines&q.recount', say: '원고 용지의 장수를 다시 세고 램프에 비춰 보자. 종이마다 줄이 같은가?' }, log: '고백서 첫 줄은 원래 다섯째다. 결함은 일곱째와 열여섯째. 넷째 묶음의 붙은 장을 떼어 다시 세니 열째 묶음에서만 한 장이 모자랐다.', type: 'digits', button: '감정 결과를 적는다', labels: ['묶음 십', '묶음 일', '원래 줄 십', '원래 줄 일'], answer: '1007', maxTries: 3,
         prompt: '“줄만 맞으면 그만일까?” 모자란 묶음과 희미한 괘선의 원래 줄 번호를 차례로 적자. 각각 두 자리로 쓰고, 한 자리면 앞에 0을 붙인다.',
       } },
   ],

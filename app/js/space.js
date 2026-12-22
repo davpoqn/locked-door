@@ -252,9 +252,14 @@ G.Space = (() => {
     if(!e?.interactive||!e.visible||e.behindDoor||!entries.includes(e)||!e.group.visible)return;
     const x=FP.stand.x,z=FP.stand.z;
     if(!canReach(e,x,z,FP_REACH))return;
-    if(point&&floorDetail(e)){
+    if(point){
       const p=roomG.worldToLocal(point.clone());
-      if(Math.hypot(p.x-x,p.z-z)>FP_REACH)return;
+      const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);
+      // A note and a trail need the actual point under the finger. A large
+      // piece of furniture is still reachable at its near edge. In either
+      // case a partition cannot be bypassed via a nearer corner of its box.
+      if((floorDetail(e)||e.def.kind==='hand')&&d>FP_REACH)return;
+      if(!armClear(x,z,dx,dz,d))return;
     }
     return {e,point};
   }
@@ -315,7 +320,7 @@ G.Space = (() => {
     if(at.behind)return true;
     if(t.e.p.model==='common:person'){
       const front=pickAt(at.x,at.y,true).e;
-      return front&&front!==t.e&&front.def.kind==='wall';
+      return front&&front!==t.e&&(front.def.kind==='wall'||opaqueTrim.has(front.p.model));
     }
     const hit=pickAt(at.x,at.y);
     return hit.e!==t.e||!!bareSurface(hit);
@@ -345,6 +350,7 @@ G.Space = (() => {
     if(frozen||G.Menu?.isOpen||G.UI.blocking()){
       cancelGesture?.();
       if(obs.home)stopApproach();
+      if(G.Input.stickHeld?.())G.Input.clear();
       if(obs.moving||FP.walkAmp){G.Input.clear();endWalk();FP.walkAmp=0}
       return;
     }
@@ -414,7 +420,7 @@ G.Space = (() => {
       // A lock tag may briefly outlive the view that produced it. A wall
       // between us and the lock must invalidate that old contact too.
       if(!label.visible||!label.group.visible||!label.interactive||label.behindDoor||!entries.includes(label))return {id:null};
-      if(label.p.lock&&label!==near&&!canReach(label,FP.stand.x,FP.stand.z,Infinity))return {id:null};
+      if(!canReach(label,FP.stand.x,FP.stand.z,Infinity))return {id:null};
       const point=labelSurface(label);
       return point?{id:label.id,e:label,point}:{id:null};
     }
@@ -426,6 +432,7 @@ G.Space = (() => {
     if(ground)return {id:'@floor',x:ground.x,z:ground.z};
     const hit=pickTap(x,y,raw),e=hit.e;
     if(!e?.interactive||!e.visible||!e.group.visible||e.behindDoor)return {id:null};
+    if(!canReach(e,FP.stand.x,FP.stand.z,Infinity))return {id:null};
     return {id:e.id,e,point:hit.point};
   }
   function touchPulse(x,y){
@@ -635,6 +642,9 @@ G.Space = (() => {
     };
     window.addEventListener('blur',abandon);
     cancelGesture=()=>{if(pts.size||tracked.size)abandon()};
+    window.addEventListener('pagehide',interruptField);
+    window.addEventListener('orientationchange',interruptField);
+    window.screen?.orientation?.addEventListener?.('change',interruptField);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)abandon()});
     canvas.addEventListener('lostpointercapture',e=>{if(pts.has(e.pointerId)||tracked.has(e.pointerId))abandon()});
     canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') FP.mouse = null; });
@@ -818,6 +828,7 @@ G.Space = (() => {
       // First entry only. Preserve both the old save's exact footprint and
       // a returning player's camera. Reframe narrow passages along the path.
       const introView={
+        '7.11':[9,9,-3.647,.32],
         '0.1':[.9,3.3,-.54,-.32],
         '1.1':[5.65,14.32,-.43,-.185],
         '1.5':[3.8,4.5,0.4887,-0.3316],
@@ -1406,8 +1417,16 @@ G.Space = (() => {
       case '0.1.letter':g.position.set(2.55,.875,1.75);break; // on top of the ledger
       case '1.1.astra3':if(e.p.model==='common:astra-pot')g.position.x-=1.01;break;
       case '1.4.mat':g.scale.set(.84,1,.84);break;
+      case '1.4.hand':case '1.4.bwall':g.position.x-=.012;break; // wallpaper face
       case '1.4.soot':g.position.y=.012;break;  // above the woven rug
       case '1.9.r2':case '1.9.r0':g.position.y=.031;break;
+      case '1.9.m6':g.position.y=.034;break;
+      case '1.9.pr2':case '1.9.pr6':g.position.y=.029;break;
+      case '1.9.r6':g.position.y=.021;break;
+      case '4.1.kake':case '4.13.map':case '16.4.uchiwa':g.position.y=.051;break;
+      case '4.9.gloves':g.position.y=.511;break; // chair cushion
+      case '4.12.kushi':case '4.12.map':g.position.y=.013;break;
+      case '4.12.henso':g.position.set(1.38,.014,2.52);break; // clear the stair
       case '2.1.pdoor':case '4.6.door':{
         // Opaque scenic backdrops close an otherwise open, connected passage
         // when viewed at eye level. Keep the real door, jamb and curtain.
@@ -1472,8 +1491,14 @@ G.Space = (() => {
         }
         break;
       case '8.5.tatami':g.scale.z=.91;g.position.z-=.117;break; // expose the entry sill
+      case '8.8.shiki':g.position.set(1.82,.072,2.33);break; // cushion
+      case '11.3.kutsu':g.position.z=1.68;break; // in front of the veranda
+      case '16.8.nukarumi':g.position.z=4.964;g.scale.z=.65;break; // between drain and gate
       case '9.9.wills':g.position.y=.675;break;
       case '10.3.astra0':g.position.set(3.17,0,2.62);break;
+      // Keep the sample on the gallery, just inside the bent railing and
+      // reachable from the free stretch beside the lighthouse keeper.
+      case '10.7.knotspot':g.position.set(3.342,0,4.636);g.rotation.y=.32;break;
       case '10.3.glass':g.scale.set(.62,1,.63);g.position.z+=.19;g.position.y=.034;break;
       // Keep the hand axe in the same dark corner, visible from the aisle
       // beside Azumaya. Its appearance still depends on placing the candle.
@@ -1527,6 +1552,7 @@ G.Space = (() => {
       case '17.9.yohaku':case '17.9.bouten':g.position.y=.0535;break;
       case '17.9.satsu':g.position.z=1.25;g.position.y=.052;break;
       case '18.3.dust':g.position.x+=.39;break;
+      case '19.1.tray':g.position.y=.0285;break; // above the terrazzo finish
       case '19.3.tokei':g.position.set(.35,.219,2.18);break;
     }
     if(room.theme==='14-main'&&G.Play.cur?.n===1){
@@ -1791,10 +1817,24 @@ G.Space = (() => {
     return clamp(Math.max(60, want), 60, 96);
   }
 
+  // Cancel an unfinished touch or delayed contact at its source. An already
+  // open investigation retains its home pose until the player closes it.
+  function interruptField(){
+    if(!room||!obs.active)return;
+    G.Input.clear();
+    cancelGesture?.();
+    if(obs.home&&obs.phase!=='reading')stopApproach();
+    if(obs.moving)endWalk();
+    FP.walkAmp=0;
+    FP.mouse=null;aimE=near=null;FP.pickAt=-1e6;
+  }
   function resize() {
     if (!renderer) return;
     const r = canvas.parentElement.getBoundingClientRect();
-    if(Math.abs(camera.aspect-r.width/Math.max(1,r.height))>.001)cancelGesture?.();
+    if(Math.abs(camera.aspect-r.width/Math.max(1,r.height))>.001){
+      if(obs.active)interruptField();
+      else cancelGesture?.();
+    }
     renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false);
     camera.aspect = r.width / Math.max(1, r.height);
     camera.fov = fpMode() ? fpFov(camera.aspect) : 34;
@@ -1840,6 +1880,9 @@ G.Space = (() => {
     const dx = clamp(x,b.min.x,b.max.x)-x, dz = clamp(z,b.min.z,b.max.z)-z;
     const d = Math.hypot(dx,dz);
     if (d > range) return false;
+    return armClear(x,z,dx,dz,d);
+  }
+  function armClear(x,z,dx,dz,d) {
     if (d < .03 || !wallBoxes.length) return true;
     armRay.origin.set(x,.85,z);
     armRay.direction.set(dx/d,0,dz/d);
@@ -2301,6 +2344,9 @@ G.Space = (() => {
   function entryOf(m) { while (m) { if (m.userData && m.userData.spaceEntry) return m.userData.spaceEntry; m = m.parent; } return null; }
   const flat = (e) => e.box.max.y - e.box.min.y < 0.12 && e.def.kind !== 'wall';
   // 가장 가까운 것을 고르되, 바로 뒤(12 cm 안)에 단서 소품이 있으면 그것을 고른다(벽지 위 손자국 등).
+  // Opaque trim on top of a usable surface. A support can help pick a
+  // small object on it, but the reverse must not look through the trim.
+  const opaqueTrim=new Set(['koya-bari','denki-kasa','zabuton','seiro','dobu-ita','dozo-kaidan','hedge-ditch','tower-wall']);
   function pickAt(clientX, clientY, frontOnly=false) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
@@ -2346,6 +2392,7 @@ G.Space = (() => {
         // A finish (e.g. wallpaper with a handprint) is decorative. Only
         // a real wall mesh must stop even the short surface picking ray.
         if(obs.active&&m.userData.wall)break;
+        if(obs.active&&opaqueTrim.has(found.e.p.model))break;
         // 변소 옆 부잔교를 눌렀을 때 바닥 아래 장선까지 조사하지 않는다.
         if(obs.active&&found.e.p.model==='hatchakujo'&&e?.p.model==='benjo-ana')break;
         if(obs.active&&found.e.p.model==='shoji-pair'&&e?.p.model==='ageita-floor')break;
@@ -2416,6 +2463,7 @@ G.Space = (() => {
     return chosen;
   }
   function pickTap(x,y,c=pickAt(x,y)){
+    if(obs.active&&c.e?.p.deco&&opaqueTrim.has(c.e.p.model))return c;
     if(!c.e&&c.x===undefined)return c;
     const small=smallTarget(x,y,c);
     if(small)return small;
@@ -3086,6 +3134,7 @@ G.Space = (() => {
       const pt = FP.mouse && !FP.drag ? FP.mouse : { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       const hit = G.UI.blocking() || FP.drag || (FP.blend > 0.02 && FP.blend < 0.98) ? {} : pickAt(pt.x, pt.y);
       near = hit.e && !hit.e.p.finish ? hit.e : (FP.ap && hit.e === FP.ap.e ? hit.e : null);
+      if(obs.active&&near&&!canReach(near,FP.stand.x,FP.stand.z,Infinity))near=null;
       if(!FP.target&&aimE?.visible&&canReach(aimE,FP.stand.x,FP.stand.z,FP_REACH))near=aimE;
       // 책상 앞에서는 시선 정중앙의 먼 의자보다 바로 아래의 책상이 우선이다.
       if (!obs.active&&!near?.interactive && !G.UI.blocking() && !FP.drag && !FP.mouse && !FP.ap) {

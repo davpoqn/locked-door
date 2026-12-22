@@ -33,9 +33,9 @@
       { model: 'namdaemun', at: [8.0, 0.0], rot: 0, scale: 0.35, deco: true },
       { model: 'jeoncha-gwedo', at: [8.0, 11.0], rot: 0, deco: true },
       { id: 'signal', model: 'gostop-singhogi', at: [8.0, 8.0], rot: 0, opts: { state: 'go' }, name: '‘고오·스톱’ 신호기',
-        look: '교통순경이 손으로 돌리는 STOP/GO 표지판 기둥. 순경의 수첩에 신호 주기가 적혀 있다. ‘남북 GO 40초, 동서 GO 40초. 한 바퀴 80초.’',
+        look: '교통순경이 손으로 돌리는 STOP/GO 표지판 기둥. 순경의 수첩에 신호 주기가 적혀 있다. ‘남북 GO와 동서 GO를 번갈아 보일 것. 양쪽에 같은 시간을 주되 한 바퀴는 80초.’',
         lock: {
-          id: 'wait', log: '남북 차가 서는 동안 동서가 GO다. 40초 동안 경찰은 앞차 곁에서 벌어진 일을 볼 수 없었다.', type: 'digits', labels: ['십', '일'], answer: '40', maxTries: 3, button: '셈한다',
+          id: 'wait', need: { anySeen: ['driver', 'cop'], say: '운전수나 교통순경에게 신호가 바뀌던 순간을 물어보자.' }, log: '남북 차가 서는 동안 동서가 GO다. 40초 동안 경찰은 앞차 곁에서 벌어진 일을 볼 수 없었다.', type: 'digits', labels: ['십', '일'], answer: '40', maxTries: 3, button: '셈한다',
           prompt: '택시가 지나자 남북 신호가 STOP으로 바뀌었다. 경찰차가 다시 움직이기까지 놓친 시간은 몇 초였나?',
           then: { set: 'w40', say: '40초. 동서 GO가 한 번 지나는 동안이다. 택시는 그 사이 천천히 달려도 세브란스 앞까지 간다. 경찰차의 눈이 비는 40초.' },
         } },

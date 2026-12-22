@@ -85,7 +85,7 @@ G.registerRoom('05-trent', 9, {
       id: 'wire', model: 'oxford-telegram', at: [1.4, 3.0], y: 0.78, rot: 180, name: '회신료 선불 전보 용지',
       look: '우체국 전보 용지. 옥스퍼드 칼리지의 펠로로 있는 오랜 친구(연극광이다)에게 회신료 선불로 친다. 위장자에게 꼭 필요했던 재주를 이 방의 주인이 가졌는지 묻는다.',
       lock: {
-        id: 'telegram', log: '닦은 리볼버와 같은 구경의 총이 또 있다. 총보다 사진이 먼저다. 옥스퍼드 무대에 섰던 마로의 연기 경력, ACTING을 물었다.', type: 'text', labels: ['1', '2', '3', '4', '5', '6'], answer: 'ACTING', maxTries: 3, button: '전보를 친다',
+        id: 'telegram', need: { anySeen: ['photo'], say: '전보에 넣을 말이 하나 비었다. 마로가 젊을 때 찍은 사진을 살펴보자.' }, log: '닦은 리볼버와 같은 구경의 총이 또 있다. 총보다 사진이 먼저다. 옥스퍼드 무대에 섰던 마로의 연기 경력, ACTING을 물었다.', type: 'text', labels: ['1', '2', '3', '4', '5', '6'], answer: 'ACTING', maxTries: 3, button: '전보를 친다',
         prompt: '<i>Please wire John Marlowe’s record in connection with ______ at Oxford. Reply paid. Trent.</i><br>누더기 군복 사진을 보고 떠올린 재주를 영어 여섯 글자로 묻자.',
       } },
   ],

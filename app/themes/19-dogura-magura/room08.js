@@ -60,7 +60,7 @@ G.registerRoom('19-dogura-magura', 8, {
     { id: 'reizou', model: 'cold-storage-drawers', at: [3.64, 9.1], rot: 180, state: { unlocked: 'reizou_open', open: 'reizou_open' }, name: '냉장 서랍',
       look: '지하 냉장실의 흰 페인트 큰 서랍들. 칸마다 번호와 맹꽁이자물쇠. 꼬리표의 시체 번호는 장부와 같다. 7번 칸만 꼬리표가 없다.',
       lock: {
-        id: 'reizou', log: '413 다음이 415다. 빠진 414와 찢긴 장의 ‘…14 / 7…’을 잇자 꼬리표 없는 7번 칸이 남는다. 열어 보니 비었다.', type: 'choice', labels: ['장부에서 빠진 번호', '그 번호가 들어 있던 칸'],
+        id: 'reizou', need: { anySeen: ['daicho'], say: '시체 대장을 펼쳐 보자. 앞뒤 장에 적힌 번호가 이어지는가?' }, log: '413 다음이 415다. 빠진 414와 찢긴 장의 ‘…14 / 7…’을 잇자 꼬리표 없는 7번 칸이 남는다. 열어 보니 비었다.', type: 'choice', labels: ['장부에서 빠진 번호', '그 번호가 들어 있던 칸'],
         slotOptions: [['412', '414', '415', '423'], ['3번', '5번', '7번', '9번']],
         answer: ['414', '7번'], maxTries: 3, button: '자물쇠를 푼다',
         prompt: '장부를 새로 쓴 쪽과 찢긴 앞 장을 맞대자. 사라진 번호는 무엇이며 그 몸이 누웠던 자리는 몇 번 칸일까?',

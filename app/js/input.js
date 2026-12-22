@@ -114,7 +114,8 @@ G.Input = (() => {
     owner=null; sx=sy=0;
     stick.classList.remove('held');
     stick.firstElementChild.style.transform='';
-    if(stick.hasPointerCapture?.(id))stick.releasePointerCapture(id);
+    // A cancelled iOS contact can disappear between the two capture calls.
+    try{if(stick.hasPointerCapture?.(id))stick.releasePointerCapture(id)}catch{}
   }
   function steer(ev){
     if(owner!==ev.pointerId)return;
@@ -144,6 +145,10 @@ G.Input = (() => {
       window.addEventListener(type,ev=>{if(ev.pointerId===owner)release()},true);
     }
     window.addEventListener('resize',release);
+    // Rotation can be reported long before the viewport resizes. A page
+    // restored from the back/forward cache must start with neutral axes.
+    window.addEventListener('orientationchange',clear);
+    window.screen?.orientation?.addEventListener?.('change',clear);
     window.addEventListener('pagehide',clear);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
   }

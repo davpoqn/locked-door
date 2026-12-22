@@ -37,7 +37,7 @@ JOHN HOWARD — … — STOURBRIDGE
       look: '호두나무 글쓰기 책상에 가죽 상판. 탁상 등은 없다. 벽의 가스등 하나가 서재를 밝힌다.',
       looks: [{ if: 'word', text: '쪽지의 낱말: CRISTAL. 크리스털의 속을 파내라.' }],
       lock: {
-        id: 'word', log: 'CRISTAL. 수정의 속을 파 달라는 주문이다. 빛이 고르게 지나던 마개와는 어떻게 맞을까?', type: 'text', labels: ['1', '2', '3', '4', '5', '6', '7'], answer: 'CRISTAL', maxTries: 4, button: '지워진 낱말을 채운다',
+        id: 'word', need: { proof: 'has:note6&has:invoice', say: '글자만으로는 빈칸을 메울 수 없다. 버린 종이와 태우다 남은 종이를 나란히 놓아 보자.' }, log: 'CRISTAL. 수정의 속을 파 달라는 주문이다. 빛이 고르게 지나던 마개와는 어떻게 맞을까?', type: 'text', labels: ['1', '2', '3', '4', '5', '6', '7'], answer: 'CRISTAL', maxTries: 4, button: '지워진 낱말을 채운다',
         prompt: '« Évidez le ███████ à l’intérieur… » 무엇의 속을 파라는 주문일까? 휴지통 쪽지의 얼룩 아래 일곱 글자를 되살리자.',
         then: { set: 'word', say: 'CRISTAL. 도브레크는 크리스털의 속을 파내 아무도 의심하지 못할 빈 곳을 만들라고 누군가에게 주문했다.' },
       } },

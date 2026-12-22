@@ -100,6 +100,9 @@ body:has(#modal:not([hidden]),#inspect:not([hidden]),#hud-menu:not([hidden])) #p
   #modal.mail04:is(.mail-view,.mail-notes,.mail-drawer) #modal-body .mail-instruction{
     align-self:center;padding-bottom:58px;margin:0!important
   }
+  /* Space for the full direction phrase beside the enlarged ticket. */
+  #modal.mail04.mail-view .modal-box{grid-template-columns:minmax(0,1fr) minmax(187px,34%)}
+  #modal.mail04.mail-view #modal-body{grid-template-columns:minmax(0,1fr) minmax(177px,33%)}
   #modal.mail04 .mail-ticket{height:100%;min-height:215px}
   #modal.mail04.mail-end #modal-body{
     display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;column-gap:12px;

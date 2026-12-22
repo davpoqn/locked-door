@@ -77,7 +77,7 @@
       { id: 'na', model: 'golmok-jeondeung', at: [0.5, 0.5], rot: 0, opts: { lit: true }, name: '나 모퉁이 전봇대',
         look: '나 모퉁이의 조는 듯한 갓 전등. 여기 서면 북쪽 줄기가 다 모퉁이 전등까지 한눈에 들어온다. 숨을 그늘이 없다.',
         lock: {
-          id: 'sec', log: '두 모퉁이 사이는 15 m다. 초마다 3 m를 좁히니 내게 남은 시간은 5초다.', type: 'digits', labels: ['초'], answer: '5', maxTries: 3, button: '셈한다',
+          id: 'sec', need: { anySeen: ['ga', 'police'], say: '모퉁이 사이의 거리와 순사가 달리는 속도를 짚어 보자.' }, log: '두 모퉁이 사이는 15 m다. 초마다 3 m를 좁히니 내게 남은 시간은 5초다.', type: 'digits', labels: ['초'], answer: '5', maxTries: 3, button: '셈한다',
           prompt: '내가 ‘나’를 돌 때 뒤쫓는 순사는 ‘가’를 돈다. 그가 내 자리까지 따라붙는 데 몇 초가 걸릴까?',
           then: { set: 'sec5', say: '15 m를 1초에 3 m, 5초. 그동안 나는 30 m를 뛴다. 약도에서 그만큼 달린 자리를 짚고 내 집 정문에서 숨을 곳을 정하자.' },
         } },

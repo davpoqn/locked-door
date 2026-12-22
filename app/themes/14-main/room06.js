@@ -39,7 +39,7 @@ G.registerRoom('14-main', 6, {
     { id: 'curtain', model: 'yang-deulchang', at: [3.15, 5.4], rot: 180, opts: { curtain: 'closed', glow: true, w: 1.5 }, name: '정원 쪽 들창과 커튼',
       look: '남쪽 들창 두 짝에 무명 커튼. 불을 켜 두면 정원에서 커튼이 노랗게 빛난다. 남수는 정문 쪽에서 이 커튼을 보았다.',
       lock: {
-        id: 'shadow', log: '군상과 들창 사이에 서야 남쪽 커튼에 비친다. 불빛 밖의 사람은 몇이나 있어도 셀 수 없다.', type: 'choice', labels: ['커튼에 그림자가 지는 자리'], options: ['군상과 들창 사이', '소파', '중문 앞'], answer: ['군상과 들창 사이'], maxTries: 2, button: '그림자 자리를 적는다',
+        id: 'shadow', need: { proof: 't1|t2|t3', say: '작업등 앞에 직접 서 보자. 자리를 옮기면 커튼에 비치는 모습도 달라질까?' }, log: '군상과 들창 사이에 서야 남쪽 커튼에 비친다. 불빛 밖의 사람은 몇이나 있어도 셀 수 없다.', type: 'choice', labels: ['커튼에 그림자가 지는 자리'], options: ['군상과 들창 사이', '소파', '중문 앞'], answer: ['군상과 들창 사이'], maxTries: 2, button: '그림자 자리를 적는다',
         prompt: '남쪽 커튼에 그림자가 뜨려면 작업등과 사람과 천이 어떤 순서로 서야 하나? 직접 자리를 옮겨 보자.',
         then: { set: 'zone', say: '등과 커튼 사이, 군상 앞에서 들창까지의 남쪽 반에 선 사람만 커튼에 비친다. 소파는 서쪽 벽에, 중문 앞은 동쪽 벽에 그림자를 던진다.' },
       } },

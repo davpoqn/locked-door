@@ -48,7 +48,7 @@ G.Studio=(()=>{
     }
     if(mode==='weekday'||mode==='doors'){
       const doors=mode==='doors';
-      tip(doors?'서쪽부터 세어 두 가게의 문패를 거세요. 가게를 고른 뒤 문을 누르세요.':'기록을 고른 뒤 요일에 표시하세요. 두 사건의 요일을 각각 지정합니다.');
+      tip(doors?'가게를 고른 뒤 문을 짚어 문패를 걸어요.':'기록을 고른 뒤 요일에 표시하세요. 두 사건의 요일을 각각 지정합니다.');
       show(tabs()+'<div class="st-street '+(doors?'alley':'week')+'">'+pool.map((x,j)=>btn((doors?'<i></i>':'')+esc(x)+'<small>'+v.map((y,i)=>y===x?i+1:'').join('')+'</small>','data-pick="'+j+'"',v.includes(x)?'ink':'')).join('')+'</div>');return;
     }
     if(mode==='eclipse'){

@@ -88,7 +88,7 @@ G.registerRoom('03-koki', 6, {
     { id: 'kikuchi', model: 'common:person', at: [15.6, 0.55], rot: -90, solid: false, opts: { top: 'jacket', topColor: '#5a4a3a', bottomColor: '#3a3128', skin: '#d79a7a', hair: 'short', hairColor: '#1d1712', height: 1.78 }, name: '기쿠치 기사',
       look: '햇볕에 그은 붉은 얼굴, 사나운 어깨. 방금 7번 철문을 보고 돌아왔다. "철문은 10시 30분 그대로요. 점토는 바른 채 말랐고, 쇠는 완전히 식었소." 그러고는 선 채로 조는 듯 눈을 가늘게 뜬다. 계장의 떨리는 목소리에도 대꾸하지 않는다.',
       lock: {
-        id: 'bait', log: '단도와 옷은 남고 안전등이 없다. 천반은 온전하고 옆 탄벽이 패였다. 빗장과 운반부들 앞을 빠져나가지 못했다면 이 편반 안이다.', type: 'choice', button: '기쿠치에게 답한다', labels: ['시신 곁에 없는 것', '탄괴가 온 곳', '친 자는 지금'],
+        id: 'bait', need: { proof: 'slab.moved', say: '탄괴에 가린 옷자락이 있다. 계장과 함께 걷어 내고 소지품을 살피자.' }, log: '단도와 옷은 남고 안전등이 없다. 천반은 온전하고 옆 탄벽이 패였다. 빗장과 운반부들 앞을 빠져나가지 못했다면 이 편반 안이다.', type: 'choice', button: '기쿠치에게 답한다', labels: ['시신 곁에 없는 것', '탄괴가 온 곳', '친 자는 지금'],
         slotOptions: [
           ['단도', '안전등', '잠방이', '없음'],
           ['천반 낙반', '다른 데서', '바로 옆 탄벽'],

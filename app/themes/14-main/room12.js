@@ -48,7 +48,7 @@ G.registerRoom('14-main', 12, {
     { id: 'hwang', model: 'common:person', at: [1.4, 2.1], rot: 90, opts: { top: 'jacket', topColor: '#5a4a3a', bottom: 'pants', bottomColor: '#3a3028', hair: 'short', hairColor: '#cfcac0', skin: '#b88a62', height: 1.7 }, name: '황세민',
       look: '머리가 절반 넘게 센, 노동자처럼 볕에 탄 얼굴. 팔걸이 의자 곁에 선 채 말이 없다. 내가 ‘부부암의 비밀’이라는 말을 꺼내자 그는 펄쩍 뛰었다. "모릅니다! 모릅니다!"',
       lock: {
-        id: 'guest', log: '해적 시절의 옛 동료다. 다시 마주친다면 누런 이보다 왼뺨의 칼자국부터 살필 일이다.', type: 'choice', labels: ['손님과 황세민', '황세민의 옛 일', '손님을 알아볼 표지'],
+        id: 'guest', need: { proof: 'photo_open|three', say: '황세민이 말을 아낀다. 회중시계 안에 간직한 것부터 내가 가져온 사진과 견주어 보자.' }, log: '해적 시절의 옛 동료다. 다시 마주친다면 누런 이보다 왼뺨의 칼자국부터 살필 일이다.', type: 'choice', labels: ['손님과 황세민', '황세민의 옛 일', '손님을 알아볼 표지'],
         slotOptions: [['옛 동료', '처음 본 사이', '빚쟁이와 빚진 이'], ['목사', '해적', '광부'], ['왼뺨 칼자국', '금니', '여섯 손가락']],
         answer: ['옛 동료', '해적', '왼뺨 칼자국'], maxTries: 3, button: '수첩에 적는다',
         prompt: '밤 10시 누런 이를 드러낸 손님은 황세민과 어떤 사이였나? 옛일과 다시 알아볼 만한 얼굴의 표지를 짚자.',

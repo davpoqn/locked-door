@@ -66,7 +66,7 @@ G.registerRoom('10-toudaiki', 4, {
     { id: 'azu', model: 'common:person', at: [10.6, 3.4], rot: -150, solid: false, opts: { top: 'coat', topColor: '#3b3a36', bottomColor: '#2a2a28', hat: 'hunting', hatColor: '#4a4238', hairColor: '#2a2420', glasses: true, height: 1.72 }, name: '아즈마야 소장',
       look: '소장이 외투 깃을 세우고 물보라 바위를 올려다본다. "만조선 아래 바위에는 생물이 붙는다. 물보라도 닿지 않는 바위는 마른다. 어디가 그 바위의 자리였을까."',
       lock: {
-        id: 'origin', log: '아래는 생물이 붙고 해변 돌은 둥글다. 물보라 바위 꼭대기에만 모난 돌 사이 마른 자리가 있다. 틈의 밧줄은 통풍공 섬유와 맞는다.', type: 'choice', button: '소장에게 답한다', labels: ['바위가 있던 자리', '올라간 방법'],
+        id: 'origin', need: { proof: 't_top&t_low|t_top&t_rub|t_top&t_peb|t_top&t_barn|t_top&t_beach', say: '바닷물은 어디까지 닿을까? 높은 곳의 돌과 다른 자리의 돌을 직접 만져 보자.' }, log: '아래는 생물이 붙고 해변 돌은 둥글다. 물보라 바위 꼭대기에만 모난 돌 사이 마른 자리가 있다. 틈의 밧줄은 통풍공 섬유와 맞는다.', type: 'choice', button: '소장에게 답한다', labels: ['바위가 있던 자리', '올라간 방법'],
         slotOptions: [
           ['물가 바위 밑동', '물보라 바위 꼭대기', '기단 옆 돌무더기', '해변 둥근 돌', '바위 발치 조각'],
           ['밧줄로 끌어올림', '사람이 메고 올라감'],

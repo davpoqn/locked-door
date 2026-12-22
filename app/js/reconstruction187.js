@@ -628,7 +628,7 @@ G.Recon187=(()=>{
         art=frame(80,0,a)+frame(240,1,b);
         trial='정지 '+start+'초 → 출발 '+end+'초 · '+t+'초 대기';
         if(a!==b)record=digits(t);
-        marks=[flagText(seen.signal,'교통순경의 수첩 · 남북과 동서가 40초씩 교대한다.')];
+        marks=[flagText(seen.signal,'순경의 수첩 · 한 바퀴 80초. 남북과 동서에 같은 시간을 준다.')];
         tool={
           surface:'signal',
           actions:[['정지 −',0,-1],['정지 ＋',0,1],['출발 −',1,-1],['출발 ＋',1,1]],
@@ -887,6 +887,16 @@ G.Recon187=(()=>{
     const {values,axis}=state.trial187||{};
     const defaults=axes.map(z=>z[3]);
     let p=axes.map(([,min,max,v],j)=>Number.isInteger(values?.[j])?clamp(values[j],min,max):v);
+    // A resting drawing is not a submitted measurement. Old drafts can be
+    // reviewed as-is. Touch preview, cancellation and merely focusing an axis
+    // do not count as moving a part.
+    const instrument=[
+      '01.3.gap','02.6.paper','04.4.peep','08.8.akechi8',
+      '05.10.depart','06.9.window','09.3.report','10.4.origin','15.5.how',
+      '03.3.lastSample','07.12.cut','13.4.dial','14.15.wait','18.7.route','19.1.wake'
+    ].includes(k);
+    const carriesRecord=()=>state.hand?.some(Boolean)||state.draft?.some(Boolean);
+    const measured=()=>!instrument||carriesRecord()||p.some((x,j)=>x!==defaults[j]);
     let i=Number.isInteger(axis)?clamp(axis,0,axes.length-1):0;
     let touch=null,slide=null,live=true,version=0;
     const edits=[];
@@ -943,7 +953,7 @@ G.Recon187=(()=>{
         range.setAttribute('aria-label',label);range.setAttribute('aria-valuetext',m.trial);
         q('[data-less]').disabled=p[i]<=min;q('[data-more]').disabled=p[i]>=max;
       }
-      take.disabled=!valid(m);
+      take.disabled=!valid(m)||!measured();
       back.disabled=!edits.length;
       if(!m.marks.length)log.hidden=true;
       else{
@@ -977,7 +987,7 @@ G.Recon187=(()=>{
     take.onclick=()=>{
       if(!live||touch||slide)return;
       const m=model(k,p,i,c.st,opt);
-      if(valid(m))record(m.record.map((word,j)=>[j,word]));
+      if(measured()&&valid(m))record(m.record.map((word,j)=>[j,word]));
     };
     function move(e){
       if(!touch||touch.id!==e.pointerId||!live)return;
@@ -1052,5 +1062,12 @@ G.Recon187=(()=>{
     }
     return '<g transform="translate(0 1) scale(.93)">'+pattern+blank.art+'</g>'+rail;
   }
-  return {modeOf,info,mount,lesson};
+  // Reuse the physical drawing and scale on the full-size reconstruction
+  // sheets. No second instrument or transcription button is mounted.
+  function study(k,axes,st){
+    if(k!=='03.3.lastSample'&&k!=='13.4.dial')return;
+    const frame=model(k,axes,0,st,()=>[]);
+    return {art:pattern+frame.art,text:frame.trial,notes:frame.marks};
+  }
+  return {modeOf,info,mount,lesson,study};
 })();

@@ -112,7 +112,7 @@
  #modal .lesson-steps p:first-child{margin-top:0}
  #modal.observe.lockbox:not(.fw-modal) .modal-box{width:min(96vw,960px);max-height:calc(98vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(98dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
  #modal.lockbox:not(.fw-modal) .modal-body{display:grid;grid-template-columns:minmax(0,36fr) minmax(0,64fr);min-height:0;overflow:hidden;background:#efe7d5;padding:5px 8px 6px 13px;line-height:1.5}
- #modal.lockbox:not(.fw-modal) .modal-body>div{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 9px}
+ #modal.lockbox:not(.fw-modal,.wave-lab,.yr-modal) .modal-body>div{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 9px}
  #modal.lockbox .dial-paper{font-size:15px;background:#fff6e4;border-right:1px solid #cbb591}
  #modal.lockbox .dial-entry .lock-row{margin:0}
  #modal.lockbox .modal-actions{padding:5px 12px}
@@ -798,4 +798,55 @@
   #modal.case-volume.lockbox .wb-open .fw-link .fw-links>div{row-gap:2px}
   #modal.case-volume.lockbox .wb-open .fw-eclipse label{margin-block:2px;display:block}
   #modal.case-volume.lockbox .wb-open .fw-eclipse :is(.st-beam,.fw-set){margin-block:3px}
+}
+
+/* Align within the safe rectangle. Subtracting both insets from height
+   alone can still centre the last button beneath the home indicator. */
+#modal.observe.lockbox:not(.fw-modal) {
+  padding-block:calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-bottom) + 4px);
+  padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
+  align-items:center
+}
+#modal.observe.lockbox:not(.fw-modal) .modal-box {
+  max-width:100%;max-height:100%;box-sizing:border-box
+}
+#modal.observe.lockbox :is(.modal-head,#modal-actions){flex-shrink:0}
+#modal.observe.lockbox .modal-body {scroll-padding-block:5px;overscroll-behavior-y:contain}
+
+/* Inset landscape phones leave ~460px for both leaves. Share that width
+   according to the actual instrument, including longer Korean labels. */
+@media (orientation:landscape) and (min-width:510px) and (max-width:690px){
+  #modal.reading-desk.lockbox .wb-open.side-guide:is([data-tool=link],[data-tool=study]):not(.wb-comparison):not(.wb-illustrated):not(.wb-tower){
+    grid-template-columns:minmax(0,41fr) minmax(0,59fr)
+  }
+  #modal.reading-desk.lockbox:not(.fw-modal,.wave-lab,.yr-modal) .modal-body>.dial-paper{
+    padding-inline:3px
+  }
+  #modal.reading-desk.lockbox:not(.fw-modal,.wave-lab,.yr-modal) .modal-body:has(>.dial-paper .dial-question .ko-group){
+    grid-template-columns:minmax(0,41fr) minmax(0,59fr)
+  }
+  #modal.reading-desk.lockbox .wb-open .fw-field.fw-clock .fw-roller{
+    padding-inline:1px;gap:2px;justify-content:space-between
+  }
+  #modal.reading-desk.lockbox .wb-open .fw-field.fw-clock .fw-roller button{
+    min-width:44px;padding-inline:2px;flex:0 0 44px
+  }
+  #modal.reading-desk.lockbox .wb-open .fw-field.fw-wheel .st-spin{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:2;gap:4px
+  }
+  #modal.reading-desk.lockbox .wb-open .fw-field.fw-wheel .st-spin [data-etch]{grid-area:1/1/2/3}
+  #modal.reading-desk.lockbox .wb-open .fw-field.fw-wheel .st-spin button{min-height:44px}
+  #modal.reading-desk.lockbox .wb-open .br-desk .br-groups{grid-template-columns:repeat(auto-fit,minmax(min(100%,5rem),1fr))}
+  #modal.reading-desk.lockbox .wb-open .br-desk .br-chart{touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+  #modal.reading-desk.lockbox .wb-open[data-tool=ledger] .ve-reference .paper>div[style*="grid-template-columns"]{
+    grid-template-columns:3.2em minmax(12px,1fr) 3.4em 3em!important
+  }
+  #modal.reading-desk.lockbox .wb-open:has(.ve-genko) .fw-top{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;padding-inline:0
+  }
+  #modal.reading-desk.lockbox .wb-open:has(.ve-genko) .fw-top b{padding-left:6px}
+  #modal.reading-desk.lockbox .wb-open:has(.ve-genko) .fw-top small{padding-right:6px}
+  #modal.reading-desk.lockbox .wb-open:has(.ve-genko) .fw-top button{
+    grid-column:1/-1;min-height:44px;border-left:none;border-top:1px solid #d6bd85
+  }
 }

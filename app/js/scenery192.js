@@ -651,6 +651,62 @@ G.Scenery192 = (() => {
   // Keep the authored outer contours, ink and object hierarchy. Stone
   // blocks with baked coordinates have no UVs, so project in metres along
   // the two tangent axes. Do not edit a material shared by another room.
+  // Beyond the two panes of the 1920s car. The actual windscreen, mirror,
+  // wheel, driver, seats and doors retain their own depth and picking.
+  // Share one unlit mesh for the silhouettes and the dim roof lining.
+  function nightDrive(){
+    const g=batch(),r=random('night-drive');
+    function pane(a,b,c,d,z,col,top=col){
+      g.quad([a,b,z],[c,b,z],[c,d,z],[a,d,z],rgb(col),rgb(top));
+    }
+    pane(.046,.904,1.374,1.405,.024,0xa19274,0x1a2736);
+    pane(.047,.904,1.373,1.018,.026,0x514944,0x24262a);
+    // Two rows of receding eaves frame the narrow strip of sky. No
+    // markings, readable addresses or extra objects to mistake for clues.
+    for(const side of [-1,1]){
+      const p=(u,h,z)=>[.689+side*u,1.017+h*u,z];
+      for(let i=0,u=.066;i<8;i++){
+        const v=Math.min(.63,u*1.329),h=.292+r()*.28;
+        const col=i%2?0x302928:0x222329;
+        g.quad(p(u,-.106,.027),p(v,-.106,.027),p(v,h,.027),p(u,h,.027),rgb(0x17181c),rgb(col));
+        g.quad(p(u,h,.029),p(v,h,.029),p(v,h+.039,.029),p(u,h+.039,.029),rgb(0x121723));
+        const a=u*.81+v*.19,b=u*.19+v*.81;
+        if(r()<.67)g.quad(p(a,.05,.029),p(b,.05,.029),p(b,.18,.029),p(a,.18,.029),rgb(0x69452a),rgb(0xd49750));
+        u=v;
+      }
+      g.quad(p(.08,-.2,.031),p(.55,-.2,.031),p(.55,-.179,.031),p(.08,-.179,.031),rgb(0x99816a));
+      for(const u of [.144,.393]){
+        const lamp=.689+side*u,y=1.017+.73*u;
+        pane(lamp-.011*u,1.017-.16*u,lamp+.011*u,y,.033,0x10131a);
+        pane(lamp-.049*u,y-.115*u,lamp+.049*u,y,.035,0xd48c3f,0xffefb2);
+        pane(lamp-.073*u,y,lamp+.073*u,y+.032*u,.035,0x191920);
+      }
+    }
+    // Curved, warm mohair above the rear bench. The three seams are
+    // attached to its underside, never the mirror or the driver's cap.
+    const liner=(u,z,d=0)=>[.71+u,1.444-.037*(u/.674)**6-d,z];
+    for(let i=0;i<14;i++){
+      const l=(i/7-1)*.674,t=((i+1)/7-1)*.674;
+      const light=1-.45*((l+t)/1.35)**4;
+      g.quad(liner(l,1.31),liner(t,1.31),liner(t,2.27),liner(l,2.27),rgb(0x51423c,light),rgb(0x90735c,light));
+      for(const z of [1.32,1.69,2.107]){
+        g.quad(liner(l,z,.002),liner(t,z,.002),liner(t,z+.013,.006),liner(l,z+.013,.006),rgb(0x221e20),rgb(0x8f7866));
+        g.quad(liner(l,z+.013,.006),liner(t,z+.013,.006),liner(t,z+.017),liner(l,z+.017),rgb(0x493c36));
+      }
+    }
+    for(const side of [-1,1]){
+      const x=.71+side*.65;
+      pane(x-.022,.85,x+.022,1.415,.142,0x191b21);
+      const sideWindow=(z,y)=>[.71+side*.659,y,z];
+      g.quad(sideWindow(.13,.852),sideWindow(1.297,.852),sideWindow(1.297,1.411),sideWindow(.13,1.411),rgb(0x28262c),rgb(0x1e2b38));
+      for(let j=0;j<6;j++){
+        const z=.194+j*.177,h=.968+r()*.089;
+        g.quad([.71+side*.657,.916,z],[.71+side*.657,.916,z+.11],[.71+side*.657,h,z+.11],[.71+side*.657,h,z],rgb(0x453329),rgb(j%3?0x745236:0xa07345));
+      }
+    }
+    g.flush(new T.MeshBasicMaterial(),'Street through the windscreen');
+  }
+
   function surfaces({rm,roomG,entries},key){
     const stock=new Map(),r=random('surfaces'+key);
     function relief(kind){
@@ -716,6 +772,75 @@ G.Scenery192 = (() => {
         if(!o.isMesh||!o.userData.wall)continue;
         if(!o.geometry.attributes.uv||o.geometry.type==='BoxGeometry')face(o,'stone');
       }
+    }
+    if(key==='7.9'||key==='7.11'){
+      // Use the existing plaster faces. Vary the weathering from bay to
+      // bay without covering the roof, loose rubble or the broken opening.
+      const erode=random('dobei rain');
+      for(const e of entries){
+        if(e.p.model!=='dobei-wall'||e.p.opts?.collapsed)continue;
+        e.group.traverse(o=>{
+          const m=o.material,p=o.geometry?.parameters;
+          if(!m?.map||!(Math.abs(p?.height-1.85)<.001&&p.width>1.8&&p.width<1.83))return;
+          const x=canvas(256,256),shade=x.createLinearGradient(0,0,0,256);
+          [[0,'#807970'],[.095,'#b7aea4'],[.44,'#c7c0b4'],[.82,'#b4a999'],[1,'#786e57']].forEach(([u,c])=>shade.addColorStop(u,c));
+          x.fillStyle=shade;x.fillRect(0,0,256,256);
+          for(let i=0;i<110;i++){
+            const u=erode()*256,v=erode()*270;
+            cloud(x,u,v,1+erode()*26,9+erode()*74,i%3?'#70574120':'#fff8df37');
+          }
+          for(let i=0;i<30;i++){
+            const u=erode()*256,v=erode()**2*80;
+            stroke(x,u,v,u+erode()*2,v+erode()*107,erode()*3+.1,'#5b4c3925');
+          }
+          for(let j=0;j<5;j++){
+            let u=erode()*256,v=j===0?erode()*179+35:249-erode()*29;
+            const n=j===0?14:32;
+            for(let i=0;i<n;i++){
+              const a=u+erode()*10-5,b=v+erode()*10-6;
+              stroke(x,u,v+1.4,a,b+1.4,erode()*7+1,'#ede7ca96');
+              stroke(x,u,v,a,b,erode()*6+2,i%3?'#785839bb':'#988267ce');u=a;v=b;
+            }
+          }
+          for(let j=0;j<4200;j++){
+            x.fillStyle=j%3?'#442d1728':'#fcf6d967';
+            x.fillRect(256*erode(),256*erode(),1.2,.6+erode());
+          }
+          const mat=own(m.clone());mat.map=surface(x);
+          active.swaps.set(o,m);o.material=mat;
+        });
+      }
+    }
+    if(key==='7.11'){
+      // Each granite member is a single stone. Keep the well throat,
+      // rope and all contact faces untouched, including the lowered state.
+      const beam=entries.find(e=>e.id==='well'&&e.p.model==='old-well');
+      let granite;
+      beam?.group.traverse(o=>{
+        const p=o.geometry?.parameters,m=o.material;
+        if(!m?.map||!(Math.abs(p?.height-.18)<.001&&Math.abs(Math.max(p.width,p.depth)-1.4)<.001))return;
+        if(!granite){
+          const x=canvas(512,128),rand=random('shadow of the sill');
+          const ink=x.createLinearGradient(0,0,0,128);
+          [[0,'#736c54'],[.05,'#999381'],[.1,'#b1ac9e'],[.6,'#a39c8c'],[.95,'#89836f'],[1,'#706554']].forEach(([v,c])=>ink.addColorStop(v,c));
+          x.fillStyle=ink;x.fillRect(0,0,512,128);
+          for(let j=0;j<185;j++)cloud(x,512*rand(),128*rand(),7+52*rand(),3+27*rand(),j%2?'#eee3bf41':'#564e3738');
+          // Narrow lichen patches darken only the rain-catching edges.
+          for(let j=0;j<16;j++){
+            const u=512*rand(),v=j%2?128:0;
+            cloud(x,u,v,19+44*rand(),23+16*rand(),'#3b421eda');
+            for(let i=0;i<66;i++){
+              const a=u+rand()*62-31,b=v+(j%2?-1:1)*(1+rand()*rand()*31);
+              x.fillStyle=i%2?'#5a622da0':'#29351f72';x.fillRect(a,b,rand()*6,rand()*7);
+            }
+          }
+          for(let j=0;j<8000;j++){
+            x.fillStyle=j%3?'#332b215c':'#fff7c48a';x.fillRect(512*rand(),128*rand(),.5+2*rand(),.6+3*rand());
+          }
+          granite=own(m.clone());granite.map=surface(x);
+        }
+        active.swaps.set(o,m);o.material=granite;
+      });
     }
     if(key==='1.1')for(const group of roomG.children){
       if(!group.isGroup||group.userData.spaceEntry||group.userData.wall)continue;
@@ -1616,7 +1741,8 @@ G.Scenery192 = (() => {
   function groundFinish({W,D},key){
     const sand=key==='7.5',coast=key==='7.10',well=key==='7.11',grotto=key==='7.12';
     const ward=key==='19.6',roof=key==='14.18',stone=key==='13.11';
-    if(!(sand||coast||well||grotto||ward||roof||stone))return;
+    const street=key==='14.15',shingle=key==='10.4';
+    if(!(sand||coast||well||grotto||ward||roof||stone||street||shingle))return;
     const seed=random('surface'+key),x=canvas(1024,768),leaves=batch();
     x.scale(1024/W,768/D);
     function wash(u,v,a,b,c,tilt=0){
@@ -1637,6 +1763,41 @@ G.Scenery192 = (() => {
       }
     }
     // No figural or directional marks in these surfaces.
+    if(shingle){
+      // A thin, low contrast film of water between the actual boulders.
+      // Leave the dry rubble by the tower and the loose shards alone.
+      const wet=x.createLinearGradient(0,2,0,D);
+      wet.addColorStop(0,'#28313500');wet.addColorStop(.31,'#2a3033a9');wet.addColorStop(1,'#172434d9');
+      x.fillStyle=wet;x.fillRect(0,0,W,D);
+      for(const [u,v,a,b] of [[8.4,7.4,3.68,2.67],[12.2,10.6,1.82,1.52],[2.4,9.4,2.91,2.12]]){
+        wash(u,v,a,b,'#0a0c14da');
+      }
+      for(let j=0;j<200;j++){
+        const u=W*seed(),v=3+seed()*(D-3);
+        if(Math.hypot(u-5,v-4.8)<1.08)continue;
+        wash(u,v,.29+seed()*.53,.05+seed()*.22,j%3?'#6271854e':'#16161c79',-.16+seed()*.32);
+        for(let i=0;i<9;i++){
+          const a=u+seed()*.58-.29,b=v+seed()*.2-.1;
+          line(a,b,a+.014+seed()*.074,b+seed()*.009,.008+seed()*.01,i%2?'#a2afc363':'#181a1e77');
+        }
+      }
+    }
+    if(street){
+      // Graded macadam beyond the original setts. Grade towards the edge
+      // of the ground plane, keeping the two rails and all lamp bases clear.
+      x.fillStyle='#46413bf4';x.fillRect(0,0,W,D);
+      for(let j=0;j<130;j++)wash(W*seed(),D*seed(),.38+seed()*2,.24+seed()*1.1,j%2?'#8f8b763b':'#221f2247',seed()-.5);
+      for(const u of [5.64,10.36]){
+        wash(u,D/2,.76,D*.95,'#211d1cba');
+        wash(u+(u<8?-.72:.72),D/2,.81,D*.9,'#88756173');
+      }
+      for(const u of [3,13])for(const v of [6,14])wash(u,v,.54,.38,'#151314b0');
+      wash(8,2.23,6.67,.82,'#161415da');
+      for(let i=0;i<18000;i++){
+        x.fillStyle=i%3?'#1f1a1648':'#aca4905e';
+        x.fillRect(W*seed(),D*seed(),.014+.042*seed(),.013+.019*seed());
+      }
+    }
     if(coast||sand){
       // Wet sand recedes back to dry shell grit and the raised grass bank.
       const wet=u=>.92+.31*Math.sin(.78*u)+.24*Math.cos(1.4*u);
@@ -1781,6 +1942,7 @@ G.Scenery192 = (() => {
     roomG.add(group);
     const key=parseInt(rm.theme)+'.'+n;
     if(rm.outdoor)outdoors(env,key);else indoors(env,key);
+    if(key==='4.8')nightDrive();
     surfaces(env,key);
     joinery(env,key);
     groundFinish(env,key);

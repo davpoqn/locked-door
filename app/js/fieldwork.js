@@ -268,7 +268,6 @@ G.Fieldwork = (() => {
   function trialControls(root,field,foot,labels,key,readModel){
     const top=root.querySelector('.fw-top'),meter=top.querySelector('small');
     const undo=foot.querySelector('[data-undo]'),clear=foot.querySelector('[data-clear]');
-    const classic=foot.querySelector('[data-classic]');
     const back=field.querySelector('[data-unroll]'),ink=field.querySelector('[data-ink]');
     back.textContent='모형 되돌리기';
     back.setAttribute('aria-label','모형 되돌리기 · 마지막 조작 한 번');
@@ -279,7 +278,7 @@ G.Fieldwork = (() => {
     const note=document.createElement('p'),rows=document.createElement('dl'),row=document.createElement('div');
     note.setAttribute('role','status');
     rows.tabIndex=0;rows.setAttribute('aria-label','기록한 내용');
-    row.append(undo,clear);panel.append(note,rows,row,classic);
+    row.append(undo,clear);panel.append(note,rows,row);
     field.before(panel);
     toggle.type='button';toggle.dataset.recordPage='';
     toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
@@ -287,7 +286,7 @@ G.Fieldwork = (() => {
     relation.className='wb-relation';relation.setAttribute('role','status');
     toggle.append(name,meter,relation);foot.append(toggle);top.append(foot);
     const primary=root.closest('#modal')?.querySelector('#modal-actions .primary');
-    let confirmable=false,direct=false,hand=[],filled=0,returned=false;
+    let confirmable=false,hand=[],filled=0,returned=false;
     // Compare what would be written, not the position of the handles. Two
     // different arrangements can give exactly the same measurement.
     function compare(){
@@ -295,7 +294,7 @@ G.Fieldwork = (() => {
       const next=filled?readModel():null;
       const same=next&&hand.every((v,i)=>v===next[i]);
       const changes=next?hand.filter((v,i)=>v!==next[i]).length:0;
-      const status=!filled?(direct?'':'기록 비움'):!next?(ink.disabled?'모형 미완성':'조작 중'):
+      const status=!filled?'기록 비움':!next?(ink.disabled?'모형 미완성':'조작 중'):
         (panel.hidden?'기록과 ':'모형과 ')+(same?'같음':'다름');
       if(relation.textContent!==status)relation.textContent=status;
       relation.hidden=!status;
@@ -340,15 +339,11 @@ G.Fieldwork = (() => {
       undo.textContent=filled?'이전 기록 복원':'기록 되살리기';
       clear.hidden=!filled;
       row.hidden=clear.hidden&&undo.hidden;
-      direct=!filled&&!canRestore;
-      if(direct){
-        toggle.removeAttribute('aria-controls');toggle.removeAttribute('aria-expanded');
-      }else{
-        toggle.setAttribute('aria-controls',panel.id);
-        toggle.setAttribute('aria-expanded',String(!panel.hidden));
-      }
-      name.textContent=direct?'기존 입력':panel.hidden?'기록·입력':'모형으로';
-      meter.hidden=direct;
+      toggle.hidden=panel.hidden&&!filled&&!canRestore;
+      toggle.setAttribute('aria-controls',panel.id);
+      toggle.setAttribute('aria-expanded',String(!panel.hidden));
+      name.textContent=panel.hidden?'기록 보기':'모형으로';
+      meter.hidden=false;
       compare();
       rows.scrollTop=0;
       if(primary){
@@ -363,14 +358,15 @@ G.Fieldwork = (() => {
       const tray=root.querySelector('.wb-tray');
       if(tray)tray.scrollTop=0;
       toggle.setAttribute('aria-expanded',String(open));
-      name.textContent=open?'모형으로':'기록·입력';
+      name.textContent=open?'모형으로':'기록 보기';
+      toggle.hidden=!open&&!filled&&undo.hidden;
       if(primary)primary.hidden=!open||!confirmable;
       compare();
       if(open)stop();
       toggle.focus({preventScroll:true});
       top.scrollIntoView({block:'nearest',inline:'nearest'});
     }
-    toggle.onclick=()=>direct?classic.click():review(panel.hidden);
+    toggle.onclick=()=>review(panel.hidden);
     // The modal has already handled this explicit record submission.
     // Leave its footprint in place so a second tap cannot reach a different
     // command or grade the same record twice.
@@ -698,7 +694,7 @@ G.Fieldwork = (() => {
       const face=svg(200,200,dots(100,100,98,'#805a32')+dots(100,100,94,'#e7c483')+dots(100,100,91,'#203332')+
         seq(compass?32:60,i=>'<path d="M100 12v'+(i%(compass?4:5)?3:8)+'" stroke="#d3af75" transform="rotate('+i*(compass?11.25:6)+' 100 100)"/>')+
         seq(ring,i=>'<text x="'+(100+66*Math.sin(i*Math.PI*2/ring))+'" y="'+(105-66*Math.cos(i*Math.PI*2/ring))+'" fill="#f6e6c3" font-size="13" text-anchor="middle">'+(compass?esc(opt(0)[i]):i||12)+'</text>')+'<g class="needles"></g>');
-      tip(compass?'바늘을 끌어 방향을 기록하세요.':!fixed&&width===4?'오전·오후를 확인하고 두 바늘을 차례로 고정하세요.':'두 바늘을 차례로 돌려 고정하세요.');
+      tip(compass?'바늘을 끌어 방향을 기록하세요.':!fixed&&width===4?'오전·오후를 확인하고 시침과 분침을 차례로 고정하세요.':'시침과 분침을 차례로 돌려 고정하세요.');
       layout((compass?tabs():'<div class="fw-tabs">'+seq(twin?4:2,i=>{
         const k=fixed?i:Math.floor(i/2)*width+(i%2?width-2:0),p=fixed?[v[i]]:v.slice(k,k+(i%2?Math.min(2,width-1):width-2));
         return btn('<small>'+(twin?(i<2?'시작 ':'끝 '):'')+(i%2?'분침':'시침')+'</small>'+(p.includes(null)?'—':esc(p.join(''))),'data-slot="'+k+'"',i===group*2+unit?'now':'')
@@ -789,14 +785,17 @@ G.Fieldwork = (() => {
       tip('자를 밀어 눈금을 맞추고 기록하세요. 한 칸씩 미세 조정할 수 있습니다.');
       layout('<div class="fw-rule"><div></div></div><input aria-label="측정값" type="range" min="'+min+'" max="'+max+'" value="'+value+'"><div class="fw-roller">'+btn('−','aria-label="한 칸 낮게"')+'<strong></strong>'+btn('＋','aria-label="한 칸 높게"')+'</div>'+btn('눈금 기록','data-set','fw-set'));
       const input=field.querySelector('input');
+      const steps=field.querySelectorAll('.fw-roller button');
       const sync=x=>{
         value=Math.max(min,Math.min(max,x));input.value=value;
+        steps[0].disabled=value===min;
+        steps[1].disabled=value===max;
         if(!v.includes(null)&&Number(v.join(''))!==value){v.fill(null);save()}
         field.querySelector('.fw-rule div').innerHTML=seq(13,i=>'<span>'+(value+i-6>=min&&value+i-6<=max?value+i-6:'')+'</span>');
         field.querySelector('strong').textContent=String(value).padStart(N,'0')+(v.join('')===String(value).padStart(N,'0')?' ✓':'');
       };
       input.oninput=()=>sync(+input.value);
-      field.querySelectorAll('.fw-roller button').forEach((b,i)=>b.onclick=()=>sync(value+(i?1:-1)));
+      steps.forEach((b,i)=>b.onclick=()=>sync(value+(i?1:-1)));
       field.querySelector('[data-set]').onclick=()=>{v=String(value).padStart(N,'0').split('');tick();sync(value)};sync(value);
     }
     function signal(){
@@ -940,7 +939,9 @@ G.Fieldwork = (() => {
     };
     const obs=new ResizeObserver(()=>{root.layoutTrial?.();lines()});obs.observe(field);
     if(rebuild)obs.observe(root);
-    foot.innerHTML=btn('되돌리기','data-undo')+btn('비우기','data-clear')+btn('기존 입력으로','data-classic');
+    // All apparatus have direct tap targets. Retain typing only for free text.
+    foot.innerHTML=btn('되돌리기','data-undo')+btn('비우기','data-clear')+
+      (L.type==='text'?btn('키보드로 입력','data-classic'):'');
     const undo=foot.querySelector('[data-undo]');
     if(mode==='rebuild'){
       undo.textContent='기록 취소';
@@ -995,25 +996,105 @@ G.Fieldwork = (() => {
       seq(4,i=>'<path d="M-10 '+(-36+i*10)+'l10 5 10 -5" stroke="'+outline+'" stroke-width="1.5" fill="none"/>')+
       '<path d="M-7 35h14m-14 4h14m-14 4h14" stroke="'+outline+'" opacity=".65"/>';
   }
-  function printBed(p){
+  function printBed(p,rubbing=false){
     let a=3103;
     const rand=()=>((a=Math.imul(a,1664525)+1013904223>>>0)/4294967296);
     const stone=()=>{const x=rand()*290,y=rand()*202,r=.5+rand()**3*4;
       return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+Math.floor(rand()*180)+') scale('+r.toFixed(2)+')" opacity=".6"><path d="M-1 .3L-.5 -.5 .5 -.7 1 0 .6 .55 -.6 .7Z" fill="#4e3626"/><path d="M-1 .3L-.5 -.5 .5 -.7 1 0 -.25 -.17Z" fill="#ddb582"/></g>'};
     const grit=seq(100,stone);
     const clay='<defs><radialGradient id="print-clay"><stop stop-color="#c79661"/><stop offset="1" stop-color="#62472f"/></radialGradient><linearGradient id="rub"><stop stop-color="#efe8be"/><stop offset="1" stop-color="#fcf6cf"/></linearGradient><pattern id="fine-ash" width="41" height="53" patternUnits="userSpaceOnUse">'+seq(50,i=>dots(+(rand()*41).toFixed(1),+(rand()*53).toFixed(1),i%4===0?.84:.48,i%2?'#271d15':'#fbdfa5'))+'</pattern></defs>';
-    return clay+'<path fill="url(#print-clay)" d="M0 0H290V202H0Z"/>'+grit+
-      '<path fill="url(#fine-ash)" opacity=".36" d="M0 0H290V202H0Z"/><path d="M0 37L110 30 124 165 1 174Z" fill="#26191033"/><path fill="url(#rub)" d="M0 32L107 26 121 161 0 169Z"/><path d="M8 38L102 32 115 155 8 162Z" fill="none" stroke="#aa8450" stroke-width=".7"/>'+
+    const ground=clay+'<path fill="url(#print-clay)" d="M0 0H290V202H0Z"/>'+grit+
+      '<path fill="url(#fine-ash)" opacity=".36" d="M0 0H290V202H0Z"/>';
+    if(rubbing)return ground;
+    return ground+'<path d="M0 37L110 30 124 165 1 174Z" fill="#26191033"/><path fill="url(#rub)" d="M0 32L107 26 121 161 0 169Z"/><path d="M8 38L102 32 115 155 8 162Z" fill="none" stroke="#aa8450" stroke-width=".7"/>'+
       (p.id==='pout'?dots(245,66,3.7,'#6e2116')+dots(249,72,1.6,'#691710')+dots(240,61,1.4,'#841b0f'):'')+
       '<path d="M153 184h114v9H153Z" fill="#ead4a1"/>'+seq(28,i=>'<path d="M'+(154+i*4)+' 184v'+(i%5===0?7:3)+'" stroke="#412b19"/>');
   }
-  const printDrafts=new WeakMap();
+  // A rubbing belongs to the print it came from. Crossing the middle in one
+  // stroke and tapping the two halves are equivalent. Never award on preview.
+  function rubPrint(p,done,back){
+    const owner=G.Play.cur,{st}=owner;
+    if(p.id!=='pin'&&p.id!=='pout')return;
+    const marks=(st.rubbings??={}),valid=()=>owner===G.Play.cur&&!st.flags.bootPair;
+    let mask=(marks[p.id]|0)&3,stop=false,drag=null,update;
+    const graphite=seq(57,i=>'<path d="M'+(179+(i*29%21))+' '+(38+i*2.38)+'l'+(63+(i*71%17))+' -12" stroke="#383529" stroke-width="1.5" opacity=".'+(1+i%3)+'"/>');
+    const view=svg(290,202,printBed(p,true)+
+      '<g transform="translate(76 100) rotate(-10) scale(1.19)">'+sole('#76583a','#31251c',true)+'</g>'+
+      '<path d="M144 10L284 10 284 192 144 192Z" fill="#f4e8bd" stroke="#39271d"/>'+
+      '<path d="M148 14H280V188H148Z" fill="url(#fine-ash)" opacity=".22"/>'+
+      '<path d="M150 116H278" stroke="#956d39" stroke-dasharray="4 4"/>'+
+      '<defs><clipPath id="br-toe"><path d="M147 15H281V116H147Z"/></clipPath>'+
+      '<clipPath id="br-heel"><path d="M147 116H281V187H147Z"/></clipPath></defs>'+
+      '<g fill="none" stroke="#866b4d" stroke-width="2" opacity=".4"><path d="M193 64l20 -19 20 19m-40 77 20 19 20 -19"/></g>'+
+      ['toe','heel'].map((kind,i)=>'<g data-patch="'+(1<<i)+'" clip-path="url(#br-'+kind+')">'+graphite+
+        '<g transform="translate(214 88) scale(1.22)">'+sole('#f8f2d5ae','#2e4240',true,true)+'</g></g>').join('')+
+      '<path fill="#edc84b" stroke="#472f1e" d="M111 164l28 -128 8 2 -28 128 -9 11Z"/><path fill="#3e311d" d="M110 177l1 -9 5 1Z"/>');
+    const finish=()=>{
+      if(!valid()||stop||drag||mask!==3)return;
+      stop=true;done();
+    };
+    G.UI.modal({title:'장화 본뜨기',cls:'print-lab boot-rub',
+      html:'<p>발끝과 뒤축을 종이에 옮겨요.</p><div class="fw-print">'+view+'</div><p class="fw-verdict" role="status"></p>',
+      back:()=>{if(!stop&&valid()){stop=true;back?.()}},
+      actions:[{label:'발끝',keep:true,onClick:()=>update(1)},{label:'뒤축',keep:true,onClick:()=>update(2)},
+        {label:'본 뜨기',primary:true,keep:true,onClick:finish}],
+      after:body=>{
+        const art=body.querySelector('svg'),status=body.querySelector('.fw-verdict');
+        const buttons=body.closest('#modal').querySelectorAll('#modal-actions button');
+        const render=m=>{
+          art.querySelectorAll('[data-patch]').forEach(g=>g.setAttribute('visibility',(+g.dataset.patch&m)?'visible':'hidden'));
+          buttons[0].setAttribute('aria-pressed',!!(m&1));buttons[1].setAttribute('aria-pressed',!!(m&2));
+          buttons[2].disabled=m!==3||!!drag;
+          status.textContent=['위아래로 문지르거나 눌러요.','뒤축이 아직 희미하다.','발끝이 아직 희미하다.','뒤축에 징이 빠진 자리가 있다.'][m];
+          G.Typeset?.apply(status);
+        };
+        update=part=>{
+          if(stop||drag||!valid()||!art.isConnected)return;
+          const next=mask|part;
+          if(next!==mask){marks[p.id]=mask=next;G.Save.persist();G.FX?.tick?.()}
+          render(mask);
+        };
+        const cancel=()=>{if(drag){drag=null;render(mask)}};
+        const move=e=>{
+          if(drag?.id!==e.pointerId)return;
+          const p=art.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+          const {x,y}=p.matrixTransform(art.getScreenCTM().inverse());
+          drag.out=x<0||x>290||y<0||y>202;
+          if(!drag.out)drag.patches|=y<116?1:2;
+          render(drag.out?mask:mask|drag.patches);
+        };
+        art.onpointerdown=e=>{
+          if(stop||drag||e.isPrimary===false||e.button!==0)return;
+          drag={id:e.pointerId,patches:0};art.setPointerCapture(e.pointerId);move(e);
+        };
+        art.onpointermove=move;
+        art.onpointerup=e=>{
+          if(drag?.id!==e.pointerId)return;
+          move(e);
+          if(drag.out)return cancel();
+          const parts=drag.patches;drag=null;update(parts);
+        };
+        art.onpointercancel=art.onlostpointercapture=cancel;
+        render(mask);
+      }});
+  }
+
   function comparePrint(p,done,onMatch,back){
     const owner=G.Play.cur,source=owner.st.flags.bootSource;
-    if(!printDrafts.has(owner))printDrafts.set(owner,new Map());
-    const drafts=printDrafts.get(owner),key=JSON.stringify([source,p.id]);
+    const {st}=owner;
+    if(!['pin','pout'].includes(source)||source===p.id||st.flags.bootPair||!['pin','pout','bush','hedge','pmess'].includes(p.id)||
+        (p.id==='bush'&&!st.flags['bush.open']))return back?.();
+    // A pre-rubbing save still contains its source tracing. Reveal its pencil
+    // impressions before laying it on the second print, without losing cards.
+    if(st.rubbings?.[source]!==3)return rubPrint({id:source},()=>{
+      if(G.Play.cur===owner)comparePrint(p,done,onMatch,back);
+    },back);
+    const drafts=(st.printPositions??={}),key=source+'-'+p.id;
     const same=p.id!=='pmess',dest={x:201,y:98,a:({pin:12,pout:-18,hedge:42,bush:-48,pmess:12})[p.id]??12};
-    const pos=drafts.get(key)||{x:59,y:96,a:dest.a+(p.id==='bush'?60:-30)};
+    const saved=drafts[key];
+    const pos=saved&&[saved.x,saved.y,saved.a].every(Number.isFinite)&&((saved.a-dest.a)%30===0)?
+      {...saved}:{x:59,y:96,a:dest.a+(p.id==='bush'?60:p.id==='pout'?90:-60)};
+    const persist=()=>{if(owner===G.Play.cur&&!ended){drafts[key]={...pos};G.Save.persist()}};
     const print=(x,y,a,s)=>'<g transform="translate('+x+' '+y+') rotate('+a+')">'+s+'</g>';
     const ground=print(dest.x,dest.y,dest.a,sole('#755c42','#36271e',same))+
       (same?'':'<g opacity=".58">'+print(215,99,-28,sole('#937959','#423326',false))+'</g>');
@@ -1021,35 +1102,39 @@ G.Fieldwork = (() => {
       '<circle cx="65" cy="99" r="54" fill="#352716" stroke="#c7a863" stroke-width="2"/><circle cx="65" cy="99" r="49" fill="#966844" stroke="#fff3cd"/>'+
       '<path d="M32 74H98L101 117Q65 144 29 117Z" stroke="#241905" stroke-width="3" fill="#4b3521"/><path d="M50 91h30m-30 5h30m-30 5h30" stroke="#a07e51" stroke-width="2"/>'+
       dots(42,84,6,'#141512')+dots(88,84,6,'#141512')+dots(42,112,6,'#141512')+'<circle cx="88" cy="112" r="10" fill="none" stroke="#ffe58b" stroke-width="2.5" stroke-dasharray="4 2"/></g>';
-    const view=svg(290,202,printBed(p)+ground+'<g class="fw-sole">'+sole('#fffbd688','#144441',true,true)+'</g>'+lens);
-    let turn,ended=false;
-    G.UI.modal({title:p.name,cls:'print-lab',html:'<p>장화 자국과 본을 포개 보자.</p><div class="fw-print">'+view+'</div><p class="fw-verdict" role="status"></p>',
+    const view=svg(290,202,printBed(p)+ground+'<g class="fw-sole">'+sole('#fffbd688','#144441',true,true)+'<g class="br-handle"><path d="M0 -51Q-36 -48 -32 5" stroke="#234540" fill="none" stroke-dasharray="3 3"/><circle cx="-32" cy="5" r="20" fill="transparent"/><circle cx="-32" cy="5" r="11" stroke="#f6e5b1" fill="#23544e"/><path d="M-38 5a6 6 0 1 0 5 -6m1 -3 -4 4 5 2" fill="none" stroke="#fff6cd" stroke-width="2"/></g></g>'+lens);
+    let turn,ended=false,drag=null,returned=false;
+    const leave=()=>{if(!returned&&owner===G.Play.cur){returned=true;done()}};
+    G.UI.modal({title:p.name,cls:'print-lab',html:'<p>본을 포개고 손잡이를 돌려요.</p><div class="fw-print">'+view+'</div><p class="fw-verdict" role="status"></p>',
       back:()=>{
         if(owner!==G.Play.cur)return;
-        if(ended)return done();
-        drafts.set(key,{...pos});
+        if(ended)return leave();
+        if(drag){Object.assign(pos,drag.saved);drag=null}
+        persist();
         back?.();
       },
       actions:[{label:'↶ 왼쪽으로',keep:true,onClick:()=>turn(-30)},{label:'오른쪽으로 ↷',keep:true,onClick:()=>turn(30)}],
       after:body=>{
         const art=body.querySelector('.fw-print svg'),layer=art.querySelector('.fw-sole'),status=body.querySelector('.fw-verdict');
-        let drag;
         function draw(release){
           const near=Math.hypot(pos.x-dest.x,pos.y-dest.y)<21;
           const aligned=(pos.a-dest.a)%360===0;
           if(release&&near){pos.x=dest.x;pos.y=dest.y}
           layer.setAttribute('transform','translate('+pos.x+' '+pos.y+') rotate('+pos.a+')');
-          status.textContent=near?'발끝의 방향이 다르다.':'본을 끌거나 흙 위를 톡 누르세요.';
+          const angle=((pos.a-dest.a)%360+360)%360;
+          status.textContent=near?(angle===180?'발끝과 뒤축이 뒤바뀌었다.':angle>90&&angle<270?'뒤축의 징이 발끝 쪽에 있다.':'발끝이 어긋나 징이 겹치지 않는다.'):
+            aligned?'방향이 맞아도 뒤축이 떨어져 있다.':'본을 끌거나 자국을 눌러요.';
+          if(release)persist();
           if(near&&aligned){
             status.textContent=release?(same?'뒤꿈치의 빈 징 자리가 포개진다.':'겹친 자국이 너무 많다.'):'이대로 손을 떼어 보세요.';
             if(release&&!ended){
-              ended=true;drafts.delete(key);cue();
+              ended=true;delete drafts[key];art.querySelector('.br-handle').setAttribute('visibility','hidden');cue();
               if(same){art.querySelector('.heel-zoom').setAttribute('visibility','visible');onMatch?.();}
-              setTimeout(()=>{if(owner===G.Play.cur&&art.isConnected&&G.UI.isOpen()){G.UI.hide();done()}},same?1240:740);
+              setTimeout(()=>{if(owner===G.Play.cur&&art.isConnected&&G.UI.isOpen()){G.UI.hide();leave()}},window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?0:same?1240:740);
             }
           }
         }
-        turn=delta=>{if(!ended&&!drag){pos.a+=delta;cue();draw(true)}};
+        turn=delta=>{if(!ended&&!drag&&owner===G.Play.cur&&art.isConnected){pos.a+=delta;cue();draw(true)}};
         function point(e){
           const b=art.getBoundingClientRect();
           return [(e.clientX-b.left)*290/b.width,(e.clientY-b.top)*202/b.height];
@@ -1057,19 +1142,29 @@ G.Fieldwork = (() => {
         function track(e){
           if(!drag||drag.id!==e.pointerId)return;
           const [x,y]=point(e);
-          pos.x=Math.max(49,Math.min(241,x-drag.dx));pos.y=Math.max(60,Math.min(142,y-drag.dy));draw(false);
+          drag.out=x<0||x>290||y<0||y>202;
+          if(drag.out){Object.assign(pos,drag.saved);draw(false);return}
+          if(drag.handle){
+            if(Math.hypot(x-pos.x,y-pos.y)<12)return;
+            const t=Math.atan2(y-pos.y,x-pos.x)-drag.angle;
+            pos.a=drag.saved.a+30*Math.round(t*6/Math.PI);
+          }else{
+            pos.x=Math.max(56,Math.min(230,x-drag.dx));pos.y=Math.max(61,Math.min(141,y-drag.dy));
+          }
+          draw(false);
         }
         art.onpointerdown=e=>{
-          if(!e.isPrimary||e.button!==0||ended)return;
+          if(e.isPrimary===false||e.button!==0||ended||drag||owner!==G.Play.cur)return;
           const [x,y]=point(e),grab=e.target.closest('.fw-sole')||Math.hypot(x-pos.x,y-pos.y)<27;
-          drag={id:e.pointerId,dx:grab?x-pos.x:0,dy:grab?y-pos.y:0,saved:{...pos}};
+          drag={id:e.pointerId,handle:!!e.target.closest('.br-handle'),angle:Math.atan2(y-pos.y,x-pos.x),
+            dx:grab?x-pos.x:0,dy:grab?y-pos.y:0,saved:{...pos}};
           art.setPointerCapture(e.pointerId);track(e);
         };
         art.onpointermove=track;
-        art.onpointercancel=()=>{if(drag){Object.assign(pos,drag.saved);drag=null;draw(false)}};
-        art.onpointerup=e=>{if(drag?.id!==e.pointerId)return;track(e);drag=null;draw(true)};
+        art.onlostpointercapture=art.onpointercancel=()=>{if(drag){Object.assign(pos,drag.saved);drag=null;draw(false)}};
+        art.onpointerup=e=>{if(drag?.id!==e.pointerId)return;track(e);if(drag.out)return art.onpointercancel();drag=null;draw(true)};
         draw(false);
       }});
   }
-  return {modeOf,bind,comparePrint};
+  return {modeOf,bind,comparePrint,rubPrint};
 })();

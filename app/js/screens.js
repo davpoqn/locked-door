@@ -164,6 +164,11 @@ G.UI = (() => {
     onBack = back || null;
     if(focus)G.Hands?.attach?.(focus,desk);
     $('modal').hidden = false;
+    // A hidden scrollport ignores scrollTop in WebViews. Start a fresh
+    // sheet at its heading, before any caller restores a saved position.
+    // While turning a page, flip() still needs the outgoing page's offset.
+    if (!turnNow) $('modal-body').scrollTop = 0;
+    box.scrollTop = 0;
     // 조사 기록 창에 버튼이 많아 다 안 들어가면(버튼 줄이 넘치거나 창이 넘침) body.obs-tall:
     // 버튼 줄 높이 제한을 풀고 창을 키운다(세로 화면은 위쪽 돋보기 원을 접는다). style.css 참고
     const roomy = $('modal').querySelector('.modal-box');
@@ -1051,6 +1056,59 @@ G.Play = (() => {
     return ids.filter((id) => st.seen[id]).length >= (nd.n || ids.length);
   }
 
+  // Only the reminder changes. Keep the authored first visit and let
+  // needMet alone decide when the deduction is available. In particular
+  // an alternate proof is not another item the reader has to collect.
+  function remainingObservation(lock) {
+    const { flags, seen } = cur.st;
+    const { say, proof } = lock.need;
+    if (!proof) return say;
+    const pair = (a, b, left, right) => {
+      const first = cond(a), second = cond(b);
+      return first === second ? say : first ? right : left;
+    };
+    switch (cur.themeId.slice(0,2) + '.' + cur.n + '.' + lock.id) {
+      case '01.5.jacq': return pair('com.open','slip.read',
+        '서랍 안을 살펴보자.', '전표 꽂이를 살피고 영감과 전표를 맞춰 보자.');
+      case '02.6.paper': return pair('q.lines','q.recount',
+        '램프에 원고 용지를 비춰 보자.', '원고 용지의 장수를 다시 세어 보자.');
+      case '03.8.argument':
+        return flags.rA || flags.rB ? '다른 탄차도 밀어 보자. 그 자리에서 얼굴이 보일까?' : say;
+      case '04.12.accuse': return pair('map.center','henso_open',
+        '지도에 원을 그려 보자.', '변장이 가능했는지 따져 보자.');
+      case '05.13.trap':
+        return cond('has:flashA|has:flashB|has:flashC') ? '마로의 이야기가 아직 남았다. 끝까지 듣자.' : say;
+      case '05.15.who': return pair('has:bellbook','has:waiter',
+        '벨 장부에서 시각을 확인하자.', '웨이터가 본 장면을 들어 보자.');
+      case '06.8.heard': return pair('talk1','talk2',
+        '톰이 기억하는 말을 들어 보자.', '크롤 씨가 기억하는 말을 들어 보자.');
+      case '06.12.judge': {
+        const left = ['rp.aunt','rp.me','rp.grod'].filter(k => !flags[k]);
+        if (left.length===3) return say;
+        return '가방에서 그 아침의 기억을 다시 펼치자. ' +
+          (left.length===2 ? '두 자리가 남았다.' : '한 자리가 남았다.');
+      }
+      case '09.3.report': return pair('in.look','m.done',
+        '현관 안쪽을 살피자.', '앞길에 남은 자국을 재자.');
+      case '09.4.chester': return pair('g.dry','h.talk',
+        '불을 켜고 옷장 안의 물건을 뒤집어 보자.', '히스에게 검시 결과를 묻자.');
+      case '09.8.two':
+        return flags['d.ada'] || flags['d.mrs'] ? '다른 방의 문도 살펴보자. 문 너머로 발소리가 들렸을까?' : say;
+      case '09.9.name': return pair('pages_open|pages_ok','s.win',
+        '장식장 위의 연표를 맞추자.', '집사에게 첫날 밤 창을 본 일을 물어보자.');
+      case '10.4.origin':
+        return flags.t_top ? '다른 자리의 돌도 직접 만져 보자.' :
+          cond('t_low|t_rub|t_peb|t_barn|t_beach') ? '높은 곳의 돌도 직접 만져 보자.' : say;
+      case '12.6.word': return pair('has:note6','has:invoice',
+        '버린 종이도 살펴보자.', '태우다 남은 종이도 살펴보자.');
+      case '14.18.drift':
+        return cond('cutd|cut_open') ? '점원에게 지금 풍선이 어떤지 묻자.' : seen.clerk ? '윈치에 남은 줄을 대조하자.' : say;
+      case '17.1.amount': return pair('payrollRead','has:denpyo',
+        '탁자에서 봉투 채우기 장부를 펼치자.', '주임에게 출금표를 받자.');
+      default: return say;
+    }
+  }
+
   const isRoom = (stage) => !!(stage && stage.size);
   const itemModel = (it) => (it.model.includes(':') ? it.model : `${cur.themeId}:${it.model}`);
 
@@ -1453,7 +1511,7 @@ G.Play = (() => {
       const detail=garden&&!cards.length?'':'<div class="say">'+asHtml(line)+'</div>';
       return G.UI.modal({title:G.Space.nameOf(p),html:sketch()+look+detail+progress,actions,focus:p});
     }
-    const wait = waiting && p.lock.need.say ? `<div class="say">${asHtml(p.lock.need.say)}</div>` : '';
+    const wait = waiting && p.lock.need.say ? `<div class="say">${asHtml(remainingObservation(p.lock))}</div>` : '';
     // On short screens a long observation can push the entire clue below the fold.
     const sourceNote=cur.themeId==='01-yellow-room'&&cur.n===1&&p.id===st.flags.bootSource&&!st.flags.bootPair&&!say&&st.inv.includes('tpl_boot') ? '<p>여기서 본을 떴다. 다른 자국에 겹쳐 보자.</p>' : '';
     const note = wait && !p.lock.need.after ? wait + sketch() + look : sketch() + look + wait + sourceNote;
@@ -1761,6 +1819,17 @@ G.Play = (() => {
         G.Save.persist(); refresh();
         G.FX?.found?.();
       },()=>{if(owner===cur){if(st.held===id)st.held=null;G.Save.persist();refresh();examine(p,null,null,null,true)}});
+      return true;
+    }
+    if(garden && !compared && id==='paper' && u.give==='tpl_boot' && G.Fieldwork?.rubPrint){
+      const owner=cur;
+      const live=()=>owner===cur&&st.held===id&&st.inv.includes(id)&&!st.flags.bootPair;
+      G.Fieldwork.rubPrint(p,()=>{
+        if(live())useItem(p,true);
+      },()=>{
+        if(!live())return;
+        st.held=null;G.Save.persist();refresh();examine(p,null,null,null,true);
+      });
       return true;
     }
     if(garden && id==='paper' && u.give==='tpl_boot'){

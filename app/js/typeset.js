@@ -2,21 +2,24 @@
 window.G=window.G||{};
 G.Typeset=(()=>{
   const dynamic='#lib-note-lines,#lib-note small,#lib-pg-text,#lib-last-text,#toast,#post-guide,#insp-body,#insp-title,#modal-title,#modal-actions,#todo>span,#study-guide';
-  const prose=dynamic+',p,.say,.pcap,.cap,.paper,.lines,.return-place,blockquote,.ev-paper,.ko-sentence,.inq-msg,.bt-discovery,.modal-body,.lock-msg,.fw-guide,.hint-text,.memo-text';
+  const prose=dynamic+',p,.say,.pcap,.cap,.paper,.lines,.return-place,blockquote,.ev-paper,.ko-sentence,.inq-msg,.bt-discovery,.modal-body,.lock-msg,.fw-guide,.hint-text,.memo-text,.hand-sheet [data-sheet="items"] details';
   const excluded='pre,code,textarea,[contenteditable],svg,canvas,.lock-row,.ko-group,.ko-strip,select,option';
-  const deskCopy='#modal :is(.wb-summary,.question-full,.i186-help,.r187-instruction,.fw-tip,.case-month .w-summary,.lock-msg,.wp-question,.wp-notice,.wp-readout,.yr-question,.yr-tip)';
+  const deskCopy='#modal :is(.wb-summary,.question-full,.i186-help,.r187-instruction,.r187-observed>div,.fw-tip,.fw-guide,.hint-text,.case-month .w-summary,.lock-msg,.wp-question,.wp-notice,.wp-readout,.wp-source p,.yr-question,.yr-tip)';
   const labels='button,label,li,dd,dt,summary,h1,h2,h3,h4,.menu-row,.modal-actions,.modal-title,.modal-head,.fw-guide,.fw-tip,.hud-center .case-name,#place-name,.sb-caption,.cast-role';
   // Preserve ordinary spaces, including when the text is copied or read aloud.
   // Priority matters for phrases such as "그 두 쪽의", where groups overlap.
-  const units=/(?:^|[\s(「『“‘"《〈·•\[\]【:：])((?:(?:한두|두세|서너|몇|첫|마지막|스무|(?:열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)?(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|열|스물|서른|마흔|쉰|예순|일흔|여든|아흔|제?\d+(?:[.:,]\d+)*)[ \t]+(?:사람|단위|자리|시선|주소|군데|켤레|그루|치|해|발짝|자루|걸음|마디|더미|가락|포기|바퀴|시간|초|분|시|년|월|일|개|명|장|곳|층|쪽|칸|권|점|줄|마리|대|배|조|살|회|개비|발|벌|송이|통|병|잔|매|가지|쌍|짝|가닥|묶음|다발|끈|매듭|조각|번째|번|글자|단계|거리|발자국|구|원|달|차례|cm|mm|km|m|kg|g)[가-힣]{0,6}|(?:그|이|저|지난|어느|같은|다음)[ \t]+(?:밤|날|때|곳|쪽|사람|시각|순간|방|책|장|사건|아침|저녁)[가-힣]{0,5})(?:[)"'”’」』》〉】\]]+[가-힣]{0,4})?[,.…!?。！？:："'”’」』》〉】)\]]*)(?=$|[\s(·•…:：/“‘「『〈《【\[])/gu;
+  const units=/(?:^|[\s(「『“‘"《〈·•\[\]【:：])((?:(?:한두|두세|서너|몇|첫|마지막|스무|(?:열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)?(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|열|스물|서른|마흔|쉰|예순|일흔|여든|아흔|제?\d+(?:[.:,]\d+)*)[ \t]+(?:타래|총소리|겹|집|말|올|숙녀|이름|주머니|건|사리|처녀|아이|폭|닙|열쇠|무더기|약실|상자|몸|글|갈래|수첩|괄호|줌|음|편|알|탑|버스|문장|아가씨|사진|간격|행동|종이|표|판|자|갑|길|채|닢|방|모금|실링|증거|사건|투고|표지|소리|단서|바늘|가게|손가락|목숨|손|사람|단위|자리|시선|주소|군데|켤레|그루|치|해|발짝|자루|걸음|마디|더미|가락|포기|바퀴|시간|초|분|시|년|월|일|개|명|장|곳|층|쪽|칸|권|점|줄|마리|대|배|조|살|회|개비|발|벌|송이|통|병|잔|매|가지|쌍|짝|가닥|묶음|다발|끈|매듭|조각|번째|번|글자|단계|거리|발자국|구|원|달|차례|cm|mm|km|m|kg|g)[가-힣]{0,6}|(?:그|이|저|지난|어느|같은|다음)[ \t]+(?:밤|날|때|곳|쪽|사람|시각|순간|방|책|장|사건|아침|저녁)[가-힣]{0,5})(?:[)"'”’」』》〉】\]]+[가-힣]{0,4})?[,.…!?。！？:："'”’」』》〉】)\]]*)(?=$|[\s(·•…:：/“‘「『〈《【\[])/gu;
   // An action and its short auxiliary form a single reading beat. Keep the
   // source spaces intact, even in changing instructions and quoted labels.
-  const shortAction=/(?:^|[\s(「『“‘"《〈·•])((?:두 시선[가-힣]{0,4}|[가-힣]{1,4}(?:아|어|여|해|려|춰|펴|봐|워|켜|쥐|며|쳐|라|러|줘|어봐|아봐|춰봐) (?:보세요|봐요|봅시다|보자|볼까요|보시오|주세요|줘요)|몇 (?:엔|분|초|걸음|시|명|번|m)[가-힣]{0,4})[,.…!?。！？"'”’」』》〉)]*)(?=$|[\s·•])/gu;
+  const shortAction=/(?:^|[\s(「『“‘"《〈·•])((?:두 시선[가-힣]{0,4}|[A-Z]\d{1,3} \d{1,4}|\d{1,3} [가-힣]{1,5}곶[가-힣]{0,3}|\d{1,3} (?:[A-Z][a-z]{1,8}|octobre)|\d{1,2}[:.]\d\d [가-힣]{1,6}|[가-힣]{1,4}(?:아|어|여|해|려|춰|겨|꿔|내|재|둬|펴|봐|워|켜|쥐|며|쳐|라|러|줘|어봐|아봐|춰봐) (?:보세요|봐요|봅시다|보자|볼까요|보시오|보십시오|보니|보면|보아야겠다|봐야겠다|보겠다|두세요|둘까요|주세요|줘요)|몇 (?:엔|분|초|걸음|시|명|번|m)[가-힣]{0,4})[,.…!?。！？"'”’」』》〉)]*)(?=$|[\s·•])/gu;
+  // A quoted label and its particle stay together, including when
+  // punctuation would otherwise create a line break after the quote.
+  const quoted=/(?:^|[\s(·•])((?:[‘“「『〈《"'][가-힣0-9]{1,4}(?: [가-힣0-9]{1,4})?|[가-힣0-9]{1,7})[’”」』〉》"'](?:으로|에서|에게|이라|라고|라는|처럼|부터|까지|[은는이가을를의과와도로만에])[가-힣]{0,2}[,.…!?。！？]*)(?=$|[\s·•])/gu;
   function matches(value,more){
     const fixed=[...value.matchAll(units)];
     const start=m=>m.index+m[0].length-m[1].length;
     const end=m=>m.index+m[0].length;
-    for(const m of value.matchAll(shortAction)){
+    for(const m of [...value.matchAll(shortAction),...value.matchAll(quoted)]){
       if(!fixed.some(f=>start(m)<end(f)&&start(f)<end(m)))fixed.push(m);
     }
     const rest=[...value.matchAll(more)].filter(m=>!fixed.some(f=>start(m)<end(f)&&start(f)<end(m)));
@@ -26,18 +29,41 @@ G.Typeset=(()=>{
   // A short modifier and its location, a noun followed by a bound noun or a unit,
   // and compound predicates. A group wider than the page can still wrap at spaces.
   const groups=/(?:^|[ \t])((?:[가-힣]{1,6}[을를] (?:따라|지나|향해|가로질러|통해)|(?:가장 )?(?:짧은|긴|낡은|새|굳은|젖은|가느다란|좁은|두꺼운|작은|커다란|붉은|검은|흰|낮은|얇은) [가-힣]{1,7}|(?:(?:[가-힣]{1,5}의|현관|거실|서재|침실|복도|식당|응접실|부엌|별채|계단|객실|정원|저택|마당|욕실|대문|안쪽|바깥|오른쪽|왼쪽|뒤쪽|앞쪽|열린|닫힌|깨진|작은|낡은|낮은|붉은|검은|하얀|초록|노란|푸른|흰) )?[가-힣A-Za-z0-9]{1,7} (?:아래쪽|위쪽|오른쪽|왼쪽|건너편|맞은편|가운데|한가운데|사이|안쪽|바깥쪽|뒤편|너머|아래|근처|옆|밑|위|밖|안|앞|뒤)(?:에서부터|으로부터|으로|까지|에서|부터|에는|마다|쪽|만|도|에|의|은|는|를|을|이|가|로|이다|이었다){0,2}|(?:한|두|세|네|몇|첫|다섯|여섯|일곱|여덟|아홉|열|\d+(?:[.:,]\d+)*) (?:번|초|분|시간|시|년|월|일|개|명|장|곳|층|번째|쪽|칸|권|점|줄|걸음|마리|대|cm|mm|km|m|kg)[가-힣]{0,4}|[가-힣]{1,6} (?:수 (?:있|없)|때|것|듯|동안|사이|뿐|채|처럼|때문|만큼)[가-힣]{0,4}|(?:현관|거실|서재|침실|복도|식당|부엌|별채|정원|객실) (?:창문?|문|탁자|출입구|계단)[가-힣]{0,3})(?:[,.…!?。！？]["'”’」』]?|[”’」』][,.!?]?)?)(?=\s|$)/gu;
+  // Puzzle tips and retries are often replaced after the modal's initial
+  // prose pass. Keep complete sentences together here too. The same
+  // .ko-sentence as the book can wrap internally if a sentence is wider
+  // than the column. Preserve every space and never rewrite rich content.
+  function deskSentences(n){
+    const el=n.parentElement;
+    if(el.childNodes.length!==1||!el.matches(deskCopy)||el.closest('.ko-sentence,button,label,summary')||
+       /[\r\n]/.test(n.data))return [n];
+    const parts=n.data.split(/([.!?。！？…]+[”’」』"]*)([ \t]+)/u);
+    if(parts.length===1)return [n];
+    const frag=document.createDocumentFragment(),texts=[];
+    for(let i=0;i<parts.length;i+=3){
+      const text=parts[i]+(parts[i+1]||'');
+      if(text){
+        const span=document.createElement('span');
+        span.className='ko-sentence';span.textContent=text;
+        frag.append(span);texts.push(span.firstChild);
+      }
+      if(parts[i+2])frag.append(parts[i+2]);
+    }
+    n.replaceWith(frag);
+    return texts;
+  }
   function apply(root){
     if(!root?.querySelectorAll||!document.createTreeWalker)return;
     const walk=document.createTreeWalker(root,4),nodes=[];
     for(let n=walk.nextNode();n;n=walk.nextNode()){
-      if(!/[가-힣]/.test(n.data)||(!n.data.includes(' ')&&!/[가-힣]{17}/.test(n.data)))continue;
+      if(!/[가-힣]|\d [A-Za-z]/.test(n.data)||(!n.data.includes(' ')&&!/[가-힣]{17}/.test(n.data)))continue;
       const el=n.parentElement;
       if(!el||el.closest(excluded)||!el.closest(prose+','+labels+','+deskCopy))continue;
       // Do not rewrite nodes used by the working model or input engine.
       if(el.closest('.fw-work')&&!el.closest(deskCopy))continue;
       nodes.push(n);
     }
-    for(const n of nodes){
+    for(const n of nodes.flatMap(deskSentences)){
       const value=n.data;
       let cursor=0,frag;
       const cipher=/[가-힣]{17,}/g;
