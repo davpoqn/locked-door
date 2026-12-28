@@ -55,7 +55,7 @@ G.registerRoom('09-greene', 4, {
     { id: 'chair', model: 'sleepy-hollow-chair', at: [2.75, 2.75], rot: 120, name: '슬리피 할로 안락의자',
       look: '깊고 낮은 적갈 플러시 안락의자. 좌석에 사진 번호표 ‘1’. 체스터는 가운과 펠트 실내화 차림으로 몸이 조금 앞으로 쏠린 채 머리를 뒤로 젖히고 앉아 있었다고 한다. 눈을 부릅뜨고 입을 벌린 채.' },
     { id: 'book', model: 'hydrotherapy-book', at: [2.45, 3.15], rot: 30, name: '바닥의 작은 책',
-      look: '『Hydrotherapy and Constipation』. 의자 팔걸이에 늘어진 체스터의 손 바로 밑 바닥에 떨어져 있었다. 펼쳐진 채 엎어져, 책장 사이에 담뱃재가 끼었다. 그는 이 책을 읽던 중 손에서 놓쳤다. 일어나지도, 책을 내려놓지도 않았다.' },
+      look: '『Hydrotherapy and Constipation(물 치료와 변비)』. 의자 팔걸이에 늘어진 체스터의 손 바로 밑 바닥에 떨어져 있었다. 펼쳐진 채 엎어져, 책장 사이에 담뱃재가 끼었다. 그는 이 책을 읽던 중 손에서 놓쳤다. 일어나지도, 책을 내려놓지도 않았다.' },
 
     // ── 침대·옷장 ──
     { id: 'bed', model: 'chester-bed', at: [5.6, 1.05], rot: 0, name: '체스터의 침대',

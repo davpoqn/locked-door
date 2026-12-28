@@ -66,7 +66,7 @@ JOHN HOWARD — … — STOURBRIDGE
         prompt: '송장에는 견본과 꼭 같게 만들라 적혀 있다. 견본의 속과 주문품의 머리를 견주고, 둘을 가려낼 겉의 표지를 찾자.',
       } },
     { id: 'swin', model: 'casement-window', at: [5.8, 4.3], rot: -90, opts: { shutters: false }, name: '응접실 옆창',
-      look: '응접실 옆으로 난 창. 그해 가을 습격의 밤, 나는 이 창을 열고 « Par ici ! »를 외쳤다.' },
+      look: '응접실 옆으로 난 창. 그해 가을 습격의 밤, 나는 이 창을 열고 « 이쪽이다! »를 외쳤다.' },
     { model: 'casement-window', at: [2.9, 6.0], rot: 180, opts: { shutters: false }, deco: true },
     {model:'enghien-verriere',at:[2.9,2.6],deco:true,solid:false,opts:{width:5.8,gap:[.55,1.45]}},
   ],

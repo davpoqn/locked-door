@@ -34,7 +34,7 @@ G.registerRoom('05-trent', 10, {
     mabel1: { name: '메이블의 말(응접실)', model: 'diary-leaves', look: '10시 직전 남편이 지폐와 금화를 빌려 갔다. "마로 씨가 달빛 드라이브를 가자고 조른다."' },
     loan: { name: '빌려 간 돈(29파운드 10실링)', model: 'diary-leaves', look: '맞지 않는 조각: 맨더슨이 10시 직전 아내에게서 빌려 간 29파운드 10실링.' },
     desknote: { name: '롤톱 책상 속의 것', model: 'diary-leaves', look: '맞지 않는 조각: 5파운드권 1000파운드와 다이아몬드 두 주머니.' },
-    orchard: { name: '과수원 길의 말(마틴)', model: 'diary-leaves', look: '"If Harris is there, every minute is of importance. You want to start right away. And not a word to a soul."' },
+    orchard: { name: '과수원 길의 말(마틴)', model: 'diary-leaves', look: '"If Harris is there, every minute is of importance. You want to start right away. And not a word to a soul." (해리스가 거기 있다면 한시가 급하네. 당장 떠나게. 아무에게도 말하지 말고.)' },
     exchange: { name: '교환원의 통화 기록', model: 'diary-leaves', look: '일요일 밤 11시 19분 사우샘프턴 베드퍼드 호텔 연결, 4분 남짓.' },
     stock: { name: '스톡 의사의 검안 기록', model: 'will-copy', look: '왼쪽 눈 총상 — 얼굴은 거의 상하지 않았다. 양 손목 긁힘과 멍. 사망 발견 6~8시간 전(경직).' },
     wrists: { name: '손목 스케치', model: 'diary-leaves', look: '양쪽 손목에 같은 모양: 안쪽에 둥근 멍 하나, 바깥쪽에 나란한 멍 넷, 그 사이로 손톱 긁힘.' },
@@ -45,10 +45,10 @@ G.registerRoom('05-trent', 10, {
       name: '버너의 말(차고)', model: 'diary-leaves',
       look: `<div class="paper"><b>칼빈 C. 버너</b>, 코네티컷 출신 사업 비서. 느릿느릿한 미국 구어.
 · "몇 달 전부터 영감님이 침울했어요. 뭔가를 곱씹는 얼굴. 몇 주 전부터는 나랑 단둘일 때만 사소한 일에 터졌죠 — 편지를 뜯다 말고 '그놈을 여기 데려오면…' 하고 날뛰고. 부인이 들어오면 언제 그랬냐는 듯 싸늘해지고."
-· "죽기 전 일주일은 처음으로 일을 놓았어요. 편지도 전보도 답이 없었죠. 의사를 보시라니까 go to hell이래요."
+· "죽기 전 일주일은 처음으로 일을 놓았어요. 편지도 전보도 답이 없었죠. 의사를 보시라니까 ‘지옥에나 가’래요."
 · "내 생각? 펜실베이니아 탄광 사람들 같은 복수자들이에요. 영감님은 그걸 알면서 밤마다 서재 창가에 흰 셔츠를 과녁처럼 드러내고 앉았죠."
 · "시중드는 것도, 남이 몸에 손대는 것도 질색이었어요. 평생 이발사한테 면도를 맡긴 적이 없으니까. 의심 많은 집안 내력이에요."
-· "부부 사이가 왜 그랬는지는 You can search me. 아이 문제인가 했는데 잭 말로는 셀레스틴한테 들은 거라며, 아쉬운 건 오히려 부인 쪽이라나."</div>`,
+· "부부 사이가 왜 그랬는지는 나도 몰라요. 아이 문제인가 했는데 잭 말로는 셀레스틴한테 들은 거라며, 아쉬운 건 오히려 부인 쪽이라나."</div>`,
     },
     marlowe1: {
       name: '마로의 말(차고)', model: 'diary-leaves',

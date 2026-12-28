@@ -203,7 +203,7 @@
     const s = { k, morph: {}, colors: {}, accs: [] };
     if (k === 'm') {
       const police = o.hat === 'kepi' || /순경|순사|경관|순찰|경찰관/.test(name);
-      const plain = /영감|노인|주인|머슴|하인|장수|안마|번인|갱부|운반부|인부|기관수|직원|역무원|배달/.test(name);
+      const plain = /영감|노인|주인|머슴|하인|장수|안마|당번|갱부|운반부|인부|기관수|직원|역무원|배달/.test(name);
       s.top = police && has(meta.tops, 'police') ? 'police' : cu === 'jp' && plain && has(meta.tops, 'kimono') ? 'kimono' : 'suit';
       s.hair = pick(r('hair'), ['short', 'slick']);
       s.beard = old > 0.5 ? pick(r('beard'), [null, 'moustache', 'full']) : (r('beard2') < 0.22 ? 'moustache' : null);

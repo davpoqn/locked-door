@@ -738,6 +738,20 @@ G.Inspect = (() => {
     if(!dialog||!lens||!actions||!window.MutationObserver)return;
     const input=G.Input.observeGesture();
     let command=null,reading=null;
+    // 고를 말이 칸보다 많으면 사진을 줄여 자리를 내주고, 그래도 남으면 아래에 더 있다고 알린다.
+    function crowd(){
+      for(const name of ['data-many','data-more'])dialog.removeAttribute(name);
+      lens.classList.remove('many');
+      if(!command)return;
+      const many=actions.scrollHeight>actions.clientHeight+4;
+      dialog.toggleAttribute('data-many',many);lens.classList.toggle('many',many);
+      more();
+    }
+    function more(){
+      dialog.toggleAttribute('data-more',!!command&&actions.scrollHeight-actions.clientHeight-actions.scrollTop>6);
+    }
+    actions.addEventListener('scroll',more,{passive:true});
+    window.addEventListener('resize',crowd);
     function sync(){
       const canView=!dialog.hidden&&dialog.classList.contains('observe')&&
         !dialog.classList.contains('lockbox')&&!lens.hidden&&observingRoom();
@@ -759,6 +773,7 @@ G.Inspect = (() => {
       }else{
         lens.removeAttribute('tabindex');lens.removeAttribute('role');lens.removeAttribute('aria-label');
       }
+      crowd();
     }
     const watcher=new MutationObserver(sync);
     watcher.observe(dialog,{attributes:true,attributeFilter:['class','hidden']});

@@ -85,9 +85,6 @@ G.registerStory('15-tomurai', (K) => {
     return `<g filter="url(#sb-cut)"><path d="M${n1(cx - r * 0.3)} ${n1(cy + r * 0.8)}L${n1(cx - r * 0.5)} ${n1(cy + r * 1.9)}L${n1(cx - r * 0.3)} ${n1(cy + r * 1.84)}L${n1(cx - r * 0.08)} ${n1(cy + r * 0.9)}ZM${n1(cx + r * 0.3)} ${n1(cy + r * 0.8)}L${n1(cx + r * 0.5)} ${n1(cy + r * 1.9)}L${n1(cx + r * 0.3)} ${n1(cy + r * 1.84)}L${n1(cx + r * 0.08)} ${n1(cy + r * 0.9)}Z" fill="${FLOWER}"/>
       <circle cx="${cx}" cy="${cy}" r="${n1(r * 0.85)}" fill="none" stroke="${LEAF}" stroke-width="${n1(r * 0.42)}"/><g fill="#3d6238">${lv}</g><g fill="${FLOWER}" stroke="#9a9282" stroke-width="${n1(r * 0.03)}">${f}</g></g>`;
   }
-  const PIG = 'M-.42 -.36C-.44 -.5-.3 -.58-.1 -.58C.12 -.58.3 -.54.38 -.44L.48 -.43C.53 -.41.53 -.32.48 -.3L.4 -.29C.36 -.21.31 -.18.26 -.18L.25 0H.18L.16 -.16H-.2L-.22 0H-.29L-.31 -.18C-.4 -.22-.42 -.28-.42 -.36Z';
-  const EAR = 'M.24 -.55L.33 -.68L.37 -.52Z';
-  const pig = (x, y, h, rim) => `<g transform="translate(${x} ${y}) scale(${h})" filter="url(#sb-cut)">${rim ? `<g fill="${rim}" transform="translate(.03 -.025)"><path d="${PIG}"/><path d="${EAR}"/></g>` : ''}<g fill="${INK}"><path d="${PIG}"/><path d="${EAR}"/></g><path d="M-.42 -.4C-.5 -.42-.51 -.5-.46 -.51" fill="none" stroke="${INK}" stroke-width=".03" stroke-linecap="round"/></g>`;
   function pine(x, y, h, seed) {
     const r = rnd(seed), lean = (r() - 0.5) * 0.3 * h;
     let s = `<path d="M${n1(x - h * 0.03)} ${y}C${n1(x - h * 0.02)} ${n1(y - h * 0.4)} ${n1(x + lean * 0.5)} ${n1(y - h * 0.7)} ${n1(x + lean)} ${n1(y - h)}L${n1(x + lean + h * 0.025)} ${n1(y - h)}C${n1(x + lean * 0.5 + h * 0.035)} ${n1(y - h * 0.7)} ${n1(x + h * 0.035)} ${n1(y - h * 0.4)} ${n1(x + h * 0.03)} ${y}Z"/>`;
@@ -312,7 +309,8 @@ G.registerStory('15-tomurai', (K) => {
       <circle cx="${n1(hx)}" cy="${n1(hy)}" r="70" fill="url(#sb-lamp)"/><circle cx="${n1(hx)}" cy="${n1(hy)}" r="8" fill="#fffaf0"/>
       <ellipse cx="350" cy="856" rx="150" ry="26" fill="#ffe9b0" opacity=".3"/>
       <g filter="url(#sb-cut)"><path d="M474 826V770L482 760H508L516 770V826Z" fill="#c9c4b8"/><path d="M474 770L482 760H508L516 770Z" fill="#e6e1d4"/></g>
-      ${pig(340, 856, 185, '#f3dfae')}`;
+      <g filter="url(#sb-cut)"><path d="M246 858C250 818 286 790 330 792C352 776 398 784 414 812C434 820 440 842 436 858Z" fill="#15110e"/></g>
+      <text x="342" y="846" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="44" fill="#f3dfae">?</text>`;
   }
 
   // ───────── 10. 탐정: 다시 객실 — 학생인 나와 맞은편 노인, 승차권과 보따리 ─────────
@@ -391,7 +389,7 @@ G.registerStory('15-tomurai', (K) => {
               <path d="M${x - 200} ${y + 130}L${x + 200} ${y + 60}V${y + 92}L${x - 200} ${y + 162}Z" fill="#3a3632"/><path d="M${x - 200} ${y + 124}L${x + 200} ${y + 54}V${y + 66}L${x - 200} ${y + 136}Z" fill="#a8a49c"/>
               <g filter="url(#sb-cut)"><path d="M${x - 70} ${y + 110}V${y - 120}L${x - 50} ${y - 150}H${x + 50}L${x + 70} ${y - 120}V${y + 80}Z" fill="#d6d1c5"/><path d="M${x - 70} ${y - 120}L${x - 50} ${y - 150}H${x + 50}L${x + 70} ${y - 120}Z" fill="#ece8dd"/></g>
               <text x="${x}" y="${y - 20}" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="70" fill="${INK}">237</text>`}</g>`; }).join('')}
-        <g font-family="Nanum Pen Script" font-size="40" fill="${INK}" text-anchor="middle"><text x="330" y="720">옷 대신, 굵고 뻣뻣한 털</text><text x="800" y="720">비어 있는 화환 칸</text><text x="1270" y="720">네 번 모두 이 이정표 앞</text></g>`, '#e6d9bd') },
+        <g font-family="Nanum Pen Script" font-size="40" fill="${INK}" text-anchor="middle"><text x="330" y="720">옷 대신, 털 한 줌</text><text x="800" y="720">비어 있는 화환 칸</text><text x="1270" y="720">네 번 모두 이 이정표 앞</text></g>`, '#e6d9bd') },
 
     // 9. 물음표
     { cap: '', svg: () => page(`
@@ -400,7 +398,7 @@ G.registerStory('15-tomurai', (K) => {
         <g filter="url(#sb-cut)"><rect x="670" y="340" width="260" height="200" fill="${PAPER}"/></g><circle cx="800" cy="350" r="12" fill="${RED}"/>
         ${loco(700, 476, 0.165)}<path d="M829 406V414" stroke="${INK}" stroke-width="2"/>
         <text x="800" y="522" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="32" fill="${INK}">444호</text>
-        ${[[300, 230, '왜 늘 일요일 새벽,|같은 커브일까?', -4], [1300, 230, '왜 하필|444호일까?', 3], [300, 650, '돼지는 어떻게|선로까지 갔을까?', 2], [1300, 650, '노인은 해마다 오늘|어디로 향할까?', -3]].map(([x, y, t, r]) => `
+        ${[[300, 230, '왜 늘 일요일 새벽,|같은 커브일까?', -4], [1300, 230, '왜 하필|444호일까?', 3], [300, 650, '무엇이 어떻게|선로까지 갔을까?', 2], [1300, 650, '노인은 해마다 오늘|어디로 향할까?', -3]].map(([x, y, t, r]) => `
           <g transform="rotate(${r} ${x} ${y})" filter="url(#sb-cut)"><rect x="${x - 190}" y="${y - 100}" width="380" height="200" fill="#f3ead3"/></g>
           <circle cx="${x}" cy="${y - 92}" r="12" fill="${RED}"/>
           <text x="${x}" y="${y - 10}" text-anchor="middle" font-family="Nanum Pen Script" font-size="52" fill="${INK}" transform="rotate(${r} ${x} ${y})">${t.split('|').map((l, i) => `<tspan x="${x}" dy="${i ? 56 : 0}">${l}</tspan>`).join('')}</text>`).join('')}`) },

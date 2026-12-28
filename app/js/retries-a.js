@@ -70,7 +70,7 @@ G.RetryLines = Object.assign(G.RetryLines || {}, {
   '03.3.lastSample': G.RetryQuestion('#time에 뜬 시료라면 분석 수첩과 기구에 각각 무엇이 남았을까?'),
   '03.4.alibi': G.RetryQuestion('‘#4’에서 ‘#5’까지 이동했다고 하자. 누군가 본 시각과 보지 못한 시간을 구별했나?'),
   '03.5.lamp121': G.RetryQuestion('‘#2’와 ‘#3’. 불이 꺼진 일과 등을 놓은 일 중 어느 쪽이 먼저일까?'),
-  '03.6.bait': G.RetryQuestion('‘#2’에서 온 탄괴라면 그 무게가 닿은 자리에 무엇이 남을까?'),
+  '03.6.bait': G.RetryQuestion('‘#2’에서 온 석탄 덩이라면 그 무게가 닿은 자리에 무엇이 남을까?'),
   '03.7.inside': G.RetryQuestion('‘#2’에 틈이 생겼다고 하자. 불길이 지나간 자리가 틈 안팎에서 어떻게 보여야 할까?'),
   '03.8.argument': G.RetryQuestion('어둠 속의 ‘#1’과 감독 옷을 입은 ‘#2’. 사람을 알아본 근거가 서로 같은가?'),
   '03.9.signal': G.RetryQuestion('#hit. 쉼표마다 손을 멈춰 보자. 한 덩어리로 들린 소리는 없을까?'),

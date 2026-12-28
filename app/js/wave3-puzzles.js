@@ -3,8 +3,8 @@
 window.G=window.G||{};
 G.Wave3Puzzles=(()=>{
   const pages={
-    '03.6.bait':['깨진 탄벽','탄괴가 어디에서 떨어졌을까요?','coal',
-      '탄괴를 옮겨 깨진 면을 포개세요.','깨진 모서리의 굴곡을 비교해요. 사라진 물건을 들고 나갈 길도 있었나요?','떨어진 자리와 남은 물건을 함께 기록했다.'],
+    '03.6.bait':['깨진 탄벽','석탄 덩이가 어디에서 떨어졌을까요?','coal',
+      '석탄 덩이를 옮겨 깨진 면을 포개세요.','깨진 모서리의 굴곡을 비교해요. 사라진 물건을 들고 나갈 길도 있었나요?','떨어진 자리와 남은 물건을 함께 기록했다.'],
     '03.7.inside':['그을린 막장','불길과 균열 중 무엇이 먼저였을까요?','lamp',
       '등불로 갱도를 훑고 천장을 벌려요.','불이 지난 뒤 바위가 갈라졌다면 안쪽까지 같은 빛깔일까요? 바닥의 쇠붙이도 살펴요.','탄벽과 바닥에 남은 흔적이 한곳에서 만났다.'],
     '07.2.entry':['마루 밑','문을 열지 않고 안방에 닿을 길이 있을까요?','floor',
@@ -83,7 +83,7 @@ G.Wave3Puzzles=(()=>{
     return {sx,sy,tx,ty,hits};
   };
   const labels={
-    coal:['없는 물건','탄괴의 출처','남은 위치'],lamp:['뼈의 위치','갈라진 때','물방울','쇳소리'],
+    coal:['없는 물건','석탄 덩이의 출처','남은 위치'],lamp:['뼈의 위치','갈라진 때','물방울','쇳소리'],
     floor:['입구','이어진 곳','거쳐 간 곳'],
     stair:['멈춘 층','몸집'],stopper:['종류','이음새','내용물'],armor:['갑옷의 역할','목적지'],
     focus:['발사 원인','창을 맞춘 이','분수를 밟은 이'],
@@ -106,7 +106,7 @@ G.Wave3Puzzles=(()=>{
           (seen.scar?group(57,91,slab,-90):'')+
           group(...offset,slab+target(0,0),b===2?-90:0)+
           each(3,i=>{const x=[44,162,275][i],y=i===1?67:147;
-            return rect(x-25,y-13,50,26,night,'none')+word(x,y,['탄벽','천반','외부'][i],light);
+            return rect(x-25,y-13,50,26,night,'none')+word(x,y,['탄벽','천장','외부'][i],light);
           });
       }
       case 'lamp':{
@@ -395,7 +395,7 @@ G.Wave3Puzzles=(()=>{
     function reading(){
       const [a,b,d]=index(),s=c.st;
       switch(k){
-        case 'coal':return b<0?'':!s.seen?.scar?'깨진 단면을 아직 보지 못했어요.':'탄벽과 탄괴의 모서리를 대조해요.';
+        case 'coal':return b<0?'':!s.seen?.scar?'깨진 단면을 아직 보지 못했어요.':'탄벽과 석탄 덩이의 모서리를 대조해요.';
         case 'lamp':return m.zone!=null&&!s.flags?.['z'+(m.zone+1)]?'이 구간은 아직 비추지 않았어요.':'';
         case 'floor':return a<0?'':v[0]+(d>=0?' → '+v[2]:'');
         case 'stair':return m.steps==null?'':m.steps+'단 · '+Math.floor(m.steps/12)+'구간을 지났어요.';

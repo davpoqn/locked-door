@@ -158,6 +158,13 @@
   min-width:44px;max-width:100%;padding:6px 9px;flex:1 0 auto;
 }
 body.obs-tall #lens.observing19{display:block}
+/* 고를 말이 많은 기록. 사진을 줄이고 단추 칸을 키운다. 그래도 남으면 아래 가장자리에 알린다. */
+#modal[data-observe19][data-many] #modal-actions{max-height:calc(var(--usable)*.46)}
+#modal[data-observe19][data-more] .modal-box::after{
+  content:"아래에 고를 말이 더 있어요 ▾";position:absolute;z-index:6;inset:auto 0 0;
+  padding:20px 8px 5px;text-align:center;color:#5e360f;font-size:14px;font-weight:700;line-height:1.35;
+  background:linear-gradient(#f2ebda00,#f2ebda 46%);pointer-events:none
+}
 #lens.observing19{
   display:block;pointer-events:auto;touch-action:none;cursor:zoom-in;
   aspect-ratio:1
@@ -250,6 +257,10 @@ html[lang=ko] body :is(#inspect.observing19,#modal[data-observe19]) :is(b,strong
   }
   /* Three rows of questions need 3 × 44px plus the gaps and insets. */
   #modal[data-observe19][data-portrait] #modal-actions{max-height:min(calc(var(--usable)*.20),160px)}
+  #modal[data-observe19][data-many],#lens.observing19.many{
+    --photo:min(calc(var(--innerW)*.42),calc(var(--usable)*.20),220px)
+  }
+  #modal[data-observe19][data-many] #modal-actions{max-height:calc(var(--usable)*.44)}
   #lens.observing19{
     left:calc(var(--edgeL) + var(--innerW)*.5);top:calc(var(--edgeT) + 2px);
     transform:translateX(-50%);width:var(--photo)
@@ -281,6 +292,7 @@ html[lang=ko] body :is(#inspect.observing19,#modal[data-observe19]) :is(b,strong
 @media(orientation:landscape) and (max-height:460px){
   #inspect.observing19{--page:min(50vw,404px)}
   #modal[data-observe19] #modal-actions{max-height:min(calc(var(--usable)*.36),107px)}
+  #modal[data-observe19][data-many] #modal-actions{max-height:calc(var(--usable)*.58)}
 }
 @media(prefers-reduced-motion:reduce){
   #inspect.observing19,#inspect.observing19 .insp-stage,#inspect.observing19 #insp-body{animation:none;transition:none}

@@ -26,9 +26,9 @@ G.registerRoom('12-crystal-stopper', 3, {
 · <b>책상 위</b>: 프라스빌이 직접 앉아 하나하나 손에 들었다. 장부 셋, 잉크병, 우표 상자, 해포석 파이프 둘, 메릴랜드 봉지 셋(뜯은 것 둘, 뜯지 않은 노란 새 봉지 하나), 수화기 둘인 전화기, 흩어진 종이와 단검, 세워 둔 공책, 금빛 머리 마개 유리병, 초록 갓 탁상 등. 없음
 · 찾는 것(프라스빌의 말): 운하 회사 편지지, 박엽지 한 장.</div>`,
     },
-    note6: { name: '구겨진 쪽지', model: 'english-note', look: '앙기앵 서재 휴지통에서 클라리스가 주운 쪽지. « Évidez le cristal à l’intérieur… »' },
-    rousselot: { name: '루슬로 자매의 편지', model: 'rousselot-letter', look: '연보라 편지지. « Il faut avoir toute confiance dans le porteur de ce mot… » 서명은 Euphrasie Rousselot.' },
-    marie: { name: '후작의 수첩 한 쪽', model: 'notebook-981', look: '모르트피에르 지하 방에서 주운 수첩 한 쪽. « Marie… Marie… » 그리고 « sur la table même de votre cabinet ».' },
+    note6: { name: '구겨진 쪽지', model: 'english-note', look: '앙기앵 서재 휴지통에서 클라리스가 주운 쪽지. « Évidez le ███████ à l’intérieur… » (…의 속을 파내라.) 낱말 하나가 잉크에 덮였다.' },
+    rousselot: { name: '루슬로 자매의 편지', model: 'rousselot-letter', look: '연보라 편지지. « Il faut avoir toute confiance dans le porteur de ce mot… » (이 쪽지를 가져가는 사람을 전적으로 믿으세요.) 서명은 Euphrasie Rousselot.' },
+    marie: { name: '후작의 수첩 한 쪽', model: 'notebook-981', look: '모르트피에르 지하 방에서 주운 수첩 한 쪽. « Marie… Marie… » 그리고 « sur la table même de votre cabinet » (바로 당신 서재 책상 위).' },
   },
   props: [
     { id: 'desk', model: 'daubrecq-desk', at: [3.0, 2.8], rot: 0, opts: { lit: true }, state: { open: 'drawer', missing: 'has:marie' }, name: '도브레크의 책상',
@@ -50,7 +50,7 @@ G.registerRoom('12-crystal-stopper', 3, {
         prompt: '편지의 조롱이 사실이라면? 수색표에서 숨길 만한 자리와 겉모습을 좁히고 프라스빌의 손이 거기 닿았는지 가리자.',
       } },
     { id: 'letter', model: 'daubrecq-letter', at: [3.55, 3.0], y: 0.79, rot: 10, name: '프라스빌에게 남긴 편지',
-      look: `<div class="paper">겉봉: « Monsieur Prasville, secrétaire général ». 봉하지 않았다. 일부러 읽으라는 듯이.
+      look: `<div class="paper">겉봉: « Monsieur Prasville, secrétaire général » (경찰청 사무총장 프라스빌 귀하). 봉하지 않았다. 일부러 읽으라는 듯이.
 
 « À portée de ta main, mon bon Prasville ! Tu l’as touché !… »
 (네 손 닿는 곳에 있다, 프라스빌. 너는 그걸 만졌다!)
@@ -63,7 +63,7 @@ G.registerRoom('12-crystal-stopper', 3, {
       look: '흑단 칠에 놋쇠 상감, 크리스털 병 넷과 마개 넷. 프라스빌이 마개를 하나씩 뽑아 보았다. 모두 통짜 크리스털이다.',
       looks: [{ if: '$twisted', text: '마개 넷과 책상 끝 금빛 머리 마개는 돌려도 돌아가지 않는다. 이 방에 마개 모양으로 숨긴 것은 없다.' }],
       actions: [{ label: '마개를 뽑아 본다', if: '!cave.open', set: 'cave.open', say: '마개 넷을 차례로 뽑아 불빛에 비춰 보았다. 맑은 통짜다. 병 속도 비었다.' }],
-      use: { note6: { set: '$twisted', say: '"크리스털 속을 파내라"는 쪽지를 떠올리며, 마개 넷과 책상 끝 금빛 머리 마개를 하나씩 쥐고 돌려 보았다. 어느 것도 돌아가지 않는다. 이음도 없다. 명단이 든 마개는 이 방에 마개 모양으로는 없다.' } } },
+      use: { note6: { set: '$twisted', say: '"속을 파내라"는 쪽지를 떠올리며, 마개 넷과 책상 끝 금빛 머리 마개를 하나씩 쥐고 돌려 보았다. 어느 것도 돌아가지 않는다. 이음도 없다. 명단이 든 마개는 이 방에 마개 모양으로는 없다.' } } },
     { model: 'gueridon', at: [5.3, 1.1], rot: 0, deco: true },
     { id: 'vase0', model: 'tobacco-vase', at: [2.1, 5.72], y: 1.2, if: '!has:marie', name: '담배 봉지를 말리는 화병',
       look: '벽난로 선반의 청화 자기 화병. 뜯은 담배 봉지들을 꽂아 말린다. 접힌 두 노란 띠에 각각 ‘MARY····’와 ‘····LAND — 40 GR.’가 보인다.' },

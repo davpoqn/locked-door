@@ -23,7 +23,7 @@ G.registerRoom('12-crystal-stopper', 0, {
   items: {
     note0: {
       name: '질베르의 정찰 쪽지', model: 'gilbert-letter',
-      look: `<div class="paper">« Patron — »
+      look: `<div class="paper">« 두목 — »
 · 도브레크 의원은 오늘 저녁 7시 40분 기차로 파리에 간다(극장). 시종 레오나르도 따라간다.
 · 이 빌라엔 관리인이 없다. 레오나르 혼자 지킨다.
 · 양옆 빌라 두 채는 일주일째 빈집이다.
@@ -55,7 +55,7 @@ G.registerRoom('12-crystal-stopper', 0, {
       actions: [{ label: '커튼을 걷고 올라가 본다', if: '!stair.up', set: 'stair.up', say: '계단 위는 가구로 꽉 찬 막다른 곳이다. 질베르 말대로 값나가는 것은 모두 여기 쌓였다.' }] },
     { id: 'back', model: 'six-panel-door', at: [6.2, 0], rot: 0, name: '뒷문(순환도로 쪽)',
       look: '집 뒷면의 문. 정원을 지나면 순환도로 쪽 쇠창살 문이다.',
-      looks: [{ if: 'call', text: '쾅, 쾅, 쾅. « Ouvrez ! » 문 너머 자갈을 밟는 발소리가 여럿이다. 순환도로 쪽에서 왔다.' }] },
+      looks: [{ if: 'call', text: '쾅, 쾅, 쾅. « 문 여시오! » 문 너머 자갈을 밟는 발소리가 여럿이다. 순환도로 쪽에서 왔다.' }] },
     { id: 'front', model: 'garden-door', at: [6.2, 6.0], rot: 180, name: '현관문(호수 쪽 층계)',
       look: '유리 두 짝에 무쇠 격자를 댄 현관문. 질베르가 구한 두 열쇠로 자물쇠와 안전 빗장을 열고 들어왔다. 층계 아래는 정원, 그 끝은 썩은 지붕 밑 돌계단과 호수다.',
       looks: [
@@ -89,7 +89,7 @@ G.registerRoom('12-crystal-stopper', 0, {
     { id: 'phone', model: 'wall-telephone', at: [3.6, 0], rot: 0, opts: { offhook: true }, name: '배선실 벽 전화',
       look: '호두나무 벽 전화. 수화기가 갈고리에서 빠져 줄 끝에 바닥까지 늘어져 있다. 회선은 열린 채다.',
       looks: [{ if: 'call', text: '묶인 몸으로 의자째 벽에 부딪쳐 수화기를 떨어뜨리고, 바닥에 대고 외친 것이다. 의자에서 수화기까지 두 걸음.' }],
-      actions: [{ label: '수화기를 귀에 댄다', if: '!call', set: 'call', say: '« Allô ! Allô !… Êtes-vous là ?… Le secours est en marche… des agents… des soldats… » 교환양이 아직 부르고 있다. 그 뒤로 웅성거림이 다가온다. 앙기앵 읍내 쪽, 순환도로를 따라서다.' }] },
+      actions: [{ label: '수화기를 귀에 댄다', if: '!call', set: 'call', say: '« Allô ! Allô !… Êtes-vous là ?… Le secours est en marche… des agents… des soldats… » (여보세요! 거기 계세요? 도와줄 사람들이 가고 있어요… 순경들… 군인들…) 교환양이 아직 부르고 있다. 그 뒤로 웅성거림이 다가온다. 앙기앵 읍내 쪽, 순환도로를 따라서다.' }] },
     { id: 'placard0', model: 'office-placard', at: [1.4, 0], rot: 0, if: '!has:leo_keys&!placard_open', name: '큰 자물쇠 벽장',
       look: '참나무 붙박이 벽장. 오른쪽 문짝에 무쇠 상자 자물쇠가 달렸다. 열쇠 구멍 가운데에 가는 쇠 핀이 솟아 있고, 구멍 둘레에 홈이 셋 파였다. 열쇠가 없으면 열리지 않는다.' },
     { id: 'placard', model: 'office-placard', at: [1.4, 0], rot: 0, if: 'has:leo_keys|placard_open', opts: { separate: true }, state: { open: 'placard_open', empty: 'got_stopper' }, name: '큰 자물쇠 벽장',

@@ -23,11 +23,11 @@ G.registerRoom('12-crystal-stopper', 9, {
 넷째 심문, 자정.
 — 그것은 어디 있나.
 — (헐떡이며) …서재… 책상… 초록 갓 램프 곁…
-— « Sur la table même de votre cabinet ? »
+— « Sur la table même de votre cabinet ? » (바로 당신 서재 책상 위?)
 — (고개를 끄덕임)
 — 무엇 속에?
 — « Marie… Marie… »
-(기절.) 세바스티아니: « le mot est resté en route. »
+(기절.) 세바스티아니: « le mot est resté en route. » (그 말은 나오다 말았다.)
 메모: 안경을 벗기려 하자 사슬이 끊어질 듯 날뛰었다. 그만두었다. / 니스 빌라는 겨우내 닫혀 있다.</div>`,
     },
   },
@@ -49,7 +49,7 @@ G.registerRoom('12-crystal-stopper', 9, {
     { id: 'bell', model: 'alarm-bell', at: [1.53, 5.8], rot: -90, name: '기둥의 종',
       look: '침상에서 기둥까지 노끈이 이어진 작은 종. 침상 위에서 몸을 움직이면 울린다.' },
     { id: 'trap', model: 'oubliette-trap', at: [0.8, 5.65], rot: 0, state: { open: 'trap.open' }, name: '침상 발치의 쇠고리',
-      look: '침상 발치 포석에 박힌 녹슨 쇠고리. « La trappe est là… »',
+      look: '침상 발치 포석에 박힌 녹슨 쇠고리. « La trappe est là… » (바닥 문은 저기요…)',
       actions: [{ label: '쇠고리를 들어 돌린다', if: '!trap.open', set: 'trap.open', say: '포석이 70도로 기울며 검은 구멍이 드러났다. 아래는 물방울 소리뿐, 나가는 길은 없다. 겁주는 장치다.' }] },
     { id: 'wine', model: 'wine-cognac', at: [4.4, 7.7], rot: 0, name: '와인과 코냑',
       look: '평평한 돌 위에 빈 와인병과 반쯤 남은 코냑, 잔 하나. 도브레크는 버틸 힘을 내려고 마셨다.' },

@@ -9,7 +9,7 @@ G.registerRoom('06-big-bow', 3, {
   size: [4.6, 4.15], height: 2.6, cut: 'w',
   floor: '#a98456', floorTile: 0.6, floorStyle: 'boards', wall: '#8a6e4a', walls: { e: '#6e5236', s: '#6e5236' }, skirting: 0x4a3426,
   // 갤러리(x 0.8~1.9)와 거실(x 1.9~4.6) 사이 벽, 거실 문 자리만 비운다.
-  partitions: [{ from: [1.9, 0], to: [1.9, 4.15], gaps: [[0.4, 1.16]], t: 0.12, color: '#6e5236' }],
+  partitions: [{ from: [1.9, 0], to: [1.9, 4.15], gaps: [[0.4, 1.16]], t: 0.12, color: '#6e5236', full: true, head: 2.07 }],
   mood: 'night', moodBy: { '0650': 'night', '0700': 'lamp', '0730': 'lamp', '0800': 'dusk', '0830': 'dusk' },
   ambience: ['gaslamp', 'clock'],
   lights: [
@@ -35,7 +35,7 @@ G.registerRoom('06-big-bow', 3, {
     },
     telegram: {
       name: '콘스턴트 씨 앞 전보', model: 'telegram',
-      look: '"POST OFFICE TELEGRAPHS" 담황색 봉투, 연필 주소. 봉해져 있다. 우리가 뜯어 볼 것이 아니다. 손에 든 채 침실 문을 조사하면 문 밑으로 밀어 넣는다.',
+      look: '"POST OFFICE TELEGRAPHS"(우체국 전보) 담황색 봉투, 연필 주소. 봉해져 있다. 우리가 뜯어 볼 것이 아니다. 손에 든 채 침실 문을 조사하면 문 밑으로 밀어 넣는다.',
     },
   },
   props: [
@@ -54,7 +54,7 @@ G.registerRoom('06-big-bow', 3, {
         { if: 'k4', text: '8:30 — 주먹으로 두드리고 발로 찼다. 아래 판자가 쩍 소리를 내며 휘었지만 문은 버텼다. 대답이 없다.' },
       ],
       actions: [
-        { label: '두드린다 — "Seven o\'clock, sir!"', if: '@0650&!k1', set: 'k1', say: '이모가 손바닥으로 문을 두드린다. "Seven o\'clock, sir!" 평소 같으면 졸린 목소리로 "All right"이 돌아온다. 오늘은 아무 소리도 없다.' },
+        { label: '두드린다 — "일곱 시예요, 선생님!"', if: '@0650&!k1', set: 'k1', say: '이모가 손바닥으로 문을 두드린다. "일곱 시예요, 선생님!" 평소 같으면 졸린 목소리로 "알았어요"가 돌아온다. 오늘은 아무 소리도 없다.' },
         { label: '다시 두드린다', if: '@0700&!k2', set: 'k2', say: '"콘스턴트 씨, 아침 차렸어요!" 대답이 없다. 이모가 고개를 젓는다. "어젯밤 치통이 심하셨으니 이제 막 잠드신 게지."' },
         { label: '또 두드린다', if: '@0730&!k3', set: 'k3', say: '이번엔 더 세게. 계단 우물에 노크 소리가 울린다. 대답이 없다. 이모 얼굴이 하얘진다.' },
         { label: '주먹으로 두드리고 발로 찬다', if: '@0830&!k4', set: 'k4', say: '이모가 미친 듯이 문을 두드리고 아래 판자를 걷어찬다. 판자가 휘며 쩍 갈라질 듯하다. 나도 손잡이를 잡고 흔들었다. 안은 무덤처럼 조용하다. 이모가 속삭인다. "얘야… 나는 시체하고 한집에 있었던 거야."' },

@@ -23,8 +23,8 @@ G.registerRoom('06-big-bow', 6, {
     record: {
       name: '심리 증언 기록(서기의 사본)', model: 'surgeon-deposition',
       look: `<div class="paper"><b>동부 미들섹스 검시관 법정 — 아서 콘스턴트(B.A.) 사망 건</b>
-<b>톰 모틀레이크</b>: 3일 밤 9시 15분 고인을 마지막으로 봄 — 썩은 이에 솜을 끼우고 있었다. 마지막 우편으로 온 편지 일로 흥분해 이야기함(편지는 잃어버림). 9시 40분 헤어져 한 시간쯤 나갔다 돌아옴. 4일 새벽 4시 25분 집을 나서며 큰 자물쇠의 고리를 풀었다 — latch-key로도 아무도 못 들어온다.
-<b>드랩덤프 부인</b>: 고인은 모틀레이크 씨보다 조금 늦게(9시 45분쯤) 나갔다가 그보다 먼저(10시 조금 지나) 들어왔다 — latch-key 소리와 가벼운 발소리, 난간 너머 "6시 45분에 꼭". 고인은 잘 때 문을 잠그는 버릇. 빗장은 위로 밀어 올리는 것, 문 맨 위.
+<b>톰 모틀레이크</b>: 3일 밤 9시 15분 고인을 마지막으로 봄 — 썩은 이에 솜을 끼우고 있었다. 마지막 우편으로 온 편지 일로 흥분해 이야기함(편지는 잃어버림). 9시 40분 헤어져 한 시간쯤 나갔다 돌아옴. 4일 새벽 4시 25분 집을 나서며 큰 자물쇠의 고리를 풀었다 — 현관 열쇠로도 아무도 못 들어온다.
+<b>드랩덤프 부인</b>: 고인은 모틀레이크 씨보다 조금 늦게(9시 45분쯤) 나갔다가 그보다 먼저(10시 조금 지나) 들어왔다 — 현관 열쇠 소리와 가벼운 발소리, 난간 너머 "6시 45분에 꼭". 고인은 잘 때 문을 잠그는 버릇. 빗장은 위로 밀어 올리는 것, 문 맨 위.
 <b>조지 그로드먼</b>: 문을 부쉈을 때 "몸이 아직 따뜻했다. 사망은 아주 최근이다." 잠금·빗장, 창 둘 걸쇠, 굴뚝 매우 좁음. 면도칼 같은 날붙이로 보임, 흉기 없음. 고인을 안 지 한 달쯤, <b>지난 토요일 뒤로는 만나지 못했다.</b>
 <b>증인(부인의 조카)</b>: 문이 열릴 때부터 경찰이 올 때까지 문간에서 이모를 붙들고 서 있었다. 아무도 나를 지나 나가지 않았다. 문은 안으로 열려 옷장 옆면에 붙었다.
 <b>덴질 캔터콧</b>: 9시 반쯤 그로드먼 씨 집으로 가던 길 — 작가 경련(오른손)으로 맡은 글을 못 쓴다고 말하러. 11번지 창에서 그로드먼 씨가 불러 경찰을 데려옴. 위층엔 올라가지 않았다.
@@ -37,16 +37,16 @@ G.registerRoom('06-big-bow', 6, {
     },
     pm_spec: {
       name: '『Pell Mell Press』 오늘 아침자 투고', model: 'pell-mell-press',
-      look: `<div class="paper"><b>THE BIG BOW MYSTERY SOLVED.</b>
-편집자께 — 자살도 타살도 불가능하다는 이 명백한 헛소리를 처음 퍼뜨린 사람이 누구입니까. 문을 부수고 처음 들어간 사람들 — 드랩덤프 부인과 그로드먼 씨입니다(곁에 있던 아이는 셈에 넣지 않더라도). 두 사람이 죽이고, 문을 부수고, 자물쇠와 빗장을 깨고, 창을 잠근 뒤 경찰을 불렀다면 — 모든 것이 설명됩니다. 남들은 안경 너머로 보리라 예상한 것을 봅니다. « The eye sees what it expects to see. » 나는 내 안경으로 봅니다.
-— One Who Looks Through His Own Spectacles
+      look: `<div class="paper"><b>THE BIG BOW MYSTERY SOLVED.</b> (빅 보우 미스터리, 풀리다.)
+편집자께 — 자살도 타살도 불가능하다는 이 명백한 헛소리를 처음 퍼뜨린 사람이 누구입니까. 문을 부수고 처음 들어간 사람들 — 드랩덤프 부인과 그로드먼 씨입니다(곁에 있던 아이는 셈에 넣지 않더라도). 두 사람이 죽이고, 문을 부수고, 자물쇠와 빗장을 깨고, 창을 잠근 뒤 경찰을 불렀다면 — 모든 것이 설명됩니다. 남들은 안경 너머로 보리라 예상한 것을 봅니다. « The eye sees what it expects to see. » (눈은 보리라 예상한 것을 본다.) 나는 내 안경으로 봅니다.
+— One Who Looks Through His Own Spectacles (제 안경으로 보는 이)
 
 <small>(편집자 주: 투고자는 화이트채플 사건 때 그 구역 검시관이 범인이라고 써 보낸 분이다. 누군가는 시체를 발견해야 하는 법. 보우 우체국 소인.)</small></div>`,
     },
     pm_grod: {
       name: '『Pell Mell Press』 석간 — 그로드먼의 답장', model: 'pell-mell-press',
-      look: `<div class="paper"><b>THE BIG BOW MYSTERY SOLVED.</b>
-편집자께 — 오늘 아침 "One Who Looks…"의 이론은 유쾌하게 독창적이다. 덕분에 내게 생각이 하나 떠올랐다. 투고자가 이름과 주소를 알려 주면 세상보다 먼저 결과를 알려 드리겠다. Crime is becoming impertinent. 콘스턴트는 파리 한 마리 못 죽일 사람이었다 — 자살은 아니다. 단서는 그가 이스트엔드에서 얽힌 사람들 사이에 있다. « Whose corns did he tread on? »
+      look: `<div class="paper"><b>THE BIG BOW MYSTERY SOLVED.</b> (빅 보우 미스터리, 풀리다.)
+편집자께 — 오늘 아침 ‘제 안경으로 보는 이’의 이론은 유쾌하게 독창적이다. 덕분에 내게 생각이 하나 떠올랐다. 투고자가 이름과 주소를 알려 주면 세상보다 먼저 결과를 알려 드리겠다. 요즘은 범죄도 건방지다. 콘스턴트는 파리 한 마리 못 죽일 사람이었다 — 자살은 아니다. 단서는 그가 이스트엔드에서 얽힌 사람들 사이에 있다. « Whose corns did he tread on? » (그가 누구의 아픈 데를 밟았는가?)
 — George Grodman, 46 Glover Street, Bow
 
 <small>(보우 우체국 소인.)</small></div>`,
@@ -83,13 +83,13 @@ G.registerRoom('06-big-bow', 6, {
     // ── 신문 게시판(자물쇠) ──
     { id: 'board', model: 'cuttings-board', at: [0, 3.25], rot: 90, name: '오답 추리 게시판',
       look: `<div class="paper">사흘 동안의 투고(줄여 옮김)
-① <b>원숭이</b> — 손풍금 악사의 원숭이가 주인 면도칼을 들고 굴뚝으로 내려와 면도해 주려다 그었다. (Constant Reader)
+① <b>원숭이</b> — 손풍금 악사의 원숭이가 주인 면도칼을 들고 굴뚝으로 내려와 면도해 주려다 그었다. (애독자)
 ② <b>사다리와 유리</b> — 안개 속 사다리, 다이아몬드로 유리 한 장을 오려 손을 넣고 걸쇠를 풀었다. 나갈 때 안에서 걸쇠를 걸고 그 구멍으로 빠져나와 유리를 도로 끼웠다.
 ③ <b>판자 끼우기</b> — 문 판자 하나를 잘라 내고 들어갔다가 나와서 다시 끼웠다.
 ④ <b>옷장 은신</b> — 범인은 경찰이 있는 내내 옷장 속에 숨어 있다가 나중에 걸어 나갔다.
 ⑤ <b>문 뒤 은신</b> — 문이 부서질 때 문 뒤에 숨었다가, 사람들이 창 걸쇠를 살피는 틈에 빠져나갔다.
 ⑥ <b>칼 삼키기</b> — 스스로 목을 긋고 곡예사처럼 칼을 삼켰다.
-⑦ <b>One Who Looks Through His Own Spectacles</b> — 처음 들어간 사람들이 범인이다. (오늘 아침 『Pell Mell Press』)</div>`,
+⑦ <b>제 안경으로 보는 이</b> — 처음 들어간 사람들이 범인이다. (오늘 아침 『Pell Mell Press』)</div>`,
       looks: [{ if: 'refuted', text: '수첩: ①~⑥은 모두 증거로 꺾였다. 남은 것은 ⑦ 한 장 — 이모와 그로드먼 씨를 범인으로 모는 투고. 이모가 그런 일을 할 리 없다는 건 이 방 누구나 안다. 편집자도 농담 삼아 실었다고 덧붙였다. 그로드먼 씨는 그 기사를 보고 큰 소리로 웃었다.' }],
       lock: {
         id: 'board', log: '그을음이 쌓인 순서와 묵은 퍼티, 판자의 칠, 경찰 수색, 내 자리와 두 손의 위치가 여섯 주장을 꺾는다. 일곱째 투고가 남았다.', type: 'choice', button: '반박을 적는다',
@@ -115,7 +115,7 @@ G.registerRoom('06-big-bow', 6, {
     // ── 사람 ──
     { id: 'coroner', model: 'common:person', at: [6.3, 0.6], rot: 0, opts: { top: 'coat', topColor: '#24242a', hair: 'short', hairColor: '#5a5450', glasses: true, height: 1.72 }, name: '검시관',
       look: '명료한 논증가로 소문난 검시관이 서류를 가지런히 모은다. 배심원석의 커다란 스코틀랜드인 식료품상 샌더슨 씨는 아까부터 "신의 행위에 의한 사망"을 고집하고 있다.',
-      looks: [{ if: 'refuted&testified', text: '검시관이 요약을 시작한다. « It seems clear that the deceased did not commit suicide. It seems equally clear that the deceased was not murdered. » 사망 시각은 6시 30분쯤으로 가정한다 — 그때 이 집의 문과 창은 모두 닫혀 있었다.' }],
+      looks: [{ if: 'refuted&testified', text: '검시관이 요약을 시작한다. « It seems clear that the deceased did not commit suicide. It seems equally clear that the deceased was not murdered. » (고인이 자살하지 않은 것은 분명해 보입니다. 고인이 살해되지 않은 것도 그만큼 분명해 보입니다.) 사망 시각은 6시 30분쯤으로 가정한다 — 그때 이 집의 문과 창은 모두 닫혀 있었다.' }],
       actions: [
         { label: '증언 기록 사본을 청한다', if: '!got_record', give: 'record', say: '서기가 증언 기록을 베껴 주었다. "증인도 한 부 가져가시오."' },
         { label: '평결을 듣는다', if: 'refuted&testified', solve: true, say: '배심장이 일어섰다. "사인 불명." 열린 평결이다. 샌더슨 씨 혼자 투덜거렸다.' },
@@ -136,6 +136,6 @@ G.registerRoom('06-big-bow', 6, {
   fragment: {
     brief: '신문에 실린 추리 중 여섯은 눈앞의 흔적과 맞지 않았다. 줄을 긋지 못한 한 장을 보고 그로드먼 씨가 웃었다.',
     title: '열린 평결',
-    text: '« It seems clear that the deceased did not commit suicide. It seems equally clear that the deceased was not murdered. » 검시관은 사망 시각을 6시 30분쯤으로 두고 닫혀 있던 문과 창을 세었다. 사인 불명, 열린 평결.<br><br>의사는 2~3시간 전이라 했다. 그로드먼 씨가 먼저 "몸이 아직 따뜻했다, 아주 최근"이라고 증언한 뒤였다.<br><br>게시판의 여섯 장에는 줄이 그어졌다. 일곱째 장 — 처음 들어간 사람들이 범인이라는 투고 — 만 그대로다. 그로드먼 씨는 그것을 보고 웃었다. "유쾌하게 독창적이야. 덕분에 생각이 하나 났네."',
+    text: '« It seems clear that the deceased did not commit suicide. It seems equally clear that the deceased was not murdered. » (고인이 자살하지 않은 것은 분명해 보입니다. 고인이 살해되지 않은 것도 그만큼 분명해 보입니다.) 검시관은 사망 시각을 6시 30분쯤으로 두고 닫혀 있던 문과 창을 세었다. 사인 불명, 열린 평결.<br><br>의사는 2~3시간 전이라 했다. 그로드먼 씨가 먼저 "몸이 아직 따뜻했다, 아주 최근"이라고 증언한 뒤였다.<br><br>게시판의 여섯 장에는 줄이 그어졌다. 일곱째 장 — 처음 들어간 사람들이 범인이라는 투고 — 만 그대로다. 그로드먼 씨는 그것을 보고 웃었다. "유쾌하게 독창적이야. 덕분에 생각이 하나 났네."',
   },
 });

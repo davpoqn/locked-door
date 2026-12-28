@@ -10,9 +10,9 @@ G.registerRoom('18-furenzoku', 8, {
   size: [10.92, 6.37], height: 3.0, cut: 's',
   floor: '#8a6440', floorStyle: 'boards', floorTile: 0.45, wall: '#e4dcc8', skirting: 0x74522f,
   partitions: [
-    { from: [0, 1.82], to: [10.92, 1.82], gaps: [[0.5, 1.3], [2.0, 2.9], [7.3, 9.1]], h: 1.1 },
-    { from: [1.82, 1.82], to: [1.82, 6.37], h: 1.1 },
-    { from: [6.37, 1.82], to: [6.37, 6.37], h: 1.1 },
+    { from: [0, 1.82], to: [10.92, 1.82], gaps: [[0.5, 1.3], [2.0, 2.9], [7.3, 9.1]], full: true, head: [2.07, 2.07, 1.81] },
+    { from: [1.82, 1.82], to: [1.82, 6.37], full: true },
+    { from: [6.37, 1.82], to: [6.37, 6.37], full: true },
   ],
   mood: 'day',
   ambience: ['clock'],

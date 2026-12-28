@@ -843,6 +843,8 @@ G.Space = (() => {
         '7.2':[2.49,5.73,3.07,-.4],
         '8.0':[0.5,1.4,Math.PI,-0.1396],
         '8.3':[1.42,2.4,-2.9147,-.1396],
+        '2.5':[7.3,6.3,1.5,-.06],
+        '6.3':[1.3,3.4,-.12,-.1],
         '8.6':[12.74,1.82,1.52,-.16],
         '9.3':[6,16.2,.93,.03],
         '10.1':[9.85,7.04,-2.8798,-0.0873],
@@ -1151,8 +1153,9 @@ G.Space = (() => {
     roomG.add(T.box(t, t, D, m, W - t / 2, H - t / 2, D / 2, { edges: false, shadow: false }));
   }
 
-  // 방 안 칸막이 벽: { from: [x, z], to: [x, z], gaps: [[a, b]](문 자리, 벽 방향 좌표), h, t, color, full }
-  // 컷어웨이 시점에서 안쪽이 보이도록 기본 높이는 1.1 m. full: true 면 천장까지.
+  // 방 안 칸막이 벽: { from: [x, z], to: [x, z], gaps: [[a, b]](문 자리, 벽 방향 좌표), h, t, color, full, head }
+  // 난간·낮은 칸막이의 기본 높이는 1.1 m. 방과 방 사이 벽은 full: true 로 천장까지 올리고,
+  // head(문 자리마다 다르면 배열)로 문틀 윗변 높이를 주면 그 위를 벽으로 메운다.
   function buildPartitions(rm, H) {
     const T = G.Toon;
     const hut=rm.theme==='01-yellow-room'&&G.Play.cur?.n===8;
@@ -1165,11 +1168,8 @@ G.Space = (() => {
       const [x1, z1] = w.from, [x2, z2] = w.to;
       const horiz = Math.abs(z2 - z1) < 1e-6;
       const s0 = horiz ? Math.min(x1, x2) : Math.min(z1, z2), s1 = horiz ? Math.max(x1, x2) : Math.max(z1, z2);
-      // These two floor plans used cutaway walls to make the overview legible.
-      const continuous=(rm.theme==='03-koki'&&G.Play.cur?.n===2)||
-        (rm.theme==='18-furenzoku'&&G.Play.cur?.n===8);
-      const t = w.t || 0.12, h = continuous ? H : (w.h || (w.full ? H : 1.1));
-      const gaps = (w.gaps || []).map((g) => [Math.min(g[0], g[1]), Math.max(g[0], g[1])]).sort((a, b) => a[0] - b[0]);
+      const t = w.t || 0.12, h = w.h || (w.full ? H : 1.1);
+      const gaps = (w.gaps || []).map((g, i) => [Math.min(g[0], g[1]), Math.max(g[0], g[1]), Array.isArray(w.head) ? w.head[i] : w.head]).sort((a, b) => a[0] - b[0]);
       const segs = []; let pos = s0;
       gaps.forEach(([a, b]) => { if (a > pos) segs.push([pos, a]); pos = Math.max(pos, b); });
       if (pos < s1) segs.push([pos, s1]);
@@ -1204,6 +1204,18 @@ G.Space = (() => {
           bldgs.push({group:panel,wbox:wb,top:h,faded:false,fade:1,visible:true,p:{}});
         }else {roomG.add(box,cap);if(shared)fixed.push(box,cap)}
         wallBoxes.push(new THREE.Box3(new V(cx - sx / 2, 0, cz - sz / 2), new V(cx + sx / 2, h, cz + sz / 2)));
+      });
+      // 문 위 벽과 문틀 윗변. 지나다니는 자리라 충돌·시선 판정에는 넣지 않는다.
+      gaps.forEach(([a, b, head]) => {
+        if (!head || h - head < 0.06) return;
+        const L = b - a, c = (a + b) / 2, up = h - head;
+        // 옆 벽과 같은 마감을 입혀야 문 위만 떠 보이지 않는다.
+        const m = G.Artisan?.partition(rm, tex, L, up) || tex.clone();
+        const over = T.box(horiz ? L : t, up, horiz ? t : L, 0, horiz ? c : x1, head + up / 2, horiz ? z1 : c, {
+          mat: new THREE.MeshPhongMaterial({ map: m, bumpMap: m, bumpScale: 0.016, specular: 0x171510, shininess: 22, userData: { fieldwork: true } }), edges: false });
+        const rail = T.box(horiz ? L : t + 0.05, 0.09, horiz ? t + 0.05 : L, 0x3b2a1e, horiz ? c : x1, head + 0.045, horiz ? z1 : c, { edges: false });
+        over.userData.wall = rail.userData.wall = true;
+        roomG.add(over, rail);
       });
     });
     if(fixed.length)finishes?.batch?.(roomG,fixed);
