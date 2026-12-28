@@ -2138,30 +2138,7 @@ G.Guidance = (() => {
     const phase = st.phase;
     const first = line => { hints[0] = line; };
     switch (id) {
-      case 'route': {
-        const missing = ['pin','pout','steps','bush','hedge'].filter(key =>
-          !seen[key] || !recorded(key) || (key === 'bush' && !f['bush.open']));
-        if (!f.bootPair && st.inv?.includes('tpl_boot') && !f.bootSource) {
-          first('본을 뜬 자리가 기록되지 않았어요. 뚜렷한 장화 자국에 종이를 대서 새로 떠 보세요.');
-        } else if (!f.bootPair && st.inv?.includes('tpl_boot') && f.bootSource) {
-          first('본을 뜬 자리와 다른 자국을 조사하세요. 두 무늬를 직접 포개 볼 수 있어요.');
-          hints[1] = '돌리면서 뒤꿈치의 윤곽을 맞추세요. 발끝의 방향까지 맞는지 살펴보세요.';
-        } else if (!f.bootPair && (seen.pdoor || missing.length < 5)) {
-          first('벽 가까이에서 뚜렷한 장화 자국을 찾아 종이로 본을 떠 보세요.');
-          hints[1] = '본을 뜬 자리에서는 비교할 수 없어요. 다른 자국에 겹쳐 뒤꿈치를 맞춰 보세요.';
-        } else if (f.bootPair) {
-          const where = {
-            pin: '별채 벽을 따라 바닥이 달라지는 경계를 살펴보세요.',
-            pout: '벽에서 조금 떨어져 담장 쪽 바닥을 살펴보세요.',
-            steps: '현관 계단 아래에서 발밑의 재질을 확인하세요.',
-            bush: '길가에 잎이 눌린 곳이 있나요? 가지를 젖혀 안쪽도 살펴보세요.',
-            hedge: '담을 따라 마른 도랑까지 가서 낙엽 쌓인 곳을 살펴보세요.',
-          };
-          first(where[missing[0]] || '다르작에게 돌아가 약도에 지나갔다고 생각하는 곳을 차례로 짚어 보세요.');
-          hints[1] = '본이 맞는다는 것만으로는 방향을 알기 어려워요. 흙이 밀린 쪽과 걸음 간격을 비교하세요.';
-        }
-        break;
-      }
+      case 'route': return garden(c)?.hints || hints;
       case 'card': {
         if (!has('jtale')) break;
         // Only an explicitly confirmed frame advances the question. Never
@@ -3313,16 +3290,91 @@ G.Guidance = (() => {
     return lines;
   }
 
+  // The garden and the two old-save reminders follow the physical actions.
+  // They must not use guessed values, old pins, failed attempts or hint credit.
+  function garden(c) {
+    if (c?.themeId !== '01-yellow-room' || c.n !== 1) return null;
+    const {flags:f={},seen={},inv=[],rubbings={}} = c.st;
+    const records=G.Save?.data?.themes?.[c.themeId]?.cards || c.st.cards || [];
+    const found=new Set(records.map(r=>r.id||r));
+    const left=(c.stage?.cards||[]).filter(r=>!found.has(r.id)||!seen[r.at]||(r.if&&!f[r.if]));
+    const valid=['pin','pout'].includes(f.bootSource);
+    const copied=valid && inv.includes('tpl_boot');
+    const pair=f.bootPair;
+    const parts=typeof pair==='string'&&pair.includes('-') ? pair.split('-') : null;
+    const matched=!!pair && (!parts || (['pin','pout'].includes(parts[0])&&parts[0]!==parts[1]&&['pin','pout','bush','hedge'].includes(parts[1])));
+    const step=(name,line,detail,test)=>({name,line,hints:[line,detail,test],matched,copied});
+    if (f.route_open) return step('through','다르작이 문을 열었어요. 별채로 들어가세요.',
+      '이미 설명한 경로는 다시 그리지 않아도 돼요.','사건 기록에서 정원 조사를 돌아볼 수 있어요.');
+    if (!matched) {
+      if (copied) return step('compare','다른 자국을 조사하세요. 발자국 본과 대조하세요.',
+        '종이 본을 자국 위로 옮기세요. 돌려서 뒤축을 맞춰 보세요.',
+        '발끝과 뒤축을 구별하세요. 두 윤곽이 맞아도 징 자리가 다를 수 있어요.');
+      if (!seen.pin&&!seen.pout&&!inv.includes('tpl_boot')) return step('look','별채 밖을 살펴보세요. 장화 자국을 조사하세요.',
+        '벽 가까이에서 흙이 눌린 자리를 살펴보세요.','뒤축의 무늬가 보이나요? 사람이 많이 밟은 곳과 비교해 보세요.');
+      const started=['pin','pout'].find(id=>rubbings?.[id]===1||rubbings?.[id]===2);
+      const line=inv.includes('tpl_boot') ? '출처가 없는 본이에요. 장화 자국에서 종이로 본뜨기를 다시 누르세요.'
+        : started ? '본뜨던 자국으로 돌아가세요. 종이로 본뜨기를 다시 누르세요.' : '장화 자국을 조사하세요. 종이로 본뜨기를 누르세요.';
+      return step('rub',line,'종이 위에서 발끝과 뒤축을 문지르거나 각각 누르세요.',
+        '두 부분이 드러나면 본 뜨기를 누르세요. 수첩에 고정할 필요는 없어요.');
+    }
+    if (left.length) {
+      const line=seen.bush&&!f['bush.open'] ? '살펴본 가지를 젖혀 안쪽도 조사하세요.' :
+        '놓친 흔적이 있어요. 정원을 더 조사하세요.';
+      // Offer a place to look, never the missing card title or an ordered list.
+      const where={pin:'별채 벽을 따라 바닥이 달라지는 경계를 살펴보세요.',
+        pout:'벽에서 조금 떨어져 담장 쪽 바닥을 살펴보세요.',
+        steps:'계단 아래에서 발밑의 재질을 확인하세요.',
+        bush:'길가에 유독 잎이 눌린 자리가 있나요?',
+        hedge:'담을 따라가며 낮은 곳에 쌓인 낙엽을 살펴보세요.'};
+      return step('collect',line,where[left[0].at]||'같은 모양의 자국이 어디서 끊기는지 살펴보세요.',
+        '보폭과 흙이 밀린 방향을 비교하세요. 자국이 없는 바닥도 지나갈 수 있었을까요?');
+    }
+    return step('explain','별채 문을 조사하세요. 다르작에게 말하세요.',
+      '약도에 지나갔다고 생각하는 곳을 차례로 짚으세요.',
+      '들어갈 때와 나올 때 걸음이 달라진 까닭을 생각해 보세요.');
+  }
+
+  function recheck(c,id) {
+    if (!c?.metric || !c.st) return null;
+    const {flags:f={},seen={},inv=[]}=c.st;
+    if (f[id+'_open']) return null;
+    if (c.themeId==='04-injuu' && c.n===5 && id==='trail' && !f.noted) {
+      if (!f.lit) return inv.includes('dentou') ?
+        {title:'꺼진 손전등',line:'가방에서 손전등 아래의 살펴보기를 누르세요. 손전등을 켜세요.',bag:true} :
+        {title:'어두운 천장',line:'시즈코의 거실로 돌아가 하녀에게 손전등을 빌리세요.'};
+    }
+    if (c.themeId==='16-d-zaka' && c.n===9 && id==='accuse' && !f.accused) {
+      if (!f.p2) {
+        if (!f.ink) return f.p1 ?
+          {title:'두 번째 지문을 찍으려면',line:'벼루를 조사하세요. 같은 엄지에 먹을 묻혀요.'} :
+          {title:'지문을 남기려면',line:'벼루를 조사해 엄지에 먹을 묻히세요.'};
+        return f.p1 ? {title:'두 번째 지문',line:'첫 지문이 찍힌 화선지를 조사하세요. 방향을 바꿔 다시 누르세요.'} :
+          {title:'첫 지문',line:'빈 화선지를 조사해 엄지를 누르세요.'};
+      }
+      if (!seen.bojima) return {title:'지문 실험을 마쳤어요',line:'문 위에 걸린 유카타를 조사하세요.'};
+    }
+    return null;
+  }
+
   function forRoom(c) {
     const id = target(c);
     if (!id) return [];
     const hints = room(c)[id].slice();
     if (c.themeId === '01-yellow-room') return yellow(c, id, hints);
+    const next=recheck(c,id);
+    if (next) {
+      if (id==='trail') return [next.line,
+        next.bag?'가방에서 손전등 그림을 누르면 손에 들어요. 스위치는 살펴보기 안에 있어요.':'이전에 들렀던 거실로 돌아갈 수 있어요. 하녀에게 말을 걸어 보세요.',
+        '판자의 결이 보이면 멈춘 흔적과 지나간 흔적을 나눠 보세요.'];
+      return [next.line,'한 번 찍은 뒤에는 엄지에 먹이 남지 않아요. 종이에 남은 선은 그대로예요.',
+        '손가락을 돌려 찍으면 먼저 찍은 선이 어떻게 보이나요?'];
+    }
     const key = c.themeId.slice(0, 2) + '.' + c.n + '.' + id;
     if (c.metric && fieldTasks[c.themeId.slice(0, 2)]?.[c.n]) return fieldHints(c, key, hints);
     if (c.metric && investigations.has(c.themeId.slice(0, 2))) return investigation(c, key, hints);
     return observationNames[key] && c.metric ? observationHints(c, key, hints) : hints;
   }
 
-  return { forRoom, focus, target, place };
+  return { forRoom, focus, target, place, garden, recheck };
 })();

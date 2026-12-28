@@ -24,7 +24,7 @@ G.Wave3Puzzles=(()=>{
     '19.8.reizou':['뜯긴 장부','어느 서랍의 기록이 찢겼을까요?','ledger',
       '장부를 훑고 위 번호를 서랍에 이어요.','시체 번호와 냉장 칸 번호는 다른 줄에 있어요. 제본선에 남은 획도 살펴요.','떨어져 있던 장부와 서랍의 기록이 이어졌다.'],
     '19.10.loop':['진자의 끝','종소리 뒤의 나는 어디에서 눈을 뜰까요?','loop',
-      '바늘을 돌리고 눈을 뜬 자리를 짚어요.','아침의 먼지와 이마의 흔적이 같은 곳에서 생겼을까요? 처음 들은 종도 떠올려요.','끝에서 들은 종이 처음의 기억에 닿았다.']
+      '바늘이나 추를 움직여 종을 세어 봐요.','아침의 먼지와 이마의 흔적이 같은 곳에서 생겼을까요? 처음 들은 종도 떠올려요.','끝에서 들은 종이 처음의 기억에 닿았다.']
   };
   const key=(c,L)=>(c?.themeId||'').slice(0,2)+'.'+c?.n+'.'+L.id;
   const page=(c,L)=>plans[key(c,L)]||pages[key(c,L)];
@@ -93,6 +93,33 @@ G.Wave3Puzzles=(()=>{
   };
   const entryPins=[[23,36],[104,35],[194,35],[276,35],[194,111],[121,111],[272,111],[154,14],[50,111]];
   const lower=[[50,153],[126,154],[285,150],[199,151]];
+  // The hand explores the full twelve-hour dial. The weight compares four
+  // neighbouring chimes in that sector. A time copied from the ward clock
+  // is a valid hypothesis even if it falls between chimes.
+  const stops=[-47,-15,15,47];
+  const dial=Array.from({length:24},(_,i)=>(Math.floor(i/2)||12)+'시'+(i%2?' 반':''));
+  const dialTime=v=>v==='6시 4분'?364:dial.indexOf(v)*30;
+  const strikes=t=>t<0||t%30?0:t%60?1:t/60||12;
+  const strikeLabel=['없음','한 번','두 번','세 번','네 번','다섯 번','여섯 번','일곱 번','여덟 번','아홉 번','열 번','열한 번','열두 번'];
+  const phase=t=>t<0||t%30?-1:(t/30+3)%4;
+  const sector=t=>t<0?0:Math.floor((t-1)/120)*4;
+  const bob=deg=>[88+102*Math.sin(deg*Math.PI/180),60+102*Math.cos(deg*Math.PI/180)];
+  function pendulum(t,angle){
+    const [x,y]=bob(angle??stops[phase(t)]??0);
+    const [lx,ly]=bob(-48),[rx,ry]=bob(48);
+    const pendulum=rope(88,60,x,y,ink,6)+rope(88,60,x,y,gold,3)+
+      dot(x,y,14,umber)+dot(x,y,11,gold)+dot(x,y,7,'#efc376',umber)+dot(x-3,y-3,2,parchment,parchment);
+    const hands=t<0?rope(88,60,88,21,umber,2):
+      group(88,60,rope(0,6,0,-32,copper,6),t/2)+group(88,60,rope(0,7,0,-42,ink,3),6*(t%60));
+    return rect(4,4,168,184,'#5d4435',ink,14)+rect(8,8,160,176,'#302e29',gold,12)+
+      line('M'+lx+' '+ly+' A102 102 0 0 0 '+rx+' '+ry,gold,2)+
+      stops.map(deg=>dot(...bob(deg),6,parchment,umber)).join('')+
+      pendulum+dot(88,60,57,umber)+dot(88,60,54,gold,umber)+dot(88,60,50,paper,ink)+
+      each(12,j=>group(88,60,rope(0,-48,0,-40,ink,j%3?2:4),30*j)+
+        group(88,60,rope(0,-48,0,-45,umber,1.5),30*j+15))+
+      each(strikes(t),j=>'<g data-gong="'+j+'">'+dot(17,20+7*j,2.5,gold)+'</g>')+
+      hands+gear(88,60,6);
+  }
   function paint(k,idx,v,m,s){
     const [a,b,d,e]=idx,f=s.flags||{},seen=s.seen||{};
     switch(k){
@@ -232,10 +259,7 @@ G.Wave3Puzzles=(()=>{
           (a>=0?target(x,51):'')+(b>=0?gear(u,131):'');
       }
       case 'loop':{
-        const ang=m.turn??[15,30,45,182][a]??0,minutes=[30,0,30,4][a]??0;
-        return dot(88,95,78,umber)+dot(88,95,73,paper)+each(12,j=>group(88,95,rope(0,-68,0,-58,ink,2),30*j))+
-          group(88,95,rope(0,0,0,-46,copper,6),ang)+group(88,95,rope(0,0,0,-60,ink,3),6*minutes)+
-          gear(88,95,9)+rect(182,11,123,169,'#c6b18d',ink)+rect(198,25,82,31,paper,umber)+
+        return pendulum(dialTime(v[0]),m.swing)+rect(182,11,123,169,'#c6b18d',ink)+rect(198,25,82,31,paper,umber)+
           word(239,41,'침대')+rect(207,76,72,52,'none',umber,4)+word(243,88,'바닥')+
           tag(242,159,'복도',b===2)+
           (b>=0?target([285,243,286][b],[44,111,151][b]):'')+
@@ -250,7 +274,7 @@ G.Wave3Puzzles=(()=>{
     const q=s=>root.querySelector(s),board=q('.wp-board'),svg=q('svg'),tool=q('.wp-tool'),notice=q('.wp-notice'),readout=q('.wp-readout');
     const options=i=>L.slotOptions?.[i]||L.options||[...'0123456789'];
     const initial=state.hand||state.draft;
-    const clean=a=>L.labels.map((_,i)=>options(i).includes(a?.[i])?a[i]:null);
+    const clean=a=>L.labels.map((_,i)=>options(i).includes(a?.[i])||k==='loop'&&!i&&dial.includes(a?.[i])?a[i]:null);
     let v=clean(initial),m=JSON.parse(JSON.stringify(state.wp3Trial||{})),pointer=null,inactive=false;
     const history=[],snapshot=()=>JSON.stringify({v,m});
     const block=gate(k,c.st);
@@ -268,6 +292,10 @@ G.Wave3Puzzles=(()=>{
     function alter(id,d=1){
       const [op,t]=id.split(':'),i=Number(t);
       manual(id,perform,pick);
+      if(k==='loop'&&op==='chime'){
+        const t=Math.max(0,dialTime(v[0])),n=i<0?Math.ceil(t/30)-1:Math.floor(t/30)+1;
+        v[0]=dial[(n+24)%24];m.turn=dialTime(v[0])/2;
+      }
       if(op==='sash')lift((height()+1)%4);
       if(op==='light'){m.x=centre(((m.zone??-1)+1)%3,3);m.zone=region(m.x,3);m.y=111}
       if(op==='rail'){m.steps=((m.steps||0)+12)%84;pick(0,Math.ceil(m.steps/24))}
@@ -340,14 +368,19 @@ G.Wave3Puzzles=(()=>{
           if(y>124)pick(1,region(x,4));else if(sy>124&&y<62)pick(0,region(x,4));
           break;
         case 'loop':
-          if(sx<174){
-            const deg=(Math.atan2(y-95,x-88)*180/Math.PI+450)%360;
-            m.turn=deg;
-            const circular=t=>Math.min(Math.abs(deg-t),360-Math.abs(deg-t));
-            const score=[15,30,45,182].map(circular);
-            pick(0,score.indexOf(Math.min(...score)));
-          }else if(sx<203)pick(2,region(y,3,192));
-          else pick(1,y<69?0:y<133?1:2);
+          if(sx<176){
+            if(sy>=114){
+              // Pull the brass weight along its arc. While held, it follows
+              // the finger continuously. Only release seats the escapement.
+              m.swing=clamp(Math.atan2(x-88,Math.max(1,y-60))*180/Math.PI,-47,47);
+              const n=nearest(stops.map(deg=>[deg,0]),m.swing,0).i;
+              v[0]=dial[(sector(dialTime(v[0]))+n+1+24)%24];
+            }else{
+              if(Math.hypot(x-88,y-60)<9)break;
+              const deg=(Math.atan2(y-60,x-88)*180/Math.PI+450)%360;
+              v[0]=dial[Math.round(deg/15)%24];
+            }
+          }else if(sx>=182)pick(1,y<69?0:y<133?1:2);
           break;
       }
     }
@@ -364,7 +397,7 @@ G.Wave3Puzzles=(()=>{
       ray:{0:['위쪽','가운데','기슭'],1:['위쪽','가운데','기슭']},
       vessel:{0:['오른쪽','왼쪽'],1:['불 위','불 밖','병으로'],2:['반죽','창가','등 돌리기']},
       ledger:{0:cabinet,1:drawers.map(n=>n+'번')},
-      loop:{0:['반 칸','한 칸','한 칸 반','여섯 칸 너머'],1:['침대','방바닥','복도']}
+      loop:{0:options(0),1:['침대','방바닥','복도']}
     };
     const heading=i=>captions[k]?.[i]||L.labels[i];
     function slot(i){
@@ -389,7 +422,7 @@ G.Wave3Puzzles=(()=>{
           if(v[0]==null){pick(1,j);return}
           return touch([63,81,245][j],[14,117,61][j],index()[0]===0?216:56,85);
         case 'ledger':return touch(centre(j,4),i?161:29);
-        case 'loop':if(i)return touch(250,[41,111,158][j]);m.turn=[15,30,45,182][j];pick(0,j);return;
+        case 'loop':if(i)return touch(250,[41,111,158][j]);pick(0,j);m.turn=dialTime(v[0])/2;return;
       }
     }
     function reading(){
@@ -405,7 +438,7 @@ G.Wave3Puzzles=(()=>{
         case 'ray':return m.unseen!=null?'그 자리에 먼저 서서 시야를 확인해요.':'';
         case 'vessel':return b<0?'':b===2?'옮긴 뒤 남는 자국을 생각해요.':'약을 옮기기 전의 주방이에요.';
         case 'ledger':return m.folio==null?'':'장부 '+folio[m.folio][0]+'호 · 냉장 '+folio[m.folio][1]+'번';
-        case 'loop':return a<0?'':'가장 가까운 종소리 · '+v[0];
+        case 'loop':return v[0]?v[0]+' · 종 '+strikeLabel[strikes(dialTime(v[0]))]:'종소리 · —';
         default:return '';
       }
     }
@@ -413,10 +446,16 @@ G.Wave3Puzzles=(()=>{
       const extra={focus:['sash','창 높이 바꾸기'],stair:['rail','층계참까지 가기'],lamp:['light','다음 구간 비추기'],ledger:['folio','다음 기록 대조']};
       const aux=extra[k];
       present(tool,v.map((_,i)=>slot(i)).join('')+(aux?button(aux[0]+':0',aux[1],'wp-extra'):''));
-      readout.textContent=reading();
+      if(k!=='loop')readout.textContent=reading();
     }
     function draw(){
-      svg.innerHTML=paint(k,index(),v,m,c.st);
+      G.WavePuzzles.artwork(svg,paint(k,index(),v,m,c.st));
+      if(k==='loop'){
+        const idx=index(),bell=reading();
+        const [face,hits]=bell.split(' · ');
+        G.WavePuzzles.gauge(readout,'chime',face,hits);
+        for(const i of [0,1])G.WavePuzzles.preview(tool,i,v[i],idx[i]);
+      }
       svg.setAttribute('aria-label',title+' · '+v.map(x=>x||'미정').join(' · '));
     }
     const missKey=()=>JSON.stringify([v,k==='focus'?height():k==='ray'?m.lines:null]);
@@ -450,18 +489,16 @@ G.Wave3Puzzles=(()=>{
       if(!id||!canEdit()||pointer)return;
       const prev=snapshot();alter(id);commit(prev);
     };
-    const xy=e=>{
-      const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
-      return p.matrixTransform(svg.getScreenCTM().inverse());
-    };
-    function cancel(){
-      if(!pointer)return;
+    if(k==='loop')readout.onclick=tool.onclick;
+    G.WavePuzzles.anchor(svg,()=>pointer);
+    const xy=e=>G.WavePuzzles.spot(svg,e,pointer);
+    function cancel(e){
+      if(!pointer||e?.pointerId!=null&&e.pointerId!==pointer.id)return;
       restore(pointer.before);pointer=null;draw();
     }
     svg.onpointerdown=e=>{
       if(!canEdit()||pointer||e.button!==0||e.isPrimary===false)return;
-      svg.setPointerCapture(e.pointerId);
-      pointer={start:xy(e),id:e.pointerId,before:snapshot()};
+      pointer=G.WavePuzzles.begin(svg,e,snapshot());
     };
     function drag(e,stop=false){
       if(pointer?.id!==e.pointerId||!canEdit())return;
@@ -470,7 +507,10 @@ G.Wave3Puzzles=(()=>{
       if(x<0||x>320||y<0||y>192){if(stop)cancel();else draw();return}
       project(x,y,start,pointer);
       if(stop){
-        if(k==='loop'&&start.x<174)m.turn=[15,30,45,182][index()[0]];
+        if(k==='loop'&&start.x<176){
+          delete m.swing;
+          if(v[0])m.turn=dialTime(v[0])/2;
+        }
         pointer=null;commit(before);
       }else draw();
     }
@@ -502,7 +542,15 @@ G.Wave3Puzzles=(()=>{
         case 'ray':return m.lines?.some(y=>y!=null&&Math.abs(y-116)>21)?'선이 바위를 피해도 벼랑 기슭의 사람에게 닿을까요?':v[0]===v[1]?'서로 다른 출발점에서 같은 결론에 닿았나요? 중간에 만나는 바위를 따져요.':retry;
         case 'vessel':return '‘'+v[1]+'’에는 어느 그릇에 약이 있었을까요? 그때 주방을 본 사람도 따져요.';
         case 'ledger':return '‘'+v[0]+'’이 이미 장부에 있는지 살피고 찢긴 흔적과 칸 번호를 비교해요.';
-        case 'loop':return '‘'+v[0]+'’의 종소리가 들린다면 아침과 무엇이 달라질까요? 몸의 흔적도 확인해요.';
+        case 'loop':{
+          const t=dialTime(v[0]);
+          if(!strikes(t))return '바늘이 여기서 종을 칠까요?';
+          if(strikes(t)>1)return '아침에도 '+strikeLabel[strikes(t)]+' 울렸나요?';
+          if(t%60)return '문을 닫을 때 들은 종과 같나요?';
+          return b===0?'이불에 어떤 자국이 남을까요?':
+            b===2?'안에서 문을 열 수 있었나요?':
+            '눈을 떴을 때 이름을 알았나요?';
+        }
         default:return retry;
       }
     }
@@ -516,7 +564,7 @@ G.Wave3Puzzles=(()=>{
       },
       reject(){
         state.wp3Miss=missKey();action.disabled=true;
-        notice.textContent=contrast(history[history.length-1],v,v.map((_,i)=>heading(i)),rethink());notice.classList.add('wp-miss');
+        notice.textContent=k==='loop'?rethink():contrast(history[history.length-1],v,v.map((_,i)=>heading(i)),rethink());notice.classList.add('wp-miss');
         G.Typeset?.apply(root);
         if(!still())svg.animate?.([{opacity:1},{opacity:.64},{opacity:1}],{duration:350});
         notice.scrollIntoView({block:'nearest'});
@@ -1503,7 +1551,7 @@ G.Wave3Puzzles=(()=>{
     q('.wp-question').textContent=question;
     const blocked=missing(c,L);
     function paint(preview=false){
-      svg.innerHTML=image(a);
+      G.WavePuzzles.artwork(svg,image(a));
       svg.setAttribute('aria-label',title+' · '+rows.map(([name,list],i)=>name+' '+(list[a[i]]||'미정')).join(' · '));
       // Updating the note above the drawing mid-gesture moves the scale
       // under the finger, particularly when it used to be empty.
@@ -1574,17 +1622,15 @@ G.Wave3Puzzles=(()=>{
         if(detail&&e.isTrusted)tool.querySelector('[data-part="place:'+i+'"] summary')?.scrollIntoView({block:'nearest'});
       }
     };
-    const xy=e=>{
-      const mat=ptr?.matrix||svg.getScreenCTM();if(!mat)return {x:-1,y:-1};
-      const v=svg.createSVGPoint();v.x=e.clientX;v.y=e.clientY;return v.matrixTransform(mat.inverse());
-    };
+    G.WavePuzzles.anchor(svg,()=>ptr);
+    const xy=e=>G.WavePuzzles.spot(svg,e,ptr);
     function cancel(e){
       if(!ptr||(e?.pointerId!=null&&e.pointerId!==ptr.id))return;
       reset(ptr.before);ptr=null;paint();
     }
     svg.onpointerdown=e=>{
       if(!active()||blocked||ptr||e.button!==0||e.isPrimary===false)return;
-      svg.setPointerCapture(e.pointerId);ptr={id:e.pointerId,before:snapshot(),start:xy(e),matrix:svg.getScreenCTM()};
+      ptr=G.WavePuzzles.begin(svg,e,snapshot());
     };
     function drag(e,release){
       if(e.pointerId!==ptr?.id||!active())return;

@@ -35,8 +35,12 @@
   flex:none;white-space:nowrap;min-width:52px;font-size:.91rem;line-height:1.35;font-weight:700;
 }
 #modal.yr-modal .yr-map button[aria-pressed=true] {background:#234c44;color:#ffecc1;border-color:#fff0c6}
+#modal.yr-modal .yr-map button[aria-current=step] {
+  outline:2px dashed #472717;outline-offset:2px;
+  box-shadow:0 0 0 4px #ffeca9,0 4px 5px #43261273;
+}
 #modal.yr-modal .yr-map button[data-order]:not([data-order=""]):before {
-  content:attr(data-order);position:absolute;top:-10px;right:1px;min-width:1.4em;height:1.4em;
+  content:attr(data-order);position:absolute;top:-7px;right:0;min-width:1.4em;height:1.4em;
   font-size:.78rem;line-height:1.4;background:#853f28;color:white;border-radius:50%;
 }
 #modal.yr-modal .yr-film {
@@ -55,6 +59,18 @@
 #modal.yr-modal .yr-sample {display:flex;justify-content:space-evenly;align-items:center;background:#efe1bf;line-height:1.4;text-align:center;padding:3px;color:#392514}
 #modal.yr-modal .yr-sample span {display:flex;justify-content:center;align-items:center}
 #modal.yr-modal .yr-sample svg {display:block;width:clamp(48px,13vh,86px);max-width:100%;height:auto}
+/* The film itself is the drag surface. Keep the marks reachable as
+   individual taps without resizing the panel when a time is selected. */
+#modal.yr-modal .yr-sample[data-track] {
+  position:relative;min-height:clamp(46px,12vh,82px);touch-action:none;
+  cursor:ew-resize;box-sizing:border-box;padding:0;isolation:isolate;
+}
+#modal.yr-modal .yr-sample[data-track] svg {
+  position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none
+}
+#modal.yr-modal .yr-sample[data-track] span {
+  margin-bottom:4%;max-width:58%;color:#423326;font-weight:700;pointer-events:none
+}
 #modal.yr-modal .yr-film button {
   display:grid;place-items:center;touch-action:none;background:#544b3c;color:#fff4dd;border-radius:2px;
   padding:4px 1px;line-height:1.45;border:1px solid #a3906c;min-width:0;font:inherit;
@@ -84,6 +100,25 @@
   #modal.yr-modal .yr-sheet:has(.yr-record,.yr-stamps) .yr-copy{align-self:start}
   #modal.yr-modal .yr-map {aspect-ratio:1.65;min-height:192px;max-width:min(100%,max(310px,105vh))}
   #modal.yr-modal .yr-copy .yr-tip {margin-top:8px}
+  /* The accepted frames run alongside their labels in a short projection.
+     Reserve the footer before sizing the map or the active film. */
+  #modal.yr-modal:has(.yr-map,.yr-film) .modal-box{height:100%}
+  #modal.yr-modal .yr-sheet:has(.yr-map,.yr-film){
+    grid-template-rows:minmax(0,1fr);align-items:center;height:100%;min-height:0
+  }
+  #modal.yr-modal .yr-map{min-height:0;max-height:100%;height:100%;aspect-ratio:auto;margin-block:0}
+  #modal.yr-modal .yr-sheet:has(.yr-film) .yr-copy{
+    display:flex;flex-direction:column;max-height:100%;min-height:0;line-height:1.4
+  }
+  #modal.yr-modal .yr-sheet:has(.yr-film) .yr-question{flex:none}
+  #modal.yr-modal .yr-sheet:has(.yr-film) .yr-tip{
+    min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y
+  }
+  #modal.yr-modal .yr-film{padding-block:12px}
+  #modal.yr-modal .yr-strip span:has(svg){grid-template-columns:minmax(0,1fr) auto;column-gap:1px}
+  #modal.yr-modal .yr-strip svg{max-height:2em;justify-self:end;width:100%}
+  #modal.yr-modal .yr-film button svg{height:min(10vh,44px)}
+
 }
 @media (orientation:landscape) and (max-height:360px){
   /* Resolve map height against the space between the header and actions.

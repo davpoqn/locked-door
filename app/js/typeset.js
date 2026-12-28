@@ -8,7 +8,7 @@ G.Typeset=(()=>{
   const labels='button,label,li,dd,dt,summary,h1,h2,h3,h4,.menu-row,.modal-actions,.modal-title,.modal-head,.fw-guide,.fw-tip,.hud-center .case-name,#place-name,.sb-caption,.cast-role';
   // Preserve ordinary spaces, including when the text is copied or read aloud.
   // Priority matters for phrases such as "그 두 쪽의", where groups overlap.
-  const units=/(?:^|[\s(「『“‘"《〈·•\[\]【:：])((?:(?:한두|두세|서너|몇|첫|마지막|스무|(?:열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)?(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|열|스물|서른|마흔|쉰|예순|일흔|여든|아흔|제?\d+(?:[.:,]\d+)*)[ \t]+(?:타래|총소리|겹|집|말|올|숙녀|이름|주머니|건|사리|처녀|아이|폭|닙|열쇠|무더기|약실|상자|몸|글|갈래|수첩|괄호|줌|음|편|알|탑|버스|문장|아가씨|사진|간격|행동|종이|표|판|자|갑|길|채|닢|방|모금|실링|증거|사건|투고|표지|소리|단서|바늘|가게|손가락|목숨|손|사람|단위|자리|시선|주소|군데|켤레|그루|치|해|발짝|자루|걸음|마디|더미|가락|포기|바퀴|시간|초|분|시|년|월|일|개|명|장|곳|층|쪽|칸|권|점|줄|마리|대|배|조|살|회|개비|발|벌|송이|통|병|잔|매|가지|쌍|짝|가닥|묶음|다발|끈|매듭|조각|번째|번|글자|단계|거리|발자국|구|원|달|차례|cm|mm|km|m|kg|g)[가-힣]{0,6}|(?:그|이|저|지난|어느|같은|다음)[ \t]+(?:밤|날|때|곳|쪽|사람|시각|순간|방|책|장|사건|아침|저녁)[가-힣]{0,5})(?:[)"'”’」』》〉】\]]+[가-힣]{0,4})?[,.…!?。！？:："'”’」』》〉】)\]]*)(?=$|[\s(·•…:：/“‘「『〈《【\[])/gu;
+  const units=/(?:^|[\s(「『“‘"《〈·•\[\]【:：])((?:(?:한두|두세|서너|몇|첫|마지막|스무|(?:열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)?(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|열|스물|서른|마흔|쉰|예순|일흔|여든|아흔|제?\d+(?:[.:,]\d+)*)[ \t]+(?:타래|총소리|물건|노란[ \t]+띠|겹|집|말|올|숙녀|이름|주머니|건|사리|처녀|아이|폭|닙|열쇠|무더기|약실|상자|몸|글|갈래|수첩|괄호|줌|음|편|알|탑|버스|문장|아가씨|사진|간격|행동|종이|표|판|자|갑|길|채|닢|방|모금|실링|증거|사건|투고|표지|소리|단서|바늘|가게|손가락|목숨|손|사람|단위|자리|시선|주소|군데|켤레|그루|치|해|발짝|자루|걸음|마디|더미|가락|포기|바퀴|시간|초|분|시|년|월|일|개|명|장|곳|층|쪽|칸|권|점|줄|마리|대|배|조|살|회|개비|발|벌|송이|통|병|잔|매|가지|쌍|짝|가닥|묶음|다발|끈|매듭|조각|번째|번|글자|단계|거리|발자국|구|원|달|차례|cm|mm|km|m|kg|g)[가-힣]{0,6}|(?:그|이|저|지난|어느|같은|다음)[ \t]+(?:밤|날|때|곳|쪽|사람|시각|순간|방|책|장|사건|아침|저녁)[가-힣]{0,5})(?:[)"'”’」』》〉】\]]+[가-힣]{0,4})?[,.…!?。！？:："'”’」』》〉】)\]]*)(?=$|[\s(·•…:：/“‘「『〈《【\[])/gu;
   // An action and its short auxiliary form a single reading beat. Keep the
   // source spaces intact, even in changing instructions and quoted labels.
   const shortAction=/(?:^|[\s(「『“‘"《〈·•])((?:두 시선[가-힣]{0,4}|[A-Z]\d{1,3} \d{1,4}|\d{1,3} [가-힣]{1,5}곶[가-힣]{0,3}|\d{1,3} (?:[A-Z][a-z]{1,8}|octobre)|\d{1,2}[:.]\d\d [가-힣]{1,6}|[가-힣]{1,4}(?:아|어|여|해|려|춰|겨|꿔|내|재|둬|펴|봐|워|켜|쥐|며|쳐|라|러|줘|어봐|아봐|춰봐) (?:보세요|봐요|봅시다|보자|볼까요|보시오|보십시오|보니|보면|보아야겠다|봐야겠다|보겠다|두세요|둘까요|주세요|줘요)|몇 (?:엔|분|초|걸음|시|명|번|m)[가-힣]{0,4})[,.…!?。！？"'”’」』》〉)]*)(?=$|[\s·•])/gu;
@@ -103,6 +103,19 @@ G.Typeset=(()=>{
       // Ignore board redraws and do not rewrite controls containing input.
       const modal=document.getElementById('modal-body');
       if(modal){
+        // Keep the active tray in view, including after the puzzle redraws
+        // its controls. Only the three layouts with a dedicated scrollport
+        // put the active tray first. Leave focus and puzzle data alone.
+        modal.addEventListener('toggle',({target})=>{
+          if(!target.matches?.('.wp-tool > details.wp-part[open]'))return;
+          const tray=target.parentElement;
+          if(target.closest('.wp-sheet:is([data-model=loop],[data-model=garden],[data-model=cups])')){
+            for(const other of tray.querySelectorAll(':scope > details[open]')){
+              if(other!==target)other.open=false;
+            }
+            tray.scrollTop=0;
+          }
+        },true);
         const feedback=new MutationObserver(records=>{
           const targets=new Set();
           for(const {target} of records){

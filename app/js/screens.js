@@ -1031,7 +1031,8 @@ G.Play = (() => {
     if (!nd) return true;
     if(nd.requireCards){
       const found=new Set(G.Cards.list(cur.themeId).map(x=>x.id));
-      return p.lock.cards.every(id=>found.has(id)) && (!nd.proof || !!cur.st.flags[nd.proof]);
+      const garden=p.lock.id==='route'&&G.Guidance?.garden?.(cur);
+      return p.lock.cards.every(id=>found.has(id)) && (!nd.proof || (garden?garden.matched:!!cur.st.flags[nd.proof]));
     }
     const { st } = cur;
     if (st.flags[`${p.lock.id}_open`]) return true;
@@ -1423,17 +1424,17 @@ G.Play = (() => {
   // say: 행동의 결과 글(있으면 조사 기록의 새 장으로), label: 그 행동 이름(새 장 맨 위에 적는다)
   function sceneTools(p,actions) {
     if(cur.themeId!=='01-yellow-room'||!p.use)return;
-    const {st}=cur, owner=cur, garden=cur.n===1;
+    const {st}=cur, owner=cur, garden=G.Guidance.garden(cur);
     for(const id of Object.keys(p.use)){
       if(!st.inv.includes(id))continue;
       let label=item(id).name+' 사용하기';
       if(garden){
-        if(st.flags.bootPair)continue;
+        if(garden.matched)continue;
         if(id==='paper'){
-          if(st.flags.bootSource&&st.inv.includes('tpl_boot'))continue;
+          if(garden.copied)continue;
           label='종이로 본뜨기';
         }else if(id==='tpl_boot'){
-          if(!st.flags.bootSource||p.id===st.flags.bootSource||(p.id==='bush'&&!st.flags['bush.open']))continue;
+          if(!garden.copied||p.id===st.flags.bootSource||(p.id==='bush'&&!st.flags['bush.open']))continue;
           label='발자국 본과 대조하기';
         }
       }
@@ -1476,12 +1477,16 @@ G.Play = (() => {
         acts[next+1].primary=true;
         acts.unshift(...acts.splice(next+1,1));
       }
-      if (isDoor(p)) acts.push({ label: DOOR_LABEL, onClick: () => openDoor(p) });
+      if (isDoor(p)&&!p.lock.need?.requireCards) acts.push({ label: DOOR_LABEL, onClick: () => openDoor(p) });
       sceneTools(p,acts);
       G.Casebook?.actions(cur,p,acts);
       acts.push({ label: '들여다보기', quiet: true, onClick: () => inspectProp(p) });
       G.Save.persist(); refresh();
-      G.UI.modal({ title: G.Space.nameOf(p), html: sketch() + look + (say ? '' : got), say: sayPage(got), actions: acts, focus: p });
+      const step=G.Guidance.recheck(cur,p.lock.id);
+      const describe=p.lock.id==='route'&&G.Guidance.garden(cur)?.name==='explain';
+      const nextLine=step?.line||(describe?'다르작에게 말을 거세요. 약도에 길을 짚어 주세요.':'');
+      const guide=nextLine?'<div class="say">'+asHtml(nextLine)+'</div>':'';
+      G.UI.modal({ title: G.Space.nameOf(p), html: guide+sketch() + look + (say ? '' : got), say: sayPage(got), actions: acts, focus: p });
       return found();
     }
     st.seen[p._id] = true;
@@ -1502,19 +1507,26 @@ G.Play = (() => {
     if(waiting&&p.lock.need.requireCards){
       const cards=G.Cards.list(cur.themeId).filter(x=>p.lock.cards.includes(x.id));
       const progress = '<p class="trace-count">확인한 흔적　<b>'+cards.length+' / '+p.lock.cards.length+'</b></p>';
-      let line=p.lock.need.say;
-      if(p.lock.need.proof && !st.flags[p.lock.need.proof] && cards.length===p.lock.cards.length){
-        line=st.flags.bootSource && st.inv.includes('tpl_boot') ? '다른 장화 자국을 조사해 ‘발자국 본과 대조하기’를 누르세요.' : '장화 자국을 조사해 ‘종이로 본뜨기’를 누르세요.';
-      }
-      const garden=cur.themeId==='01-yellow-room'&&cur.n===1;
-      if(garden&&st.flags.bootPair)line='두 자국의 징이 일치한다. 남은 흔적을 찾아 이동 경로를 확인하자.';
-      const detail=garden&&!cards.length?'':'<div class="say">'+asHtml(line)+'</div>';
-      return G.UI.modal({title:G.Space.nameOf(p),html:sketch()+look+detail+progress,actions,focus:p});
+      const garden=G.Guidance.garden(cur);
+      const detail='<div class="say">'+asHtml(garden?.line||p.lock.need.say)+'</div>';
+      return G.UI.modal({title:G.Space.nameOf(p),html:detail+progress+sketch()+look,actions,focus:p});
     }
     const wait = waiting && p.lock.need.say ? `<div class="say">${asHtml(remainingObservation(p.lock))}</div>` : '';
     // On short screens a long observation can push the entire clue below the fold.
-    const sourceNote=cur.themeId==='01-yellow-room'&&cur.n===1&&p.id===st.flags.bootSource&&!st.flags.bootPair&&!say&&st.inv.includes('tpl_boot') ? '<p>여기서 본을 떴다. 다른 자국에 겹쳐 보자.</p>' : '';
-    const note = wait && !p.lock.need.after ? wait + sketch() + look : sketch() + look + wait + sourceNote;
+    const step=G.Guidance.garden(cur);
+    let advice='';
+    if(step && !say){
+      if(step.name==='rub'&&p.use?.paper)advice='종이로 본을 떠요. 수첩 고정은 선택이에요.';
+      else if(step.name==='compare'&&p.id===st.flags.bootSource)advice='여기서 본을 떴어요. '+step.line;
+      else if(step.name==='compare'&&p.use?.tpl_boot&&(p.id!=='bush'||st.flags['bush.open']))advice='이 자국에 본을 포개고 뒤축을 맞춰 보세요.';
+      else if(step.name==='explain'&&cur.stage.cards.some(card=>card.at===p.id))advice=step.line;
+    }
+    if(say&&p.id==='bush'&&step?.name==='explain'&&!say.includes(step.line))say+=' '+step.line;
+    if(say&&cur.themeId==='16-d-zaka'&&cur.n===9&&['suzuri','hanshi0','hanshi1'].includes(p.id)&&!st.flags.accused){
+      const task=G.Guidance.recheck(cur,'accuse');
+      if(p.id!=='hanshi0')say+=' '+(task?.line||'유카타를 다시 조사해 추리를 이어 가세요.');
+    }
+    const note = wait && !p.lock.need.after ? wait + sketch() + look : (advice?'<div class="say">'+asHtml(advice)+'</div>':'')+sketch()+look+wait;
     G.UI.modal({ title: G.Space.nameOf(p), html: note + (say ? '' : got), say: sayPage(got), actions, focus: p });
     found();
   }
@@ -1774,7 +1786,9 @@ G.Play = (() => {
       const wrap = $('stage-wrap'); wrap.classList.remove('phase-flash'); void wrap.offsetWidth; wrap.classList.add('phase-flash');
       if (ph) G.UI.toast(`<b>${ph.label}</b> ${ph.note || ''}`);
     }
-    G.UI.modal({ title: it.name, html: `${a.say ? `<div class="say">${asHtml(a.say)}</div>` : ''}${thumbHtml(it)}${asHtml(it.look)}`, actions: [{ label: '가방으로', onClick: () => G.Bag.open() }, { label: '닫기', primary: true }] });
+    const lit=id==='dentou'&&a.set==='lit'&&cur.themeId==='04-injuu'&&cur.n===5&&cur.st.locks?.trail&&!cur.st.flags.noted;
+    const message=lit?'들린 천장판을 다시 조사해 기록을 이어 가세요.':'';
+    G.UI.modal({ title: it.name, html: `${a.say ? `<div class="say">${asHtml(a.say+(message?' '+message:''))}</div>` : ''}${thumbHtml(it)}${asHtml(it.look)}`, actions: [{ label: '가방으로', onClick: () => G.Bag.open() }, { label: '닫기', primary: true }] });
   }
   function take(p) {
     const it = item(p.take);
@@ -1803,6 +1817,9 @@ G.Play = (() => {
     if(id==='tpl_boot' && p.id==='bush' && !st.flags['bush.open']) return false;
     const garden = cur.themeId === '01-yellow-room' && cur.n === 1;
     const here = p.id || p._id;
+    // A legacy self-comparison is not a match. Let the player replace it
+    // when they actually start a new tracing, not when inspecting a hint.
+    if(garden&&!compared&&(id==='paper'||id==='tpl_boot')&&st.flags.bootPair&&!G.Guidance.garden(cur).matched)delete st.flags.bootPair;
     // Older saves have the paper but no provenance. The player can make a new rubbing.
     if(garden && id==='tpl_boot' && here===st.flags.bootSource) {
       examine(p,'이 자국에서 뜬 본이다. 다른 곳에 남은 자국과 비교해 보자.','본을 뜬 자리');
@@ -1839,7 +1856,8 @@ G.Play = (() => {
     }
     const match = garden && compared && id==='tpl_boot' && ['pin','pout','hedge','bush'].includes(here);
     if (u.consume) st.inv = st.inv.filter((x) => x !== id);
-    const fresh = list(u.give).filter((g) => !st.flags['got_' + g]);   // 같은 곳에 두 번 대도 같은 물건을 또 넣지 않는다
+    const fresh = list(u.give).filter((g) => !st.flags['got_' + g] ||
+      (garden&&g==='tpl_boot'&&id==='paper'&&!st.inv.includes(g)));
     apply(Object.assign({}, u, { give: fresh }));
     if (!st.inv.includes(id)) st.held = null;
     if (fresh.length === 1 && usableHere(fresh[0])) st.held = fresh[0];
@@ -1848,8 +1866,8 @@ G.Play = (() => {
     if (G.Cards) G.Cards.used(cur, p, id);
     const extra = st.held && st.held !== id ? `<p class="held-note">✋ <b>${item(st.held).name}</b>${josa(item(st.held).name)} 손에 들었다. 쓸 곳을 누르면 대 본다.</p>` : '';
     const report = match && !st.flags.bootSource ? '어디서 뜬 본인지 기록이 없다. 종이와 가위로 새 본을 뜨자.' :
-      match ? '두 자국 모두 오른쪽 뒤꿈치에 징 하나가 비었다. 같은 장화다.' :
-      garden && id==='paper' ? '본을 떴다. 다른 자국을 조사해서 이 본을 겹쳐 보자.' : u.say;
+      match ? '오른쪽 뒤축에 징 하나가 비었다. 두 자국은 같은 장화다. '+G.Guidance.garden(cur).line :
+      garden && id==='paper' ? '본을 떴다. '+G.Guidance.garden(cur).line : u.say;
     examine(p, report||'물건을 대 보았다.', `${item(id).name}${josa(item(id).name)} 썼다`, extra);
     if (achieved(u) && !u.give && G.FX) G.FX.found();
     return true;
@@ -2103,7 +2121,7 @@ G.Play = (() => {
     const focus = !stage.demo && target && (stage.props || []).find(p =>
       p.lock?.id === target && lockOn(p) && (!p.if || cond(p.if)));
     // Keep the investigation hints while the route and device demo are premature.
-    const shut = focus && !st.flags[target + '_open'] && (focus.lock.need?.requireCards || needMet(focus)) ? [focus] : [];
+    const shut = focus && !st.flags[target + '_open'] && needMet(focus) && !G.Guidance.recheck(cur,target) ? [focus] : [];
     // A place, object or witness can itself be a candidate. Neither the label nor
     // a walk-to action should settle an identification question.
     const place = shut.length ? G.Guidance.place(cur, focus) : '';
@@ -2172,7 +2190,8 @@ G.Play = (() => {
       const cards = p.lock.cards || [];
       if (cards.length ? !cards.every((id) => got.has(id)) : !(p.lock.need?.seen || p.lock.todo)) continue;
       const nm = G.Space.nameOf(p), who = /(^|:)person$/.test(p.model || '');   // 사람에게 답하는 자물쇠는 "○○에게"
-      return { p, text: p.lock.todo || `단서가 모였다. ${nm}${who ? '에게' : josa(nm, '으로', '로')} 가 보자.` };
+      if(G.Guidance.recheck(cur,p.lock.id))continue;
+      return { p, text: G.Guidance.garden(cur)?.line || p.lock.todo || `단서가 모였다. ${nm}${who ? '에게' : josa(nm, '으로', '로')} 가 보자.` };
     }
     return null;
   }

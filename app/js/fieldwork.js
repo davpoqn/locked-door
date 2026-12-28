@@ -421,6 +421,115 @@ G.Fieldwork = (() => {
     }};
   }
 
+  // A ruler is one transaction, including both handles of the lighthouse.
+  // Native range controls fire input while moving (sometimes before touchend).
+  // Only the release may invalidate a transcription. No save is needed to
+  // roll back, so a cancelled gesture never enters the undo stack.
+  function watchRanges(field,paint,changed){
+    const inputs=Array.from(field.querySelectorAll('input[type=range]'));
+    // The thumb owns its gesture. The rest of the field remains scrollable.
+    for(const input of inputs)input.style.touchAction='none';
+    const read=()=>inputs.map(input=>input.value);
+    let resting=read(),drag=null,multi=false,disposed=false;
+    const restore=()=>{
+      inputs.forEach((input,i)=>{input.value=resting[i]});
+      paint();
+    };
+    const commit=()=>{
+      const next=read();
+      if(next.some((x,i)=>x!==resting[i])){
+        resting=next;
+        changed();
+      }
+      paint();
+    };
+    const abort=()=>{
+      if(!drag)return;
+      drag.cancelled=true;
+      restore();
+    };
+    const release=cancelled=>{
+      const prior=drag;
+      drag=null;
+      if(!prior)return;
+      if(cancelled||prior.cancelled||multi||!field.isConnected)restore();
+      else commit();
+    };
+    const begin=e=>{
+      if(e.isPrimary===false){
+        if(drag){multi=true;abort()}
+        return;
+      }
+      if(e.button!==0)return;
+      if(drag)release(true);
+      multi=false;
+      // Transport keys can move a film independently of its slider.
+      if(inputs.includes(e.target)){resting=read();drag={id:e.pointerId}}
+    };
+    const end=e=>{
+      if(drag?.id===e.pointerId)release(e.type!=='pointerup');
+    };
+    const contact=e=>{
+      if(e.touches.length>1&&(drag||inputs.includes(e.target))){multi=true;abort();return}
+      // Touch-only WebKit does not deliver pointer events.
+      if(!drag&&e.touches.length===1&&inputs.includes(e.target)){resting=read();drag={id:null}}
+    };
+    const lift=e=>{
+      if(e.touches.length)return;
+      if(drag)release(e.type==='touchcancel');
+      multi=false;
+    };
+    const input=e=>{
+      if(!inputs.includes(e.target))return;
+      if(multi||drag?.cancelled)restore();
+      else if(drag)paint();
+      // Keyboard, screen-reader adjustments and direct change events.
+      else commit();
+    };
+    const key=e=>{
+      if(e.key==='Escape'&&drag){
+        abort();e.preventDefault();e.stopImmediatePropagation();
+      }else if(inputs.includes(e.target)&&/^(Arrow|Page|Home|End)/.test(e.key)){
+        if(drag)release(true);
+        multi=false;
+      }
+    };
+    const guard=e=>{
+      if((drag||multi)&&e.target.closest?.('.fw-work button,#modal-actions button')){
+        e.preventDefault();e.stopImmediatePropagation();
+      }
+    };
+    const off=[];
+    const listen=(node,events,fn)=>{
+      for(const name of events.split(' ')){
+        node.addEventListener(name,fn,true);
+        off.push(()=>node.removeEventListener(name,fn,true));
+      }
+    };
+    listen(window,'pointerdown',begin);
+    listen(window,'pointerup pointercancel lostpointercapture',end);
+    listen(window,'touchstart',contact);
+    listen(window,'touchend touchcancel',lift);
+    listen(window,'resize orientationchange pagehide',abort);
+    listen(window,'blur',e=>{if(e.target===window)abort()});
+    listen(document,'visibilitychange',abort);
+    listen(window,'keydown',key);
+    listen(field.closest('#modal')||field,'click',guard);
+    listen(field,'input change',input);
+    paint();
+    return {
+      move(value){
+        if(disposed||drag||multi)return;
+        inputs[0].value=value;commit();
+      },
+      dispose(){
+        if(disposed)return;
+        disposed=true;
+        off.forEach(remove=>remove());
+        release(true);
+      }
+    };
+  }
   function bind(root,L,state,mode,onComplete) {
     let ready=false, revision=0;
     const tools=G.Field185;
@@ -506,8 +615,13 @@ G.Fieldwork = (() => {
       // The beam plot commits three digits in a single gesture.
       if(mode!=='eclipse'||i===N-1)tick();
     };
-    let lines=()=>{};
-    const layout=(html)=>{field.innerHTML=html;field.className='fw-field fw-'+mode;field.onpointerdown=field.onpointermove=field.onpointerup=field.onpointercancel=field.onlostpointercapture=field.onclick=null;lines=()=>{}};
+    let lines=()=>{},ruler=null;
+    // A committed change asks for a new reading only when one was recorded.
+    // A shutter has an independent observation position, not a numeric draft.
+    const bindRange=(paint,changed=()=>{
+      if(v.some(x=>x!==null)){v.fill(null);save()}
+    })=>ruler=watchRanges(field,paint,changed);
+    const layout=(html)=>{ruler?.dispose();ruler=null;field.innerHTML=html;field.className='fw-field fw-'+mode;field.onpointerdown=field.onpointermove=field.onpointerup=field.onpointercancel=field.onlostpointercapture=field.onclick=null;lines=()=>{}};
     const bindSlots=()=>field.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{active=+b.dataset.slot;draw()});
     function paintPath(){
       const list=[...field.querySelectorAll('[data-node]')];
@@ -654,9 +768,9 @@ G.Fieldwork = (() => {
         layout(tabs()+'<div class="fw-port"><small>'+esc(labels[active])+'</small><div class="fw-roller">'+btn('‹','aria-label="앞 단서"')+'<strong></strong>'+btn('›','aria-label="뒤 단서"')+'</div><input aria-label="관찰창 위치" type="range" min="0" max="'+(pool.length-1)+'" value="'+idx+'"><small class="fw-num"></small></div>'+btn('이 위치에 고정','data-set','fw-set'));
         bindSlots();const input=field.querySelector('input');
         const sync=()=>{input.value=idx;field.querySelector('strong').textContent=pool[idx];field.querySelector('.fw-num').textContent=(idx+1)+' / '+pool.length;};
-        input.oninput=()=>{idx=+input.value;cue();sync()};
-        field.querySelectorAll('.fw-roller button').forEach((b,i)=>b.onclick=()=>{idx=(idx+(i?1:-1)+pool.length)%pool.length;cue();sync()});
-        field.querySelector('[data-set]').onclick=()=>{set(active,pool[idx]);draw()};sync();return;
+        const shutterControl=bindRange(()=>{idx=+input.value;sync()},cue);
+        field.querySelectorAll('.fw-roller button').forEach((b,i)=>b.onclick=()=>shutterControl.move((idx+(i?1:-1)+pool.length)%pool.length));
+        field.querySelector('[data-set]').onclick=()=>{set(active,pool[idx]);draw()};return;
       }
       // 함께 놓이는 다른 항목은 해당 칸에서 실제로 허용된 조각만 보여 준다.
       const pieces=Array.from(new Set(v.flatMap((_,i)=>opt(i)))).sort((a,b)=>a.localeCompare(b,'ko'));
@@ -785,18 +899,38 @@ G.Fieldwork = (() => {
       tip('자를 밀어 눈금을 맞추고 기록하세요. 한 칸씩 미세 조정할 수 있습니다.');
       layout('<div class="fw-rule"><div></div></div><input aria-label="측정값" type="range" min="'+min+'" max="'+max+'" value="'+value+'"><div class="fw-roller">'+btn('−','aria-label="한 칸 낮게"')+'<strong></strong>'+btn('＋','aria-label="한 칸 높게"')+'</div>'+btn('눈금 기록','data-set','fw-set'));
       const input=field.querySelector('input');
+      if(key==='01.4.height')input.setAttribute('aria-label','추정 신장, 단위 센티미터');
+      if(key==='14.3.sec')input.setAttribute('aria-label','순사 도착 시간, 단위 초');
       const steps=field.querySelectorAll('.fw-roller button');
-      const sync=x=>{
-        value=Math.max(min,Math.min(max,x));input.value=value;
+      // Keep the graduations continuous, but never draw a fraction of a
+      // number at either end (e.g. 138 appearing to read 38).
+      const strip=field.querySelector('.fw-rule div');
+      strip.innerHTML=seq(13,()=>'<span></span>');
+      const cells=Array.from(strip.children);
+      let radius=0;
+      const marks=()=>{
+        cells.forEach((cell,i)=>{
+          const distance=i-6,n=value+distance;
+          const label=Math.abs(distance)<=radius&&n>=min&&n<=max?String(n):'';
+          if(cell.textContent!==label)cell.textContent=label;
+        });
+      };
+      lines=()=>{
+        const pitch=cells[6].offsetWidth;
+        radius=pitch?Math.max(0,Math.floor((strip.clientWidth/pitch-1)/2)):0;
+        marks();
+      };
+      lines();
+      const sync=()=>{
+        value=+input.value;
         steps[0].disabled=value===min;
         steps[1].disabled=value===max;
-        if(!v.includes(null)&&Number(v.join(''))!==value){v.fill(null);save()}
-        field.querySelector('.fw-rule div').innerHTML=seq(13,i=>'<span>'+(value+i-6>=min&&value+i-6<=max?value+i-6:'')+'</span>');
+        marks();
         field.querySelector('strong').textContent=String(value).padStart(N,'0')+(v.join('')===String(value).padStart(N,'0')?' ✓':'');
       };
-      input.oninput=()=>sync(+input.value);
-      steps.forEach((b,i)=>b.onclick=()=>sync(value+(i?1:-1)));
-      field.querySelector('[data-set]').onclick=()=>{v=String(value).padStart(N,'0').split('');tick();sync(value)};sync(value);
+      const measure=bindRange(sync);
+      steps.forEach((b,i)=>b.onclick=()=>measure.move(value+(i?1:-1)));
+      field.querySelector('[data-set]').onclick=()=>{v=String(value).padStart(N,'0').split('');tick();sync()};
     }
     function signal(){
       tip('종을 필요한 횟수만큼 치고 한 묶음씩 기록하세요. 다섯 번부터는 연타입니다.');
@@ -930,8 +1064,19 @@ G.Fieldwork = (() => {
       else if(drawer)tools.dials({layout,field,opt,v,labels,set,draw,tip});
       else if(tools&&mode==='switches')tools.levers({layout,field,opt,v,labels,set,draw,tip,active,apparatus,select:i=>{active=i;draw()}});
       else if(modes[mode])modes[mode]();
-      else if(['thread','splice','press'].includes(mode))G.Workbench.render({mode,field,opt,v,active,labels,btn,esc,draw,set,layout,tip,bindSlots,tabs});
-      else G.Studio.render({mode,v,opt,labels,active,set,draw,tip,field,layout,tabs,bindSlots,btn,esc,seq,wire,state,save,id:L.id});
+      else if(['thread','splice','press'].includes(mode)){
+        G.Workbench.render({mode,field,opt,v,active,labels,btn,esc,draw,set,layout,tip,bindSlots,tabs});
+        if(mode==='splice'){
+          // Reuse the film renderer so the frame, accessible name and
+          // splice lever all return to the same place after cancellation.
+          const shuttle=field.querySelector('.wb-shuttle'),seek=shuttle?.oninput;
+          if(seek){
+            shuttle.oninput=null;
+            bindRange(()=>seek.call(shuttle),()=>{});
+          }
+        }
+      }
+      else G.Studio.render({mode,v,opt,labels,active,set,draw,tip,field,layout,tabs,bindSlots,btn,esc,seq,wire,state,save,bindRange,id:L.id});
       if(key!=='19.5.genko'||c?.st?.seen?.genko)G.VisualEvidence?.decorate(field,G.Play?.cur,L.id,v,active);
       if(mode!=='rebuild')G.Experience?.field(root,coaching,mode);
       experiment?.sync(v.slice(),active);progress();lines();
@@ -978,7 +1123,7 @@ G.Fieldwork = (() => {
       undo.disabled=!history.length;
     }
     draw();previous=snapshot();ready=true;
-    const dispose=()=>{ready=false;obs.disconnect();apparatus?.stop();experiment?.dispose();controls?.dispose()};
+    const dispose=()=>{ready=false;ruler?.dispose();obs.disconnect();apparatus?.stop();experiment?.dispose();controls?.dispose()};
     return {read:()=>v.includes(null)?null:v.slice(),dispose,win:()=>{
       delete state.trial187;delete state.priorHand190;
       dispose();root.classList.add('fw-win');root.inert=true;delete state.cross;delete state.model186;delete state.tower186;tip(drawer?'세 글자가 한 줄에 맞았다. 고리가 풀렸다.':tower?'빛과 소리가 그날 밤의 기록과 맞아떨어졌다.':({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;

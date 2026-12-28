@@ -61,6 +61,21 @@ G.Locks = (() => {
   function open(obj, classic = false) {
     const L = obj.lock;
     G.Guidance?.focus(G.Play.cur, L.id);
+    // A saved board can point to an earlier observation. Show the next
+    // available action before creating or converting any draft fields.
+    const owner=G.Play.cur;
+    const check=G.Guidance?.recheck?.(owner,L.id);
+    if(check){
+      const prior=owner.st.locks?.[L.id];
+      const carried=[prior?.hand,prior?.draft].some(a=>Array.isArray(a)&&a.some(x=>x!=null&&x!==''));
+      const go=check.bag&&G.Bag?.open;
+      G.UI.modal({
+        title:check.title,
+        html:'<div class="say"><p>'+G.UI.esc(check.line)+'</p></div>'+(carried?'<p>이전 입력은 그대로예요.</p>':''),
+        actions:[{label:go?'가방 열기':'현장으로',primary:true,onClick:()=>{if(owner===G.Play.cur&&go)G.Bag.open()}}],
+      });
+      return;
+    }
     const s = state(L);
     const yellow=G.Yellow?.page(G.Play.cur,L);
     const third=G.Wave3Puzzles?.page(G.Play.cur,L);

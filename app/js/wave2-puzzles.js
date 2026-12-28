@@ -82,7 +82,7 @@ G.Wave2Puzzles=(()=>{
       '옷과 변장 값을 정하고 거스름돈을 밀어요.',
       '남은 돈만으로는 부족해요. 점원이 입은 차림과 신문에 난 얼굴을 떠올려요.','거울에서 신문 속 신사의 인상이 사라졌다.'],
     '05.3.route':['헛간까지','시신을 옮긴 길은 어디일까요?','garden',
-      '길을 긋고 총성 위치를 짚어요.',
+      '길을 잇고 창에서 총성 쪽으로 끌어요.',
       '열린 창에 닿는 소리와 짓밟힌 풀의 폭을 함께 살펴요.','누군가 지나간 길과 다툰 자리가 갈라졌다.'],
     '05.14.third':['그린의 거리','팔이 닿는 곳과 총구의 흔적이 함께 맞을까요?','span',
       '가로로 밀어 간격을 재고 차가 돌아올 때 숨을 곳을 짚어요.',
@@ -238,19 +238,39 @@ G.Wave2Puzzles=(()=>{
   };
   // Diagrams are deliberately schematic. Rust denotes the player's marks,
   // teal the movable parts. No highlight is reserved for a matching hypothesis.
-  function paint(k,idx,v,m,groups,c){
+  // Positions on the sound sketch are deliberately relative. No distances
+  // or audibility thresholds have been supplied by the witness.
+  const soundSites=[[258,48],[270,156],[73,141],[68,44]];
+  function paint(k,idx,v,m,groups,c,listening=false){
     const [a,b,d,e]=idx;
     switch(k){
       case 'garden':{
         const entry=[[40,40],[40,116],[40,78],[40,155]],road=[[154,42],[154,80],[154,116],[154,154]],barn=[[274,104],[274,41],[274,74]];
-        const pts=[entry[b],road[d],barn[e]].filter(Boolean);
+        const runs=[[entry[b],road[d]],[road[d],barn[e]]].filter(pair=>pair.every(Boolean));
+        const tread=pair=>{
+          const [[x,y],[u,v]]=pair,angle=Math.atan2(v-y,u-x)*180/Math.PI;
+          const marks=[.4,.53,.66].map((n,i)=>'<g transform="translate('+(x+(u-x)*n)+' '+(y+(v-y)*n)+') rotate('+angle+')">'+
+            '<path d="M-4 -4L1 0L-4 4" fill="none" stroke="'+parchment+'" stroke-width="2"/></g>').join('');
+          return thread(pair,10,parchment)+thread(pair,7,copper)+marks;
+        };
+        if(listening){
+          const [x,y]=soundSites[a];
+          return rect(0,0,320,192,'#e4d8af','none')+each(8,j=>shrub(137,12+j*24))+
+            line('M146 3V189M8 24H104M8 31H104',ink,2)+
+            rect(224,11,75,52,'#917155')+thread([[216,30],[261,9],[304,30]],4)+
+            rect(224,128,80,59,blue)+each(3,i=>rect(230+22*i,136,16,16,wash))+
+            runs.map(pair=>thread(pair,4,'#ae8359')).join('')+
+            line('M'+x+' '+y+'L270 156',copper,3)+
+            each(5,n=>dot(x,y,24+n*19,'none',copper))+
+            soundSites.map(([x,y],i)=>tag(x,y,['헛간 옆','집 안','산울타리 밖','먼 곳'][i],a===i,[85,82,115,81][i])).join('');
+        }
         const beds=each(4,j=>shrub(79+j*37,18))+each(3,j=>shrub(88+j*26,97))+shrub(214,80)+shrub(229,76);
         return rect(0,0,320,192,'#e4d8af','none')+beds+line('M2 5V188M8 5V188',ink,2)+
           line('M13 42C120 46 203 34 229 145',honey,13)+each(9,i=>line('M'+(64+7*i)+' 36v11',ink,.7))+
           rect(242,58,65,34,'#917155')+each(8,i=>line('M'+(245+i*8)+' 58v34','#70523b',1))+
           thread([[237,59],[274,45],[311,59]],4)+rect(246,141,58,45,blue)+each(3,i=>rect(252+16*i,148,11,19,wash))+
-          (pts.length>1?thread(pts,6,parchment)+thread(pts):'')+
-          (a<0?'':each(3,i=>{const [x,y]=[[287,111],[265,162],[15,87],[-38,44]][a],r=12+i*18;return dot(x,y,r,'none',copper)}))+
+          runs.map(tread).join('')+
+          (a<0?'':each(3,i=>{const [x,y]=[[295,99],[276,164],[4,135],[-9,8]][a],r=16+i*19;return dot(x,y,r,'none',copper)}))+
           entry.map(([x,y],i)=>tag(x,y,['정문','흰 문','뒷문','울타리'][i],b===i)).join('')+
           road.map(([x,y],i)=>tag(x,y,['자갈','잔디','진달래','과수원'][i],d===i,72)).join('')+
           barn.map(([x,y],i)=>tag(x,y,['앞','뒤','안'][i],e===i,41)).join('')+
@@ -1436,15 +1456,30 @@ G.Wave2Puzzles=(()=>{
           const entry=y=>point(0,y,[[0,40],[0,116],[0,78],[0,155]]);
           const road=y=>point(0,y,[[0,42],[0,80],[0,116],[0,154]]);
           const barn=y=>point(0,y,[[0,104],[0,41],[0,74]]);
-          // Keep every crossing of the path, even if the finger leaves the
-          // middle section before lifting. A single tap edits just one place.
+          // The house is a sound source, not a fourth barn position.
+          // A skipped column stays blank, unless the stroke crossed it.
+          if(sx>=228&&sy>=130){
+            // Start at the listener. Sliding in the sound sketch must
+            // never move a body, change the path or create an extra turn.
+            move.listening=drag;
+            pick(0,drag?point(x,y,soundSites):1);
+            break;
+          }
+          const zone=x=>x<93?1:x>=228?3:2;
           if(sx<93)pick(1,entry(sy));
           else if(sx>=228)pick(3,barn(sy));
+          else if(move.bend==null)move.bend=road(sy);
           if(x<93)pick(1,entry(y));
-          else if(x<228)move.bend=road(y);
-          else pick(3,barn(y));
+          else if(x<228){
+            // Keep the trace closest to the centre line instead of the
+            // last sample above the boundary, even in the reverse direction.
+            const distance=Math.abs(x-154);
+            if(move.bend==null||distance<=(move.distance??Infinity)||zone(sx)===2){
+              move.bend=road(y);move.distance=distance;
+            }
+          }else if(y<130)pick(3,barn(y));
           if(move.bend!=null)pick(2,move.bend);
-          else if((sx<93&&x>=228)||(x<93&&sx>=228))pick(2,road((y+sy)/2));
+          else if(Math.abs(zone(sx)-zone(x))===2)pick(2,road(sy+(y-sy)*(154-sx)/(x-sx)));
           break;
         }
         case 'span':
@@ -1609,7 +1644,10 @@ G.Wave2Puzzles=(()=>{
       readout.textContent=info;
     }
     function draw(){
-      svg.innerHTML=device?machine().art():paint(k,index(),v,m,groups,c);
+      G.WavePuzzles.artwork(svg,device?machine().art():paint(k,index(),v,m,groups,c,pointer?.listening));
+      if(k==='garden'){
+        const idx=index();v.forEach((value,i)=>G.WavePuzzles.preview(tool,i,value,idx[i]));
+      }
       svg.setAttribute('aria-label',title+' · '+v.map(x=>x||'미정').join(' · '));
     }
     // A playback scrub, highlighted scrap or calendar focus is not a new answer.
@@ -1696,18 +1734,15 @@ G.Wave2Puzzles=(()=>{
       if(!id||!canEdit()||pointer)return;
       const prev=snapshot();alter(id);commit(prev);
     };
-    const xy=e=>{
-      const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
-      return p.matrixTransform(svg.getScreenCTM().inverse());
-    };
-    function cancel(){
-      if(!pointer)return;
+    G.WavePuzzles.anchor(svg,()=>pointer);
+    const xy=e=>G.WavePuzzles.spot(svg,e,pointer);
+    function cancel(e){
+      if(!pointer||e?.pointerId!=null&&e.pointerId!==pointer.id)return;
       restore(pointer.before);pointer=null;draw();
     }
     svg.onpointerdown=e=>{
       if(!canEdit()||pointer||e.button!==0||e.isPrimary===false)return;
-      svg.setPointerCapture(e.pointerId);
-      pointer={start:xy(e),id:e.pointerId,before:snapshot()};
+      pointer=G.WavePuzzles.begin(svg,e,snapshot());
     };
     function drag(e,stop=false){
       if(pointer?.id!==e.pointerId||!canEdit())return;
@@ -1736,7 +1771,17 @@ G.Wave2Puzzles=(()=>{
     function rethink(){
       const [a,b,d]=index();
       switch(k){
-        case 'garden':return '‘'+v[2]+'’에 남을 발자국은 ‘'+v[3]+'’까지 이어질까요? 창까지 들릴 소리도 생각해요.';
+        case 'garden':{
+          const prev=history.length?JSON.parse(history[history.length-1]).v:null;
+          if(v[0]!==prev?.[0])return [
+            '창가에서는 무엇이 들릴까요?',
+            '어느 문으로 집을 나왔을까요?',
+            '울타리가 소리도 막을까요?',
+            '어디서부터 풀이 눌렸나요?'
+          ][a];
+          if(v[1]!==prev?.[1])return '그 문 앞에 무게가 실렸나요?';
+          return '놓은 자리까지 발자국이 이어지나요?';
+        }
         case 'span':return '‘'+v[1]+'’의 거리에서 손목을 잡을 수 있는지 먼저 재 봐요. 차에서 보인 것과도 비교해요.';
         case 'rewind':return '같은 순간에 생겼다고 놓은 흔적이 '+v.filter(x=>x===v[3]).length+'곳이에요. 왼쪽 창에 맺힌 습기와 비교해요.';
         case 'hinge':return b===0?'밤과 아침에 문이 모두 닫혀 있어야 가능한 장면인가요?':retry;
@@ -1759,7 +1804,7 @@ G.Wave2Puzzles=(()=>{
       consistent:()=>!device||machine().valid!==false,
       reject(){
         state.wp2Miss=missKey();action.disabled=true;
-        notice.textContent=device?response():contrast(history[history.length-1],v,v.map((_,i)=>heading(i)),rethink());
+        notice.textContent=device?response():k==='garden'?rethink():contrast(history[history.length-1],v,v.map((_,i)=>heading(i)),rethink());
         notice.classList.add('wp-miss');
         G.Typeset?.apply(root);
         if(!still())svg.animate?.([{opacity:1},{opacity:.64},{opacity:1}],{duration:350});

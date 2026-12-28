@@ -50,7 +50,7 @@ G.WavePuzzles=(()=>{
     '08.3.knot3':['옹이의 단면','끈을 내리면 구멍과 무엇이 겹칠까요?','knot',
       '옹이를 눌러 보고 끈을 내릴 자리를 짚어요.','옹이의 윗둘레와 판 아랫면을 비교해요.','옹이의 턱과 끈이 지나간 길이 드러났다.'],
     '16.1.when':['찻집의 잔','격자가 닫힌 때와 안방 불빛을 떠올려 볼까요?','cups',
-      '잔을 왼쪽으로 밀고 불빛을 맞춰요.','막 받은 잔도 비운 잔으로 셌나요?','마지막 잔에서 거슬러 첫 잔의 불빛을 찾았다.'],
+      '잔을 밀고 격자를 짚어요.','막 받은 잔도 비운 잔으로 셌나요?','마지막 잔에서 거슬러 첫 잔의 불빛을 찾았다.'],
     '04.2.where':['가려진 시야','밤에 방 안을 볼 수 있었던 자리와 그 장면을 닮은 소설은 무엇일까요?','sight',
       '눈을 옮겨 시야가 어디까지 닿는지 살펴요.','지금 서 있는 방과 그날 밤 시즈코가 있던 방의 천장이 같았을까요?','빛이 통할 틈과 이야기 속 장면이 겹친다.'],
     '04.8.owner':['기슭의 흐름','단추를 잃은 장갑의 주인은 누구였고, 떠내려온 물건은 어디서 왔을까요?','stream',
@@ -99,7 +99,15 @@ G.WavePuzzles=(()=>{
   },{d:Infinity,i:-1});
   const row=(xs,y)=>xs.map(x=>[x,y]);
   const button=(id,v,cls='',extra='')=>'<button type="button" data-wp="'+id+'" class="'+cls+'" '+extra+'>'+v+'</button>';
-  const umber='#855936',coffee=[29,94.25,159.5,203,224.75,246.5];
+  const umber='#855936';
+  // The counter closes at the observed arrival time. Each tick is half a
+  // serving. Keep the six old presets as shortcuts, not as snap points.
+  const cupTime=Array.from({length:13},(_,tick)=>{
+    const t=7*60+30+tick*5;
+    return Math.floor(t/60)+'시'+(t%60?' '+t%60+'분':'');
+  });
+  const cupX=tick=>29+tick*21.75;
+  const cupCount=tick=>['여섯 잔','다섯 잔 반','다섯 잔','네 잔 반','네 잔','세 잔 반','세 잔','두 잔 반','두 잔','한 잔 반','한 잔','반 잔','빈 잔 없음'][tick]||'—';
   // A reading may be changed by touching the diagram or by operating the
   // same part here. A verbal inference stays a separate, explicit choice.
   function part(i,title,value,choices,op='move',current=-1){
@@ -108,6 +116,62 @@ G.WavePuzzles=(()=>{
       '<summary style="padding:9px 6px;border-bottom:1px solid #af9870;cursor:pointer">'+esc(title)+' · <b>'+esc(value||'—')+'</b></summary>'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.1rem),1fr));gap:5px;padding:5px 0">'+
       choices.map((word,j)=>button(id+':'+j,esc(word),'','aria-pressed="'+(current===j)+'"')).join('')+'</div></details>';
+  }
+  // Keep fine adjustments on the instrument. Rebuilding the buttons while
+  // scrubbing would move focus and lose a second rapid tap on mobile.
+  function gauge(out,key,top,bottom,first=false,last=false){
+    if(!out.firstElementChild?.matches('.wp-gauge')){
+      // The tea readout counts cups, so adding a serving moves the time
+      // earlier. The clock readout, in contrast, advances the hand.
+      const step=(n,label)=>button(key+':'+(key==='cupStep'?-n:n),
+        '<span aria-hidden="true" class="wp-sign'+(n>0?' wp-plus':'')+'"></span>',
+        'wp-nudge','aria-label="'+label+'"');
+      out.innerHTML='<div class="wp-gauge">'+step(-1,key==='chime'?'이전 종':'반 잔 덜기')+
+        '<span><b></b><span></span></span>'+step(1,key==='chime'?'다음 종':'반 잔 더하기')+'</div>';
+    }
+    const [dec,record,inc]=out.firstElementChild.children;
+    dec.disabled=first;inc.disabled=last;
+    [top,bottom].forEach((s,i)=>{
+      const e=record.children[i];
+      if(e.textContent!==s){e.textContent=s;G.Typeset?.apply(e)}
+    });
+  }
+  // Use one coordinate system from contact to release. When a live
+  // reading changes height, the scale must not slide under the finger.
+  const spot=(svg,e,ptr)=>{
+    const matrix=ptr?.matrix||svg.getScreenCTM();
+    if(!matrix)return {x:-1,y:-1};
+    const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+    const at=p.matrixTransform(matrix.inverse());
+    if(ptr&&e.pointerType==='touch'&&!ptr.dragged&&at.x>=0&&at.x<=320&&at.y>=0&&at.y<=192){
+      if(Math.hypot(p.x-ptr.x,p.y-ptr.y)<5)return ptr.start;
+      ptr.dragged=true;
+    }
+    return at;
+  };
+  // Keep the original touch target alive while its artwork changes. The
+  // inserted ink is decorative, so the stationary SVG receives the stroke.
+  const artwork=(svg,ink)=>{svg.innerHTML='<g pointer-events="none">'+ink+'</g>'};
+  const anchor=(svg,current)=>svg.addEventListener('touchmove',e=>{
+    const p=current(),finger=e.touches[0];
+    if(p&&finger&&e.touches.length===1&&e.cancelable&&Math.hypot(finger.clientX-p.x,finger.clientY-p.y)>=5)e.preventDefault();
+  },{passive:false});
+  const begin=(svg,e,before)=>{
+    svg.setPointerCapture(e.pointerId);
+    return {id:e.pointerId,x:e.clientX,y:e.clientY,before,matrix:svg.getScreenCTM(),start:spot(svg,e)};
+  };
+  // A preview never invokes a choice, opens a tray or persists a draft.
+  function preview(tool,i,value,index){
+    const part=tool.querySelector('details[data-part$=":'+i+'"]');
+    if(!part)return;
+    const current=part.querySelector('summary b'),caption=value||'—';
+    if(current&&current.textContent!==caption){
+      current.textContent=caption;
+      G.Typeset?.apply(current);
+    }
+    part.querySelectorAll('button[data-wp]').forEach((el,n)=>{
+      if(el.hasAttribute('aria-pressed')&&el.getAttribute('aria-pressed')!==String(index===n))el.setAttribute('aria-pressed',String(index===n));
+    });
   }
   function present(tool,html){
     const active=tool.contains(document.activeElement)?document.activeElement:null;
@@ -209,6 +273,7 @@ G.WavePuzzles=(()=>{
     k==='caliper'&&!i&&lengthScale.some(a=>widthScale.some(b=>x===scaleLabel(a,b)));
   const extraReading=(k,i,x)=>typeof x==='string'&&(
     moreValue(k,i,x)||
+    k==='cups'&&i===0&&cupTime.includes(x)||
     k==='sailing'&&i===1&&dayAt(x)>=1&&dayAt(x)<=31&&monthDay(dayAt(x))===x||
     k==='fabric'&&i===0&&widths.includes(x)||
     k==='rafters'&&i===0&&x==='간격이 다름'
@@ -525,19 +590,27 @@ G.WavePuzzles=(()=>{
           dot(129,46,6,copper,parchment)+dot(191,46,6,copper,parchment)+word(160,160,'5푼 간격');
       }
       case 'cups':{
-        const start=coffee[at(0)]??290,on=at(1)===0;
+        const tick=cupTime.indexOf(v[0]),start=tick<0?290:cupX(tick),on=at(1)===0;
+        const cups=tick<0?0:(12-tick)/2;
+        const stains=each(Math.ceil(cups),j=>{
+          const x=290-(j+.5)*43.5;
+          return dot(x,116,8,'none',umber)+dot(x,116,6,'none','#aa8458')+
+            (cups-j<1?line('M'+x+' 108a8 8 0 0 1 0 16',teal,3):dot(x,116,4,teal));
+        });
         const glass=(x,y,full)=>dot(x+13,y,5,'none',parchment)+dot(x+13,y,4,'none',umber)+
           dot(x,y,15,'#c29655')+dot(x,y,12,'#fbedd0')+dot(x,y,9,full?'#704633':'#ead9b4',umber)+
           (full?line('M'+(x-6)+' '+y+'h12',gold,2):'');
         return rect(7,6,306,98,'#4f4337')+
-          rect(15,14,130,80,on?'#f6ca79':'#253437',ink)+
-          each(8,j=>rect(17+j*16,15,9,77,'#835334',ink))+
+          rect(15,14,130,80,on?'#f6ca79':at(1)<0?'#a89778':'#253437',ink)+
+          each(8,j=>rect(17+j*16,15,on?6:9,77,'#835334',ink))+
+          line('M16 40H144M16 69H144','#60422d',4)+
+          (on?each(4,j=>line('M'+(29+32*j)+' 75v15','#ffe6a3',3)):'')+
           each(3,j=>glass(185+j*46,29,false))+
           each(2,j=>rect(158+j*72,53,65,38,at(1)===j?blue:parchment,ink,4)+word(191+j*72,72,['빛','어둠'][j],at(1)===j?parchment:ink))+
-          line('M29 143H290',umber,2)+each(13,j=>line('M'+(29+j*21.75)+' 135v'+(j%2?8:18),umber,2))+
-          line('M'+start+' 114H290M290 109V119',teal,3)+
+          line('M29 143H290',umber,2)+each(13,j=>line('M'+cupX(j)+' 135v'+(j%2?8:18),umber,2))+
+          line('M'+start+' 116H290M290 109V123',teal,2)+stains+
           glass(start,143,true)+
-          word(39,178,'이전')+word(151,178,'한 눈 5분')+word(253,178,'8시 반');
+          word(42,178,'7시 반')+word(151,178,'눈금당 5분')+word(269,178,'8시 반');
       }
       case 'ash':{
         const y=[155,107,54][at(1)],u=[214,299,246,168][at(0)];
@@ -821,6 +894,10 @@ G.WavePuzzles=(()=>{
     }
     function alter(id){
       const [type,j]=id.split(':'),i=Number(j);
+      if(k==='cups'&&type==='cupStep'){
+        const tick=cupTime.indexOf(v[0]);
+        v[0]=cupTime[clamp((tick<0?12:tick)+i,0,12)];return;
+      }
       if(currentCase(k)){
         // Dispatch the same operation for diagram, voice-control tap and
         // keyboard. A stale dial action cannot overwrite a measurement.
@@ -1026,7 +1103,10 @@ G.WavePuzzles=(()=>{
         }
         case 'fabric':if(t<=103)alter('weave:'+clamp(Math.round((x-8)/31)-1,0,5));break;
         case 'cups':
-          if(t>99)pt(0,row(coffee,143));else pick(1,x>=230?1:0);
+          if(t>99)v[0]=cupTime[clamp(Math.round((x-29)/21.75),0,12)];
+          else if(s<151)pick(1,Math.abs(s-x)>14?(x>s?0:1):v[1]===options(1)[0]?1:0);
+          else if(t<50)pick(0,[5,3,2][nearest([[185,29],[231,29],[277,29]],x,y).i]);
+          else pick(1,x>=230?1:0);
           break;
         case 'ash':
           if(s<143)pt(1,[[x,155],[x,107],[x,54]]);
@@ -1124,7 +1204,7 @@ G.WavePuzzles=(()=>{
       const touch=(x,y,s=x,t=y)=>project(x,y,{x:s,y:t});
       switch(k){
         case 'watch':return touch(rooms[j],46);
-        case 'cups':return i?touch(191+j*72,72):touch(coffee[j],143);
+        case 'cups':return i?touch(191+j*72,72):touch(cupX(cupTime.indexOf(options(0)[j])),143);
         case 'attic':return i?touch(j?82:260,145):touch(45+76*j,62);
         case 'ash':return i?touch(50,[155,107,54][j]):touch([214,299,246,168][j],[19,84,92,156][j]);
         case 'parcel':return touch(55+j*105,120,i===1?68:248,45);
@@ -1272,7 +1352,7 @@ G.WavePuzzles=(()=>{
           buttons=button('lamp:0',m.compared?'두 책 번갈아 보기':'빛의 방향 바꾸기','wp-lamp')+buttons;
           if(!m.compared)info=read('대조','같은 호가 더 있으면 두 책을 포개 볼 수 있어요.');
         }
-        if(k==='cups')info=read('놓은 간격',idx[0]<0?'—':handles.cups[0][idx[0]])+read('한 잔','10분');
+
         if(k==='ash')info=read('재와 띠',idx[1]<0?'—':handles.ash[1][idx[1]]);
         if(k==='parcel')info=read('옮길 물건',m.piece===1?'고백서':m.piece===2?'가루':'위에서 아래로');
         if(k==='attic')info=read('밀어 본 판',idx[0]<0?'—':idx[0]===3?'한쪽이 들림':'못이 버팀');
@@ -1285,19 +1365,32 @@ G.WavePuzzles=(()=>{
         if(k==='fold'&&v[1]&&v[2])info=read('두 기록',idx[1]===idx[2]?'같은 날':idx[1]>idx[2]?'방문 뒤에 도착':'도착 뒤에 방문');
         if(k==='button'&&v[0]&&v[1])info=read('두 사건',idx[0]===1&&idx[1]===1?'놓임이 먼저':idx[0]===0&&idx[1]===0?'사이에 청소':'같은 시기');
       }
-      present(tool,buttons);readout.innerHTML=info;
+      present(tool,buttons);
+      if(k!=='cups')readout.innerHTML=info;
     }
     function draw(){
-      svg.innerHTML=currentCase(k)?experimentArt(k,index(),v,m,c.st):paint(k,index(),v,m,rows);
+      artwork(svg,currentCase(k)?experimentArt(k,index(),v,m,c.st):paint(k,index(),v,m,rows));
+      if(k==='cups'){
+        const idx=index(),t=cupTime.indexOf(v[0]);
+        gauge(readout,'cupStep',t<0?'빈 잔 수':cupCount(t),'한 잔 10분',t<0||t===12,t===0);
+        v.forEach((value,i)=>preview(tool,i,value,idx[i]));
+      }
       svg.setAttribute('aria-label',title+' · '+v.map(x=>x||'미정').join(' · '));
     }
+    const missKey=()=>JSON.stringify([v,k==='watch'?m.sealed:k==='calendar'?m.dates:k==='imprint'?m.pressed:
+      k==='mat'?m.mark:k==='alley'?[m.house,m.legacy]:k==='express'?[m.leave,m.legacy]:null]);
     function render(){
-      undo.disabled=!history.length;
+      undo.disabled=!!block||!history.length;
       action.disabled=!!block||v.includes(null)||k==='express'&&m.leave==null&&!m.legacy||k==='dossier'&&!!m.batch?.length||k==='disguise'&&m.layer!=null||k==='alley'&&m.house==null&&!m.legacy||k==='mat'&&!m.mark||k==='calendar'&&m.dates?.length!==2||k==='plate'&&m.light==null;
       notice.classList.remove('wp-miss');
       notice.textContent=block||(k==='watch'&&watchNext(m)<0?'다시 짚어 옮기거나 위에서 침대를 놓아요.':k==='rafters'&&m.home!=null&&!m.stones.includes(m.home)?'내 방 표시 위에 돌이 없어요. 판과 방을 맞춰요.':k==='plate'&&!v.includes(null)&&m.light==null?'경계를 한 번 옮겨 두 표면을 비교해 보세요.':tip);
       board.hidden=!!block;
-      if(!block){draw();controls()}
+      if(!block){
+        if(!action.disabled&&state.wpMiss===missKey()){
+          action.disabled=true;notice.textContent=rethink();notice.classList.add('wp-miss');
+        }
+        draw();controls();
+      }
       G.Typeset?.apply(root);
     }
     function commit(prev,revert=false){
@@ -1320,18 +1413,16 @@ G.WavePuzzles=(()=>{
       if(!id||!canEdit()||pointer)return;
       const prev=snapshot();alter(id);commit(prev);
     };
-    const xy=e=>{
-      const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
-      return p.matrixTransform(svg.getScreenCTM().inverse());
-    };
-    function cancel(){
-      if(!pointer)return;
+    if(k==='cups')readout.onclick=tool.onclick;
+    anchor(svg,()=>pointer);
+    const xy=e=>spot(svg,e,pointer);
+    function cancel(e){
+      if(!pointer||e?.pointerId!=null&&e.pointerId!==pointer.id)return;
       restore(pointer.before);pointer=null;draw();
     }
     svg.onpointerdown=e=>{
       if(!canEdit()||pointer||e.button!==0||e.isPrimary===false)return;
-      svg.setPointerCapture(e.pointerId);
-      pointer={start:xy(e),id:e.pointerId,before:snapshot()};
+      pointer=begin(svg,e,snapshot());
     };
     function drag(e,stop=false){
       if(pointer?.id!==e.pointerId||!canEdit())return;
@@ -1410,7 +1501,13 @@ G.WavePuzzles=(()=>{
           m.house==null?'부엌에서 본 셋집을 표시하고 담 너머를 살펴봐요.':touched===1?'퉁소가 들리던 집 위에 걸린 물건과 빨래줄의 위치가 맞나요?':'시선 왼쪽에 셋집이 '+m.house+'채예요. 셋집과 뒷문은 폭이 같은가요?';break;
         case 'fabric':line=touched===2?'보았던 옷과 방에 걸린 옷의 줄 폭이 같나요?':b?'나중에 찍힌 엄지가 먼저 묻은 자국을 전부 지울 수 있나요?':
           '두 색이 보이기만 하면 될까요? 자로 잰 줄 폭과 두 시선의 간격을 견줘요.';break;
-        case 'cups':line=b?'격자살이 어두웠다면 닫힐 때 무엇이 달라졌을까요?':'비운 잔과 얼음이 남은 잔을 갈라 세어 봐요.';break;
+        case 'cups':{
+          const t=cupTime.indexOf(v[0]);
+          return t===12?'한 잔도 비우지 않았나요?':
+            t%2?'반 잔이 남아도 갈아 줬나요?':
+            touched===1?'격자를 닫을 때 빛이 변했나요?':
+            '얼음이 남은 잔도 셌나요?';
+        }
         case 'ash':line=['불길 아래에 놓인 종이라면 글씨 면이 얼마나 남을까요?','띠에 불이 번지지 않았다면 열쇠는 그 전에 떨어졌을까요?','쏟아진 석탄 위라면 손으로 걷어 낼 때 무엇이 먼저 보일까요?'][b];break;
         case 'parcel':line=b===d?'같은 경로를 택했군요. 그 안에 종이와 가루가 함께 들어갈 수 있나요?':'서로 다른 길이라면 두 번째 배달의 흔적이 필요해요. 봉투 크기를 대 봐요.';break;
         case 'attic':line=a<3?'그 판을 들면 가장자리에 박힌 못은 어떻게 움직일까요?':e===0?'무게가 빠져나오면 머리 아래와 위에 무엇이 있나요?':'판을 여러 번 밀어도 같은 무게로 돌아온 이유를 짚어 봐요.';break;
@@ -1455,14 +1552,14 @@ G.WavePuzzles=(()=>{
         return true;
       },
       reject(){
-        action.disabled=true;
+        state.wpMiss=missKey();action.disabled=true;
         notice.textContent=rethink();notice.classList.add('wp-miss');
         G.Typeset?.apply(root);
         if(!still())svg.animate?.([{opacity:1},{opacity:.62},{opacity:1}],{duration:360});
         notice.scrollIntoView({block:'nearest'});
       },
       win(){
-        dispose();delete state.wpTrial;delete state.wpPrevious;
+        dispose();delete state.wpTrial;delete state.wpPrevious;delete state.wpMiss;
         if(k==='cups'){delete state.trial187;delete state.priorHand190}
         board.inert=true;undo.disabled=true;
         notice.textContent=finish;notice.classList.remove('wp-miss');
@@ -1511,5 +1608,5 @@ G.WavePuzzles=(()=>{
     const topic=L.id==='drawer'?hand.join(''):hand[i];
     return '‘'+topic+'’ · '+(tier>=4?'이대로는 기록과 어긋나요.':tier===3?'이 선택이 다른 기록과도 맞나요?':test);
   }
-  return {page,html,bind,part,present,manual,contrast,objection};
+  return {page,html,bind,part,present,manual,contrast,objection,artwork,anchor,spot,begin,preview,gauge};
 })();

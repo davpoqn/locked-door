@@ -74,14 +74,14 @@ G.Yellow=(()=>{
   // A normal click (including keyboard and assistive tech) is a complete tap.
   function gesture(node,down,move,finish,cancel){
     let start=null,blockClick=false;
-    const abort=()=>{
-      if(!start)return;
+    const abort=e=>{
+      if(!start||e?.pointerId!=null&&e.pointerId!==start.id)return;
       start=null;cancel();blockClick=true;
     };
     node.onpointerdown=e=>{
       if(e.isPrimary===false||e.button!==0||start)return;
       blockClick=false;
-      const at=e.target.closest('button');
+      const at=e.target.closest('button,[data-track]');
       if(!at||at.disabled||!down(at,e))return;
       start={at,id:e.pointerId,x:e.clientX,y:e.clientY};
       at.setPointerCapture?.(e.pointerId);
@@ -96,22 +96,27 @@ G.Yellow=(()=>{
     node.onpointerup=e=>{
       if(!start||e.pointerId!==start.id)return;
       const old=start;start=null;
-      if(old.moved){
+      if(old.moved||old.at.hasAttribute('data-track')){
         blockClick=true;
         finish(e,old,e.clientX-old.x,e.clientY-old.y);
       }else cancel();
     };
+    // Consume only an actual stroke on a fixed board. Otherwise a browser
+    // may treat the following tap on Confirm as a request to stop a fling.
+    if(node.matches('.yr-map,.yr-film'))node.addEventListener('touchmove',e=>{
+      if(start?.moved&&e.cancelable&&e.touches.length===1)e.preventDefault();
+    },{passive:false});
     node.onpointercancel=abort;
     node.onlostpointercapture=abort;
     node.addEventListener('click',e=>{
-      if(e.detail&&blockClick){e.stopImmediatePropagation();e.preventDefault();blockClick=false}
+      if((e.detail||e.pointerType)&&blockClick){e.stopImmediatePropagation();e.preventDefault();blockClick=false}
     },true);
     node.addEventListener('keydown',e=>{if(e.key==='Escape'&&start){e.preventDefault();e.stopPropagation();abort()}});
     window.addEventListener('blur',abort);
     window.addEventListener('resize',abort);
     return {active:()=>!!start,dispose(){abort();window.removeEventListener('blur',abort);window.removeEventListener('resize',abort)}};
   }
-  function garden(board,c,L,change){
+  function garden(board,c,L,change,editing){
     const positions={'덤불':[82,87],'떡갈나무':[16,59],'자갈길':[49,79],'현관문':[82,56],
       '현관 창':[49,47],'노란방 창':[82,23],'산울타리':[49,17],'정문 쪽':[16,88],'연못 쪽':[16,13]};
     const point=id=>positions[id].map(x=>x*3);
@@ -120,23 +125,33 @@ G.Yellow=(()=>{
       (G.Field185?.garden(c)||'')+'</svg><svg viewBox="0 0 300 300" preserveAspectRatio="none" class="yr-ink" aria-hidden="true"></svg>'+
       L.options.map(x=>'<button type="button" data-node="'+esc(x)+'" style="left:'+positions[x][0]+'%;top:'+positions[x][1]+'%">'+esc(x)+'</button>').join('');
     const ink=board.querySelector('.yr-ink'),pins=Array.from(board.querySelectorAll('button'));
-    let hand=[],trail=[],moving=-1;
+    let hand=[],trail=[],moving=-1,lift=-1;
     function show(a){
       pins.forEach(b=>{
         const n=a.indexOf(b.dataset.node);
         b.setAttribute('aria-pressed',String(n>=0));
-        b.setAttribute('aria-label',b.dataset.node+(n>=0?' · '+(n+1)+'번째':''));
+        if(n>=0&&n===lift)b.setAttribute('aria-current','step');
+        else b.removeAttribute('aria-current');
+        b.setAttribute('aria-label',b.dataset.node+(n>=0?' · '+(n+1)+'번째'+(n===lift?' · 옮기는 중':''):''));
         b.dataset.order=n<0?'':String(n+1);
       });
       ink.innerHTML=a.slice(1).map((id,k)=>{
-        const [x,y]=point(a[k]),[u,v]=point(id),d=Math.hypot(u-x,v-y),angle=Math.atan2(v-y,u-x)*180/Math.PI+90;
-        const count=Math.max(2,Math.round(d/13));
-        const track='M'+x+' '+y+'L'+u+' '+v;
-        return '<g style="--step:'+k+'">'+line(track,paper,6)+line(track,green,2)+
+        const [x,y]=point(a[k]),[u,v]=point(id),d=Math.hypot(u-x,v-y);
+        // Bend short strokes into the space between labels. Endpoints, the
+        // running thread and the direction chevron all use the same curve.
+        const mid=(a,b)=>(a+b)/2;
+        const cx=mid(x,u)+(Math.abs(u-x)<62?(x>150?-56:56):0);
+        const cy=mid(y,v)+(Math.abs(v-y)<62?(y>150?-58:58):0);
+        const count=Math.max(3,Math.round(d/15));
+        const track='M'+x+' '+y+' Q'+cx+' '+cy+' '+u+' '+v;
+        return '<g style="--step:'+k+'">'+line(track,paper,8)+line(track,green,3)+
           Array.from({length:count},(_,i)=>{
-            const f=(i+.5)/count;
-            return '<g transform="translate('+(x+(u-x)*f)+' '+(y+(v-y)*f)+') rotate('+angle+') translate('+(i%2?5:-5)+' 0)">'+
-              '<path d="M-2 0Q-4 -6 0 -6Q4 -6 2 0ZM-2 2H2V5H-2Z" fill="'+green+'" stroke="'+paper+'" stroke-width=".7"/></g>';
+            const f=(i+.5)/count,g=1-f,px=x*g*g+2*cx*f*g+u*f*f,py=y*g*g+2*cy*f*g+v*f*f;
+            const angle=Math.atan2((cy-y)*g+(v-cy)*f,(cx-x)*g+(u-cx)*f)*180/Math.PI;
+            const arrow=i===Math.floor(count/2);
+            return '<g transform="translate('+px+' '+py+') rotate('+angle+')">'+(arrow?
+              line('M-4 -6L4 0L-4 6',paper,6)+line('M-4 -6L4 0L-4 6',green,3):
+              '<path transform="translate(0 '+(i%2?5:-5)+') rotate(90)" d="M-2 0Q-4 -6 0 -6Q4 -6 2 0ZM-2 2H2V5H-2Z" fill="'+green+'" stroke="'+paper+'" stroke-width=".7"/>')+'</g>';
           }).join('')+'</g>';
       }).join('');
     }
@@ -146,17 +161,40 @@ G.Yellow=(()=>{
       trail.push(x);show(trail);
     };
     const pad=a=>a.concat(Array(L.labels.length-a.length).fill(null));
+    // Tapping a pin lifts it without committing an edit. A second tap
+    // replaces it, swaps two occupied places, or puts the pin back.
+    const place=(from,x)=>{
+      const next=hand.slice(),to=hand.indexOf(x);
+      if(to>=0)next[to]=hand[from];
+      next[from]=x;
+      return next;
+    };
+    const cancelMove=()=>{
+      if(lift<0)return false;
+      lift=-1;editing(-1);return true;
+    };
+    board.onkeydown=e=>{
+      if(e.key==='Escape'&&!events.active()&&cancelMove()){e.preventDefault();e.stopPropagation()}
+    };
     board.onclick=e=>{
       const x=e.target.closest('button')?.dataset.node;
-      if(!x)return;
+      if(!x||events.active())return;
       const at=hand.indexOf(x);
+      if(lift>=0){
+        if(lift===at)return cancelMove();
+        const next=place(lift,x);lift=-1;
+        change(pad(next));return;
+      }
+      if(at>=0&&(hand.length===L.labels.length||at!==hand.length-1)){
+        lift=at;show(hand);editing(at);return;
+      }
       if(at>=0)change(pad(hand.slice(0,at)));
       else if(hand.length<L.labels.length)change(pad([...hand,x]));
       else change(pad([...hand.slice(0,-1),x]));
     };
     const events=gesture(board,b=>{
       const x=b.dataset.node,at=hand.indexOf(x);
-      moving=at>=0&&(at!==hand.length-1||hand.length===L.labels.length)?at:-1;
+      moving=lift>=0?lift:at>=0&&(at!==hand.length-1||hand.length===L.labels.length)?at:-1;
       trail=hand.slice();
       if(moving<0)append(x);
       return true;
@@ -164,21 +202,23 @@ G.Yellow=(()=>{
       if(moving<0)append(hit(e));
       else{
         const x=hit(e);
-        trail=hand.slice();
-        if(x){
-          const i=hand.indexOf(x);
-          if(i>=0)trail[i]=hand[moving];
-          trail[moving]=x;
-        }
+        trail=x?place(moving,x):hand.slice();
         show(trail);
       }
     },e=>{
       const b=board.getBoundingClientRect();
       if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom||(moving>=0&&!hit(e)))return show(hand);
       if(moving<0)append(hit(e));
-      change(pad(trail));
+      else{
+        trail=place(moving,hit(e));
+        if(trail.every((x,i)=>hand[i]===x)){cancelMove();return show(hand)}
+        lift=-1;
+      }
+      // The stroke is saved once, but undo peels off just the last pin.
+      const via=moving<0?trail.slice(hand.length,-1).map((_,i)=>pad(trail.slice(0,hand.length+i+1))):[];
+      change(pad(trail),null,via);
     },()=>show(hand));
-    return {...events,render(a){hand=a.filter(Boolean);show(hand)}};
+    return {...events,cancelMove,render(a){hand=a.filter(Boolean);lift=-1;show(hand)}};
   }
   const filmQuestions=[pages['2.card'][1],'별채 안에서는 발에 무엇을 신고 있었을까요?',
     '세면실에서 장화와 꾸러미를 언제 다시 챙겼을까요?','그가 떠난 뒤 안에서 걸쇠를 건 사람은 누구일까요?'];
@@ -187,7 +227,7 @@ G.Yellow=(()=>{
   const edges=['이전','5시','5시 반','6시','이후'];
   const span=(a,b,opts)=>b===a+1?opts[a]:edges[a]+'~'+edges[b];
   const timePairs=opts=>edges.flatMap((_,a)=>edges.slice(a+1).map((_,i)=>[a,a+i+1,span(a,a+i+1,opts)]));
-  const stageTips=['시간선의 양 끝을 짚거나 이어요.','밑창을 타일에 찍고 결을 견줘요.',
+  const stageTips=['필름을 밀거나 양 끝을 짚어요.','밑창을 타일에 찍고 결을 견줘요.',
     '장화를 들 자리에 놓아 보세요.','안에서 걸쇠를 내릴 사람을 짚어요.'];
   function filmReason(step,v){
     return [
@@ -220,10 +260,29 @@ G.Yellow=(()=>{
       const [from=pin,to=pin]=index(a);
       const evidence=board.querySelector('.yr-sample');
       if(step===0){
-        const bars=Array.from({length:5},(_,i)=>line('M'+(12+18*i)+' 28v21',green)).join('');
-        evidence.innerHTML=icon(line('M12 38H84',green,2)+bars+(from>=0?
-          line('M'+(12+18*from)+' 38H'+(12+18*to),red,7)+disc(12+18*from,38,5,red)+disc(12+18*to,38,5,red):''))+
-          '<span>'+esc(v||((pin>=0?edges[pin]+'부터':'창문')+' …'))+'</span>';
+        // Two exposures belong to the proposed time span. The shutters
+        // show only the span the player drew, never a computed answer.
+        const labels=[...board.querySelectorAll('[data-mark]')];
+        const r=evidence.getBoundingClientRect();
+        const tick=labels.map((b,i)=>{
+          const p=b.getBoundingClientRect();
+          return r.width?(p.left+p.width/2-r.left)*320/r.width:32+i*64;
+        });
+        const frame=(x,n)=>{
+          const inset=n<0?0:14;
+          const beam=n<0?'#544c40':['#fff0b0','#f7c071','#d88b5a','#946261','#514967'][n];
+          return '<g transform="translate('+x+' 3)">'+
+            '<path d="M1 39V4Q29 -3 57 4V39Z" fill="'+beam+'" stroke="#5d432c" stroke-width="3"/>'+
+            (n>=0?disc(23+n*3,10+n*5,4,'#fff5cd'):'')+line('M29 4V39M1 17H57M0 40H58',green,2)+
+            '<path fill="#80553b" stroke="#493726" stroke-width="2" d="M1 4H'+(28-inset)+'V38H1ZM57 4H'+(30+inset)+'V38H57Z"/>'+
+            line('M6 11h'+Math.max(1,17-inset)+'M6 28h'+Math.max(1,17-inset)+'M52 11h-'+Math.max(1,17-inset)+'M52 28h-'+Math.max(1,17-inset),paper,1.5)+'</g>';
+        };
+        const rail=line('M'+tick[0]+' 57H'+tick[4],green,2)+tick.map(x=>line('M'+x+' 51v12',green,2)).join('');
+        const mark=from<0?'':line('M'+tick[from]+' 57H'+tick[to],red,6)+disc(tick[from],57,6,red)+disc(tick[to],57,6,red);
+        const caption=v?v.replace(/^이전~/,'5시 전~').replace(/~이후$/,'~6시 뒤'):(pin>=0?edges[pin]+' …':'창문');
+        evidence.innerHTML='<svg viewBox="0 0 320 67" preserveAspectRatio="none" aria-hidden="true">'+
+          frame(5,from)+frame(257,to)+rail+mark+'</svg><span>'+esc(caption)+'</span>';
+        evidence.setAttribute('aria-label','창문 시간선 · '+caption);
       }else if(step===1){
         evidence.innerHTML='<span>문턱'+impression(1)+'</span><span>시험'+impression(j)+'</span>';
       }else if(step===2){
@@ -253,16 +312,29 @@ G.Yellow=(()=>{
       const a=aim(i),pin=step===0&&!a[0]?i:null;
       change(a,pin);
     }
-    const above=e=>Number(document.elementFromPoint(e.clientX,e.clientY)?.closest('.yr-film [data-mark]')?.dataset.mark??-1);
+    const above=e=>{
+      if(step!==0)return Number(document.elementFromPoint(e.clientX,e.clientY)?.closest('.yr-film [data-mark]')?.dataset.mark??-1);
+      const bounds=board.querySelector('.yr-marks').getBoundingClientRect();
+      const top=board.querySelector('.yr-sample').getBoundingClientRect().top;
+      if(e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<top||e.clientY>bounds.bottom)return -1;
+      const distances=[...board.querySelectorAll('[data-mark]')].map(el=>{
+        const r=el.getBoundingClientRect();
+        return Math.abs(e.clientX-r.left-r.width/2);
+      });
+      return distances.indexOf(Math.min(...distances));
+    };
     const cancel=()=>{start=-1;if(!closed)draw(hand,state.filmPin??-1)};
-    const events=gesture(board,b=>{
-      if(closed||b.dataset.mark==null)return false;
-      start=+b.dataset.mark;return true;
+    const events=gesture(board,(b,e)=>{
+      if(closed||step>0&&b.dataset.mark==null)return false;
+      start=b.dataset.mark!=null?+b.dataset.mark:above(e);
+      return start>=0;
     },e=>{
       const i=above(e);
       if(i>=0)draw(aim(i),i);
-    },e=>{
+      else if(step===0)draw(hand,state.filmPin??-1);
+    },(e,gesture)=>{
       const i=above(e);
+      if(!gesture.moved)start=-1;
       if(i>=0)place(i);
       else if(step===1&&document.elementFromPoint(e.clientX,e.clientY)?.closest('.yr-sample'))place(start);
       cancel();
@@ -281,6 +353,7 @@ G.Yellow=(()=>{
         if(i>=4)return;
         const labels=[edges,L.slotOptions[1],['곧바로','다친 뒤','이튿날'],L.slotOptions[3]][i];
         board.insertAdjacentHTML('beforeend','<div class="yr-sample" role="img"></div><div class="yr-marks">'+labels.map((_,n)=>at(n)).join('')+'</div>');
+        if(i===0)board.querySelector('.yr-sample').setAttribute('data-track','');
         board.querySelectorAll('[data-mark]').forEach((b,n)=>{
           if(!n)b.classList.add('current');
           b.innerHTML=([1,3].includes(i)?picture(i,labels[n]):'')+'<span>'+esc(labels[n])+'</span>';
@@ -421,8 +494,12 @@ G.Yellow=(()=>{
       guide.textContent=missing;G.Typeset?.apply(root);
       return {read:()=>null,check:()=>false,dispose(){}};
     }
-    const valid=a=>Array.isArray(a)&&a.length===hand.length&&a.every((v,i)=>v==null||options(i).includes(v));
+    const valid=a=>Array.isArray(a)&&a.length===hand.length&&a.every((v,i)=>v==null||options(i).includes(v)||film&&!i&&timePairs(options(0)).some(pair=>pair[2]===v));
+    const signature=()=>JSON.stringify(film?[step,hand[step]]:hand);
     if(!film&&valid(state.yrPrevious))history.push(state.yrPrevious.slice());
+    const prior=state.yrFilmPrevious;
+    if(film&&prior?.step===step&&valid(prior.old)&&prior.old.every((v,i)=>step===i||v===hand[i])&&
+      (prior.pin==null||step===0&&Number.isInteger(prior.pin)&&!!edges[prior.pin]))history.push(prior);
     undo.classList.add('btn');
     action.before(undo);
     const normal=map?'징 자리가 겹쳤다. 발길을 순서대로 이어요.':
@@ -433,32 +510,41 @@ G.Yellow=(()=>{
     };
     const save=()=>{
       state.hand=hand.slice();state.draft=hand.slice();
-      if(film)state.filmChecked=step;
+      if(film){
+        state.filmChecked=step;
+        if(history.length)state.yrFilmPrevious={...history[history.length-1],step};
+        else delete state.yrFilmPrevious;
+      }
       if(!film&&history.length)state.yrPrevious=history[history.length-1].slice();
       else delete state.yrPrevious;
       G.Save.persist();
     };
-    const apparatus=map?garden(board,c,L,change):film?filmDesk(board,L,state,change):frames(board,L,kind,c,change);
+    const apparatus=map?garden(board,c,L,change,n=>{
+      if(n<0){render();return}
+      action.disabled=true;
+      showTip((n+1)+'번을 옮길 곳을 짚어요. 같은 곳은 취소예요.');
+    }):film?filmDesk(board,L,state,change):frames(board,L,kind,c,change);
     function render(){
       question.textContent=film?filmQuestions[step]:prompt;
       apparatus.render(hand,step);
       action.disabled=film?!hand[step]:hand.includes(null);
       action.textContent=film?'이 장면 확인':map?'다르작에게 말하기':'추리 확인';
       undo.disabled=film?!hand[step]&&state.filmPin==null&&!history.length:map?!history.length&&!hand[0]:!history.length&&!hand.some(Boolean);
-      showTip(film?stageTips[step]:map?normal+' '+hand.filter(Boolean).length+'/'+hand.length:normal);
+      if(!action.disabled&&state.yrMiss===signature())reject(true);
+      else showTip(film?stageTips[step]:map?!hand.includes(null)?'두 곳을 짚으면 순서를 바꿀 수 있어요.':normal+' '+hand.filter(Boolean).length+'/'+hand.length:normal);
     }
-    function change(next,pin=null){
+    function change(next,pin=null,via=[]){
       if(dead||hand.every((x,i)=>next[i]===x)&&(!film||(state.filmPin??null)===pin))return;
       if(film){
         history.push({old:hand.slice(),pin:state.filmPin});
         if(pin==null)delete state.filmPin;
         else state.filmPin=pin;
-      }else history.push(hand.slice());
-      if(history.length>32)history.shift();
+      }else history.push(hand.slice(),...via);
+      if(history.length>32)history.splice(0,history.length-32);
       hand=next;save();render();G.FX?.tick?.();
     }
     undo.onclick=()=>{
-      if(dead||apparatus.active())return;
+      if(dead||apparatus.active()||apparatus.cancelMove?.())return;
       if(film){
         const prev=history.pop();
         if(prev?.pin==null)delete state.filmPin;else state.filmPin=prev.pin;
@@ -475,15 +561,15 @@ G.Yellow=(()=>{
       if(map&&testimony(c,L)||film&&!hasFilm(c))return false;
       if(!film||step===hand.length-1)return true;
       if(!validate(step,hand[step])){
-        miss([step,hand[step]]);reject();return false;
+        reject();miss([step,hand[step]]);return false;
       }
       step++;history.length=0;save();render();
       G.FX?.tick?.();
       board.querySelector('.current')?.focus({preventScroll:true});
       return false;
     }
-    function reject(){
-      action.disabled=true;
+    function reject(restored=false){
+      action.disabled=true;state.yrMiss=signature();
       const text=film?filmReason(step,hand[step]):G.RetryLines?.[c.themeId.slice(0,2)+'.'+c.n+'.'+L.id];
       const tip=typeof text==='function'?text(c,hand.slice()):text;
       const index=film?step:history.length?Math.max(0,hand.findIndex((x,i)=>x!==history[history.length-1][i])):0;
@@ -502,6 +588,7 @@ G.Yellow=(()=>{
         L.id==='inn'?(hand[0]===hand[1]?'자기 자신을 부른 셈이 돼요.':['울음이 날 때 어디에 있었나요?', '소리가 난 곳까지 갈 수 있는 거리였나요?', '그 일을 숨겨야 증언을 바꿀 이유가 있었나요?', '총성이 들릴 때 부부는 어디에 있었나요?'][index]):
         L.id==='final'?['빗장이 걸린 때에도 그 방에 사람이 남아 있어야 할까요?', '그 길이면 갤러리에서 몇 사람이 만나나요?', '추격이 끝난 자리에서 그쪽으로 발자국이 이어졌나요?', '소실된 사람과 추적자를 동시에 본 이가 있나요?', '그때 이름을 말해도 약속을 지킬 수 있나요?'][index]:tip;
       showTip(prefix+' · '+(test||'현장에 같은 흔적을 남길 수 있을까요?'),true);
+      if(restored)return;
       if(!still()){
         const target=film?board.querySelector('.yr-sample'):map?board.querySelector('.yr-ink'):board;
         target?.animate?.([{opacity:1},{opacity:.5},{opacity:1}],{duration:340});
@@ -509,7 +596,7 @@ G.Yellow=(()=>{
       guide.scrollIntoView?.({block:'nearest'});
     }
     function win(){
-      dispose();delete state.filmPin;delete state.filmChecked;delete state.yrPrevious;
+      dispose();delete state.filmPin;delete state.filmChecked;delete state.yrPrevious;delete state.yrMiss;delete state.yrFilmPrevious;
       board.inert=true;undo.disabled=true;
       if(film)apparatus.render(hand,hand.length);
       if(map)doorAnswer(board);

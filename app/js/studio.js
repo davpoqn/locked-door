@@ -34,7 +34,7 @@ G.Studio=(()=>{
       '<path d="M58 52L78 46L90 57L102 46L122 52L146 113L128 120L115 78L118 110H62L65 78L52 120L34 113Z" fill="'+fabric(a)+'"/>'+
       (disguise?'<path d="M75 48L110 96M105 48L69 96"/><rect x="62" y="92" width="56" height="14" rx="'+(b==='각띠'?0:7)+'" fill="'+(b==='각띠'?'#632a29':'#aa8b56')+'"/>'+(c&&c!=='없이'?'<path d="M66 103H114L119 158H61Z" fill="'+fabric(c)+'"/>':''):'<path d="M90 58V107"/>')+'</g>');
   }
-  function render({mode,v,opt,labels,active,set,draw,tip,field,layout,tabs,bindSlots,btn,esc,seq,wire,state,save,id}){
+  function render({mode,v,opt,labels,active,set,draw,tip,field,layout,tabs,bindSlots,btn,esc,seq,wire,state,save,bindRange,id}){
     const pool=opt(active),options=()=>pool.map((x,i)=>btn(esc(x),'data-pick="'+i+'"',v[active]===x?'ink':'')).join('');
     const pick=i=>{set(active,pool[i]);draw()};
     function show(html){
@@ -53,15 +53,15 @@ G.Studio=(()=>{
     }
     if(mode==='eclipse'){
       tip('등대의 섬광 간격과 불빛이 멎어 있던 시간을 맞추세요. 위는 100초, 아래는 10초 동안의 파형입니다.');
-      const range=(i,a,b)=>'<label>'+a+' <b></b><input type="range" min="0" max="'+b+'" step="1" value="'+(+v.slice(i?2:0,i?3:2).join('')||0)+'"></label>';
+      const range=(i,a,b)=>'<label>'+a+' <b aria-hidden="true"></b><input aria-label="'+a+', 단위 초" type="range" min="0" max="'+b+'" step="1" value="'+(+v.slice(i?2:0,i?3:2).join('')||0)+'"></label>';
       layout('<div class="st-beam"></div>'+range(0,'섬광 간격',99)+range(1,'고정광',9)+btn('두 눈금 기록','data-plot','fw-set'));
       const [x,y]=field.querySelectorAll('input');
       function plot(){
         const a=+x.value,b=+y.value;
-        field.querySelectorAll('b').forEach((el,i)=>el.textContent=(i?b:a)+'초');
+        field.querySelectorAll('b').forEach((el,i)=>{el.textContent=(i?b:a)+'초'});
         field.querySelector('.st-beam').innerHTML=svg(300,99,'<path stroke="#6c8c7e" d="M0 38H300M0 84H300"/><path fill="none" stroke-width="3" stroke="#ffe495" d="'+seq(a?Math.ceil(100/a):0,i=>'M'+(i*a*3)+' 38v-28h2v28')+'M3 84V59h'+b*30+'V84"/>');
       }
-      plot();for(const el of [x,y])el.oninput=()=>{v.fill(null);save();plot()};
+      bindRange(plot);
       field.querySelector('[data-plot]').onclick=()=>{const s=x.value.padStart(2,'0')+y.value;for(let i=0;i<3;i++)set(i,s[i]);draw()};return;
     }
     if(mode==='wheel'){
