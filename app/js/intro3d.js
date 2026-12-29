@@ -1587,8 +1587,8 @@ G.Intro3D = (() => {
         el.style.left = `${((_v.x + 1) / 2) * sizeW}px`; el.style.top = `${((1 - _v.y) / 2) * sizeH + 6}px`;
       });
     }
-    const sk = $('intro-skip');   // 고를 때는 눌러도 건너뛰지 않으니 '건너뜁니다'를 걷는다
-    if(sk)sk.style.visibility=boot&&pair&&!going&&t>TL.hop?'hidden':'';
+    const sk = $('intro-skip');
+    if(sk)sk.hidden=!canSkip();
     const veil = $('intro-veil');
     if (veil && !finishing) veil.style.opacity = String(Math.max(1 - appear, ss(win(TL.veil, TL.end, t))));
   }
@@ -1653,21 +1653,17 @@ G.Intro3D = (() => {
       requestAnimationFrame(fade);
     }
   }
+  function canSkip(){
+    if(!running || finishing || askOpen || T>=TL.veil)return false;
+    if(pair)return !!pair.chosen && going && T>TL.walk+.25;
+    return heroReady && T>=TL.land;
+  }
   function enter(){
     if(failed){G.Screens.afterDoor();return}
-    if(!running||finishing||askOpen||pair&&!pair.chosen)return;
-    if(going){skip();return}
-    if(mode==='boot'){
-      if(!heroReady||pair||!G.Avatar.saved()||T<.25)return;
-      G.Sound?.stopIntro?.();T=IDLE_T;
-    }
-    go(G.Screens.afterDoor);
-  }
-  function skip() {
-    if (!running || finishing) return;
-    const priorTime = T;
-    if(going&&T>TL.walk+.25&&T<TL.veil)T=Math.max(T,TL.end-.3);
-    if (T > priorTime) G.Sound?.stopIntro?.();
+    if(!canSkip())return;
+    if(!going)go(G.Screens.afterDoor);
+    G.Sound?.stopIntro?.();
+    T=Math.max(T,TL.end-.3);
   }
   // 크기: 캔버스가 실제로 화면에 놓인 크기로 맞춘다. 폰을 돌리면 innerWidth/innerHeight 가 늦게 바뀌어 옛 비율로 그린 그림이
   // 새 화면에 늘어나 탐정이 납작해졌다(12-10 사용자: 가로 화면) → 매 장면 크기를 확인해 달라졌으면 다시 맞춘다
@@ -1690,7 +1686,7 @@ G.Intro3D = (() => {
     try { if (!built) build(); } catch (e) { console.warn('인트로 3D 실패', e); failed = true; }
     mode = m || (booted ? 'title' : 'boot'); booted = true;
     going = false; finishing = false; after = null;
-    $('intro-skip').hidden = !(mode === 'boot' && (G.Save?.data?.introSeen || G.Avatar?.saved()));
+    $('intro-skip').hidden = true;
     if (failed) { G.Screens.afterDoor(); return; }
     T = mode === 'title' ? IDLE_T : 0; keyStage = -1; walkT = 0; amp = 0; heroWait = 0;
     heroReady = false;
@@ -1729,10 +1725,9 @@ G.Intro3D = (() => {
     if (failed || !running) { fn(); return; }
     if (going) return;
     after = fn; going = true;
-    $('intro-skip').hidden = false;   // 화면을 누르면 건너뜁니다
   }
   // 영상 찍기: t 초로 바로 건너뛰지 않고 dt 만큼 진행해서 그린다(tools/record_intro.mjs)
   const capture = { step: (dt) => step(dt), get t() { return T; }, view: (p, l) => { camOverride = p ? [p, l] : null; }, render: () => { placeCamera(T); renderer.render(scene, camera); }, get hero() { return hero; },
     get pair() { return pair && { main: pair.mainK, chosen: pair.chosen, gone: pair.gone, keyHost: pair.keyHost }; }, choose: (k) => choosePair(k, true) };
-  return { start, stop, go, enter, refreshHero() {}, capture };
+  return { start, stop, go, enter, canSkip, refreshHero() {}, capture };
 })();

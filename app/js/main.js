@@ -22,7 +22,15 @@
   // 처음 입장하면 캐릭터부터 꾸민다
   // 열쇠로 문을 연 뒤 저장된 사건이 있으면 이어하기를 제안한다.
   const enterIntro=()=>{if($('screen-intro').classList.contains('active')&&!G.UI.isOpen())G.Intro3D.enter()};
-  $('screen-intro').addEventListener('click',enterIntro);
+  // 착지 전에 누르고 착지 후 뗀 터치도 넘기지 않는다.
+  let introTapReady=false;
+  $('screen-intro').addEventListener('pointerdown',()=>{introTapReady=G.Intro3D.canSkip()},true);
+  $('screen-intro').addEventListener('pointercancel',()=>{introTapReady=false},true);
+  $('screen-intro').addEventListener('click',e=>{
+    const ready=introTapReady;
+    introTapReady=false;
+    if(ready||e.detail===0)enterIntro();
+  });
   document.addEventListener('keydown',e=>{
     if(e.repeat||e.defaultPrevented||!['Enter',' '].includes(e.key)||!$('screen-intro').classList.contains('active')||G.UI.isOpen())return;
     e.preventDefault();enterIntro();
