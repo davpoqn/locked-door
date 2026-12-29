@@ -19,7 +19,7 @@ G.registerRoom('05-trent', 16, {
 <b>2막(방 12~13) 마로의 해답</b>: 맨더슨은 질투 망상으로 마로에게 도둑 누명을 씌우는 덫을 놓았다(잠근 서류 지갑, 1000파운드와 다이아몬드, 외투 속 열쇠, 해리스 선실표, "달빛 드라이브"). 8번 그린의 총성 뒤 마로는 시신과 자기 총을 보고 "맨더슨을 살아 돌아오게" 했다.
 <b>3막(방 14~15)</b>: 그린에는 세 번째 사람이 있었다. 두 손목을 움켜쥔 손, 1야드 넘는 총구, 가시금작화 뒤, 들길, 23:05 필기실의 14호 — 컵플스. 총을 막다가 쏘았다.</div>`,
     },
-    flashA: { name: '마로의 이야기 ① 응접실 창', model: 'diary-leaves', look: '경비 이야기에 맨더슨의 손이 엉덩이 주머니로 가다 멈췄다 — 자기 지갑은 이미 잠근 서류 지갑 속. 응접실 커튼의 그림자: 아내에게서 금화와 지폐를 빌리며 "Marlowe has persuaded me to go for a moonlight run in the car." 4년 만에 처음 들은 말의 거짓말.' },
+    flashA: { name: '마로의 이야기 ① 응접실 창', model: 'diary-leaves', look: '경비 이야기에 맨더슨의 손이 엉덩이 주머니로 가다 멈췄다 — 자기 지갑은 이미 잠근 서류 지갑 속. 응접실 커튼의 그림자: 아내에게서 금화와 지폐를 빌리며 "Marlowe has persuaded me to go for a moonlight run in the car." (마로가 달밤에 차로 한 바퀴 돌자고 조르는구려.) 4년 만에 처음 들은 말의 거짓말.' },
     flashB: { name: '마로의 이야기 ② 후사경', model: 'diary-leaves', look: '8번 홀 문 앞 작별, 후사경 속 얼굴. 250야드 가서 마로가 <b>끈의 고정쇠를 뜯어</b> 서류 지갑을 열었다 — 1000파운드, 맨더슨의 주머니 지갑, 다이아몬드 두 주머니.' },
     flashC: {
       name: '마로의 이야기 ③ 8번 그린과 그 밤', model: 'diary-leaves',
@@ -112,7 +112,7 @@ G.registerRoom('05-trent', 16, {
       } },
     { id: 'cupples', model: 'common:person', at: [13.6, 4.6], rot: -90, opts: { top: 'coat', topColor: '#1c1c1e', bottomColor: '#1c1c1e', hairColor: '#b0aca4', height: 1.68 }, name: '컵플스 씨',
       look: '우유와 소다수 잔을 앞에 둔 컵플스 씨. 사건이 "본질적으로는 평범하다"고 한다 — 한쪽은 미친 사람의 망상, 한쪽은 무고한 사람의 대담한 속임수. 내가 말했다. 배심석에 앉았다면 당신도 마로를 유죄라 했을 거라고. "나는 배심석이 아니라 증인석에 있었을 것이오. 마로 군의 이야기를 뒷받침할 증거가 하나 있소. 내 증언이오."',
-      looks: [{ if: 'got_confession', text: '<i>"It\'s very simple," he said. "I shot Manderson myself."</i>' }],
+      looks: [{ if: 'got_confession', text: '<i>"It\'s very simple," he said. "I shot Manderson myself."</i> (“아주 간단하오.” 그가 말했다. “맨더슨은 내가 쐈소.”)' }],
       actions: [{ label: '수첩의 마지막 장을 보인다', if: '!got_confession', give: 'confession', say: '14호, 23시 5분, 우유 한 잔. 컵플스 씨는 그 글씨를 오래 들여다보다 포크를 내려놓았다. “내가 직접 겪은 일을 말해 주겠소.” 나는 고백을 받아 적고 구석 탁자 위에 냅킨을 펼쳤다.' }] },
   ],
   solution: '소지품과 옷 — 맨더슨 · 마로 · 맨더슨 · 마로.<br>증언과 장부 — 맨더슨 · 마로 · 컵플스 · 맨더슨.<br>몸에 남은 흔적 — 컵플스 · 마로 · 컵플스 · 마로.<br><br>맨더슨은 출발 전에 덫을 놓았다. 마로는 그 덫을 알아차리고 주인이 살아 돌아온 것처럼 꾸몄다. 그린의 몸싸움과 필기실 창을 이은 것은 컵플스의 발걸음이었다.',

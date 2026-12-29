@@ -18,11 +18,11 @@ G.registerRoom('02-leavenworth', 1, {
   startItems: ['gnote'],
   // 서재(x0~6.48, z0~4.9) · 통로(x6.48~7.93, z1.70~2.77, 북쪽 와인 벽장·남쪽 옷장) · 침실(x7.93~15.6) · 2층 복도(x0~7.93, z4.9~7.8)
   partitions: [
-    { from: [6.48, 0], to: [6.48, 4.9], gaps: [[1.70, 2.77]], h: 3.0, color: '#4f4a32' },
-    { from: [7.93, 0], to: [7.93, 7.8], gaps: [[1.70, 2.77]], h: 3.0, color: '#b8b48a' },
+    { from: [6.48, 0], to: [6.48, 4.9], gaps: [[1.70, 2.77]], color: '#4f4a32', full: true, head: 2.9 },
+    { from: [7.93, 0], to: [7.93, 7.8], gaps: [[1.70, 2.77]], color: '#b8b48a', full: true, head: 2.9 },
     { from: [6.48, 1.12], to: [7.93, 1.12], t: 0.1, h: 3.8, color: '#4f4a32' },
-    { from: [6.48, 3.42], to: [7.93, 3.42], t: 0.06, color: '#4f4a32' },
-    { from: [0, 4.9], to: [7.93, 4.9], gaps: [[1.55, 3.68]], color: '#6a2a24' },
+    { from: [6.48, 3.42], to: [7.93, 3.42], t: 0.06, color: '#4f4a32', full: true },
+    { from: [0, 4.9], to: [7.93, 4.9], gaps: [[1.55, 3.68]], color: '#6a2a24', full: true, head: 3.15 },
   ],
   items: {
     gnote: {

@@ -18,13 +18,13 @@ G.registerRoom('12-crystal-stopper', 4, {
   props: [
     { id: 'letter', model: 'warning-letter', at: [3.245, 2.5], y: 0.782, rot: -90, opts: { open: true }, name: '과일가게에서 받은 편지',
       look: `<div class="paper">겉봉: 아무것도 없다.
-속봉: « Monsieur Arsène Lupin, aux bons soins de Victoire. »
-쪽지(굵은 대문자): « TOUT CE QUE VOUS FAITES EST INUTILE ET DANGEREUX… ABANDONNEZ LA PARTIE… »
+속봉: « Monsieur Arsène Lupin, aux bons soins de Victoire. » (빅투아르 편, 아르센 뤼팽 귀하.)
+쪽지(굵은 대문자): « TOUT CE QUE VOUS FAITES EST INUTILE ET DANGEREUX… ABANDONNEZ LA PARTIE… » (당신이 하는 일은 모두 헛되고 위험하다… 손을 떼라…)
 
 편지지에서 옅은 제비꽃 향이 난다. 속봉 접힌 틈에 검은 비단 레이스 실 한 올이 끼어 있다.</div>`,
       looks: [{ if: 'n1', text: '검은 레이스 실 한 올. 새벽 4시의 그 여인이 머리에 쓴 만티야와 같은 레이스다.' }] },
     { id: 'bed', model: 'servant-bed', at: [0.5, 1.0], rot: 0, name: '빅투아르의 철제 침대',
-      look: '검게 칠한 철제 침대에 회색 털 담요. 빅투아르가 투덜거린다. « Jésus, Marie ! Quel métier ! »',
+      look: '검게 칠한 철제 침대에 회색 털 담요. 빅투아르가 투덜거린다. « 예수님, 마리아님! 무슨 이런 일이 다 있담! »',
       actions: [{ label: '침대 밑을 들여다본다', if: '!got_ladder', give: 'ladder', say: '침대 밑에 감아 둔 줄사다리를 꺼냈다.' }] },
     { id: 'win', model: 'servant-window-balcony', at: [1.9, 0], rot: 0, state: { open: 'win.open', ladder: 'hung' }, name: '발코니 창',
       look: '정원 쪽 프렌치 창과 무쇠 난간 발코니. 서재는 같은 뒷면, 3층 아래다. 서재 창은 덧창이 닫혀도 위의 반원 채광창으로 안이 보인다. 소리는 들리지 않는다.',

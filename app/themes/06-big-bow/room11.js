@@ -93,7 +93,7 @@ G.registerRoom('06-big-bow', 11, {
     { model: 'jury-bench', at: [2.5, 10.1], rot: 180, deco: true },
     { id: 'aunt', model: 'common:person', at: [2.5, 7.6], rot: 180, opts: { top: 'coat', topColor: '#7e7c74', bottom: 'skirt', bottomColor: '#3a3430', hair: 'long', hairColor: '#6f6a64', scarf: true, height: 1.74 }, name: '방청석의 이모',
       look: '드랩덤프 이모가 손수건을 쥐어짠다. “그 아침엔 시신밖에 못 봤어. 시신밖에……”',
-      looks: [{ if: 'door.known', text: '배심원이 돌아왔다. 밤이 되어서야. « Guilty. » 판사가 검은 모자를 썼다. 이모가 내 손을 꽉 잡았다.' }],
+      looks: [{ if: 'door.known', text: '배심원이 돌아왔다. 밤이 되어서야. « 유죄. » 판사가 검은 모자를 썼다. 이모가 내 손을 꽉 잡았다.' }],
       actions: [{ label: '이모 곁에서 평결을 듣고 법정을 나선다', if: 'door.known', solve: true, say: '법정을 나서는데 바깥 군중의 함성이 들렸다. 그로드먼 씨는 얻어맞은 개처럼 고개를 숙이고 있었다.' }] },
     { model: 'gasolier', at: [3.5, 5.0], y: 5.98, opts: { lit: true }, deco: true },
     { model: 'gasolier', at: [7.0, 5.0], y: 5.98, opts: { lit: true }, deco: true },

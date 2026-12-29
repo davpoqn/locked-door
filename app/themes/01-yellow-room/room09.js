@@ -37,13 +37,13 @@ G.registerRoom('01-yellow-room', 9, {
   phase0: 'day',
   // 갤러리 벽(남쪽 방들, 북쪽 창, 꺾인 갤러리). 둘러싸인 곳(헛간·응접실·내실, 루르타비유·라르상 방, 안뜰)은 들어가지 않는다.
   partitions: [
-    { from: [0, 4.0], to: [10, 4.0], h: 2.6 },
-    { from: [10, 4.0], to: [16, 4.0], gaps: [[13.2, 14.0]] },
-    { from: [10, 0], to: [10, 4.0] },
-    { from: [0, 7.0], to: [5.0, 7.0] },
-    { from: [6.6, 7.0], to: [16, 7.0] },
-    { from: [5.0, 7.0], to: [5.0, 12] },
-    { from: [6.6, 7.0], to: [6.6, 12] },
+    { from: [0, 4.0], to: [10, 4.0], full: true },
+    { from: [10, 4.0], to: [16, 4.0], gaps: [[13.2, 14.0]], full: true, head: 2.3 },
+    { from: [10, 0], to: [10, 4.0], full: true },
+    { from: [0, 7.0], to: [5.0, 7.0], full: true },
+    { from: [6.6, 7.0], to: [16, 7.0], full: true },
+    { from: [5.0, 7.0], to: [5.0, 12], full: true },
+    { from: [6.6, 7.0], to: [6.6, 12], full: true },
   ],
   items: {
     watch: {
@@ -134,7 +134,7 @@ G.registerRoom('01-yellow-room', 9, {
       look: '사내가 책상에서 마루 위로 내려놓은 촛대. 아침에도 그 자리에 있다.' },
     { id: 'bino', model: 'binocle', at: [13.25, 0.78], rot: 25, opts: { groove: true }, if: '@day&!got_binocle', name: '마루 틈의 코안경',
       look: '책상 바로 밑 마룻널 틈에 무언가 끼어 반짝인다. 코안경이다. 렌즈가 볼록하다. 가까운 것을 보는 원시용이다. 여관에서 본 산지기의 코안경은 먼 데를 보는 것이었다.',
-      actions: [{ label: '마루 틈에서 코안경을 집어 든다', if: '!got_binocle', give: 'binocle', say: '칼끝으로 마룻널 틈에서 코안경을 빼냈다. « Dans la rainure du parquet ! »' }] },
+      actions: [{ label: '마루 틈에서 코안경을 집어 든다', if: '!got_binocle', give: 'binocle', say: '칼끝으로 마룻널 틈에서 코안경을 빼냈다. « 마룻널 틈이었군! »' }] },
     // ── 카펫과 자국 ──
     { id: 'xing', model: 'gallery-runner', at: [4.5, 5.5], rot: 90, name: '교차점의 카펫',
       look: '넷이 맞부딪친 교차점. 오른쪽 갤러리와 꺾인 갤러리가 직각으로 만난다. 서로 얼굴을 본 순간과 목소리만 들은 순간을 가려 보자.',

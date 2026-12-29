@@ -21,7 +21,7 @@ G.registerRoom('14-main', 11, {
       look: `<div class="paper">같은 필적, 발신 ‘Rev. William Anderson, 357 The Embarcadero, San Francisco’.
 <i>Dear Mr. Hwang,</i> … I regret I cannot send the sum you ask (about five hundred thousand yen) for your college … You know my heart is with you, as it has been since the night you first knocked at my door from the wharf. I have never asked about your years at sea, and I never shall …
 <small>(뜻: 학교를 구할 50만원은 보낼 수 없다. 그러나 나는 늘 당신 편이다. 부두에서 처음 내 문을 두드린 그 밤부터. 바다에서 지낸 세월은 묻지 않았고, 앞으로도 묻지 않겠다.)</small>
-둘째 편지에 한 줄 더. <i>… since the day you became an American citizen …</i></div>`,
+둘째 편지에 한 줄 더. <i>… since the day you became an American citizen …</i> (…당신이 미국 시민이 된 그날부터…)</div>`,
     },
   },
   props: [

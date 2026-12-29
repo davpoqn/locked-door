@@ -18,14 +18,14 @@ G.registerRoom('05-trent', 7, {
       look: `<div class="paper"><b>방 4</b> 그날 밤 서재의 "맨더슨"은 평소와 달랐다(창, 모자, 외투, 위스키). 마틴은 등과 모자만 보았다. 11시 19분 사우샘프턴에 장거리 통화.
 <b>방 5</b> 11시 반에 올라간 사람은 계단으로 내려오지 않았다 → 2층 창으로 나갔다.
 <b>방 6</b> 맨더슨은 10시 직전 아내에게서 29파운드 10실링을 빌렸다. "마로가 달빛 드라이브를 조른다."
-<b>맞지 않는 조각</b>: 1000파운드와 다이아몬드, 29파운드 10실링, "not a word to a soul".</div>`,
+<b>맞지 않는 조각</b>: 1000파운드와 다이아몬드, 29파운드 10실링, "아무에게도 말하지 말고".</div>`,
     },
     print: { name: '창 밖 발자국 치수', model: 'diary-leaves', look: '서재 창 밖 새 자갈: 길이 10⅝인치, 좁고 앞코 둥근 야회용 구두. <b>붉은 기 도는 새 자갈은 이 집에서 서재 창 밖에만 깔았다</b>(진입로는 묵은 회색 자갈). 맨더슨의 에나멜 구두 한 짝과 꼭 맞는다. 그 구두는 월요일 아침 침실 문밖에 있었다.' },
     martin: { name: '마틴의 증언', model: 'diary-leaves', look: '사냥 재킷은 저녁 식사 뒤 서재에서 갈아입는 옷, <b>벽난로 옆 찬장에 겁니다. 위층으로 가져가신 적이 없어요.</b> 11시 15분 서재, 11시 반 위층.' },
     mabel1: { name: '메이블의 말(응접실)', model: 'diary-leaves', look: '10시 직전 남편이 지폐와 금화를 빌려 갔다(늘 100파운드를 지니는 사람인데). "마로 씨가 달빛 드라이브를 가자고 조른다."' },
     loan: { name: '빌려 간 돈(29파운드 10실링)', model: 'diary-leaves', look: '맞지 않는 조각: 일요일 밤 10시, 맨더슨이 아내에게서 빌려 간 29파운드 10실링. 왜? 어디로?' },
     desknote: { name: '롤톱 책상 속의 것', model: 'diary-leaves', look: '맞지 않는 조각: 5파운드권 1000파운드와 섀미가죽 주머니 둘의 다이아몬드.' },
-    orchard: { name: '과수원 길의 말(마틴)', model: 'diary-leaves', look: '"If Harris is there, every minute is of importance. You want to start right away. And not a word to a soul."' },
+    orchard: { name: '과수원 길의 말(마틴)', model: 'diary-leaves', look: '"If Harris is there, every minute is of importance. You want to start right away. And not a word to a soul." (해리스가 거기 있다면 한시가 급하네. 당장 떠나게. 아무에게도 말하지 말고.)' },
     exchange: { name: '교환원의 통화 기록', model: 'diary-leaves', look: '일요일 밤 11시 12분 신청, 11시 19분 사우샘프턴 베드퍼드 호텔 연결, 4분 남짓.' },
     plate_dec: { name: '건판: 디캔터의 지문', model: 'glass-negative', look: '서재 디캔터 어깨의 큰 손가락 자국. 아직 현상하지 않았다.' },
     stock: { name: '스톡 의사의 검안 기록', model: 'will-copy', look: '날개 칼라·야회 셔츠에 낮 정장, 틀니 없음(침실 그릇), 왼쪽 눈 총상, 양 손목 긁힘과 멍.' },
@@ -121,6 +121,6 @@ G.registerRoom('05-trent', 7, {
   fragment: {
     brief: '맞춤 구두 중 이 한 켤레만 새로 터졌다. 서재에서 올라온 사람이 주인보다 발이 컸다면 마틴이 놓친 얼굴도 달라진다.',
     title: '너무 작은 구두',
-    text: '나는 구두 두 짝을 의자에 올려놓고 30분 동안 마주 보았다. 맨더슨의 발에 맞춰 지은 열여덟 켤레 가운데, 이 한 켤레만 갑피가 터지고 땀이 당겨졌다. 가장자리가 아직 신선하다. <i>The shoes had been worn by someone for whom they were too small.</i><br><br>그 구두가 일요일 밤 서재 창 밖 붉은 자갈을 밟았다. 그 구두를 신은 사람이 서재 찬장의 사냥 재킷을 입고 이 방에 올라와 의자에 벗어 두었고, 틀니를 그릇에 넣어 세면대에서 침대 옆으로 옮겼다. 마틴이 본 등과 모자, 짧고 날카로운 목소리 — 11시에 돌아와 11시 반에 이 방에 든 사람은 맨더슨이 아니었다. 그렇다면 맨더슨은 그때 이미 어디에 있었나.',
+    text: '나는 구두 두 짝을 의자에 올려놓고 30분 동안 마주 보았다. 맨더슨의 발에 맞춰 지은 열여덟 켤레 가운데, 이 한 켤레만 갑피가 터지고 땀이 당겨졌다. 가장자리가 아직 신선하다. <i>The shoes had been worn by someone for whom they were too small.</i> (이 구두를 신었던 사람에게는 이 구두가 너무 작았다.)<br><br>그 구두가 일요일 밤 서재 창 밖 붉은 자갈을 밟았다. 그 구두를 신은 사람이 서재 찬장의 사냥 재킷을 입고 이 방에 올라와 의자에 벗어 두었고, 틀니를 그릇에 넣어 세면대에서 침대 옆으로 옮겼다. 마틴이 본 등과 모자, 짧고 날카로운 목소리 — 11시에 돌아와 11시 반에 이 방에 든 사람은 맨더슨이 아니었다. 그렇다면 맨더슨은 그때 이미 어디에 있었나.',
   },
 });

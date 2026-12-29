@@ -8,7 +8,7 @@ G.registerRoom('12-crystal-stopper', 2, {
   view: 'top',   // 계단실과 현관홀, 길쭉한 두 구역
   size: [5.0, 12.0], height: 4.0, cut: 'e',
   floor: '#d8d4ca', floorTile: 0.6, floorStyle: 'tile', wall: '#d8d0bc', skirting: 0x3d1b12,
-  partitions: [{ from: [1.6, 4.0], to: [5.0, 4.0], gaps: [[2.0, 4.2]] }],
+  partitions: [{ from: [1.6, 4.0], to: [5.0, 4.0], gaps: [[2.0, 4.2]], full: true, head: 2.7 }],
   mood: 'night',
   ambience: ['clock'],
   lights: [{ at: [4.6, 1.6, 9.0], color: '#9fb0c8', power: 0.6, range: 4 }],   // 정원 문 유리로 드는 가로등빛

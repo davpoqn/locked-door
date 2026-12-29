@@ -1249,7 +1249,7 @@ G.Scenery192 = (() => {
       for(const wall of rm.partitions){
         const [x,z]=wall.from,[a,b]=wall.to,len=Math.hypot(a-x,b-z);
         const {box}=plane(x,z,x===a?-90:0);
-        const start=x===a?z:x,depth=(wall.t||.12),y=wall.h||1.1;
+        const start=x===a?z:x,depth=(wall.t||.12),y=wall.h||(wall.full?H:1.1);
         const gaps=(wall.gaps||[]).map(([i,j])=>[i-start,j-start]);
         if(!stair&&!villa&&y<=1.1){
           // A common head rail, projecting cornice and undercut. Leave a
@@ -1303,14 +1303,6 @@ G.Scenery192 = (() => {
           }
           from=end;
         }
-      }
-      if(key==='4.11'){
-        // Back of the wall calendar stands at x=1.20. The two millimetre
-        // clearance keeps the page and pin exposed from the corridor.
-        const {box}=plane(1.2,8.6,-90);
-        box(0,1.625,-.027,.594,1.038,.05,oak);
-        for(const side of [-1,1])box(side*.298,1.625,0,.036,1.057,.087,foot);
-        box(0,1.88,.009,.548,.023,.035,light);
       }
       if(key==='12.0'){
         const {box}=plane(6.2,0);

@@ -48,7 +48,7 @@ G.registerRoom('05-trent', 11, {
 · 머치: 45 cm 안이면 그을음, 60 cm 남짓까지 화약 알갱이, 1야드를 넘어야 흔적 없음.</div>`,
     },
     martin: { name: '마틴의 증언', model: 'diary-leaves', look: '10시쯤 <b>맨더슨과 마로가 함께</b> 차로 비숍스브리지 쪽으로 떠났다. 11시 15분 서재의 등과 모자, "마로는 내 일로 사우샘프턴에 갔다". 11시 반 위층. 12시 반까지 계단 발치를 지켰다.' },
-    exchange: { name: '교환원의 통화 기록', model: 'diary-leaves', look: '일요일 밤 11시 12분 신청, 11시 19분 사우샘프턴 베드퍼드 호텔 연결, 4분 남짓. "You\'re sure he isn\'t in the hotel?"(마틴이 들음)' },
+    exchange: { name: '교환원의 통화 기록', model: 'diary-leaves', look: '일요일 밤 11시 12분 신청, 11시 19분 사우샘프턴 베드퍼드 호텔 연결, 4분 남짓. "You\'re sure he isn\'t in the hotel?" (정말 그 사람이 호텔에 없단 말이오? — 마틴이 들음)' },
     print: { name: '창 밖 발자국 치수', model: 'diary-leaves', look: '서재 창 밖 붉은 새 자갈: 맨더슨의 에나멜 구두. 그 구두를 더 큰 발이 신었다.' },
     celestine: { name: '셀레스틴의 말', model: 'diary-leaves', look: '아침 7시 연결문은 늘 열려 있고 문짝이 침대 쪽으로 젖혀져 옆방이 안 보인다.' },
     marlowe1: { name: '마로의 말(차고)', model: 'diary-leaves', look: '조지 해리스 명의 갑판 선실. 밤새 달려 월요일 아침 6시 30분 베드퍼드 호텔. 해리스는 오지 않았다.' },
@@ -59,12 +59,12 @@ G.registerRoom('05-trent', 11, {
     lettercase: { name: '부서진 서류 지갑', model: 'broken-letter-case', look: '맞지 않는 조각: 고정쇠가 뜯긴 빈 가죽 서류 지갑.' },
     loan: { name: '빌려 간 돈(29파운드 10실링)', model: 'diary-leaves', look: '맞지 않는 조각: 맨더슨이 10시 직전 아내에게서 빌려 간 29파운드 10실링.' },
     desknote: { name: '롤톱 책상 속의 것', model: 'diary-leaves', look: '맞지 않는 조각: 5파운드권 1000파운드와 다이아몬드 두 주머니 — 책상 안에 그대로 있었다.' },
-    orchard: { name: '과수원 길의 말(마틴)', model: 'diary-leaves', look: '"If Harris is there, every minute is of importance. You want to start right away. And not a word to a soul."' },
+    orchard: { name: '과수원 길의 말(마틴)', model: 'diary-leaves', look: '"If Harris is there, every minute is of importance. You want to start right away. And not a word to a soul." (해리스가 거기 있다면 한시가 급하네. 당장 떠나게. 아무에게도 말하지 말고.)' },
     bunner: { name: '버너의 말(차고)', model: 'diary-leaves', look: '몇 달 전부터 침울, 단둘일 때만 분노, 죽기 전 일주일 일을 놓음. 복수자설. 시중과 남의 손을 싫어하는 의심 많은 기벽.' },
     powder: { name: '회색 가루와 낙타털 붓', model: 'grey-powder-bottle', look: '회색 가루(수은과 백묵)와 낙타털 붓.' },
     oxford: {
       name: '옥스퍼드 회신 전보', model: 'oxford-telegram',
-      look: '오렌지색 봉투. 문장부호 없는 전보체로, 마로는 O.U.D.S.(옥스퍼드 대학 연극회)에서 3년을 보냈고 회장까지 지냈으며 바돌프·클레온·머큐쇼를 맡았다고 한다. <i>"…excelled in character acting and imitations…"</i> 흡연회에서 흉내로 인기가 높았고, 유명한 장난 몇 건의 주인공이었다고.',
+      look: '오렌지색 봉투. 문장부호 없는 전보체로, 마로는 O.U.D.S.(옥스퍼드 대학 연극회)에서 3년을 보냈고 회장까지 지냈으며 바돌프·클레온·머큐쇼를 맡았다고 한다. <i>"…excelled in character acting and imitations…"</i> (성격 연기와 흉내에 뛰어났음) 흡연회에서 흉내로 인기가 높았고, 유명한 장난 몇 건의 주인공이었다고.',
     },
     manuscript: {
       name: '트렌트의 원고', model: 'trent-manuscript',
@@ -115,7 +115,7 @@ G.registerRoom('05-trent', 11, {
     { model: 'flat-fireplace', at: [3.8, 0], rot: 0, opts: { lit: false }, deco: true },
     { model: 'bedroom-door', at: [4.3, 4.2], rot: 180, deco: true },
     { id: 'cupples', model: 'common:person', at: [3.6, 3.15], rot: 200, opts: { top: 'coat', topColor: '#1c1c1e', bottomColor: '#1c1c1e', hairColor: '#9a968e', height: 1.68 }, name: '컵플스 씨',
-      look: '런던의 오랜 친구 컵플스 씨가 약품 냄새를 맡고 꼬치꼬치 묻는다. 내 부탁대로 그릇에 회색 가루를 조심스레 붓더니 말한다. <br>“그럼 이건 남편 것이겠지.” <br>“Perhaps.” 나는 더 말하지 않았다. 누군가에겐 몹시 고통스러운 일일 테니.' },
+      look: '런던의 오랜 친구 컵플스 씨가 약품 냄새를 맡고 꼬치꼬치 묻는다. 내 부탁대로 그릇에 회색 가루를 조심스레 붓더니 말한다. <br>“그럼 이건 남편 것이겠지.” <br>“Perhaps(아마도).” 나는 더 말하지 않았다. 누군가에겐 몹시 고통스러운 일일 테니.' },
     // ── 아래층 암실(칸막이 동쪽) ──
     { id: 'sink', model: 'butler-pantry-sink', at: [6.2, 0.31], rot: 0, name: '납 댄 개수대(암실)',
       look: '검게 칠한 벽, 납을 댄 개수대. 루비색 안전등 아래에서만 건판을 꺼낸다.' },
@@ -139,6 +139,6 @@ G.registerRoom('05-trent', 11, {
   fragment: {
     brief: '지문으로 위장자를 좁혔다. 하지만 원고를 다 쓰고도 빌린 돈과 손목의 멍은 설명하지 못했다. 발포를 본 이는 없다.',
     title: '미공개 원고',
-    text: '<i>It was not Manderson who was in the house that night.</i> 새벽 4시에 원고를 끝냈다. 맨더슨은 10시에 비서와 차로 떠나 11시 전에 먼 곳에서 죽었다. 비서는 그 옷과 구두와 틀니를 지니고 정원 쪽 창으로 돌아와, 등과 모자와 목소리로 맨더슨이 되었다. 두 증인에게 "마로는 사우샘프턴에"를 심었고, 잠든 부인의 방을 지나 발코니로 내려가 아침 6시 반 사우샘프턴에 닿았다. 손가락 자국이 그를 말한다. 동기는 쓰지 않았다.<br><br>목요일, 6월에 드문 비가 창을 두드렸다. 나는 그녀의 거실에서 물었다. 남편의 변화가 존 마로와 관계없다고 보증하겠느냐고. 그녀는 쿠션에 얼굴을 묻었다. 나는 봉투를 탁자 한가운데에 놓고 빗속으로 나갔다. <i>I have done with the Manderson mystery.</i><br><br>수첩에는 원고 어디에도 들어가지 않은 조각들이 붉게 남았다 — 부서진 서류 지갑, 29파운드 10실링, 책상의 1000파운드와 다이아몬드, 두 손목의 멍, 그리고 떠나기 전 맨더슨 자신이 한 "달빛 드라이브" 이야기.',
+    text: '<i>It was not Manderson who was in the house that night.</i> (그 밤 그 집에 있던 사람은 맨더슨이 아니었다.) 새벽 4시에 원고를 끝냈다. 맨더슨은 10시에 비서와 차로 떠나 11시 전에 먼 곳에서 죽었다. 비서는 그 옷과 구두와 틀니를 지니고 정원 쪽 창으로 돌아와, 등과 모자와 목소리로 맨더슨이 되었다. 두 증인에게 "마로는 사우샘프턴에"를 심었고, 잠든 부인의 방을 지나 발코니로 내려가 아침 6시 반 사우샘프턴에 닿았다. 손가락 자국이 그를 말한다. 동기는 쓰지 않았다.<br><br>목요일, 6월에 드문 비가 창을 두드렸다. 나는 그녀의 거실에서 물었다. 남편의 변화가 존 마로와 관계없다고 보증하겠느냐고. 그녀는 쿠션에 얼굴을 묻었다. 나는 봉투를 탁자 한가운데에 놓고 빗속으로 나갔다. <i>I have done with the Manderson mystery.</i> (맨더슨 사건에서 나는 손을 뗐다.)<br><br>수첩에는 원고 어디에도 들어가지 않은 조각들이 붉게 남았다 — 부서진 서류 지갑, 29파운드 10실링, 책상의 1000파운드와 다이아몬드, 두 손목의 멍, 그리고 떠나기 전 맨더슨 자신이 한 "달빛 드라이브" 이야기.',
   },
 });

@@ -131,7 +131,7 @@ G.Storybook = (() => {
   function load(id, done) {
     if (G.STORIES[id] || loaded[id] === 'none') return done();
     const s = document.createElement('script');
-    s.src = `themes/${id}/story.js?v=191`;
+    s.src = `themes/${id}/story.js?v=194`;
     s.onload = () => done(); s.onerror = () => { loaded[id] = 'none'; done(); };
     document.head.appendChild(s);
   }

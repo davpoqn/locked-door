@@ -92,7 +92,7 @@ G.registerRoom('13-kokushikan', 9, {
     { id: 'over', model: 'overshoes', at: [13.0, 5.6], rot: 0, name: '레베즈의 덧신',
       look: '26~27 cm 검은 고무 덧신. 안쪽 바닥에 붉은 가죽 부스러기 — 가죽신의 것이다.' },
     { id: 'shards', model: 'dry-plate-shards', at: [14.4, 5.8], rot: 0, name: '탄 땅의 건판 파편',
-      look: '감광된 사진 건판이 잘게 깨진 것. 일부만 남아 글자는 읽히지 않는다. 곁에 젖은 쪽지 ‘Undinus sich winden’.' },
+      look: '감광된 사진 건판이 잘게 깨진 것. 일부만 남아 글자는 읽히지 않는다. 곁에 젖은 쪽지 ‘Undinus sich winden’ (물의 정령이여 굽이쳐라).' },
     { id: 'hazekura', model: 'common:person', at: [13.5, 8.0], rot: 180,
       opts: { top: 'coat', topColor: '#3a3634', bottom: 'pants', bottomColor: '#2e2b2a', hat: 'bowler', hatColor: '#2a2624', glasses: true, height: 1.70 },
       name: '하제쿠라 검사',

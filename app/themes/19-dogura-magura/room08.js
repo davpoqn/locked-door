@@ -9,7 +9,7 @@ G.registerRoom('19-dogura-magura', 8, {
   view: 'top',
   size: [7.28, 9.1], height: 4.2, cut: 's',
   floor: '#8f8f8a', floorStyle: 'tile', floorTile: 0.6, wall: '#e6e4dc', walls: { s: '#5a5e5c' }, skirting: 0xc5bda8,
-  partitions: [{ from: [0, 5.46], to: [7.28, 5.46], gaps: [[4.0, 5.1]], h: 1.1 }],
+  partitions: [{ from: [0, 5.46], to: [7.28, 5.46], gaps: [[4.0, 5.1]], full: true }],
   mood: 'night',
   ambience: ['drip', 'wind'],
   lights: [

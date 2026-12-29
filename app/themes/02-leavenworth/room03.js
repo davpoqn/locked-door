@@ -15,10 +15,10 @@ G.registerRoom('02-leavenworth', 3, {
   startItems: ['fobbs', 'hanky', 'record'],
   // 메리의 파란 방(x0~6.48, z0~4.9) · 손님방 벽장(x6.48~7.93, z0~1.72, 붙박이 소품) · 손님방(x7.93~15.6, z0~4.9) · 하웰 방(x11.0~15.6, z4.9~7.8) · 복도(x0~11.0)
   partitions: [
-    { from: [6.48, 0], to: [6.48, 4.9], h: 2.4, color: '#9fb6d4' },
-    { from: [7.93, 1.72], to: [7.93, 4.9], h: 2.4, color: '#d9c2b4' },
-    { from: [0, 4.9], to: [15.6, 4.9], gaps: [[5.15, 6.05], [8.95, 9.85]], color: '#8a6a5a' },
-    { from: [11.0, 4.9], to: [11.0, 7.8], gaps: [[5.9, 6.8]], h: 2.4, color: '#d8d2c2' },
+    { from: [6.48, 0], to: [6.48, 4.9], color: '#9fb6d4', full: true },
+    { from: [7.93, 1.72], to: [7.93, 4.9], color: '#d9c2b4', full: true },
+    { from: [0, 4.9], to: [15.6, 4.9], gaps: [[5.15, 6.05], [8.95, 9.85]], color: '#8a6a5a', full: true, head: 2.71 },
+    { from: [11.0, 4.9], to: [11.0, 7.8], gaps: [[5.9, 6.8]], color: '#d8d2c2', full: true, head: 2.71 },
   ],
   items: {
     fobbs: {
@@ -72,7 +72,7 @@ G.registerRoom('02-leavenworth', 3, {
       actions: [{ label: '거울 뒤 물 스탠드로 돌아가 본다', if: '!mirror.test', set: 'mirror.test', say: '거울 뒤로 돌아가 물병을 들었다. 거울 판이 방의 서쪽 절반을 통째로 가린다.' }] },
     { model: 'water-stand', at: [0.30, 0.30], rot: 45, deco: true },
     { id: 'mchair', model: 'satin-armchair', at: [2.8, 2.6], rot: 90, name: '수놓은 공단 안락의자',
-      look: '하늘색 공단에 꽃무늬를 수놓은 안락의자. 오전, 계단 머리 첫 문인 이 파란 방 앞에서 « I do not accuse your hand… » 하는 목소리가 들렸다. 문을 열자 메리가 여기서 일어서며 방 저편을 가리켰다.',
+      look: '하늘색 공단에 꽃무늬를 수놓은 안락의자. 오전, 계단 머리 첫 문인 이 파란 방 앞에서 « I do not accuse your hand… » (네 손이 했다는 게 아니야…) 하는 목소리가 들렸다. 문을 열자 메리가 여기서 일어서며 방 저편을 가리켰다.',
       looks: [{ if: 'chair.under', text: '의자 밑 파란 카펫의 결이 손가락 길이만 한 열쇠 모양으로 눌렸다. 고리 한쪽이 끊긴 모양이다. 눌린 자리에 놋쇠빛 가는 가루 몇 알이 떨어져 있다.' }],
       actions: [{ label: '의자 밑을 들여다본다', if: '!chair.under', set: 'chair.under', say: '무릎을 꿇고 의자 밑 카펫을 쓸어 보았다.' }] },
     { id: 'mtable', model: 'small-round-table', at: [4.8, 2.3], rot: 0, name: '작은 원탁',

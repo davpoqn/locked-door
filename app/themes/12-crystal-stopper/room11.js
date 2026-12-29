@@ -21,8 +21,8 @@ G.registerRoom('12-crystal-stopper', 11, {
 · 여행 가방, 칸 있는 트렁크, 서류 가방 주머니 — 없음
 · 옷장, 책상, 욕실, 옷방 — 없음
 · 발코니 문턱의 구겨진 종이 — 빈 종이(미끼)
-돌아온 그는 내가 뒤진 자리마다 웃었다. « Vous ne brûlez pas… »
-소탁자 앞에서만 웃음을 멈추고 말했다. « Sur ce petit guéridon… de quoi lire, de quoi écrire, de quoi fumer, de quoi manger… »
+돌아온 그는 내가 뒤진 자리마다 웃었다. « Vous ne brûlez pas… » (아직 멀었소…)
+소탁자 앞에서만 웃음을 멈추고 말했다. « Sur ce petit guéridon… de quoi lire, de quoi écrire, de quoi fumer, de quoi manger… » (이 작은 소탁자에… 읽을 것, 쓸 것, 피울 것, 먹을 것이…)
 그러고는 점심상을 차리게 하며 소탁자 위의 것들을 치웠다.</div>`,
     },
     hstopper: {
@@ -61,7 +61,7 @@ Langeroux · Dechaumont · Vorenglade · d’Albufex · Laybach · … · Victor
         prompt: '담뱃잎 속의 마개를 전에 본 것과 대조하자. 견본인지 주문품인지 가리고 열리는 자리와 속에 든 것을 찾자.',
       } },
     { id: 'packet', model: 'maryland-packet', at: [9.82, 3.78], y: 1.12, rot: -90, if: '!torn', name: '뜯지 않은 노란 봉지',
-      look: '노란 종이로 싼 작은 정육면체. 국가가 붙인 띠: « MANUFACTURES DE L’ÉTAT / MARYLAND — 40 GR. / CONTRIBUTIONS INDIRECTES », 풀칠과 붉은 봉인, 날짜 도장. 국가가 봉한 것을 누가 뜯겠는가.',
+      look: '노란 종이로 싼 작은 정육면체. 국가가 붙인 띠: « MANUFACTURES DE L’ÉTAT / MARYLAND — 40 GR. / CONTRIBUTIONS INDIRECTES » (국영 담배 공장 / 메릴랜드 40그램 / 간접세 납부), 풀칠과 붉은 봉인, 날짜 도장. 국가가 봉한 것을 누가 뜯겠는가.',
       looks: [
         { if: '!$maryland&!has:marie', text: '봉인을 뜯기 전에 후작이 남긴 기록부터 확인하자. 지하 방의 걸상 곁에 떨어진 수첩 쪽을 챙겨야 한다.' },
         { if: '!$maryland&has:marie', text: '후작의 수첩 쪽을 챙겼다. 도브레크의 서재로 돌아가 책상을 수색표와 견주고, 벽난로 선반 화병에서 그 낱말을 마저 확인하자.' },
@@ -70,7 +70,7 @@ Langeroux · Dechaumont · Vorenglade · d’Albufex · Laybach · … · Victor
       actions: [
         { label: '수첩을 찾으러 지하 방으로', if: '!$maryland&!has:marie', revisit: 9 },
         { label: '도브레크의 서재로', if: '!$maryland&has:marie', revisit: 3 },
-        { label: '국가 띠를 찢는다', if: '$maryland&!torn', set: 'torn', say: '« Rien dans les mains, rien dans les poches… » 엄지로 띠를 찢고 노란 종이를 펼쳤다. 갈색 담뱃잎 더미.' },
+        { label: '국가 띠를 찢는다', if: '$maryland&!torn', set: 'torn', say: '« Rien dans les mains, rien dans les poches… » (손에도 없고, 주머니에도 없고…) 엄지로 띠를 찢고 노란 종이를 펼쳤다. 갈색 담뱃잎 더미.' },
       ] },
     { id: 'trunk', model: 'malle-cabine', at: [8.3, 3.0], rot: 0, state: { open: 'trunk.open' }, name: '칸 있는 트렁크',
       look: '캔버스에 너도밤나무 띠를 두른 트렁크.',

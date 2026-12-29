@@ -293,7 +293,7 @@ G.registerStory('03-koki', (K) => {
     { cap: '철문을 막은 세 사람.', people: [['아사카와', '갱을 관리하는 감독'], ['마루야마', '가스를 재는 기사'], ['후루이', '점토를 바르는 일꾼']], svg: () => page(`${DEF}${paperBg}
         ${cam(230, 320, 'kantoku', '아사카와 감독', '갱 안의 일을|도맡은 감독', .9)}
         ${cam(560, 320, 'maru', '마루야마 기사', '불난 갱의|가스를 재는 기사', .9)}
-        ${cam(890, 320, 'furui', '후루이 공수', '철문 틈에|점토를 바르는 공수', .9)}
+        ${cam(890, 320, 'furui', '후루이 공수', '철문 틈을 바르는|갱도 일꾼(공수)', .9)}
         <path d="M120 640V666H1000V640" stroke="${INK}" stroke-width="4" fill="none"/><rect x="380" y="644" width="360" height="46" rx="4" fill="${INK}"/><text x="560" y="676" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="25" fill="${PAPER}">7번 철문을 봉한 사람들</text>
         <ellipse cx="1330" cy="566" rx="200" ry="14" fill="#c9b892"/>
         ${fig({ x: 1190, y: 566, h: 200, pose: 'old', hat: 'fringe', flip: true })}${fig({ x: 1270, y: 566, h: 184, pose: 'old', hat: 'bun', woman: true, flip: true })}${fig({ x: 1370, y: 566, h: 236, hat: 'band', flip: true })}${fig({ x: 1460, y: 566, h: 206, hat: 'scarf', woman: true, flip: true })}

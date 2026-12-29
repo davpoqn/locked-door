@@ -15,11 +15,11 @@ G.registerRoom('12-crystal-stopper', 7, {
   items: {
     booklet: {
       name: '1824년 소책자', model: 'booklet-1824',
-      look: `<div class="paper">« Une visite à Mortepierre, 1824, avec dessins et plans » — 르 발뤼가 오말 신문 가판대에서 10수에 산 낡은 소책자.
-<b>망루 단면도</b>: 지상 3층은 깎여 없어졌다. 바위를 파서 만든 지하 2층. 위층은 잔해로 메워졌고, 아래층이 고문실(salle des tortures).
-길: 담쟁이 밑 계단 → 문 → 작은 방(réduit) → 아주 두꺼운 문 → 고문실. 고문실 벽 높은 곳에 강 쪽 절벽면으로 뚫린 채광창 하나.
+      look: `<div class="paper">« Une visite à Mortepierre, 1824, avec dessins et plans » (모르트피에르 방문기, 1824년, 그림과 도면 수록) — 르 발뤼가 오말 신문 가판대에서 10수에 산 낡은 소책자.
+<b>망루 단면도</b>: 지상 3층은 깎여 없어졌다. 바위를 파서 만든 지하 2층. 위층은 잔해로 메워졌고, 아래층이 고문실.
+길: 담쟁이 밑 계단 → 문 → 작은 방 → 아주 두꺼운 문 → 고문실. 고문실 벽 높은 곳에 강 쪽 절벽면으로 뚫린 채광창 하나.
 <b>옛 측량</b>: 망루 발치 평지는 강물에서 66 m. 고문실 바닥은 평지 아래 21.5 m. 채광창은 고문실 바닥 위 5.5 m.
-전설: « La Tour des Deux-Amants ».</div>`,
+전설: « La Tour des Deux-Amants » (두 연인의 탑).</div>`,
     },
   },
   props: [
@@ -39,8 +39,8 @@ G.registerRoom('12-crystal-stopper', 7, {
       look: '철판을 두르고 못을 박은 육중한 문. 안쪽에 녹슨 빗장, 그 위에 새 사슬과 자물쇠. 사냥 손님 말고는 아무도 드나들지 못한다. 오른쪽 탑 곁 성벽 틈으로는 이 마당까지만 들어올 수 있다.' },
     { id: 'bush', model: 'laurel-bush', at: [8.0, 9.6], rot: 30, name: '별장 곁 월계수 덤불',
       look: '세바스티아니 별장 곁의 짙은 월계수·회양목 덤불. 몸을 숨기기 좋다.',
-      looks: [{ if: 'heard', text: '사냥 날 오후, 덤불에서 들은 후작의 말이다. 그날 밤 열 시에 다시 오겠다고 했다.<br><br>« Ce soir… à dix heures, je reviendrai… »<br>« La trappe est là… »' }],
-      actions: [{ label: '덤불에 숨어 기다린다', if: '!heard', set: 'heard', say: '오후의 말발굽 소리. 키 크고 창백한 신사가 채찍으로 장화 목을 치며 세바스티아니와 걷는다.<br><br>« Ce soir… à dix heures, je reviendrai… »<br>« La trappe est là… »<br><br>낮엔 절벽 길까지 몰이꾼과 사냥개로 찬다.' }],
+      looks: [{ if: 'heard', text: '사냥 날 오후, 덤불에서 들은 후작의 말이다. 그날 밤 열 시에 다시 오겠다고 했다.<br><br>« Ce soir… à dix heures, je reviendrai… »<br>« La trappe est là… »<br>(오늘 밤 열 시에 다시 오지… 바닥 문은 저기…)' }],
+      actions: [{ label: '덤불에 숨어 기다린다', if: '!heard', set: 'heard', say: '키 크고 창백한 신사가 세바스티아니와 걷는다.<br><br>« Ce soir… à dix heures, je reviendrai… »<br>« La trappe est là… »<br>(오늘 밤 열 시에 다시 오지… 바닥 문은 저기…)<br><br>낮엔 절벽 길까지 몰이꾼과 사냥개로 찬다.' }],
       lock: {
         need: { after: 'height', say: '거리가 맞지 않으면 오갈 수 없는 길이다. 단면도에 적힌 치수를 다시 보자.' },
         id: 'route', log: '정문은 사슬, 샛길은 아들 셋이 막는다. 사냥이 끝나고 후작이 돌아올 밤 10시에 강 쪽 절벽으로 간다.', type: 'choice', labels: ['들어갈 길', '때'],

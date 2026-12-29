@@ -18,10 +18,10 @@ G.registerRoom('05-trent', 6, {
       look: `<div class="paper"><b>방 3</b> 총은 먼 곳에서. 시신은 흰 문 → 진달래 뒤 길 → 헛간 뒤.
 <b>방 4</b> 그날 밤 서재의 "맨더슨"은 평소와 달랐다(창, 모자, 외투, 위스키). 마틴은 등과 모자만 보았다. 11시 19분 사우샘프턴에 장거리 통화.
 <b>방 5</b> 11시 반에 올라간 사람은 계단으로 내려오지 않았고 1층은 아침까지 잠겨 있었다 → 2층 창으로 나갔다.
-<b>맞지 않는 조각</b>: 책상 속 1000파운드와 다이아몬드. 과수원 길의 "not a word to a soul".</div>`,
+<b>맞지 않는 조각</b>: 책상 속 1000파운드와 다이아몬드. 과수원 길의 "아무에게도 말하지 말고".</div>`,
     },
     martin: { name: '마틴의 증언', model: 'diary-leaves', look: '10시 "마로가 달빛 드라이브를 졸랐다", 11시 15분 벨·통화·"마로는 사우샘프턴에", 11시 반 위층. 주인은 올해 응접실에 들어간 적이 없다. 늘 왼쪽 엉덩이 주머니의 지갑에 100파운드쯤.' },
-    orchard: { name: '과수원 길의 말(마틴)', model: 'diary-leaves', look: '"If Harris is there, every minute is of importance. You want to start right away. And not a word to a soul." 마로: "옷을 갈아입고 바로 준비하겠습니다."' },
+    orchard: { name: '과수원 길의 말(마틴)', model: 'diary-leaves', look: '"If Harris is there, every minute is of importance. You want to start right away. And not a word to a soul." (해리스가 거기 있다면 한시가 급하네. 당장 떠나게. 아무에게도 말하지 말고.) 마로: "옷을 갈아입고 바로 준비하겠습니다."' },
     desknote: { name: '롤톱 책상 속의 것', model: 'diary-leaves', look: '맞지 않는 조각: 5파운드권 1000파운드와 섀미가죽 주머니 둘의 다이아몬드.' },
     exchange: { name: '교환원의 통화 기록', model: 'diary-leaves', look: '일요일 밤 11시 12분 신청, 11시 19분 사우샘프턴 베드퍼드 호텔 연결, 4분 남짓.' },
     print: { name: '창 밖 발자국 치수', model: 'diary-leaves', look: '서재 창 밖 새 자갈: 길이 10⅝인치, 맨더슨의 에나멜 구두 한 짝과 꼭 맞는다.' },
@@ -36,7 +36,7 @@ G.registerRoom('05-trent', 6, {
       look: `<div class="paper"><b>메이블 맨더슨</b>, 26세. 낮고 고른 목소리.
 · "일요일 밤 10시 조금 전, 남편이 이 방에 왔어요. 올해 들어 처음이었지요. 짜증 난 얼굴로, <b>내일까지 빌려 줄 지폐나 금화가 있느냐</b>고 물었어요."
 · "이상했어요. 남편은 늘 지갑에 100파운드쯤 지니는 사람이거든요."
-· "escritoire를 열고 <b>지폐와 금화는 있는 대로 다</b> 드렸어요. 은화는 두었고요. 거의 30파운드였을 거예요."
+· "작은 책상을 열고 <b>지폐와 금화는 있는 대로 다</b> 드렸어요. 은화는 두었고요. 거의 30파운드였을 거예요."
 · "남편은 마로 씨가 달빛 드라이브를 가자고 조른다고, 그러면 잠이 올지도 모르겠다고 하고 나갔어요."</div>`,
     },
     loan: {

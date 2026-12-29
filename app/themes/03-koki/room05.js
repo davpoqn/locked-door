@@ -21,7 +21,7 @@ G.registerRoom('03-koki', 5, {
   items: {
     mylamp: {
       name: '예비 안전등 ‘예비 3호’', model: 'wolf-lamp', opts: { num: '예비 3호', lit: true },
-      look: '감시소 번인이 켜 준 울프 안전등. 손에 든 채 어두운 것을 조사하면 그쪽을 비춘다.',
+      look: '감시소 당번이 켜 준 울프 안전등. 손에 든 채 어두운 것을 조사하면 그쪽을 비춘다.',
     },
     callnote: {
       name: '전화 받은 메모', model: 'denpyo',

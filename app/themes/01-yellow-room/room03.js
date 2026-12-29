@@ -47,7 +47,7 @@ G.registerRoom('01-yellow-room', 3, {
     },
     burnt: {
       name: '반쯤 탄 편지 조각', model: 'burnt-letter',
-      look: '도가니에서 건진 반쯤 탄 편지. « …bytère n’a rien perdu de son charme… » 날짜는 « 23 octobre. » 정문 앞에서 다르작에게 던진 그 문장이다.',
+      look: '도가니에서 건진 반쯤 탄 편지. « …bytère n’a rien perdu de son charme… » 날짜는 « 10월 23일 » 정문 앞에서 다르작에게 던진 그 문장이다.',
     },
     record: {
       name: '판사 서기의 조서 사본', model: 'threat-letter',

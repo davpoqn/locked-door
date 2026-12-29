@@ -21,7 +21,7 @@ G.UI = (() => {
       const text=el.textContent;
       if(/[\r\n\t]/.test(text)||el.matches(".paper,.lines"))continue;
       if(!/[가-힣]/.test(text))continue;
-      const parts=text.split(/([.!?。！？…]+[”’」』"]*)([ \t]+)/);
+      const parts=G.Typeset.sentences(text);
       if(parts.length===1)continue;
       const frag=document.createDocumentFragment();
       for(let i=0;i<parts.length;i+=3){

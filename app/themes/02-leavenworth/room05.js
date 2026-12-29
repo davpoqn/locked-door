@@ -24,13 +24,13 @@ G.registerRoom('02-leavenworth', 5, {
   // 오두막 위층(x0~6.9, z0~5.2): 십자 방 x0~3.1 z0~2.2 / 복도 z2.2~3.5 / 꺾인 계단 z3.5~5.2 / 벨든의 큰 침실 x3.1~6.9
   // 귀신 헛간(x7.7~14.6, z0~5.6). 남쪽 띠(z5.2~7.0)는 오두막 앞길과 개울가 길.
   partitions: [
-    { from: [0, 2.2], to: [3.1, 2.2], color: '#8a7a62' },
-    { from: [3.1, 0], to: [3.1, 2.2], gaps: [[0.8, 1.7]], h: 2.4, color: '#8a7a62' },
-    { from: [3.1, 2.2], to: [3.1, 5.2], gaps: [[3.4, 4.2]], h: 2.4, color: '#e8dcc0' },
-    { from: [0, 5.2], to: [6.9, 5.2], gaps: [[0.3, 2.8]], color: '#e8dcc0' },
-    { from: [6.9, 0], to: [6.9, 5.2], h: 2.4, color: '#e8dcc0' },
+    { from: [0, 2.2], to: [3.1, 2.2], color: '#8a7a62', full: true },
+    { from: [3.1, 0], to: [3.1, 2.2], gaps: [[0.8, 1.7]], color: '#8a7a62', full: true, head: 1.98 },
+    { from: [3.1, 2.2], to: [3.1, 5.2], gaps: [[3.4, 4.2]], color: '#e8dcc0', full: true, head: 2.05 },
+    { from: [0, 5.2], to: [6.9, 5.2], gaps: [[0.3, 2.8]], color: '#e8dcc0', full: true, head: 2.2 },
+    { from: [6.9, 0], to: [6.9, 5.2], color: '#e8dcc0', full: true },
     { from: [7.7, 0], to: [7.7, 5.6], h: 3.0, color: '#7c7468' },
-    { from: [7.7, 5.6], to: [14.6, 5.6], gaps: [[10.3, 12.0]], color: '#7c7468' },
+    { from: [7.7, 5.6], to: [14.6, 5.6], gaps: [[10.3, 12.0]], color: '#7c7468', full: true, head: 2.44 },
   ],
   items: {
     // matches·qsignal 은 방 4 그라이스가 건넨다(되돌아가기 단서). 정의도 방 4에 있다.
@@ -40,7 +40,7 @@ G.registerRoom('02-leavenworth', 5, {
     },
     qplan: {
       name: 'Q의 쪽지와 위층 평면도', model: 'q-plan',
-      look: '« She is here; I have seen her; in the room marked with a cross… » 8시까지 기다렸다 올라가시오. 벨든 부인은 내가 집 밖으로 내보내겠소.<br>연필 평면도: 꺾인 계단 위 복도, 십자 표시가 된 가운데 뒷방. 그 방은 복도로 난 문이 없고, 왼쪽 방과 오른쪽 큰 침실 두 곳으로만 문이 났다.',
+      look: '« She is here; I have seen her; in the room marked with a cross… » (그녀는 여기 있소. 내 눈으로 보았소. 십자 표시가 된 방에…) 8시까지 기다렸다 올라가시오. 벨든 부인은 내가 집 밖으로 내보내겠소.<br>연필 평면도: 꺾인 계단 위 복도, 십자 표시가 된 가운데 뒷방. 그 방은 복도로 난 문이 없고, 왼쪽 방과 오른쪽 큰 침실 두 곳으로만 문이 났다.',
     },
     confession: {
       name: '‘한나의 고백’', model: 'forged-confession', opts: { folded: true },
@@ -56,7 +56,7 @@ G.registerRoom('02-leavenworth', 5, {
     },
     copybook: {
       name: '한나의 습자', model: 'hannah-copybook',
-      look: '<b>푸르스름한 풀스캡</b>(가로 20 cm, 세로 33 cm) 한 장. 맨 위에 벨든 부인의 본보기 글씨, 그 아래로 한나의 <b>깔끔하고 읽기 쉬운 필기체</b>가 « Be good and you will be happy »를 열두 번쯤, 가끔 « Beauty soon fades ». 날짜는 이번 주다.',
+      look: '<b>푸르스름한 풀스캡</b>(가로 20 cm, 세로 33 cm) 한 장. 맨 위에 벨든 부인의 본보기 글씨, 그 아래로 한나의 <b>깔끔하고 읽기 쉬운 필기체</b>가 « Be good and you will be happy »(착하게 살면 행복해진다)를 열두 번쯤, 가끔 « Beauty soon fades »(아름다움은 금세 시든다). 날짜는 이번 주다.',
     },
     belden: {
       name: '벨든 부인의 이야기', model: 'gryce-report',
@@ -64,7 +64,7 @@ G.registerRoom('02-leavenworth', 5, {
     },
     maryletter: {
       name: '메리가 벨든 부인에게 보낸 편지', model: 'mary-letter',
-      look: '어젯밤 벨든 부인이 입은 드레스 주머니에서 Q가 찾은 작은 봉투(뉴욕 소인)와 편지. 날짜도 서명도 없지만 메리의 필체다. 봉투 안엔 이 편지 한 장뿐이다.<br>« Dear, Dear Friend… » 끔찍한 곤경에 빠졌다, 설명은 못 한다, 단 하나만 빈다. « Destroy what you have », 오늘 당장, 묻지도 망설이지도 말고. <b>다른 누구의 동의도 상관없다.</b> 거절하면 나는 끝장이다. — 당신을 사랑하는 이가.',
+      look: '어젯밤 벨든 부인이 입은 드레스 주머니에서 Q가 찾은 작은 봉투(뉴욕 소인)와 편지. 날짜도 서명도 없지만 메리의 필체다. 봉투 안엔 이 편지 한 장뿐이다.<br>« Dear, Dear Friend… » (소중한, 소중한 벗에게…) 끔찍한 곤경에 빠졌다, 설명은 못 한다, 단 하나만 빈다. « Destroy what you have »(가지고 계신 것을 없애 주세요), 오늘 당장, 묻지도 망설이지도 말고. <b>다른 누구의 동의도 상관없다.</b> 거절하면 나는 끝장이다. — 당신을 사랑하는 이가.',
     },
   },
   props: [

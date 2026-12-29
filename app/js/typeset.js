@@ -15,7 +15,26 @@ G.Typeset=(()=>{
   // A quoted label and its particle stay together, including when
   // punctuation would otherwise create a line break after the quote.
   const quoted=/(?:^|[\s(·•])((?:[‘“「『〈《"'][가-힣0-9]{1,4}(?: [가-힣0-9]{1,4})?|[가-힣0-9]{1,7})[’”」』〉》"'](?:으로|에서|에게|이라|라고|라는|처럼|부터|까지|[은는이가을를의과와도로만에])[가-힣]{0,2}[,.…!?。！？]*)(?=$|[\s·•])/gu;
-  function matches(value,more){
+  // Browsers may break at a sign inside a single word, as in "수첩(3월",
+  // "홍차·녹차", "하양→검정" or "쪽)에만". Keep the word whole, together with
+  // any group it touches.
+  const joint=/\S\(|\S[·→~](?=\S)|[)”’…][가-힣]|[□○×―—─⸺]|--/;
+  function glue(value,list,start,end,cell){
+    for(const w of value.matchAll(/\S{2,}/g)){
+      if(!/[가-힣]/.test(w[0])||!joint.test(w[0]))continue;
+      // A long word would push a table past the page; let it break at its sign.
+      if(cell&&w[0].length>6)continue;
+      let a=w.index,b=a+w[0].length;
+      const hit=list.filter(m=>start(m)<b&&a<end(m));
+      if(hit.some(m=>start(m)<=a&&end(m)>=b))continue;
+      for(const m of hit){a=Math.min(a,start(m));b=Math.max(b,end(m));list.splice(list.indexOf(m),1)}
+      const text=value.slice(a,b);
+      // A longer phrase may still wrap at its own spaces in a narrow column.
+      list.push({0:text,1:text,index:a,unit:text.length<=12,joined:true});
+    }
+    return list;
+  }
+  function matches(value,more,cell){
     const fixed=[...value.matchAll(units)];
     const start=m=>m.index+m[0].length-m[1].length;
     const end=m=>m.index+m[0].length;
@@ -24,11 +43,23 @@ G.Typeset=(()=>{
     }
     const rest=[...value.matchAll(more)].filter(m=>!fixed.some(f=>start(m)<end(f)&&start(f)<end(m)));
     for(const m of fixed)m.unit=true;
-    return fixed.concat(rest).sort((a,b)=>start(a)-start(b));
+    return glue(value,fixed.concat(rest),start,end,cell).sort((a,b)=>start(a)-start(b));
   }
   // A short modifier and its location, a noun followed by a bound noun or a unit,
   // and compound predicates. A group wider than the page can still wrap at spaces.
   const groups=/(?:^|[ \t])((?:[가-힣]{1,6}[을를] (?:따라|지나|향해|가로질러|통해)|(?:가장 )?(?:짧은|긴|낡은|새|굳은|젖은|가느다란|좁은|두꺼운|작은|커다란|붉은|검은|흰|낮은|얇은) [가-힣]{1,7}|(?:(?:[가-힣]{1,5}의|현관|거실|서재|침실|복도|식당|응접실|부엌|별채|계단|객실|정원|저택|마당|욕실|대문|안쪽|바깥|오른쪽|왼쪽|뒤쪽|앞쪽|열린|닫힌|깨진|작은|낡은|낮은|붉은|검은|하얀|초록|노란|푸른|흰) )?[가-힣A-Za-z0-9]{1,7} (?:아래쪽|위쪽|오른쪽|왼쪽|건너편|맞은편|가운데|한가운데|사이|안쪽|바깥쪽|뒤편|너머|아래|근처|옆|밑|위|밖|안|앞|뒤)(?:에서부터|으로부터|으로|까지|에서|부터|에는|마다|쪽|만|도|에|의|은|는|를|을|이|가|로|이다|이었다){0,2}|(?:한|두|세|네|몇|첫|다섯|여섯|일곱|여덟|아홉|열|\d+(?:[.:,]\d+)*) (?:번|초|분|시간|시|년|월|일|개|명|장|곳|층|번째|쪽|칸|권|점|줄|걸음|마리|대|cm|mm|km|m|kg)[가-힣]{0,4}|[가-힣]{1,6} (?:수 (?:있|없)|때|것|듯|동안|사이|뿐|채|처럼|때문|만큼)[가-힣]{0,4}|(?:현관|거실|서재|침실|복도|식당|부엌|별채|정원|객실) (?:창문?|문|탁자|출입구|계단)[가-힣]{0,3})(?:[,.…!?。！？]["'”’」』]?|[”’」』][,.!?]?)?)(?=\s|$)/gu;
+  // [text, stop, space, text, stop, space, …]. Joined again, it is the source.
+  function sentences(value){
+    // A closing » or ) stays on the line of the sentence it closes.
+    const parts=value.split(/([.!?。！？…]+[”’」』")]*(?: »)?)([ \t]+)(?!»)/u);
+    // "Mr. Horatio" and "T. C." are not the ends of sentences.
+    for(let i=0;i+3<parts.length;){
+      if(parts[i+1]==='.'&&/(?:^|[\s(«“‘"'])(?:[A-Z]|Mrs?|Dr|St|No)$/.test(parts[i]))
+        parts.splice(i,4,parts[i]+parts[i+1]+parts[i+2]+parts[i+3]);
+      else i+=3;
+    }
+    return parts;
+  }
   // Puzzle tips and retries are often replaced after the modal's initial
   // prose pass. Keep complete sentences together here too. The same
   // .ko-sentence as the book can wrap internally if a sentence is wider
@@ -37,7 +68,7 @@ G.Typeset=(()=>{
     const el=n.parentElement;
     if(el.childNodes.length!==1||!el.matches(deskCopy)||el.closest('.ko-sentence,button,label,summary')||
        /[\r\n]/.test(n.data))return [n];
-    const parts=n.data.split(/([.!?。！？…]+[”’」』"]*)([ \t]+)/u);
+    const parts=sentences(n.data);
     if(parts.length===1)return [n];
     const frag=document.createDocumentFragment(),texts=[];
     for(let i=0;i<parts.length;i+=3){
@@ -56,8 +87,10 @@ G.Typeset=(()=>{
     if(!root?.querySelectorAll||!document.createTreeWalker)return;
     const walk=document.createTreeWalker(root,4),nodes=[];
     for(let n=walk.nextNode();n;n=walk.nextNode()){
-      if(!/[가-힣]|\d [A-Za-z]/.test(n.data)||(!n.data.includes(' ')&&!/[가-힣]{17}/.test(n.data)))continue;
       const el=n.parentElement;
+      if(!/[가-힣]|\d [A-Za-z]/.test(n.data)||(!n.data.includes(' ')&&!/[가-힣]{17}/.test(n.data)&&
+        // A narrow table column may still need the break.
+        (!joint.test(n.data)||el?.closest('td,th'))))continue;
       if(!el||el.closest(excluded)||!el.closest(prose+','+labels+','+deskCopy))continue;
       // Do not rewrite nodes used by the working model or input engine.
       if(el.closest('.fw-work')&&!el.closest(deskCopy))continue;
@@ -68,10 +101,10 @@ G.Typeset=(()=>{
       let cursor=0,frag;
       const cipher=/[가-힣]{17,}/g;
       const button=n.parentElement.closest('button:not(#todo)');
-      const chunks=matches(value,groups);
+      const chunks=matches(value,groups,!!n.parentElement.closest('td,th'));
       if(!button)for(const m of value.matchAll(cipher))chunks.push({0:m[0],1:m[0],index:m.index,strip:true});
       for(const match of chunks.sort((a,b)=>a.index-b.index)){
-        if(button&&!match.unit&&!button.matches('.wb-fold,.dial-question'))continue;
+        if(button&&!match.unit&&!match.joined&&!button.matches('.wb-fold,.dial-question'))continue;
         const start=match.index+match[0].length-match[1].length;
         if(start<cursor)continue;
         frag??=document.createDocumentFragment();
@@ -128,5 +161,5 @@ G.Typeset=(()=>{
     };
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observe,{once:true});else observe();
   }
-  return {apply,matches};
+  return {apply,matches,sentences};
 })();
