@@ -2863,13 +2863,28 @@ G.Space = (() => {
       if(y-16-h>=top)sp.y=y-16;
       else if(y+16+h<=bottom)sp.y=y+16+h;
     }
-    const todo=$('todo');
     const obstacles=tagBounds.slice();
-    if(todo&&!todo.hidden&&todo.offsetWidth)obstacles.push(todo.getBoundingClientRect());
+    // Entry captions and the permanent title alternate. Account for both,
+    // including tall safe areas and titles wrapping to a second line.
+    for(const node of [$('todo'),$('place-name'),$('play-title')?.parentElement,
+      $('btn-menu'),$('screen-play')?.querySelector('.hud-bag')]){
+      if(node&&!node.hidden&&node.offsetWidth)obstacles.push(node.getBoundingClientRect());
+    }
     const free=b=>b-h>=top&&b<=bottom&&obstacles.every(a=>
       sp.x+hw+6<=a.left||sp.x-hw-6>=a.right||b<=a.top-6||b-h>=a.bottom+6);
     if(!free(sp.y)){
       const candidates=obstacles.flatMap(a=>[a.bottom+h+6,a.top-6]).filter(free);
+      if(!candidates.length){
+        const center=sp.x;
+        for(const a of obstacles){
+          for(const side of [a.left-hw-6,a.right+hw+6]){
+            sp.x=clamp(side,left+hw+8,right-hw-8);
+            if(free(sp.y))break;
+          }
+          if(free(sp.y))break;
+          sp.x=center;
+        }
+      }
       if(candidates.length)sp.y=candidates.sort((a,b)=>Math.abs(a-sp.y)-Math.abs(b-sp.y))[0];
     }
     const min=left-host.left+hw+8,max=right-host.left-hw-8;

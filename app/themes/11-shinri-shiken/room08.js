@@ -17,8 +17,8 @@
   // 응답과 초를 한 열로 묶어 좁은 화면에서도 두 피험자를 나란히 읽는다.
   function record(rows) {
     const column = (word,seconds) => '<td style="padding:5px 2px;vertical-align:top"><span>'+word+'</span><br><b>'+seconds.toFixed(1)+'초</b></td>';
-    return '<table style="width:100%;table-layout:fixed;font-size:15px;line-height:1.4;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums"><thead><tr><th scope="col" style="width:2.2em">번호</th><th scope="col">자극어</th><th scope="col">후키야</th><th scope="col">사이토</th></tr></thead><tbody>'+
-      rows.map(([n,mark,word,f,ft,s,st])=>'<tr style="border-top:1px solid #8a755b66;background:'+(mark?'#9474391c':'transparent')+'"><th scope="row" style="padding:5px 0">'+n+'</th><td style="padding:5px 1px;overflow-wrap:anywhere">'+mark+word+'</td>'+column(f,ft)+column(s,st)+'</tr>').join('')+'</tbody></table>';
+    return '<table class="reaction-grid" style="width:100%;font-size:15px;line-height:1.4;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums"><thead><tr><th scope="col" style="width:2.5em">번호</th><th scope="col">자극어</th><th scope="col">후키야</th><th scope="col">사이토</th></tr></thead><tbody>'+
+      rows.map(([n,mark,word,f,ft,s,st])=>'<tr style="border-top:1px solid #8a755b66;background:'+(mark?'#9474391c':'transparent')+'"><th scope="row" style="padding:5px 0">'+n+'</th><td style="padding:5px 1px">'+mark+word+'</td>'+column(f,ft)+column(s,st)+'</tr>').join('')+'</tbody></table>';
   }
   const fold = (title,contents,open=false) => '<details'+(open?' open':'')+'><summary style="padding:11px 2px;cursor:pointer;font-weight:700;border-top:1px solid #91734b66">'+title+'</summary>'+contents+'</details>';
   function groups() {

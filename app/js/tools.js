@@ -48,6 +48,7 @@ G.Bag = (() => {
     const here = !!(stage.items && stage.items[id]);
     G.UI.modal({
       title: it.model ? it.name : `${it.icon} ${it.name}`,
+      cls: 'bag-detail',
       html: body,
       actions: [
         { label: '가방으로', onClick: () => open() },
