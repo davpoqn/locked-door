@@ -283,11 +283,28 @@ G.Pen = (() => {
 
   function setup() {
     cv = $('pad'); ctx = cv.getContext('2d');
-    cv.addEventListener('pointerdown', (e) => { down = true; last = pt(e); cv.setPointerCapture(e.pointerId); dot(last); });
-    cv.addEventListener('pointermove', (e) => { if (!down) return; const p = pt(e); line(last, p); last = p; });
-    const end = () => { if (down) { down = false; store(); } };
-    cv.addEventListener('pointerup', end);
-    cv.addEventListener('pointercancel', end);
+    let penId=null;
+    cv.addEventListener('pointerdown', e => {
+      if (down || e.button!==0) return;
+      e.preventDefault();
+      penId=e.pointerId; down=true; last=pt(e);
+      try { cv.setPointerCapture(penId); } catch (_) {}
+      dot(last);
+    });
+    const draw = e => {
+      if (e.pointerId!==penId) return;
+      const samples=e.getCoalescedEvents?.();
+      for (const sample of samples?.length?samples:[e]) {
+        const p=pt(sample); line(last,p); last=p;
+      }
+    };
+    cv.addEventListener('pointermove',draw);
+    const end = e => {
+      if(e.pointerId!==penId)return;
+      if(e.type==='pointerup') draw(e);
+      down=false; penId=null; store();
+    };
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(type,end);
     window.addEventListener('resize', () => { if (!cv.hidden) { store(); size_(); restore(); } });
     document.querySelectorAll('#pen-bar [data-color]').forEach((b) => b.onclick = () => {
       color = b.dataset.color; erase = false; mark('[data-color]', b); $('pen-bar').querySelector('[data-pen=erase]').classList.remove('on');

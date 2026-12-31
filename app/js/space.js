@@ -2849,6 +2849,7 @@ G.Space = (() => {
   }
   // Apply the final bounds after shifting a tag away from a face or the
   // reticle. The canvas can extend past its parent while the device rotates.
+  const tagBounds=[];
   function fitFieldTag(el,sp,r,host){
     const hw=Math.ceil(el.offsetWidth/2),h=el.offsetHeight;
     const x=r.left+r.width*.5,y=r.top+r.height*.5;
@@ -2862,9 +2863,19 @@ G.Space = (() => {
       if(y-16-h>=top)sp.y=y-16;
       else if(y+16+h<=bottom)sp.y=y+16+h;
     }
+    const todo=$('todo');
+    const obstacles=tagBounds.slice();
+    if(todo&&!todo.hidden&&todo.offsetWidth)obstacles.push(todo.getBoundingClientRect());
+    const free=b=>b-h>=top&&b<=bottom&&obstacles.every(a=>
+      sp.x+hw+6<=a.left||sp.x-hw-6>=a.right||b<=a.top-6||b-h>=a.bottom+6);
+    if(!free(sp.y)){
+      const candidates=obstacles.flatMap(a=>[a.bottom+h+6,a.top-6]).filter(free);
+      if(candidates.length)sp.y=candidates.sort((a,b)=>Math.abs(a-sp.y)-Math.abs(b-sp.y))[0];
+    }
     const min=left-host.left+hw+8,max=right-host.left-hw-8;
     el.style.left='clamp(calc('+min+'px + env(safe-area-inset-left, 0px)), '+(sp.x-host.left)+'px, calc('+max+'px - env(safe-area-inset-right, 0px)))';
     el.style.top='min('+(sp.y-host.top)+'px, calc('+(bottom-host.top)+'px - env(safe-area-inset-bottom, 0px)))';
+    tagBounds.push(el.getBoundingClientRect());
   }
   function draw(time) {
     if (!room || !renderer) return;
@@ -2909,6 +2920,7 @@ G.Space = (() => {
     if(a?.preview&&phase>=1){G.Contact194.end(a);FP.gesture=null;}
     G.Contact194.draw(a&&phase<1&&a.root?.parent&&(a.preview||!G.UI.blocking())?a:null,renderer,scene,camera,phase);
 
+    tagBounds.length=0;
     const lab = $('obj-label');
     if (lab) {
       const moving=(fp?FP.target:target)?.e;
