@@ -28,14 +28,50 @@
 }
 #modal.lockbox .wb-open .f-drum button>span {line-height:1.5}
 #modal.lockbox .br-desk .br-lines {
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,46px),1fr))
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,44px),1fr));gap:3px
 }
 #modal.lockbox .br-desk .br-lines button {min-height:44px;padding-inline:2px}
 #modal.lockbox.reading-desk .wb-open .br-desk .br-groups {
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))
+  display:flex;flex-wrap:wrap
+}
+#modal.lockbox.reading-desk .wb-open .br-desk {
+  margin:0;padding:2px 4px
+}
+#modal.lockbox.reading-desk .wb-open .br-desk .br-groups button {
+  flex:1 1 max-content;min-width:44px;max-width:100%
+}
+@media (orientation:landscape) and (min-width:510px) and (max-height:540px) {
+  #modal.reading-desk.lockbox .wb-open.wb-illustrated:has(.br-desk) {
+    grid-template-columns:minmax(0,49fr) minmax(0,51fr)
+  }
 }
 #modal.lockbox .br-desk .br-groups button {min-height:44px;padding-inline:2px}
-#modal.lockbox .br-desk .br-chart {touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+/* Each cell is a complete sign with its dot numbers. Reflow whole
+   cells inside each section rather than panning a five-column chart. */
+#modal.lockbox .br-desk .br-chart {
+  max-height:clamp(120px,30vh,280px);overflow:auto;touch-action:pan-y;
+  overscroll-behavior-x:contain
+}
+#modal.lockbox .br-chart table.tenji {display:block}
+#modal.lockbox .br-chart table.tenji tbody {display:flex;flex-wrap:wrap}
+#modal.lockbox .br-chart table.tenji tr {display:contents}
+#modal.lockbox .br-chart table.tenji th {position:static;flex-basis:100%}
+#modal.lockbox .br-chart table.tenji td {
+  box-sizing:border-box;flex:1 0 max-content;min-width:3em;max-width:100%;
+  padding-inline:2px;white-space:nowrap;word-break:keep-all;overflow-wrap:normal
+}
+
+/* The code table is part of the task, including when the longer
+   transcript is folded away on portrait phones. */
+#modal.lockbox.reading-desk .wb-open .wb-file.desk-brief:not(.open) .wb-content:has(.br-desk),
+#modal.lockbox.reading-desk .wb-open .wb-file:not(.open) .wb-content>.br-desk {
+  display:block;max-height:none;overflow:visible
+}
+#modal.lockbox .br-desk summary {
+  display:list-item;box-sizing:border-box;min-height:44px;padding-block:3px
+}
+#modal.lockbox .br-desk .br-legend {margin:0}
+#modal.lockbox .br-desk .br-lines {margin-top:3px}
 
 /* Leave both borders outside the three 34px detents used by the dial.
    Centre enlarged type on the detents even if line height grows. */
@@ -102,4 +138,40 @@
   #modal.lockbox.yr-modal #modal-body:has(.yr-map) {padding-inline:6px}
   #modal.lockbox.yr-modal .yr-map {max-width:100%}
   #modal.lockbox.yr-modal .yr-map button[data-node] {padding-inline:1px}
+}
+
+/* Restoring a statement. A whole fragment and each recorded answer
+   can claim the space they need without wasting a column on short words. */
+#modal.lockbox.reading-desk .wb-open .fw-file:has(>[data-place])>:is(.fw-tabs,.fw-pieces) {
+  display:flex;flex-wrap:wrap;touch-action:pan-y
+}
+#modal.lockbox.reading-desk .wb-open .fw-file:has(>[data-place])>:is(.fw-tabs,.fw-pieces) button {
+  flex:1 1 max-content;min-width:min(100%,4.75em);max-width:100%;
+  box-sizing:border-box;padding:3px 5px;word-break:keep-all;overflow-wrap:normal
+}
+#modal.lockbox.reading-desk .wb-open .fw-file:has(>[data-place])>.fw-tabs {
+  border-top:1px dashed #957955;padding-top:6px
+}
+#modal.lockbox.reading-desk .wb-open .fw-file:has(>[data-place])>.fw-tabs button {
+  min-width:min(100%,5.75em)
+}
+
+/* A phrase on the left must clear the expand marker at enlarged sizes.
+   Let the record keep its share on wider screens. */
+@media (orientation:landscape) and (min-width:510px) {
+  #modal.reading-desk.lockbox #modal-body .wb-open.side-guide:has(.fw-file>[data-place]):has(.wb-summary>.ko-unit) {
+    grid-template-columns:minmax(min(53%,13.75rem),35fr) minmax(0,65fr)
+  }
+}
+
+/* Keep the question and the short instruction legible together even on a
+   short landscape screen. Longer feedback still scrolls independently. */
+@media (orientation:landscape) and (min-width:510px) and (max-height:365px) {
+  #modal.reading-desk.lockbox #modal-body .wb-open.side-guide:has(.br-desk,.fw-file>[data-place])>.wb-instructions {
+    max-height:35vh
+  }
+  #modal.reading-desk.lockbox .wb-open.side-guide:has(.br-desk,.fw-file>[data-place]) .wb-fold,
+  #modal.reading-desk.lockbox .wb-open.side-guide:has(.br-desk,.fw-file>[data-place]) .fw-tip:not(.wb-miss) {
+    margin-block:0;padding-block:1px
+  }
 }

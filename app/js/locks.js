@@ -1,5 +1,5 @@
 // 오답 횟수는 기록만 유지한다. 지난 버전의 대기는 적용하지 않는다.
-// 숫자(digits)·선택(choice) 칸은 위아래로 굴리는 다이얼, 글자(text) 칸은 직접 쓰는 입력칸.
+// 현장 장치가 있으면 입력과 복원을 그 장치 한 곳에서만 처리한다.
 // 진짜 자물쇠(이름에 자물쇠·금고·다이얼·번호)는 위에 자물쇠 그림이 있고 맞으면 걸쇠가 튀어 오른다. 수첩에 적는 추리는 도장 소리.
 window.G = window.G || {};
 
@@ -118,12 +118,12 @@ G.Locks = (() => {
         seed=Math.imul(seed^ch.charCodeAt(0),16777619);
       return ((seed^(seed>>>16))>>>0)%optsOf(i).length;
     };
-    const values=L.labels.map((_,i)=>{
+    const values=mode?[]:L.labels.map((_,i)=>{
       if(!dial)return 0;
       const k=optsOf(i).indexOf((s.hand||s.draft)?.[i]);
       return k<0?null:k;
     });
-    const slots = sheet ? '' : L.labels.map((lab, i) => {
+    const slots = mode ? '' : L.labels.map((lab, i) => {
       if (!dial) return `<label class="lock-slot"><span>${lab}</span><input data-i="${i}" maxlength="1" inputmode="text" autocomplete="off"></label>`;
       const section=L.sections?.find(row=>row.at===i);
       const heading=section?'<strong class="lock-divider">'+esc(section.title)+'</strong>':'';
@@ -136,10 +136,12 @@ G.Locks = (() => {
     }).join('');
 
     const prompt = yellow?.[1] || ((mode||coaching) ? L.prompt.replace(/칸을 누르면 (?:보기|시각|글자|그림 조각|이름)[이가] 바뀐다\.?\s*/g,'').replace(/<br\s*\/?>\s*<small>\s*<\/small>/g,'') : L.prompt);
+    const entry = mode ? '<div class="fw-work"></div>' :
+      `<div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div>`;
     G.UI.modal({
       // A witness or location in the title can itself be one of the choices.
       title: wave?.[0] || yellow?.[0] || (ownerAtOpen?.themeId && G.Guidance?.place ? G.Guidance.place(ownerAtOpen,obj,obj.name) : obj.name),
-      html: wave ? lab.html() : sheet ? G.Yellow.html() : `<p>${prompt}</p><div data-desk-pins>${G.Inquiry.pinned(G.Play.cur)}</div><div class="fw-work" hidden></div><div class="lock-row">${phys ? PADLOCK : ''}<div class="lock-slots${dial ? ' dials' : ''}">${slots}</div></div><p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
+      html: wave ? lab.html() : sheet ? G.Yellow.html() : `<p>${prompt}</p><div data-desk-pins>${G.Inquiry.pinned(G.Play.cur)}</div>${entry}<p class="lock-msg" role="status"></p><p class="lock-tries"></p>${L.feedback ? '<div class="sb-list"></div>' : ''}`,
       desk: { classic },
       actions: [{ label: mode ? '추리 확인' : phys ? '당겨 본다' : '입력', primary: true, keep: true, onClick: () => confirm?.() }],
       close: () => { closed=true; clearTimeout(settle); desk?.dispose(); G.Save.persist(); },
@@ -164,7 +166,7 @@ G.Locks = (() => {
           // probing one option at a time. Keep the two terse tiers unchanged.
           return coaching?.tier===1?normal:(G.Experience?.retry(coaching,normal)??normal);
         }
-        const inputs = [...body.querySelectorAll(dial ? '.dial' : 'input')];
+        const inputs = mode ? [] : [...body.querySelectorAll(dial ? '.dial' : '.lock-slot input')];
         let solved = false;
         const dismissMiss=()=>{
           const stale=body.querySelector('.lock-msg');
@@ -193,7 +195,7 @@ G.Locks = (() => {
           inputs[i].setAttribute('aria-valuetext', display(optsOf(i)[Math.round(m) % n]));
         };
         const setVal = (i, v, snap) => {
-          if(solved)return;
+          if(solved||!current())return;
           const n = optsOf(i).length, k = ((Math.round(v) % n) + n) % n;
           const reel = inputs[i].querySelector('.dial-reel');
           if (snap) { reel.classList.add('snap'); setTimeout(() => reel.classList.remove('snap'), 140); }
@@ -304,7 +306,8 @@ G.Locks = (() => {
         // rejected, a live board is a draft: changing a piece (even to the
         // right one) must not be an oracle. Model-only desks already have
         // their own explicit record button.
-        const liveBoard=mode&&!['study','shadow','rail','rebuild'].includes(mode);
+        const file=mode==='file'&&G.Fieldwork.isRecord?.(ownerAtOpen,L);
+        const liveBoard=mode&&!file&&!['study','shadow','rail','rebuild'].includes(mode);
         const revising=()=>liveBoard&&!!(s.rechecks||s.total||s.wrong);
         if(wave){
           desk=lab.bind(body.querySelector('.wp-sheet'),ownerAtOpen,L,s,actions);
@@ -320,10 +323,11 @@ G.Locks = (() => {
             });
         }else if (mode) {
           const root = body.querySelector('.fw-work');
-          root.hidden = false;
-          body.querySelector('.lock-row').style.display = 'none';
           desk = G.Fieldwork.bind(root,L,s,mode,()=>{
             if(!current()||solved||!root.isConnected)return;
+            // Like the original testimony reels, an edited record must be
+            // deliberately submitted. Completing a row is never a verdict.
+            if(file)return;
             if(revising()&&actions){
               actions.hidden=false;
               const tip=root.querySelector('.fw-tip');
@@ -351,7 +355,7 @@ G.Locks = (() => {
           }
           // A restored full answer may predate direct play. Let its owner
           // explicitly confirm it instead of solving it as a side effect of opening.
-          if(actions)actions.hidden=!desk.read();
+          if(actions&&!file)actions.hidden=!desk.read();
           const keyboard=root.querySelector('[data-classic]');
           if(keyboard)keyboard.onclick = () => {
             if (solved) return;
@@ -445,7 +449,7 @@ G.Locks = (() => {
             }
             const beat=G.Breakthrough.valid(G.Play.cur)&&G.Breakthrough.impact(body,L,phys,scored,obj);
             msg.className = 'lock-msg ok cb-seal'; msg.textContent = phys ? '철컥. 잠금이 풀렸다.' : '✓ 추리를 기록했다.';
-            if (G.FX) { if (phys) G.FX.unlock(lockEl,scored); else G.FX.noted(desk ? body.querySelector('.fw-work') : slotsEl,scored); }
+            if (G.FX) { if (phys&&lockEl) G.FX.unlock(lockEl,scored); else G.FX.noted(desk ? body.querySelector('.fw-work') : slotsEl,scored); }
             // 방을 끝내는 자물쇠가 아니라 서랍·상자를 여는 자물쇠면(then) 효과만 적용한다
 
             const owner = G.Play.cur;

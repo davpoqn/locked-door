@@ -362,7 +362,51 @@ G.Hands=(()=>{
     }
     active.stopVolume=()=>clean.forEach(f=>f());
   }
+  // The guide stays next to the evidence on short screens. Moving the
+  // existing nodes preserves the live verdict, zoom and instrument state.
+  function sideGuide(work,tray){
+    if(!tray||work.classList.contains('side-guide'))return;
+    const top=tray.querySelector(':scope>.fw-top'),tip=tray.querySelector(':scope>.fw-tip');
+    if(!top||!tip)return;
+    const side=document.createElement('div');side.className='wb-instructions';
+    side.append(top,tip);tray.before(side);work.classList.add('side-guide');
+  }
+  // Split-view and browser chrome may leave a short, wide reading pane
+  // before the general workbench grid takes over. Fit the actual pane,
+  // keeping the original diagram, error, measurement and scroll positions.
+  function fitRuler(work){
+    const frame=work.closest('.modal-body'),tray=work.querySelector('.wb-tray');
+    sideGuide(work,tray);
+    const sheet=work.querySelector('.wb-file'),guide=work.querySelector('.wb-instructions');
+    if(!frame||!sheet||!guide||!tray)return;
+    const resets=[];
+    const apply=(el,styles)=>{
+      for(const [k,v] of Object.entries(styles)){
+        const prev=el.style[k];resets.push(()=>{el.style[k]=prev});el.style[k]=v;
+      }
+    };
+    const reset=()=>resets.splice(0).forEach(fn=>fn());
+    function fit(){
+      reset();
+      if(!work.isConnected||getComputedStyle(work).display==='grid')return;
+      const w=work.clientWidth,h=frame.clientHeight;
+      const step=tray.querySelector('.fw-roller button');
+      const minToolWidth=5*(step?.getBoundingClientRect().width||44);
+      if(w<=h||w*.56<minToolWidth||work.scrollHeight<=h)return;
+      const pad=getComputedStyle(frame);
+      apply(work,{display:'grid',height:(h-parseFloat(pad.paddingTop)-parseFloat(pad.paddingBottom))+'px',
+        gridTemplateColumns:'minmax(0,44fr) minmax(0,56fr)',gridTemplateRows:'minmax(0,1fr) auto'});
+      const pane={overflowY:'auto',minWidth:'0',minHeight:'0'};
+      apply(sheet,pane);apply(guide,{...pane,gridArea:'2 / 1',maxHeight:'35vh'});
+      apply(tray,{...pane,gridArea:'1 / 2 / 3 / 3'});
+    }
+    fit();
+    window.addEventListener('resize',fit);
+    active.stopRuler=()=>{window.removeEventListener('resize',fit);reset()};
+  }
   function prepareQuestion(modal,c,prop){
+    const ruler=modal.querySelector('.wb-open[data-tool="scale"]');
+    if(ruler)fitRuler(ruler);
     if(!inWave(c)||!prop?.lock||modal.classList.contains('wave-lab'))return;
     const title=questions[c.themeId.slice(0,2)+'.'+c.n+'.'+prop.lock.id];
     if(!title)return;
@@ -402,11 +446,7 @@ G.Hands=(()=>{
     // same workbench. Paired models own the controls in their tray.
     if(!work.classList.contains('side-guide')&&!work.classList.contains('paired-desk')&&!work.classList.contains('wb-tower')&&
         !work.classList.contains('wb-comparison')&&work.dataset.tool!=='rebuild'){
-      const top=tray.querySelector(':scope>.fw-top'),tip=tray.querySelector(':scope>.fw-tip');
-      if(top&&tip){
-        const side=document.createElement('div');side.className='wb-instructions';
-        side.append(top,tip);tray.before(side);work.classList.add('side-guide');
-      }
+      sideGuide(work,tray);
     }
     const tip=work.querySelector('.fw-tip');
     if(tip)G.Typeset?.apply(tip);
@@ -493,7 +533,7 @@ G.Hands=(()=>{
     active={c,prop,desk,button};
     document.getElementById('modal').classList.add('has-hand');
     // G.UI attaches the notebook before the device is mounted in after().
-    if(desk&&inWave(c))Promise.resolve().then(()=>{
+    if(desk)Promise.resolve().then(()=>{
       if(active?.button===button&&c===G.Play.cur&&button.isConnected)prepareQuestion(document.getElementById('modal'),c,prop);
     });
   }
@@ -518,6 +558,7 @@ G.Hands=(()=>{
     fold(false);
     active?.stopGuide?.();
     active?.stopVolume?.();
+    active?.stopRuler?.();
     if(active)document.getElementById('modal')?.classList.remove('reading-desk','case-volume','case-third');
     active?.button.remove();
     active=null;

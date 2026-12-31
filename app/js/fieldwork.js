@@ -204,7 +204,17 @@ G.Fieldwork = (() => {
   "19.9.date": "splice",
   "19.10.loop": "thread"
 };
-  const modeOf=(c,l)=>c && (G.Recon187?.modeOf(c,l) || G.Studies186?.modeOf(c,l) || plan[c.themeId.slice(0,2)+'.'+c.n+'.'+l.id] || G.Instruments186?.modeOf(c,l));
+  // A written deposition has no mechanical wheel. Only these specific
+  // dossiers use direct transcription, never the lesson or a physical lock.
+  const records=new Set([
+    '05.13.trap','05.15.who','06.7.denzil','06.12.judge',
+    '07.9.report','07.11.uchi','07.12.rokudo','09.4.chester','09.7.reader','09.9.final',
+    '12.0.exit','12.4.fourth','12.9.where','12.12.real','13.11.kuss','13.11.final',
+    '14.5.white','14.12.guest','14.14.who','15.6.poison','17.9.final',
+    '18.9.ch4','18.10.ch5a','18.12.bellmean','18.12.final','19.6.field','19.7.dozo','19.9.name'
+  ]);
+  const isRecord=(c,l)=>l.type==='choice'&&records.has(c.themeId.slice(0,2)+'.'+c.n+'.'+l.id);
+  const modeOf=(c,l)=>c && (G.Recon187?.modeOf(c,l) || G.Studies186?.modeOf(c,l) || plan[c.themeId.slice(0,2)+'.'+c.n+'.'+l.id] || G.Instruments186?.modeOf(c,l) || (isRecord(c,l)?'file':undefined));
   const esc=x=>G.UI.esc(String(x??''));
   const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
   const btn=(label,data='',cls='')=>'<button type="button" '+data+' class="'+cls+'">'+label+'</button>';
@@ -241,6 +251,7 @@ G.Fieldwork = (() => {
       if(!start||start.id!==e.pointerId)return;
       start.el.classList.remove('taking');
       const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('button,[data-node]');
+      if(!moved&&el!==start.el){start=null;cancel();return}
       if(!moved)hit(start.el,'tap');
       else if(el&&root.contains(el))hit(el,'drop',start.el);
       start=null;finish();
@@ -539,6 +550,7 @@ G.Fieldwork = (() => {
     const drawer=tools&&key==='11.4.drawer', tower=tools&&key==='10.6.tsurube';
     const N=L.labels.length, opt=i=>L.slotOptions?.[i]||L.options||[], labels=L.labels;
     const fixed=L.type==='choice';
+    const paper=mode==='file'&&records.has(key)&&fixed;
     const title=L.measure?.title?L.measure.title:N===2&&L.id==='height'?'채광창 높이':({road:'역에서 해안까지',pack:'옷 더미',row:'거리 배치',genko:'원고 다섯 권',draw:'풍경 재구성',order:'소리의 순서',height:'신장 추정',sort:'두 시각의 흔적'})[L.id]||names[mode]||G.Workbench?.title(G.Play?.cur,L)||G.Studio.names[mode]||'사건 기록';
     const validValue=(i,x)=>x!=null&&(fixed?opt(i).includes(x):L.type==='digits'?/^\d$/.test(x):/^[A-Z]$/.test(x));
     let v=Array.from({length:N},(_,i)=>{
@@ -559,7 +571,10 @@ G.Fieldwork = (() => {
     const apparatus=tower?tools.tower(root,state):null;
     const field=root.querySelector('.fw-field'), foot=root.querySelector('.fw-foot');
     const tip=t=>root.querySelector('.fw-tip').textContent=t;
-    const progress=()=>{root.querySelector('.fw-top small').textContent=v.filter(x=>x!==null).length+' / '+N};
+    const progress=()=>{
+      const meter=root.querySelector('.fw-top small');
+      meter.textContent=mode==='scale'?(v.includes(null)?'':'기록함'):v.filter(x=>x!==null).length+' / '+N;
+    };
     // A move can alter several slots or eliminate alternatives. Roll them back together.
     const history=[];
     const snapshot=()=>JSON.stringify([v,state.cross||null]);
@@ -579,7 +594,11 @@ G.Fieldwork = (() => {
     const save=(restoring=false)=>{
       const current=snapshot();
       const rev=++revision;
-      if(ready && onComplete && current!==previous && !v.includes(null)&&!(restoring&&rebuild)){
+      if(ready&&restoring&&!rebuild&&!paper){
+        const confirm=root.closest?.('#modal')?.querySelector('#modal-actions .primary');
+        if(confirm)confirm.hidden=v.includes(null);
+      }
+      if(ready && onComplete && current!==previous && !v.includes(null)&&!restoring&&!paper){
         // Finish drawing the final frame before sealing the answer. Intermediate
         // frames of multi-slot gestures, cancelled drags and old desks never submit.
         queueMicrotask(()=>{if(ready&&rev===revision&&root.isConnected&&snapshot()===current)onComplete()});
@@ -759,7 +778,103 @@ G.Fieldwork = (() => {
         last=i;const val=opt(i)[b.dataset.j];v[i]=action==='tap'&&v[i]===val?null:val;cue();lines();
       },()=>{last=-1;save();draw()},()=>{v=JSON.parse(previous)[0];draw()});
     }
+    // Written testimony uses one active blank, not an all-answers pool.
+    // The visible order is independent of the key. A selection is a draft
+    // until the player explicitly checks the completed record.
+    function testimony(){
+      const pool=Array.from(new Set(opt(active))).sort((a,b)=>a.localeCompare(b,'ko'));
+      const grid='style="grid-template-columns:repeat(auto-fit,minmax(min(100%,8.25em),1fr));gap:5px;touch-action:pan-y"';
+      const keyStyle='style="min-height:44px;line-height:1.4;white-space:normal;touch-action:pan-y"';
+      const title=esc(labels[active]);
+      const filled=v.every(x=>x!==null);
+      const action=root.closest('#modal')?.querySelector('#modal-actions .primary');
+      if(action)action.hidden=!filled;
+      tip(filled?'기록을 눌러 수정하거나 추리를 확인하세요.':'알맞은 조각을 눌러 기록하세요.');
+      const head='<div data-place role="status" style="color:#214c42;font-weight:bold;word-break:keep-all;padding:4px 0">'+
+        (active+1)+'. '+title+'</div>';
+      const pieces=pool.map((x,j)=>btn(esc(x),'data-token="'+j+'" aria-pressed="'+(v[active]===x)+'" '+keyStyle,
+        v[active]===x?'ink now':'')).join('');
+      const rows=seq(N,i=>btn('<small>'+esc(labels[i])+'</small><b>'+esc(v[i]??'—')+'</b>',
+        'data-slot="'+i+'" aria-pressed="'+(active===i)+'" aria-label="'+esc(labels[i]+' · '+(v[i]??'빈칸'))+'" '+keyStyle,
+        (active===i?'now ':'')+(v[i]!=null?'ink':'')));
+      layout(head+'<div class="fw-pieces" role="group" aria-label="'+title+'" '+grid+'>'+pieces+'</div>'+
+        '<div class="fw-tabs" role="group" aria-label="기록 수정" '+grid+'>'+rows+'</div>');
+      const options=field.querySelector('.fw-pieces');
+      const jump=()=>{
+        const first=options.querySelector('[aria-pressed="true"]')||options.firstElementChild;
+        first?.focus({preventScroll:true});
+        const tray=field.closest('.wb-tray');
+        if(tray)tray.scrollTop=0;
+        field.querySelector('[data-place]').scrollIntoView?.({block:'nearest',inline:'nearest'});
+      };
+      const choose=(j,i=active)=>{
+        if(!ready||!options.isConnected||!opt(i).includes(pool[j]))return;
+        const changed=v[i]!==pool[j];
+        if(!changed&&i===active)return;
+        if(changed){
+          const empty=v[i]===null;
+          v[i]=pool[j];active=i;
+          if(empty&&v.includes(null))next();
+          tick();
+        }else active=i;
+        draw();
+        if(!v.includes(null)){
+          field.querySelector('[data-slot="'+i+'"]')?.focus({preventScroll:true});
+          field.querySelector('.fw-tabs')?.scrollIntoView?.({block:'nearest'});
+        }else focusRecord();
+      };
+      focusRecord=jump;
+      const buttons=[...options.children];
+      buttons.forEach((b,j)=>{
+        b.onclick=()=>choose(j);
+        b.onkeydown=e=>{
+          const step={ArrowRight:1,ArrowLeft:-1,ArrowDown:1,ArrowUp:-1}[e.key];
+          if(step){e.preventDefault();buttons[(j+step+buttons.length)%buttons.length].focus()}
+        };
+        // Support the shared 'document' demonstration. A scroll, drag off
+        // the paper or lost capture never counts as selecting a choice.
+        let press=null,suppress=false;
+        b.onpointerdown=e=>{
+          if(!e.isPrimary||e.button!==0)return;
+          cancelPick();
+          suppress=false;press={id:e.pointerId,x:e.clientX,y:e.clientY};
+          cancelPick=()=>{press=null;suppress=true};
+          try{b.setPointerCapture(e.pointerId)}catch{}
+        };
+        b.onpointermove=e=>{
+          if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)suppress=true;
+        };
+        b.onpointercancel=b.onlostpointercapture=e=>{
+          if(press?.id===e.pointerId)cancelPick();
+        };
+        b.onpointerup=e=>{
+          if(press?.id!==e.pointerId)return;
+          const end=document.elementFromPoint(e.clientX,e.clientY);
+          press=null;cancelPick=()=>{};
+          if(b.contains(end))return;
+          suppress=true;
+          const dest=end?.closest('[data-place],[data-slot]');
+          if(dest&&field.contains(dest))choose(j,dest.hasAttribute('data-place')?active:+dest.dataset.slot);
+        };
+        b.addEventListener('click',e=>{
+          if(e.detail&&suppress){e.preventDefault();e.stopImmediatePropagation()}
+        },true);
+      });
+      for(const b of field.querySelectorAll('[data-slot]'))b.onclick=()=>{
+        if(!ready||!options.isConnected)return;
+        active=+b.dataset.slot;draw();focusRecord();
+      };
+    }
+    let focusRecord,cancelPick=()=>{};
+    const stopPicking=()=>cancelPick();
+    const otherContact=e=>{if(!e.isPrimary)cancelPick()};
+    const interruptions=['orientationchange','resize','pagehide','blur'];
+    if(paper){
+      interruptions.forEach(name=>window.addEventListener(name,stopPicking));
+      window.addEventListener('pointerdown',otherContact,true);
+    }
     function dossier(){
+      if(paper)return testimony();
       const shutter=mode==='shutter',pool=opt(active);
       tip(shutter?'손잡이나 화살표로 단서를 가운데 맞춰 고정하세요.':
         '빈칸과 조각을 차례로 누르거나 조각을 끌어 놓으세요.');
@@ -896,7 +1011,10 @@ G.Fieldwork = (() => {
     function scale(){
       const max=N===3?250:10**N-1,min=N===3?100:0;
       let value=v.includes(null)?min:+v.join('');
-      tip('자를 밀어 눈금을 맞추고 기록하세요. 한 칸씩 미세 조정할 수 있습니다.');
+      // Keep one invitation above the ruler. The live tip remains available
+      // for a contradiction instead of repeating the record button's label.
+      tip('');
+      root.querySelector('.fw-top b').textContent='자를 움직이세요.';
       layout('<div class="fw-rule"><div></div></div><input aria-label="측정값" type="range" min="'+min+'" max="'+max+'" value="'+value+'"><div class="fw-roller">'+btn('−','aria-label="한 칸 낮게"')+'<strong></strong>'+btn('＋','aria-label="한 칸 높게"')+'</div>'+btn('눈금 기록','data-set','fw-set'));
       const input=field.querySelector('input');
       if(key==='01.4.height')input.setAttribute('aria-label','추정 신장, 단위 센티미터');
@@ -926,7 +1044,10 @@ G.Fieldwork = (() => {
         steps[0].disabled=value===min;
         steps[1].disabled=value===max;
         marks();
-        field.querySelector('strong').textContent=String(value).padStart(N,'0')+(v.join('')===String(value).padStart(N,'0')?' ✓':'');
+        const unit=key==='01.4.height'?' cm':key==='14.3.sec'?'초':'';
+        const reading=String(value).padStart(N,'0')+unit;
+        input.setAttribute('aria-valuetext',reading);
+        field.querySelector('strong').textContent=reading+(v.join('')===String(value).padStart(N,'0')?' ✓':'');
       };
       const measure=bindRange(sync);
       steps.forEach((b,i)=>b.onclick=()=>measure.move(value+(i?1:-1)));
@@ -1078,7 +1199,7 @@ G.Fieldwork = (() => {
       }
       else G.Studio.render({mode,v,opt,labels,active,set,draw,tip,field,layout,tabs,bindSlots,btn,esc,seq,wire,state,save,bindRange,id:L.id});
       if(key!=='19.5.genko'||c?.st?.seen?.genko)G.VisualEvidence?.decorate(field,G.Play?.cur,L.id,v,active);
-      if(mode!=='rebuild')G.Experience?.field(root,coaching,mode);
+      if(mode!=='rebuild'&&mode!=='scale'&&!paper)G.Experience?.field(root,coaching,mode);
       experiment?.sync(v.slice(),active);progress();lines();
       if(rebuild)controls?.update(v,priorHand(),restoredHand);
     };
@@ -1123,7 +1244,14 @@ G.Fieldwork = (() => {
       undo.disabled=!history.length;
     }
     draw();previous=snapshot();ready=true;
-    const dispose=()=>{ready=false;ruler?.dispose();obs.disconnect();apparatus?.stop();experiment?.dispose();controls?.dispose()};
+    const dispose=()=>{
+      ready=false;ruler?.dispose();obs.disconnect();apparatus?.stop();experiment?.dispose();controls?.dispose();
+      if(paper){
+        cancelPick();
+        interruptions.forEach(name=>window.removeEventListener(name,stopPicking));
+        window.removeEventListener('pointerdown',otherContact,true);
+      }
+    };
     return {read:()=>v.includes(null)?null:v.slice(),dispose,win:()=>{
       delete state.trial187;delete state.priorHand190;
       dispose();root.classList.add('fw-win');root.inert=true;delete state.cross;delete state.model186;delete state.tower186;tip(drawer?'세 글자가 한 줄에 맞았다. 고리가 풀렸다.':tower?'빛과 소리가 그날 밤의 기록과 맞아떨어졌다.':({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
@@ -1311,5 +1439,5 @@ G.Fieldwork = (() => {
         draw(false);
       }});
   }
-  return {modeOf,bind,comparePrint,rubPrint};
+  return {modeOf,isRecord,bind,comparePrint,rubPrint};
 })();

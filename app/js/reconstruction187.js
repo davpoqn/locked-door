@@ -880,6 +880,11 @@ G.Recon187=(()=>{
     const coach=G.Experience?.rehearsal?.(c,k);
     q('.r187-instruction').textContent=coach?.first||instruction;
     const svg=q('svg'),hint=q('.r187-results'),range=q('input'),take=q('[data-ink]'),back=q('[data-unroll]');
+    hint.id='trial-reading-'+k;
+    hint.setAttribute('aria-atomic','true');
+    q('.r187-axes').setAttribute('role','group');
+    q('.r187-axes').setAttribute('aria-label',title);
+    q('.r187-axes').setAttribute('aria-describedby',hint.id);
     const log=document.createElement('details');
     log.className='r187-observed';
     log.innerHTML='<summary>현장 기록 대조</summary><div></div>';
@@ -1011,9 +1016,10 @@ G.Recon187=(()=>{
       draw();
     }
     svg.onpointerdown=e=>{
-      if(!live||touch||slide||e.button!==0)return;
+      if(!live||touch||slide||e.button!==0||e.isPrimary===false)return;
       touch={id:e.pointerId,axis:i,start:p.slice(),model:model(k,p,i,c.st,opt)};
-      svg.setPointerCapture(e.pointerId);move(e);
+      try{svg.setPointerCapture(e.pointerId)}catch{touch=null;return}
+      move(e);
     };
     svg.onpointermove=move;
     svg.onpointerup=e=>{
@@ -1022,13 +1028,18 @@ G.Recon187=(()=>{
       if(touch.out){svg.onpointercancel(e);return}
       const old=touch.start;touch=null;commit(old);
     };
+    function cancelPreview(){
+      if(!live||(!touch&&!slide))return;
+      if(touch){p=touch.start;i=touch.axis;touch=null}
+      if(slide){p=slide.start;slide=null}
+      draw();
+    }
     svg.onlostpointercapture=svg.onpointercancel=e=>{
-      if(!touch||touch.id!==e.pointerId)return;
-      p=touch.start;i=touch.axis;touch=null;draw();
+      if(touch?.id===e.pointerId)cancelPreview();
     };
     if(!device)range.onpointerdown=e=>{
-      if(!live||touch||slide){e.preventDefault();return}
-      slide=p.slice();
+      if(!live||touch||slide||e.isPrimary===false){e.preventDefault();return}
+      slide={start:p.slice(),id:e.pointerId};
     };
     if(!device)range.oninput=()=>{
       if(!live||touch)return;
@@ -1036,17 +1047,33 @@ G.Recon187=(()=>{
       p[i]=+range.value;
       if(slide)draw();else commit(old);
     };
-    if(!device)range.onpointerup=range.onchange=()=>{
-      if(!live||!slide)return;
-      const old=slide;slide=null;commit(old);
+    if(!device)range.onpointerup=e=>{
+      if(!live||!slide||slide.id!==e.pointerId)return;
+      const old=slide.start;slide=null;commit(old);
     };
-    if(!device)range.onpointercancel=()=>{
-      if(!slide)return;
-      p=slide;slide=null;draw();
+    if(!device)range.onlostpointercapture=range.onpointercancel=e=>{
+      if(slide?.id===e.pointerId)cancelPreview();
     };
+    // The browser can resize or suspend the page before dispatching
+    // pointercancel. Never persist the last preview on a later pointerup.
+    const guards=[];
+    function listen(target,type,fn){
+      if(!target?.addEventListener)return;
+      target.addEventListener(type,fn,true);
+      guards.push(()=>target.removeEventListener(type,fn,true));
+    }
+    for(const type of ['orientationchange','pagehide','resize'])listen(window,type,cancelPreview);
+    listen(window,'blur',e=>{if(e.target===window)cancelPreview()});
+    listen(region.ownerDocument,'visibilitychange',cancelPreview);
+    listen(window,'pointerdown',e=>{if(e.isPrimary===false)cancelPreview()});
+    listen(window,'keydown',e=>{
+      if(e.key==='Escape'&&(touch||slide)){
+        e.preventDefault();e.stopImmediatePropagation();cancelPreview();
+      }
+    });
     return {
       sync(){if(!version)draw()},
-      dispose(){live=false;touch=slide=null},
+      dispose(){live=false;touch=slide=null;guards.splice(0).forEach(off=>off())},
       clear(){i=0;p=defaults.slice();touch=slide=null;edits.length=0;delete state.trial187;draw()}
     };
   }
