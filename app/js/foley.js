@@ -1472,10 +1472,14 @@ G.Foley=(()=>{
     if(!c||owner!==c)return;
     // The new desks handle rejection themselves and skip FX.wrong. Only
     // observe a submitted attempt, never the correctness of an input slot.
-    if(study&&attempts!==(c.st?.wrong||0)){
+    if((study||c.themeId==='01-yellow-room')&&attempts!==(c.st?.wrong||0)){
       const prev=attempts;
       attempts=c.st?.wrong||0;
-      if(attempts>prev&&document.querySelector?.('#modal.wave-lab:not([hidden]) .wp-miss'))G.Sound?.play?.('wrong');
+      const miss=study?'#modal.wave-lab:not([hidden]) .wp-miss':'#modal.yr-modal:not([hidden]) .yr-miss';
+      if(attempts>prev&&c===G.Play?.cur&&!document.hidden&&document.querySelector?.(miss)){
+        G.Sound?.play?.('wrong');
+        G.FX?.haptic?.('error')?.catch?.(()=>{});
+      }
     }
     const mode=G.Space.mode,fp=mode==='fp';
     if(fp&&d.pace){

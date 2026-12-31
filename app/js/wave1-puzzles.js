@@ -887,7 +887,8 @@ G.WavePuzzles=(()=>{
     if(k==='plate')m={...m,compared:!!c.st.flags?.['sn.cmp']};
     const restore=s=>{const a=JSON.parse(s);v=clean(a.v);m=a.m||{}};
     if(state.wpPrevious?.to===snapshot())history.push(state.wpPrevious.from);
-    let block=blocked(k,c.st);
+    // An existing routes draft may predate the upstairs-window requirement.
+    let block=k==='exits' && v.some(Boolean) ? false : blocked(k,c.st);
     const rows=k==='trace'&&!block?traceData(c):[];
     if(k==='trace'&&(rows.length!==30||rows.some(r=>!Number.isFinite(r.f))||!traceWords.every(w=>rows.some(r=>r.word===w))))block='진단 기록표가 온전히 펼쳐지지 않았어요. 기록표를 다시 확인해 주세요.';
     q('.wp-question').textContent=question;
