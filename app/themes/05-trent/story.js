@@ -162,7 +162,7 @@ G.registerStory('05-trent', (K) => {
 
   // ───────── 장면들 ─────────
   const SCENES = [
-    { cap: '20세기 초 어느 해 6월, 잉글랜드 남쪽 바닷가 말스톤의 별장 화이트&nbsp;게이블스.', svg: () => page(`
+    { cap: '별장 주인 맨더슨이 헛간 옆에서 숨진 채 발견됐다. 집사는 간밤에 그를 서재에서 봤다고 했다.', svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-dusk)"/>${stars([[110, 90], [330, 150], [560, 70], [760, 140], [980, 80], [1180, 150], [1500, 260]])}
         <circle cx="1410" cy="200" r="200" fill="url(#sb-lamp)" opacity=".3"/><circle cx="1410" cy="200" r="46" fill="#f3e6c4"/>
         <rect y="468" width="1600" height="432" fill="#34405f"/>${[[1300, 500, 160], [1380, 530, 110], [1330, 560, 170], [1420, 595, 90]].map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="4" fill="#f3e6c4" opacity=".45"/>`).join('')}
@@ -176,7 +176,7 @@ G.registerStory('05-trent', (K) => {
         <g filter="url(#sb-cut)"><rect x="150" y="606" width="86" height="58" fill="#33402e"/><path d="M140 608L193 576L246 608Z" fill="#232a22"/></g>
         <path d="M230 900C330 800 520 706 650 650L712 650C620 712 486 800 430 900Z" fill="#b7a789"/>`) },
 
-    { cap: '몇 달 전부터 부부 사이에 찬바람이 불었다.', people: [['맨더슨', '바닷가 별장의 주인'], ['메이블', '맨더슨의 아내'], ['컵플스', '메이블의 고모부이자 내 친구'], ['존 마로', '맨더슨의 영국인 비서']], svg: () => page(`
+    { cap: '맨더슨과 아내 메이블은 몇 달째 사이가 서먹했다.', people: [['맨더슨', '바닷가 별장의 주인'], ['메이블', '맨더슨의 아내'], ['컵플스', '메이블의 고모부이자 내 친구'], ['존 마로', '맨더슨의 영국인 비서']], svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         ${tie(240, 380, 613, 380, '조카')}${tie(613, 380, 987, 380, '부부')}${tie(987, 380, 1360, 380, '비서')}
         ${cam(240, 360, 'cupples', '너새니얼 버턴 컵플스', '메이블의 고모부|트렌트의 오랜 친구', 0.9)}
@@ -186,7 +186,7 @@ G.registerStory('05-trent', (K) => {
         <text x="800" y="338" text-anchor="middle" font-family="Nanum Pen Script" font-size="32" fill="${RED}">왜 차가워졌을까?</text>
         ${dash('M613 612Q987 830 1360 612')}${ask(987, 718, '부인과 비서, 둘은 어떤 사이?', 38)}`, '#e6d9bd') },
 
-    { cap: '별장에 있던 두 사람과 런던에서 온 경감.', people: [['칼빈 버너', '맨더슨의 미국인 비서'], ['마틴', '귀가 밝은 집사'], ['머치', '휴가 중 달려온 경찰 경감']], svg: () => page(`
+    { cap: '집사 마틴과 비서 버너가 있던 별장에 머치 경감이 달려왔다.', people: [['칼빈 버너', '맨더슨의 미국인 비서'], ['마틴', '귀가 밝은 집사'], ['머치', '휴가 중 달려온 경찰 경감']], svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         <path d="M985 220V830" stroke="#b8a57e" stroke-width="4" stroke-dasharray="4 14" stroke-linecap="round"/>
         ${cam(300, 360, 'bunner', '칼빈 버너', '또 한 명의 비서, 미국인|신문사에 소식을 알렸다', 0.9)}
@@ -195,7 +195,7 @@ G.registerStory('05-trent', (K) => {
         ${dash('M690 620V684')}${ask(690, 716, '그런데 아무 소리도 못 들었다?')}
         ${dash('M1290 620V684')}${ask(1290, 716, '떠돌이 강도의 짓일까?')}`, '#e6d9bd') },
 
-    { cap: '일요일 밤 10시, 맨더슨은 비서 마로와 함께 달빛 속으로 차를 몰고 나갔다.', svg: () => page(`
+    { cap: '6월의 어느 일요일 밤 열 시, 잉글랜드 남쪽 해안. 맨더슨은 비서 마로와 함께 별장에서 차를 몰고 나갔다.', svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-night)"/>${stars([[80, 200], [260, 150], [520, 220], [700, 160], [950, 210], [1560, 330]])}
         <circle cx="1330" cy="250" r="300" fill="url(#sb-lamp)" opacity=".35"/><circle cx="1330" cy="250" r="72" fill="#f3e6c4"/>
         <rect y="540" width="1600" height="360" fill="#1c2846"/>${[[1250, 560, 160], [1290, 585, 90], [1230, 610, 200], [1300, 640, 120]].map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="5" fill="#f3e6c4" opacity=".5"/>`).join('')}
@@ -208,9 +208,9 @@ G.registerStory('05-trent', (K) => {
         ${car(900, 812, 1)}
         <g fill="#0a0f1c" filter="url(#sb-cut)">${Array.from({ length: 8 }, (_, i) => `<circle cx="${i * 60}" cy="880" r="46"/>`).join('')}<rect y="870" width="480" height="30"/></g>`) },
 
-    { cap: '밤 열한 시 십오 분, 집사는 서재에서 주인을 봤다고 했다. 잠시 뒤 위층으로 향하는 발소리가 났다.', svg: () => page(library()) },
+    { cap: '밤 열한 시 십오 분, 마틴은 서재에서 주인을 봤다고 했다. 잠시 뒤 위층으로 향하는 발소리를 들었다.', svg: () => page(library()) },
 
-    { cap: '이튿날 아침, 맨더슨은 정원 헛간 옆에서 숨진 채 발견되었다. 아침에 확인한 문들은 안에서 잠겨 있었다.', svg: () => page(`
+    { cap: '이튿날 아침, 맨더슨은 정원 헛간 옆에 쓰러져 있었다. 확인한 문은 모두 안에서 잠겨 있었다.', svg: () => page(`
         <linearGradient id="sb-trent-morn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93a9c8"/><stop offset=".7" stop-color="#e6d6b4"/><stop offset="1" stop-color="#f1e3c0"/></linearGradient>
         <rect width="1600" height="900" fill="url(#sb-trent-morn)"/><circle cx="1380" cy="300" r="260" fill="url(#sb-lamp)" opacity=".5"/>
         ${poplar(380, 600, 330, '#55704a')}${poplar(440, 600, 280, '#55704a')}${poplar(1500, 600, 320, '#55704a')}

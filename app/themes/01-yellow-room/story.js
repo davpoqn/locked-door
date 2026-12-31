@@ -28,7 +28,7 @@ G.registerStory('01-yellow-room', (K) => {
 
   // ───────── 장면들 ─────────
   const SCENES = [
-    { cap: '1892년 가을, 파리 근교 글랑디에&nbsp;성. 숲 끝에 하얀 별채가 있었다.', svg: () => page(`
+    { cap: '노란 방에서 마틸드의 비명이 터졌다. 문은 안에서 잠겨 있었다.', svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-dusk)"/>${[[120, 80], [380, 140], [640, 60], [980, 120], [1260, 70], [1480, 160], [820, 180]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff7dd"/>`).join('')}
         <path d="M1320 120a46 46 0 1 0 30 80a38 38 0 1 1 -30 -80z" fill="#f3e6c4"/>
         <path d="M0 560C200 470 420 450 640 500S1100 540 1600 470V900H0Z" fill="#2b3656"/>${chateau(260, 500, '#25304b')}
@@ -36,7 +36,7 @@ G.registerStory('01-yellow-room', (K) => {
         <path d="M0 900V790C300 760 600 800 820 770C860 765 980 762 1040 760L1090 760C1040 800 900 850 700 900Z" fill="#141c12"/><path d="M1030 760C990 800 880 860 760 900H880C960 860 1060 800 1080 760Z" fill="#b7a789"/>
         <path d="M1600 900V780C1400 790 1250 800 1120 770L1600 760Z" fill="#141c12"/>
         ${[[300, 860], [560, 830], [1180, 850], [1420, 820], [980, 880]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="${i % 2 ? '#c46a2b' : '#d99a3a'}" transform="rotate(${i * 40} ${x} ${y})"/>`).join('')}`) },
-    { cap: '스탕제르송 교수와 딸 마틸드는 별채에서 함께 연구했다. 다르작은 마틸드의 약혼자다.', svg: () => page(`
+    { cap: '마틸드는 아버지의 연구를 도왔다. 곧 다르작과 결혼할 참이었다.', svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         ${tie(420, 380, 800, 380, '부녀')}${tie(800, 380, 1180, 380, '약혼')}
         ${cameo(400, 360, 'prof', '스탕제르송 교수', '늙은 과학자. 별채 실험실의 주인')}
@@ -44,7 +44,7 @@ G.registerStory('01-yellow-room', (K) => {
         ${cameo(1200, 360, 'darzac', '로베르 다르작', '소르본의 교수. 곧 결혼한다')}
         <path d="M800 610Q800 690 640 720" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12" fill="none"/><circle cx="610" cy="730" r="34" fill="${RED}"/><text x="610" y="745" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="40" fill="${PAPER}">?</text>
         <text x="610" y="800" text-anchor="middle" font-family="Nanum Pen Script" font-size="34" fill="${RED}">미국에서 보낸 젊은 시절?</text>`, '#e6d9bd') },
-    { cap: '별채를 돌보는 사람들. 누구나 그 밤 무엇인가를 보았거나 들었다.', svg: () => page(`
+    { cap: '그 밤 교수 곁에는 하인 자크 영감이 있었다.', svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         ${cameo(300, 340, 'jacques', '자크 영감', '오래 일한 늙은 하인', 0.95)}
         ${cameo(700, 340, 'concierge', '베르니에', '성 문지기', 0.85)}${cameo(960, 340, 'concierge2', '베르니에 부인', '문지기의 아내', 0.85)}
@@ -52,9 +52,9 @@ G.registerStory('01-yellow-room', (K) => {
         ${cameo(1330, 340, 'forester', '산지기', '숲을 지키는 사내', 0.95)}
         <path d="M1330 600Q1150 720 960 650" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12" fill="none"/><circle cx="1150" cy="700" r="32" fill="${RED}"/><text x="1150" y="714" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="38" fill="${PAPER}">?</text>
         <text x="1150" y="775" text-anchor="middle" font-family="Nanum Pen Script" font-size="32" fill="${RED}">누구와 사이가 나쁘다?</text>`, '#e6d9bd') },
-    { cap: '자정 무렵, 마틸드는 노란 방에 들어가 문을 잠그고 빗장까지 걸었다.', svg: () => page(interior({ bolt: true,
+    { cap: '1892년 가을, 파리 근교 글랑디에 성. 자정 무렵 마틸드는 별채의 노란 방에 들어가 빗장을 걸었다.', svg: () => page(interior({ bolt: true,
         people: person({ kind: 'man', x: 520, y: 742, h: 300, acc: 'prof' }) + person({ kind: 'man', x: 270, y: 742, h: 270, acc: 'cap' }) + person({ kind: 'woman', x: 900, y: 742, h: 300, pose: 'reach', flip: true }) })) },
-    { cap: '“살려 줘요!” 문밖에 있던 두 사람은 비명 뒤에 총성을 두 번 들었다고 했다.', dark: true, sfx: 'shots', svg: () => page(interior({ dark: true,
+    { cap: '“살려 줘요!” 아버지와 자크 영감은 곧이어 총소리가 두 번 났다고 했다.', dark: true, sfx: 'shots', svg: () => page(interior({ dark: true,
         people: person({ kind: 'man', x: 560, y: 742, h: 300, acc: 'prof', pose: 'shock' }) + person({ kind: 'man', x: 300, y: 742, h: 270, acc: 'cap', pose: 'shock' }),
         fx: burst(1160, 470, 120) + burst(1290, 380, 80) + `<g stroke="#fff4d6" stroke-width="8" fill="none" stroke-linecap="round"><path d="M1000 300l40 30-30 20 40 30"/><path d="M1020 560l-40 20 30 25-40 20"/></g>
           <text x="1110" y="300" font-family="Gowun Batang" font-weight="700" font-size="64" fill="#fff4d6" transform="rotate(-8 1110 300)">탕! 탕!</text>` })) },

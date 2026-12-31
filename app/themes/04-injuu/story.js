@@ -172,7 +172,7 @@ G.registerStory('04-injuu', (K) => {
   // ───────── 장면들 ─────────
   const SCENES = [
     // 1 때와 곳: 해 질 녘 스미다강, 건너편 둑 위의 오야마다 저택(일본관 + 덧지은 서양관), 아즈마바시, 오층탑, 기선
-    { cap: '1927년, 도쿄 아사쿠사. 스미다강 가에 일본관과 서양관이 붙은 저택이 있었다.', svg: () => page(`
+    { cap: '시즈코에게 협박장이 왔다. 그날 밤 집 안에서 한 일이 분 단위로 적혀 있었다.', svg: () => page(`
         <defs><linearGradient id="sb-ij-river" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55607a"/><stop offset=".35" stop-color="#323d48"/><stop offset="1" stop-color="#1b2326"/></linearGradient></defs>
         <rect width="1600" height="900" fill="url(#sb-dusk)"/>${stars(24, 7, 260)}
         <path d="M1420 120a40 40 0 1 0 26 70a33 33 0 1 1 -26 -70z" fill="#f3e6c4"/>
@@ -198,7 +198,7 @@ G.registerStory('04-injuu', (K) => {
         ${willow(-20, 240, -10, 5, '#1c2a20')}`) },
 
     // 2 사람들(1): 사무카와 ― 시즈코 ― 로쿠로
-    { cap: '박물관에서 한 여인이 나를 알아보았다.', people: [['사무카와', '탐정소설을 쓰는 나'], ['오야마다 시즈코', '내 소설의 독자'], ['오야마다 로쿠로', '시즈코의 남편인 사업가']], svg: () => page(`
+    { cap: '도쿄의 박물관에서 내 독자 시즈코를 만났다.', people: [['사무카와', '탐정소설을 쓰는 나'], ['오야마다 시즈코', '내 소설의 독자'], ['오야마다 로쿠로', '시즈코의 남편인 사업가']], svg: () => page(`
         ${paperBg()}
         ${link(330, 330, 800, 330, '애독자')}${link(800, 330, 1270, 330, '부부')}
         ${cam(330, 330, P.samu, '사무카와', '밝은 작풍의 탐정소설가|이 이야기의 ‘나’')}
@@ -217,7 +217,7 @@ G.registerStory('04-injuu', (K) => {
         ${qnote(445, 356, 690, '남편에겐 숨긴 옛일')}`, BG) },
 
     // 4 협박장: 밤, 일본관 침실. 편지는 그녀의 그 밤을 분 단위로 알고 있다
-    { cap: '이듬해 2월에 받았다는 협박장. 그 밤 시즈코의 행적이 분 단위로 적혀 있었다.', dark: true, svg: () => page(`
+    { cap: '처음 만난 건 1927년 가을이었다. 이듬해 2월에 받았다는 편지를 읽고 나는 한 작가를 떠올렸다.', dark: true, svg: () => page(`
         <rect width="1600" height="900" fill="#2a2320"/>
         <rect width="1600" height="100" fill="#4a3a2c"/>${Array.from({ length: 17 }, (_, i) => `<rect x="${i * 100}" y="0" width="5" height="100" fill="#33281e"/>`).join('')}<rect y="96" width="1600" height="22" fill="#2f241b"/>
         <rect y="118" width="1600" height="566" fill="#6a5c48"/>
@@ -242,7 +242,7 @@ G.registerStory('04-injuu', (K) => {
           <text x="1430" y="812" text-anchor="end" font-family="Nanum Pen Script" font-size="44" fill="${RED}">복수자로부터</text></g>`, '#2a2320') },
 
     // 5 천장 위의 소리: 일본관 단면. 아래는 시즈코의 거실, 위는 어두운 천장 속(아무도 그리지 않는다)
-    { cap: '시즈코의 말로는 그날 밤 옷장 위 천장에서 시계 소리가 났다.', svg: () => page(`
+    { cap: '시즈코는 그날 밤 옷장 위 천장에서 시계 소리를 들었다고 했다.', svg: () => page(`
         <defs><linearGradient id="sb-ij-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aabbf"/><stop offset="1" stop-color="#e3d6ba"/></linearGradient></defs>
         <rect width="1600" height="900" fill="url(#sb-ij-day)"/>
         <rect y="812" width="1600" height="88" fill="#5d5346"/>

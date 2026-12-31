@@ -149,7 +149,7 @@ G.registerStory('02-leavenworth', (K) => {
   // ───────── 장면들 ─────────
   const SCENES = [
     // 1. 때와 곳
-    { cap: '1876년 3월, 뉴욕 5번가의 모퉁이. 안쪽으로 유난히 깊은 레번워스&nbsp;저택.', svg: () => page(`
+    { cap: '레번워스 씨가 서재에서 총에 맞아 숨졌다. 서재 문은 잠겨 있었다.', svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-night)"/>${stars(40, 11, 330)}${moon(1440, 92)}
         ${skyline(23, 770, '#1b2440')}
         <rect y="760" width="1600" height="44" fill="#2a2f3f"/><rect y="804" width="1600" height="96" fill="#151a26"/>
@@ -159,7 +159,7 @@ G.registerStory('02-leavenworth', (K) => {
         <g fill="#232838">${Array.from({ length: 22 }, (_, i) => `<rect x="${i * 76 + (i % 2) * 30}" y="${830 + (i % 3) * 22}" width="40" height="6" rx="3"/>`).join('')}</g>`) },
 
     // 2. 사람들(1) — 고인과 두 조카딸
-    { cap: '레번워스 씨와 두 조카딸이 사는 집이다.', people: [['레번워스', '두 사촌을 돌보는 삼촌'], ['메리', '금발의 조카딸'], ['엘리너', '말수가 적은 메리의 사촌']], svg: () => page(`
+    { cap: '두 조카딸은 이 저택에서 삼촌과 함께 살았다.', people: [['레번워스', '두 사촌을 돌보는 삼촌'], ['메리', '금발의 조카딸'], ['엘리너', '말수가 적은 메리의 사촌']], svg: () => page(`
         <rect width="1600" height="900" fill="${BG}"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         ${tie(800, 300, 330, 370, '조카')}${tie(800, 300, 1270, 370, '조카')}
         ${cam(800, 290, 'horatio', '호레이쇼 레번워스', '부호. 중국에 관한 책을 쓰는 중', 1.05)}
@@ -169,7 +169,7 @@ G.registerStory('02-leavenworth', (K) => {
         ${qmark(800, 728, '두 사촌 사이엔 말 못 할 무엇이?')}`, BG) },
 
     // 3. 사람들(2) — 집안 사람들과 그 밤의 손님
-    { cap: '그날 밤, 낯선 신사 하나가 명함을 내밀었다.', people: [['하웰', '주인의 글을 받아쓰는 비서'], ['한나', '두 조카딸의 시중을 드는 하녀'], ['토머스', '문단속을 맡은 집사'], ['로빈스', '명함을 남긴 손님']], svg: () => page(`
+    { cap: '그날 밤, 로빈스라는 낯선 신사가 명함을 남겼다.', people: [['하웰', '주인의 글을 받아쓰는 비서'], ['한나', '두 조카딸의 시중을 드는 하녀'], ['토머스', '문단속을 맡은 집사'], ['로빈스', '명함을 남긴 손님']], svg: () => page(`
         <rect width="1600" height="900" fill="${BG}"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         <g font-family="Nanum Pen Script" font-size="40" fill="${INK}" text-anchor="middle"><text x="560" y="186">이 집에 사는 사람들</text><text x="1310" y="186">그 밤의 손님</text></g>
         <path d="M150 204H970M1170 204H1450" stroke="${INK}" stroke-width="3"/><path d="M150 204v18M970 204v18M1170 204v18M1450 204v18" stroke="${INK}" stroke-width="3"/>
@@ -182,7 +182,7 @@ G.registerStory('02-leavenworth', (K) => {
         ${qmark(1170, 742, '누구를 만나러 왔을까?')}`, BG) },
 
     // 4. 그 밤(1) — 서재의 가스등 아래
-    { cap: '3월 4일 밤, 주인은 늘 그렇듯 2층 서재에서 늦도록 글을 쓰고 있었다.', svg: () => page(library({ n: 4,
+    { cap: '1876년 3월 4일 밤, 뉴욕 5번가. 레번워스 씨는 늘 그렇듯 2층 서재에서 늦도록 글을 썼다.', svg: () => page(library({ n: 4,
         back: `${nightWin(540, 300, 130, 250)}${mantel(196, 750, 210, true)}${clockFace(300, 512, 26, 10, 30)}${bookcase(1270, 290, 160, 460, 7)}`,
         people: `${gasolier(800, 200, 380, true)}${armchair(1130, 750, 300, true)}${seated(1130, 750, 300, true)}
           ${table(470, 1050, 618)}
@@ -193,7 +193,7 @@ G.registerStory('02-leavenworth', (K) => {
             <rect x="976" y="604" width="26" height="14" fill="#1c1c1f"/><rect x="1010" y="613" width="44" height="5" fill="#eee5cd"/></g>` })) },
 
     // 5. 그 밤(2) — 한 지붕 아래, 아무도 듣지 못했다
-    { cap: '그날 밤 총소리를 들었다는 사람은 그 집에 하나도 없었다.', svg: () => page(`
+    { cap: '간밤에 총소리를 들었다는 사람은 집 안에 한 명도 없었다.', svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-night)"/>${stars(30, 41, 140)}${moon(170, 70)}
         <rect y="790" width="1600" height="110" fill="#141a26"/>
         <g filter="url(#sb-cut)" fill="#241a15"><rect x="420" y="70" width="44" height="60"/><rect x="1150" y="66" width="44" height="64"/></g>
@@ -215,7 +215,7 @@ G.registerStory('02-leavenworth', (K) => {
         <g font-family="Nanum Pen Script" font-size="34" fill="${PAPER}"><text x="1316" y="226">꼭대기층</text><text x="1316" y="262">하녀들</text><text x="1316" y="356">3층</text><text x="1316" y="392">조카딸과 비서</text><text x="1316" y="524">2층 서재</text><text x="1316" y="700">1층</text></g>`) },
 
     // 6. 그날 아침 — 부순 서재 문
-    { cap: '아침 8시, 잠긴 서재 문을 부수자 주인은 탁자에 엎드려 숨져 있었다.', dark: true, sfx: 'thud', svg: () => page(library({ n: 6,
+    { cap: '아침 여덟 시, 비서와 집사가 서재 문을 부쉈다. 레번워스 씨는 탁자에 엎드려 있었다.', dark: true, sfx: 'thud', svg: () => page(library({ n: 6,
         sky: '#151826',
         back: `<rect x="150" y="200" width="560" height="550" fill="${HALL}"/><rect x="150" y="604" width="560" height="146" fill="${WALNUT_D}"/>
           <path d="M150 200H560L300 750H150Z" fill="#cfd6e6" opacity=".12"/>

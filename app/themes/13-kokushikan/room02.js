@@ -49,7 +49,8 @@ G.registerRoom('13-kokushikan', 2, {
       actions: [{ label: '하타타로에게 노란 필터를 빌린다', if: 'has:smemo&!got_yfilter', give: 'yfilter', say: '"노랗게 보이는 게 필요하시다고요? 별난 탐정이시군." 하타타로가 필터를 건넸다.' }] },
     { model: 'twin-shutter-window', at: [0, 4.0], rot: 90, deco: true },
     { model: 'twin-shutter-window', at: [0, 9.0], rot: 90, deco: true },
-    { id: 'butler', model: 'common:person', at: [5.2, 7.2], rot: 120,
+    // 아치 왼편에 비켜 서서 큰 홀에서 대계단으로 이어지는 융단을 비워 둔다.
+    { id: 'butler', model: 'common:person', at: [6.15, 5.44], rot: 120,
       opts: { top: 'jacket', topColor: '#1c1c20', bottom: 'pants', bottomColor: '#1c1c20', hair: 'short', hairColor: '#cfcfcf', height: 1.62 },
       name: '늙은 집사',
       look: '집사가 등불을 가리켰다. “갑옷은 일곱 시에 계단 발치, 여덟 시 넘어 회랑 그림 앞에 있었지요. 왼쪽은 미사, 오른쪽은 땅 그림입니다. 계단은 다닐 만했어요. 손질하는 에키스케는 밤새 부인을 간호했고요. 신사이 님 분부로 밤에는 계단 밑 등만 켭니다.”',

@@ -851,6 +851,7 @@ G.Space = (() => {
         '10.1':[9.85,7.04,-2.8798,-0.0873],
         '10.7':[4.58,3.88,2.07,-.16],
         '11.9':[2.7,2.56,0.2094,-0.2094],
+        '13.2':[2.75,11.6,-.795,-.062],
         '15.1':[8.1,0.9,-2.0769,-0.1047],
         '17.3':[.59,5.16,-.8552,-.2793],
         '17.7':[6,2.9,-1.79,-.16],
@@ -863,6 +864,23 @@ G.Space = (() => {
       const fresh=introView&&!okAt(st.fpx,st.fpz)&&!Number.isFinite(st.yaw)
         &&Array.isArray(rm.start)&&Math.hypot(st.px-rm.start[0],st.py-rm.start[1])<.02;
       if(fresh)sp=introView.slice(0,2);
+      // A save at the butler's new mark would otherwise fall back to the
+      // foyer entrance. Restore on the same side, never through the arch wall.
+      if(rm.theme==='13-kokushikan'&&G.Play.cur?.n===2&&Number.isFinite(st.fpx)&&Number.isFinite(st.fpz)){
+        const actor=entries.find(e=>e.id==='butler'&&e.visible&&e.foot);
+        if(actor){
+          const x=st.fpx,z=st.fpz,a=actor.group.position,dx=x-a.x,dz=z-a.z,r=Math.hypot(dx,dz);
+          const overlap=hitsRect(x,z,RADIUS,actor.foot),yaw=Number.isFinite(st.yaw)?st.yaw:0;
+          // Leave ordinary resumes alone, including a player looking away.
+          // A face filling the lens gets one clear step of talking distance.
+          if(overlap||(r<.9&&dx*Math.sin(yaw)+dz*Math.cos(yaw)>.86*r)){
+            const u=a.x+1.55*(r>.01?dx/r:Math.sin(yaw)),v=a.z+1.55*(r>.01?dz/r:Math.cos(yaw));
+            if(okAt(u,v)&&clearLine(x,z,u,v,overlap?solids.filter(e=>e!==actor):solids)){
+              sp=[u,v];st.fieldZoom=1;
+            }
+          }
+        }
+      }
       if (blocked(sp[0], sp[1])) sp = freeNear(sp[0], sp[1]) || sp;
       // 조감 기본 방은 1인칭 눈높이를 따로 정하지 않았다: 천장이 낮은 다락·천장 위(1.6~1.9 m)는 몸을 숙인 눈높이로
       if(!G.Hero3D?.modelOf(sexOf()))G.Hero3D?.load(sexOf());
@@ -1595,12 +1613,19 @@ G.Space = (() => {
     roomG.updateMatrixWorld(true);
     const inv = roomG.matrixWorld.clone().invert();
     const bb = new THREE.Box3(), local = new THREE.Matrix4();
+    // The two quarter-turn stairs have walkable floor inside the curve.
+    // Keep the full visual box for picking, but collide with the actual
+    // floor-supported treads and newel post, including the mirrored flight.
+    const steps=room.theme==='13-kokushikan'&&e.p.model==='horseshoe-stair-leg'?[]:null;
     e.group.traverse((m) => {
       if (!m.isMesh || m.userData.hull || m.userData.noMeasure) return;
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       // Compute the box once in room axes. Reboxing the world AABB after rotation inflates the collision hull.
-      bb.union(m.geometry.boundingBox.clone().applyMatrix4(local.multiplyMatrices(inv,m.matrixWorld)));
+      const part=m.geometry.boundingBox.clone().applyMatrix4(local.multiplyMatrices(inv,m.matrixWorld));
+      bb.union(part);
+      if(steps&&part.min.y<.02&&part.max.y>.08)steps.push({box:part,visible:true});
     });
+    if(steps)e.walkParts=steps.length?steps:null;
     e.box = bb;
     e.wbox = bb.clone().applyMatrix4(roomG.matrixWorld);   // 가림 판정용(월드 좌표)
     releaseFade(e.group);
@@ -1763,7 +1788,10 @@ G.Space = (() => {
       e.visible = (!p.if || cond(p.if)) && !(p.take && st.flags['got_' + p.take]);
       if (e.visible) buildEntry(e);
       e.group.visible = e.visible;
-      if (e.visible && e.solid) solids.push(e);
+      if (e.visible && e.solid) {
+        if(e.walkParts)solids.push(...e.walkParts);
+        else solids.push(e);
+      }
     });
     // A Yellow Room witness may share a door or desk's investigation ID
     // but stands beside it. Reserve their actual position, including while

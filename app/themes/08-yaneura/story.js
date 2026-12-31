@@ -370,7 +370,7 @@ G.registerStory('08-yaneura', (K) => {
 
   // ───────── 장면들 ─────────
   const SCENES = [
-    { cap: '1925년 봄, 도쿄. 갓 지은 2층 목조 하숙, 도에이칸.', svg: () => page(`
+    { cap: '하숙집 벽장에서 자던 사부로가 눈을 떴다. 머리 위에서 천장판이 들썩였다.', svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-dusk)"/>${stars(16, 5, 30, 260)}
         <path d="M1240 160a44 44 0 1 0 30 78a36 36 0 1 1 -30 -78z" fill="#f3e6c4"/>
         <g filter="url(#sb-cut)" fill="#2e3550"><path d="M0 640V560L60 530L140 560V520L220 500L260 520V640Z"/><path d="M1340 640V540L1400 510L1470 540V500L1560 480L1600 500V640Z"/><path d="M1520 500V300h14v200ZM1500 300L1527 270L1554 300Z"/></g>
@@ -379,7 +379,7 @@ G.registerStory('08-yaneura', (K) => {
         ${fence(30, 210)}${fence(1360, 210)}${sakura(120, 470, 1, 3)}${pole(1460, 260)}
         <rect y="770" width="1600" height="130" fill="#2a221c"/><path d="M0 800H1600V900H0Z" fill="#352c24"/>${petals(24, 7, 0, 700, 560, 880)}
         ${kimonoW({ x: 470, y: 852, h: 200, obi: '#8e3a2a' })}${kimono({ x: 1180, y: 862, h: 230, hair: 'student', hakama: '#2e2a36', cape: true, flip: true })}`) },
-    { cap: '사부로에게도 한 가지 즐거움이 생겼다.', people: [['고다 사부로', '쉽게 싫증을 내는 청년'], ['아케치 고고로', '범죄 이야기를 들려주는 친구']], svg: () => page(`
+    { cap: '뭐든 금세 싫증을 내는 사부로도 친구 아케치의 범죄 이야기는 즐겨 들었다.', people: [['고다 사부로', '쉽게 싫증을 내는 청년'], ['아케치 고고로', '범죄 이야기를 들려주는 친구']], svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         ${tie(630, 400, 970, 400, '카페 친구')}
         <path d="M1212 430Q1300 440 1388 462" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12" fill="none"/>${qmark(1420, 470)}${pen(1420, 548, '무엇을 하는 사람일까?')}
@@ -388,7 +388,7 @@ G.registerStory('08-yaneura', (K) => {
         <g filter="url(#sb-cut)">${[['오락 백과전서', '#2d3a55', 0], ['탐정소설', '#8e3a2a', 8], ['범죄학', '#5a4330', -6]].map(([t, c, dx], i) => `<rect x="${110 + dx}" y="${780 - i * 52}" width="250" height="48" rx="4" fill="${c}"/><text x="${235 + dx}" y="${813 - i * 52}" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="24" fill="${PAPER}">${t}</text>`).join('')}</g>
         <g filter="url(#sb-cut)"><rect x="1250" y="742" width="230" height="78" rx="6" fill="${PAPER}" stroke="${RED}" stroke-width="4"/></g><text x="1365" y="792" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="26" fill="${RED}">카페 시라우메</text>
         <g filter="url(#sb-cut)"><ellipse cx="1160" cy="806" rx="48" ry="10" fill="#f6f1e6" stroke="#b9b1a0" stroke-width="2"/><path d="M1132 768h56l-6 34h-44Z" fill="#f6f1e6" stroke="#b9b1a0" stroke-width="2"/></g>`, '#e6d9bd') },
-    { cap: '정원을 둘러싼 하숙방마다 주인이 달랐다.', people: [['엔도', '말이 많은 옆방의 치과 조수'], ['기타무라', '엔도와 고향이 같은 회사원'], ['오키미', '아침상을 나르는 하녀'], ['스기모토와 지요코', '야구 선수와 미술 학생']], svg: () => page(`
+    { cap: '정원을 둘러싼 방에 누가 살았을까?', people: [['엔도', '말이 많은 옆방의 치과 조수'], ['기타무라', '엔도와 고향이 같은 회사원'], ['오키미', '아침상을 나르는 하녀'], ['스기모토와 지요코', '야구 선수와 미술 학생']], svg: () => page(`
         <rect width="1600" height="900" fill="#e6d9bd"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         <path d="M1150 318Q1250 196 1350 318" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12" fill="none"/>${qmark(1250, 258, 30)}${pen(1250, 200, '복도의 소문은 참일까?')}
         ${tie(286, 410, 414, 410, '옆방')}
@@ -401,9 +401,9 @@ G.registerStory('08-yaneura', (K) => {
         <g stroke="#5a4330" stroke-width="3">${[0, 1, 2, 3, 4, 5].map((k) => `<path d="M${664 + k * 54.4} 694v32M${664 + k * 54.4} 808v32"/>`).join('')}<path d="M610 767h54M936 767h54"/></g>
         <circle cx="720" cy="752" r="16" fill="#45573d"/><rect x="890" y="776" width="12" height="20" fill="#9c9a92"/><path d="M884 778h24l-12-10Z" fill="#9c9a92"/>
         <text x="800" y="776" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="24" fill="${PAPER}">정원</text>`, '#e6d9bd') },
-    { cap: '카페에서 들은 아케치의 범죄 이야기. 그 뒤 사부로는 ‘범죄 흉내’에 빠졌다.', svg: () => page(cafe()) },
-    { cap: '4월 16일 아침, 벽장 위 칸에서 자던 사부로의 머리 위 천장판이 들썩였다.', sfx: 'thud', svg: () => page(closetRoom()) },
-    { cap: '판 한 장 너머로 아침 햇살이 들었다. 저 길은 어느 방까지 이어질까?', svg: () => page(atticDay()) },
+    { cap: '카페에서 아케치의 이야기를 듣고부터 사부로는 혼자 범죄 흉내를 내기 시작했다.', svg: () => page(cafe()) },
+    { cap: '1925년 4월 16일 아침, 도쿄의 하숙집 도에이칸. 벽장 위 칸에서 눈을 뜬 사부로가 머리 위의 판을 밀어 보았다.', sfx: 'thud', svg: () => page(closetRoom()) },
+    { cap: '천장 너머로 햇살이 비쳤다. 저 위로 기어가면 어디까지 갈 수 있을까?', svg: () => page(atticDay()) },
     { cap: '밤마다 그는 천장판 틈으로 남의 방을 내려다보았다. 아직 누구와도 눈이 마주치지 않았다.', dark: true, svg: () => page(nightSection()) },
     { cap: '아사쿠사의 골목과 벽장 천장에, 이상한 것들이 남아 있었다.', svg: () => page(clues(), '#e6d9bd') },
     { cap: '', svg: () => page(`

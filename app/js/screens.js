@@ -238,7 +238,7 @@ G.UI = (() => {
       queued = false;
       if (!body.offsetParent) return;
       // 설정 화면은 종이 줄이 없는 묶음 칸이라 맞추지 않는다(앞 창이 남긴 여백만 지운다)
-      if (body.closest('.modal.settings,.modal.return-case')) { for (const c of body.children) c.style.marginTop = ''; return; }
+      if (body.closest('.modal.settings,.modal.return-case,.modal.taste-result')) { for (const c of body.children) c.style.marginTop = ''; return; }
       const cs = getComputedStyle(body), rule = parseFloat(cs.lineHeight), pad = parseFloat(cs.paddingTop) || 0;
       if (!(rule > 4)) return;
       for (const c of body.children) {
@@ -732,12 +732,24 @@ G.Screens = (() => {
     const backLabel=initial?'‹ 서재로':fromRecord?'‹ 기록으로':'‹ 책장으로';
     const note=initial?'별이 적을수록 쉬워요.':limit===1?'새 책을 한 권 고를 수 있어요.':'최대 '+limit+'권까지 고를 수 있어요. 남은 선택권은 다음에 써도 돼요.';
     let scroll=0, focusIndex=list.findIndex(t=>t.id===pre);
-    function toggle(t, tick) {
+    // The list, a book detail and the reading test share one unsaved selection.
+    const taste=G.BookTaste?.create({
+      list,sel,limit,mark,detail,
+      leave:()=>{
+        grid();
+        $('modal-body').querySelector('[data-taste]')?.focus({preventScroll:true});
+      }
+    });
+    function mark(t) {
       if (sel.has(t.id)) sel.delete(t.id);
+      else if (!G.Themes.locked(t.id)) {G.UI.toast('이미 읽을 수 있는 책이에요.');return false;}
       else if (sel.size < limit) sel.add(t.id);
-      else return G.UI.toast('먼저 체크한 책을 한 권 해제해 주세요.');
+      else {G.UI.toast('먼저 체크한 책을 한 권 해제해 주세요.');return false;}
       G.FX?.tick();
-      if (!tick) return grid();
+      return true;
+    }
+    function toggle(t, tick) {
+      if(!mark(t))return;
       // 목록에서는 누른 책만 갱신해 스크롤과 키보드 초점을 그대로 둔다.
       tick.setAttribute('aria-pressed', String(sel.has(t.id)));
       $('modal-title').textContent = heading();
@@ -745,12 +757,12 @@ G.Screens = (() => {
       next.textContent = nextLabel();
       next.disabled = !ready();
     }
-    function detail(t) {
-      G.UI.modal({ title:t.title, cls:'book-choice',back:grid,
+    function detail(t,back=grid) {
+      G.UI.modal({ title:t.title, cls:'book-choice',back,
         html:G.Bindings.synopsis(t),
-        actions:[{label:'‹ 목록',onClick:grid},
-          {label:'삽화로 보기', onClick:()=>G.Storybook.open(t.id,()=>detail(t),{again:true,preview:true})},
-          {label:sel.has(t.id)?'선택 해제':'선택하기',primary:true,keep:true,onClick:()=>toggle(t)}] });
+        actions:[{label:back===grid?'‹ 목록':'‹ 추천',onClick:back},
+          {label:'삽화로 보기', onClick:()=>G.Storybook.open(t.id,()=>detail(t,back),{again:true,preview:true})},
+          {label:sel.has(t.id)?'선택 해제':'선택하기',primary:true,keep:true,onClick:()=>{if(mark(t))back();}}] });
     }
     function confirm() {
       if(!ready())return;
@@ -779,11 +791,14 @@ G.Screens = (() => {
       $('toast').hidden = true;
       const cancel=initial ? ()=>G.Library3D.returnStudy() : null;
       G.UI.modal({title:heading(),cls:'book-choice book-picker',back:cancel,
-        html:'<div class="binding-list"><p class="book-note"><span>표지를 눌러 읽고 왼쪽 위 원으로 골라요.</span> <span>'+note+'</span></p><div class="pick-books">'+
+        html:'<div class="binding-list"><div class="pick-intro"><p class="book-note"><span>표지를 눌러 읽고 왼쪽 위 원으로 골라요.</span> <span>'+note+'</span></p>'+
+          (taste?.entry()||'')+'</div><div class="pick-books">'+
           list.map((t,i)=>G.Bindings.card(t,i,sel.has(t.id))).join('')+'</div></div>',
         actions:[{label:backLabel,onClick:cancel},{label:nextLabel(),primary:true,onClick:confirm}],
         after:body=>{
           $('modal-actions').querySelector('.primary').disabled=!ready();
+          const test=body.querySelector('[data-taste]');
+          if(test)test.onclick=()=>{scroll=body.scrollTop;taste.open();};
           body.scrollTop=scroll;
           if(focusIndex>=0){
             body.querySelector('[data-read="'+focusIndex+'"]')?.scrollIntoView({block:'center'});
@@ -796,7 +811,15 @@ G.Screens = (() => {
           });
         }});
     }
-    grid();
+    // Consume only the invitation, before the first answer. Closing the
+    // app mid-question must not repeat the offer or claim any books.
+    const profile=G.Save.data;
+    if(initial&&limit===3&&taste&&!profile.bookTasteSeen&&
+       !Object.values(profile.shelvesV2||{}).some(ids=>Array.isArray(ids)&&ids.length)){
+      profile.bookTasteSeen=true;
+      G.Save.persist();
+      taste.open();
+    }else grid();
   }
 
 

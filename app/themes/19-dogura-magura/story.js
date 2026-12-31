@@ -239,7 +239,7 @@ G.registerStory('19-dogura-magura', (K) => {
   // ───────── 장면들 ─────────
   const SCENES = [
     // 1. 때와 곳 — 소나무 숲 속의 정신병과 본관과 병동, 불 켜진 창 하나
-    { cap: '다이쇼 15년 가을, 후쿠오카. 규슈 제국대학 정신병과의 깊은 밤.', dark: true, svg: () => page(`
+    { cap: '낯선 병실 바닥에서 눈을 떴다. 아무리 애를 써도 내 이름이 떠오르지 않았다.', dark: true, svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-night)"/>${stars(46, 7, 300)}
         <circle cx="1250" cy="210" r="170" fill="url(#sb-lamp)" opacity=".22"/><path d="M1250 160a52 52 0 1 0 36 90a44 44 0 1 1 -36 -90z" fill="${MOON}"/>
         <path d="M1110 262q50 -30 120 -10q60 -30 130 -2q40 2 70 22H1100z" fill="#24304d"/><path d="M1180 196q40 -18 90 -4q30 -10 60 4z" fill="#24304d" opacity=".85"/>
@@ -255,10 +255,10 @@ G.registerStory('19-dogura-magura', (K) => {
         ${pine(70, 900, 1.55, '#080c0a', 7)}${pine(1540, 900, 1.45, '#080c0a', 11)}`) },
 
     // 2. 깨어남 — 맨 전구 아래 대자로 누운 나, 복도 끝에서 밀려오는 괘종 소리
-    { cap: '“…………부우우――웅………” 그 소리에 눈을 떴다. 내 이름이 떠오르지 않는다.', dark: true, sfx: 'thud', svg: () => page(cellTop(), '#0d0d10') },
+    { cap: '“…………부우우――웅………” 1926년 가을, 후쿠오카의 대학 병원에 종소리가 울렸다.', dark: true, sfx: 'thud', svg: () => page(cellTop(), '#0d0d10') },
 
     // 3. 사람들(1) — 두 박사와 이름 없는 나
-    { cap: '두 의사 중 한 사람이 나를 찾아왔다.', people: [['와카바야시', '내 앞에 선 법의학 교수'], ['마사키', '한 달 전 죽었다는 정신의학 교수']], svg: () => page(sheet(`
+    { cap: '내 앞에 선 와카바야시 교수는 내 이름을 알면서도 가르쳐 주지 않았다.', people: [['와카바야시', '내 앞에 선 법의학 교수'], ['마사키', '한 달 전 죽었다는 정신의학 교수']], svg: () => page(sheet(`
         ${tie(330, 330, 1270, 330, '?', true, RED)}${tie(330, 330, 800, 520, '?', true, RED)}
         <text x="800" y="290" text-anchor="middle" font-family="Nanum Pen Script" font-size="38" fill="${RED}">친구일까, 맞수일까?</text>
         ${cam(330, 330, 'waka', '와카바야시 교타로', '법의학 교수이자|의학부장')}
@@ -267,7 +267,7 @@ G.registerStory('19-dogura-magura', (K) => {
         ${dash('M565 448V610')}${qmark(540, 645, '법의학 교수가|왜 나를 찾아왔을까?', 36)}`)) },
 
     // 4. 사람들(2) — 메이노하마의 구레 집안
-    { cap: '구레 집안에 혼례를 앞둔 두 사람이 있었다.', people: [['구레 이치로', '혼례 전날 신부 곁에 있던 청년'], ['모요코', '이치로의 사촌이자 약혼녀'], ['지요코', '두 해 전 숨진 이치로의 어머니']], svg: () => page(sheet(`
+    { cap: '이치로와 모요코는 혼례를 앞두고 있었다.', people: [['구레 이치로', '혼례 전날 신부 곁에 있던 청년'], ['모요코', '이치로의 사촌이자 약혼녀'], ['지요코', '두 해 전 숨진 이치로의 어머니']], svg: () => page(sheet(`
         ${tie(330, 340, 800, 340, '모자')}${tie(800, 340, 1270, 340, '정혼')}
         ${cam(330, 340, 'chiyoko', '지요코', '이치로의 어머니.|두 해 전 숨진 채 발견')}
         ${cam(800, 340, 'ichiro', '구레 이치로', '혼례 전날 밤|신부 곁에 있던 청년')}
@@ -294,7 +294,7 @@ G.registerStory('19-dogura-magura', (K) => {
         <g stroke="#c9d3e0" stroke-width="1.6" opacity=".28">${R(31, 150, (r) => { const x = r() * 1700, y = r() * 900; return `<path d="M${f(x)} ${f(y)}l-10 40"/>`; })}</g>`) },
 
     // 6. 그날(2) — 형상 없는 색면 여섯과 끝없이 이어지는 흰 종이
-    { cap: '두 해 전 숨진 이치로의 어머니 지요코. 두 여인의 기록에 같은 두루마리가 등장한다.', dark: true, svg: () => page(`
+    { cap: '이치로의 어머니 지요코는 두 해 전에 숨졌다. 두 여인의 기록에 같은 두루마리가 등장한다.', dark: true, svg: () => page(`
         <radialGradient id="sb-dm-dream" cx=".55" cy=".6" r=".8"><stop offset="0" stop-color="#3a2a40"/><stop offset="1" stop-color="#100b14"/></radialGradient>
         <rect width="1600" height="900" fill="url(#sb-dm-dream)"/><circle cx="760" cy="540" r="560" fill="url(#sb-lamp)" opacity=".16"/>
         ${R(41, 26, (r) => `<rect x="${f(900 + r() * 700)}" y="${f(200 + r() * 600)}" width="${f(8 + r() * 14)}" height="${f(5 + r() * 8)}" fill="${LIGHT}" opacity="${f(0.15 + r() * 0.35)}" transform="rotate(${f(r() * 90)} 0 0)"/>`)}

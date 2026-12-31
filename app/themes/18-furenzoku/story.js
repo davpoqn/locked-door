@@ -198,7 +198,7 @@ G.registerStory('18-furenzoku', (K) => {
   // ───────── 장면들 ─────────
   const SCENES = [
     // 1. 때와 곳 — 목탄 버스가 산골 정류장에 선다
-    { cap: '1947년 7월 16일 아침, 목탄 버스가 산골 N무라 정류장에 섰다.', svg: () => page(`
+    { cap: '시인 가즈마의 저택에 낯선 손님들이 왔다. 가즈마는 그들을 초대한 적이 없다고 했다.', svg: () => page(`
         <defs><linearGradient id="sb-fz-morn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fa6bd"/><stop offset=".55" stop-color="#d9d3bd"/><stop offset="1" stop-color="#eedfb9"/></linearGradient>${haze}</defs>
         <rect width="1600" height="900" fill="url(#sb-fz-morn)"/><circle cx="1160" cy="250" r="230" fill="url(#sb-lamp)" opacity=".45"/><circle cx="1160" cy="250" r="44" fill="#f7e9c6"/>
         ${ridge(380, 150, '#8b9aab', 3, 6)}${ridge(450, 120, '#6f8183', 11, 8)}<rect y="440" width="1600" height="70" fill="#eee6d2" opacity=".35"/>${ridge(545, 90, '#56684c', 17, 9)}
@@ -218,7 +218,7 @@ G.registerStory('18-furenzoku', (K) => {
         ${fig({ x: 1100, y: 806, h: 224, body: 'smock', top: 'beret', pose: 'shock' })}${fig({ x: 1214, y: 804, h: 178, body: 'shirt', top: 'cap', flip: true, jige: true })}`) },
 
     // 2. 때와 곳 — 1리 산길 끝의 양관과 안채, 뒷산의 두 폭포
-    { cap: '1리 산길 끝, 150년 된 안채 곁에 흰 양관이 서 있었다. 뒷산엔 폭포가 둘.', svg: () => page(`
+    { cap: '1947년 7월 16일, N무라. 산길을 1리 가자 150년 된 안채와 흰 양관이 보였다. 뒷산에는 폭포가 둘이었다.', svg: () => page(`
         <defs>${haze}</defs><rect width="1600" height="900" fill="url(#sb-dusk)"/>${[[120, 90], [420, 150], [980, 110], [1300, 70], [1500, 160]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff7dd"/>`).join('')}
         <path d="M-20 900V420C120 330 300 250 470 230C560 220 640 200 720 170C800 140 860 150 940 190C1040 240 1160 250 1280 300C1420 360 1520 380 1620 380V900Z" fill="#243127"/>
         <path d="M650 230L680 214L720 204L770 218L800 250L860 246L910 228L960 236L1000 270L1010 420H640Z" fill="#1a241c"/>
@@ -241,7 +241,7 @@ G.registerStory('18-furenzoku', (K) => {
         ${dash('M630 560C640 640 700 690 760 704')}${dash('M836 704C880 700 920 700 950 700')}${qmark(800, 704, '다몬과는 무슨 사이?', 34)}`), SEPIA) },
 
     // 4. 사람들(2) — 여름 손님들, 그리고 부르지 않은 얼굴
-    { cap: '여름 손님 사이에 부르지 않은 얼굴도 보인다.', people: [['오진', '다마오가 초대한 인기 작가'], ['아키코', '극작가 미야케의 아내이자 작가'], ['피카이치', '화가 도이 고이치의 별명'], ['가미야마', '아내 기소노와 함께 온 변호사']], svg: () => page(sheet(`
+    { cap: '오진은 다마오가 초대했다.', people: [['오진', '다마오가 초대한 인기 작가'], ['아키코', '극작가 미야케의 아내이자 작가'], ['피카이치', '화가 도이 고이치의 별명'], ['가미야마', '아내 기소노와 함께 온 변호사']], svg: () => page(sheet(`
         ${tie(250, 270, 630, 270, '?', true, RED)}
         <text x="440" y="214" text-anchor="middle" font-family="Nanum Pen Script" font-size="36" fill="${RED}">그 밤, 둘은?</text>
         ${cam(250, 270, 'ojin', '모치즈키 오진', '이름난 유행작가|다마오가 부른 손님', 0.82)}
@@ -259,7 +259,7 @@ G.registerStory('18-furenzoku', (K) => {
           <g font-size="22" fill="#4a3b2c">${[[150, '소설가'], [295, '시인'], [616, '극작가와 아내'], [800, '가미야마의 아내'], [1230, '하녀'], [1385, '요리사']].map(([x, t]) => `<text x="${x}" y="836">${t}</text>`).join('')}</g></g>`), SEPIA) },
 
     // 5. 그날 일어난 일(1) — 같은 봉투를 들고 온 손님들
-    { cap: '가즈마의 편지엔 없던 손님들. 그중에도 ‘우타가와 님 의뢰’ 봉투에서 표를 꺼내는 이들이 있었다.', svg: () => page(hall(`
+    { cap: '가즈마의 편지에 없던 손님 몇이 차표를 꺼냈다. 봉투에는 똑같이 ‘우타가와 님 의뢰’라고 적혀 있었다.', svg: () => page(hall(`
         <g filter="url(#sb-cut)"><rect x="660" y="330" width="280" height="420" fill="${OYA}"/><rect x="640" y="316" width="320" height="22" fill="${OYAD}"/><rect x="720" y="560" width="160" height="190" fill="#2a2420"/>${[0, 1, 2, 3, 4].map((k) => `<rect x="${672 + k * 54}" y="${352 + (k % 2) * 20}" width="40" height="14" fill="${OYAD}" opacity=".7"/>`).join('')}</g>
         <g filter="url(#sb-cut)"><rect x="300" y="300" width="90" height="120" fill="#5a4330"/><path d="M286 306L345 256L404 306Z" fill="#4a3526"/><circle cx="345" cy="362" r="30" fill="${PAPER}"/><path d="M345 362V340M345 362L362 370" stroke="${INK}" stroke-width="4"/><path d="M340 420v60M352 420v74" stroke="#4a3526" stroke-width="3"/></g>
         <circle cx="800" cy="140" r="260" fill="url(#sb-lamp)" opacity=".55"/><path d="M800 70V120" stroke="${INK}" stroke-width="4"/><path d="M770 120H830L815 150H785Z" fill="${WARM}"/>

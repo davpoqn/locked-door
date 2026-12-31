@@ -259,7 +259,7 @@ G.registerStory('17-nisen-douka', (K) => {
   // ───────── 장면들 ─────────
   const SCENES = [
     // 1. 때와 곳 — 시바구의 큰 전기 공장: 톱날 지붕, 굴뚝, 목조 양풍 사무소, 시내 전차, 벚꽃
-    { cap: '다이쇼 11년(1922) 봄, 도쿄 시바구의 큰 전기 공장. 그날은 직공들의 급료일이었다.', svg: () => { const sky = uid('sky'); return page(`
+    { cap: '공장 직공들의 급료 5만 엔이 사라졌다. 도둑은 잡혔는데 돈은 한 푼도 나오지 않았다.', svg: () => { const sky = uid('sky'); return page(`
         ${grad(sky, '#93a9c2', '#d9d4c2', '#f0e2c3')}<rect width="1600" height="900" fill="url(#${sky})"/>
         <rect y="420" width="1600" height="40" fill="#a9b6bc"/><g fill="#6d7580" filter="url(#sb-cut)"><path d="M1260 424L1400 424L1384 438L1270 438Z"/><rect x="1300" y="404" width="12" height="20"/><rect x="1330" y="398" width="12" height="26"/></g>
         ${smoke(900, 160, 7)}${smoke(1236, 220, 11, 6)}
@@ -279,7 +279,7 @@ G.registerStory('17-nisen-douka', (K) => {
         ${petals(26, 3, 150, 880)}`); } },
 
     // 2. 사람들(1) — 회계 주임, 지배인, 신문기자라던 신사
-    { cap: '급료일에 낯선 손님이 찾아왔다.', people: [['회계 주임', '직공들의 급료를 맡은 사람'], ['지배인', '손님과 반 시간 이야기를 나눴다'], ['신사', '신문기자라고 밝힌 손님']], svg: () => page(sheet(`
+    { cap: '급료일에 기자라는 신사가 지배인을 찾아왔다.', people: [['회계 주임', '직공들의 급료를 맡은 사람'], ['지배인', '손님과 반 시간 이야기를 나눴다'], ['신사', '신문기자라고 밝힌 손님']], svg: () => page(sheet(`
         ${link(320, 330, 800, 330, '같은 공장')}${link(800, 330, 1280, 330, '30분 대담')}
         ${dash('M1280 630V680')}
         ${cam(320, 330, 'kaikei', '회계 주임', '직공 급료를|셈하고 맡는 사람', 0.95)}
@@ -288,7 +288,7 @@ G.registerStory('17-nisen-douka', (K) => {
         ${qmark(1280, 712, '정말 신문기자였을까?')}`), '#e6d9bd') },
 
     // 3. 그날(1) — 30분 이야기 끝에 "잠깐 실례"
-    { cap: '신사는 30분 동안 이것저것 묻더니, "잠깐 실례" 하고 방을 나갔다.', svg: () => page(office({
+    { cap: '1922년 봄, 도쿄 시바구의 전기 공장. 신사는 반 시간 동안 이것저것 묻더니 잠깐 실례하겠다며 방을 나갔다.', svg: () => page(office({
         people: sit({ x: 700, y: 742, h: 300, flip: true }, `${specs(0.06, -0.715)}<path d="M.06 -.67L.085 -.668L.08 -.658L.06 -.66Z"/>`)
           + gent({ x: 290, y: 742, h: 310, flip: true, bag: true }),
         desk: ashtray(586, 604, true),
@@ -296,14 +296,14 @@ G.registerStory('17-nisen-douka', (K) => {
           <text x="305" y="338" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="36" fill="${INK}">잠깐 실례.</text>` })) },
 
     // 4. 그날(2) — 점심시간, 옆방의 가죽 가방이 비었다
-    { cap: '점심시간, 아무도 없던 옆방. 급료가 든 가죽 가방이 입을 벌리고 있었다.', sfx: 'thud', svg: () => page(office({ robbed: true,
+    { cap: '점심때 옆방은 비어 있었다. 급료를 넣어 둔 가죽 가방이 입을 벌리고 있었다.', sfx: 'thud', svg: () => page(office({ robbed: true,
         people: sit({ x: 700, y: 742, h: 300, flip: true, arm: 'M.08 -.57L.16 -.46L.1 -.66' }, `${specs(0.06, -0.715)}<path d="M.1 -.66L.14 -.74" stroke="${LIGHT}" stroke-width=".012"/>`)
           + suit({ x: 1190, y: 742, h: 290, pose: 'shock', arm: true }),
         desk: `${ashtray(560, 604, false)}<ellipse cx="626" cy="602" rx="40" ry="7" fill="#f3ece0" filter="url(#sb-cut)"/><ellipse cx="618" cy="597" rx="18" ry="5" fill="#5a321e"/>`,
         fx: `<text x="1370" y="520" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="150" fill="${RED}" opacity=".32">?</text>` })) },
 
     // 5. 그날(3) — 이레 뒤 여관 앞, 체포. 그러나 5만 엔은 없다
-    { cap: '이레 만에 신사는 잡혔다. 사라진 급료는 어디로 갔을까?', dark: true, svg: () => page(`
+    { cap: '이레 만에 신사는 잡혔다. 그사이 돈은 어디로 간 걸까?', dark: true, svg: () => page(`
         <rect width="1600" height="900" fill="url(#sb-night)"/>${(() => { const r = rnd(9); return Array.from({ length: 30 }, () => `<circle cx="${Math.round(r() * 1600)}" cy="${Math.round(150 + r() * 200)}" r="${n1(1.2 + r() * 1.6)}" fill="#fff7dd" opacity="${n1(0.4 + r() * 0.5)}"/>`).join(''); })()}
         ${inn(110, 770, 900)}${lantern(410, 520)}
         <rect y="770" width="1600" height="130" fill="#2c2620"/><rect x="420" y="780" width="420" height="26" fill="#75716b"/><rect x="420" y="806" width="420" height="10" fill="#1a1612"/>

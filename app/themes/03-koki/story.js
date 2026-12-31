@@ -282,15 +282,15 @@ G.registerStory('03-koki', (K) => {
 
   // ───────── 장면들 ─────────
   const SCENES = [
-    { cap: '1937년 4월 초, 무로우곶 끝 다키구치갱. 갱도는 바다 밑까지 뻗어 있었다.', svg: () => page(surface()) },
-    { cap: '7번 막장에선 부부가 함께 일했다.', people: [['미네키치', '석탄을 캐는 남편'], ['오시나', '탄차를 미는 아내'], ['이와타로', '오시나의 오빠'], ['미네키치의 부모', '옆 막장에서 일하는 부부']], svg: () => page(`${DEF}${paperBg}
+    { cap: '바다 밑 갱도에 불이 났다. 오시나는 남편이 갇혔다며 철문을 두드렸다.', svg: () => page(surface()) },
+    { cap: '미네키치가 석탄을 캐면 오시나가 탄차를 밀었다.', people: [['미네키치', '석탄을 캐는 남편'], ['오시나', '탄차를 미는 아내'], ['이와타로', '오시나의 오빠'], ['미네키치의 부모', '옆 막장에서 일하는 부부']], svg: () => page(`${DEF}${paperBg}
         ${tie2(356, 330, 524, 330, '남매')}${tie2(716, 330, 884, 330, '부부')}${tie2(1076, 330, 1244, 330, '부모와 아들')}
         ${cam(260, 330, 'iwa', '이와타로', '오시나의 오빠|하나뿐인 혈육', .92)}
         ${cam(620, 330, 'oshina', '오시나', '탄차를 미는 운반부|미네키치의 아내', .92)}
         ${cam(980, 330, 'mine', '미네키치', '좌편반 7번 막장의|채탄부', .92)}
         ${cam(1340, 330, 'parents', '미네키치의 부모', '옆 8번 막장의|늙은 채탄부 부부', .92)}
         ${doubt('M620 600Q620 680 520 712', 490, 722, '그날 아침, 막장에서 무슨 일이?', 800)}`, '#e6d9bd') },
-    { cap: '철문을 막은 세 사람.', people: [['아사카와', '갱을 관리하는 감독'], ['마루야마', '가스를 재는 기사'], ['후루이', '점토를 바르는 일꾼']], svg: () => page(`${DEF}${paperBg}
+    { cap: '불길이 번지기 전에 세 사람이 철문을 막으러 나섰다.', people: [['아사카와', '갱을 관리하는 감독'], ['마루야마', '가스를 재는 기사'], ['후루이', '점토를 바르는 일꾼']], svg: () => page(`${DEF}${paperBg}
         ${cam(230, 320, 'kantoku', '아사카와 감독', '갱 안의 일을|도맡은 감독', .9)}
         ${cam(560, 320, 'maru', '마루야마 기사', '불난 갱의|가스를 재는 기사', .9)}
         ${cam(890, 320, 'furui', '후루이 공수', '철문 틈을 바르는|갱도 일꾼(공수)', .9)}
@@ -299,10 +299,10 @@ G.registerStory('03-koki', (K) => {
         ${fig({ x: 1190, y: 566, h: 200, pose: 'old', hat: 'fringe', flip: true })}${fig({ x: 1270, y: 566, h: 184, pose: 'old', hat: 'bun', woman: true, flip: true })}${fig({ x: 1370, y: 566, h: 236, hat: 'band', flip: true })}${fig({ x: 1460, y: 566, h: 206, hat: 'scarf', woman: true, flip: true })}
         <rect x="1180" y="590" width="300" height="46" rx="4" fill="${INK}"/><text x="1330" y="622" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="25" fill="${PAPER}">미네키치의 피붙이 넷</text>
         ${doubt('M1330 640Q1300 740 1000 690', 1180, 716, '문을 닫은 이들을 원망했을까?', 792)}`, '#e6d9bd') },
-    { cap: '7번 막장에 불길이 번졌다. 연기 속에서 오시나가 달려 나왔다.', dark: true, sfx: 'thud', svg: () => page(blast(), '#0b0908') },
-    { cap: '"그이가 아직 안에 있어요!" 그러나 철문은 닫히고, 틈마다 점토가 발렸다.', dark: true, svg: () => page(sealScene({ glow: true, wet: true,
+    { cap: '1937년 4월 초, 무로우곶 다키구치갱. 오시나는 불이 난 7번 막장에서 연기를 헤치고 뛰어나왔다.', dark: true, sfx: 'thud', svg: () => page(blast(), '#0b0908') },
+    { cap: '“그이가 아직 안에 있어요!” 철문이 닫히고 일꾼이 틈마다 점토를 발랐다.', dark: true, svg: () => page(sealScene({ glow: true, wet: true,
         people: basket(1400, 770) + fig({ x: 950, y: 772, h: 320, pose: 'trowel', hat: 'flat', tool: 'trowel' }) + fig({ x: 1290, y: 772, h: 330, pose: 'push', hat: 'peak', flip: true }) + fig({ x: 700, y: 772, h: 300, pose: 'kneel', hat: 'scarf', woman: true }) }), '#100e0d') },
-    { cap: '철문을 막은 이들이 차례로 쓰러졌다. 안에 갇혔다는 사람은 어떻게 됐을까?', dark: true, sfx: 'thud', svg: () => page(sealScene({ dry: true, cut: true,
+    { cap: '그런데 철문 바깥에서 사람들이 쓰러지기 시작했다. 모두 문을 막는 데 손을 보탠 이들이었다.', dark: true, sfx: 'thud', svg: () => page(sealScene({ dry: true, cut: true,
         people: `<text x="1100" y="400" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="240" fill="${LIGHT}" opacity=".16">?</text>
           ${matBody(690, 776, 230)}${matBody(1330, 776, 210)}
           <g filter="url(#sb-cut)"><g transform="rotate(-78 960 770)"><rect x="910" y="740" width="100" height="16" fill="${TIMBER}"/><rect x="918" y="756" width="12" height="60" fill="${TIMBER}"/><rect x="990" y="756" width="12" height="60" fill="${TIMBER}"/></g></g>

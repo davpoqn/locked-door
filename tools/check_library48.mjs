@@ -49,7 +49,7 @@ export async function checkLibrary({run,send,resize,plans,scales,shot,out,probe}
       el.querySelector('canvas')?.remove();
       states.push({key,el});
     };
-    G.Screens.pickBooks();
+    G.Screens.pickBooks(); if(q("#modal [data-answer]"))q("#modal-actions button").click();
     const books=G.Themes.all().filter(t=>!t.legacy&&G.Themes.locked(t.id));
     if(!q('.binding-list')||books.length!==19)throw Error('book list missing');
     save('picker','#modal');
@@ -221,7 +221,7 @@ export async function checkLibrary({run,send,resize,plans,scales,shot,out,probe}
 async function touch({run,send,resize,plans,scales,shot,out}){
   const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
-  await run('G.Screens.pickBooks();true');
+  await run('G.Screens.pickBooks(); if(q("#modal [data-answer]"))q("#modal-actions button").click();true');
   const results=[];
   const target=async(selector,z,center)=>{
     const p=await run('(()=>{qaScale('+z+',q("#modal"));const b=q('+JSON.stringify(selector)+');if(!b)throw Error("missing button");if('+center+')b.scrollIntoView({block:"center",behavior:"instant"});const r=b.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,hits:b.contains(document.elementFromPoint(x,y))}})()');

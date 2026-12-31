@@ -260,7 +260,7 @@ G.registerStory('16-d-zaka', (K) => {
   // ───────── 장면들 ─────────
   const SCENES = [
     // 1. 때와 곳
-    { cap: '1924년 9월 초, 무더운 밤. 도쿄 혼고의 언덕길 상점가, D언덕.', dark: true, svg: () => {
+    { cap: '손님이 책을 품에 넣고 헌책방을 나섰다. 안주인은 어째서 그를 불러 세우지 않았을까?', dark: true, svg: () => {
       const ground = (x) => 596 + x * 0.085, r = rnd(41);
       const H = [[-40, 240, { noren: AI, seed: 3 }], [200, 225, { shut: true }], [425, 235, { lantern: true, seed: 5 }], [660, 280, { book: true }], [940, 225, { noren: '#5c3d24', seed: 9 }], [1165, 235, { blind: true, up: true, seed: 13 }], [1400, 240, { lantern: true, seed: 17 }]];
       let far = '';
@@ -292,7 +292,7 @@ G.registerStory('16-d-zaka', (K) => {
     } },
 
     // 2. 사람들(1)
-    { cap: '밤이면 안주인 혼자 헌책방을 지켰다.', people: [['헌책방 주인', '밤마다 야시장에 노점을 낸다'], ['안주인', '밤에 가게를 맡는 주인의 아내'], ['아케치', '내가 찻집에서 알게 된 청년']], svg: () => page(`${paperBg}
+    { cap: '밤마다 안주인 혼자 가게를 봤다.', people: [['헌책방 주인', '밤마다 야시장에 노점을 낸다'], ['안주인', '밤에 가게를 맡는 주인의 아내'], ['아케치', '내가 찻집에서 알게 된 청년']], svg: () => page(`${paperBg}
         ${tie2(800, 380, 1200, 380, '부부')}${tie2(400, 380, 800, 380, '?', true)}
         ${cam(400, 360, 't16_akechi', '아케치 고고로', '카페에서 알게 된 괴짜 청년')}
         ${cam(800, 360, 't16_okami', '안주인', '밤이면 혼자 가게를 지킨다')}
@@ -301,7 +301,7 @@ G.registerStory('16-d-zaka', (K) => {
         ${pen(600, 776, '어릴 적부터 아는 사이?', 40)}`, '#e6d9bd') },
 
     // 3. 사람들(2)
-    { cap: '가게마다 문을 열어 놓은 여름밤이었다.', people: [['시계방 주인', '손님의 시계를 고치던 이웃'], ['아사히야 주인', '메밀국숫집을 꾸리는 이웃'], ['과자 가게 안주인', '근처에서 과자를 판다'], ['버선 가게 안주인', '문턱에 앉아 부채질하던 이웃']], svg: () => page(`${paperBg}
+    { cap: '가게마다 문을 열어 둔 밤이었다.', people: [['시계방 주인', '손님의 시계를 고치던 이웃'], ['아사히야 주인', '메밀국숫집을 꾸리는 이웃'], ['과자 가게 안주인', '근처에서 과자를 판다'], ['버선 가게 안주인', '문턱에 앉아 부채질하던 이웃']], svg: () => page(`${paperBg}
         <path d="M260 360H1340" stroke="${INK}" stroke-width="5"/>${chip(800, 368, '이웃', 25)}
         ${cam(260, 360, 't16_tokeiya', '시계방 주인', '손님 시계를 고치고 있었다', 0.9)}
         ${cam(620, 360, 't16_asahiya', '아사히야 주인', '메밀국숫집의 얌전한 주인', 0.9)}
@@ -311,7 +311,7 @@ G.registerStory('16-d-zaka', (K) => {
         ${pen(800, 802, '정말 아무 소리도 없었을까?', 40)}`, '#e6d9bd') },
 
     // 4. 그날 밤(1): 카페 창가에서 본 격자
-    { cap: '무더운 밤, 카페 하쿠바이켄 창가. 길 건너 헌책방 안쪽 장지문의 격자가 탁 닫혔다.', svg: () => {
+    { cap: '1924년 9월 초, 도쿄 D언덕의 무더운 밤. 찻집 하쿠바이켄 창가에서 보니 길 건너 헌책방의 격자가 탁 닫혔다.', svg: () => {
       const sb = shojiBox(572, 384, 456, 256), lx = sb.x + sb.w / 2, ly = sb.y + sb.h * 0.54, id = uid('co');
       const wall = `M0 0H1600V900H0Z M150 170V660H560V170Z M600 170V760H1000V170Z M1040 170V660H1450V170Z`;
       return page(`${sky(0)}
@@ -337,7 +337,7 @@ G.registerStory('16-d-zaka', (K) => {
     } },
 
     // 5. 그날 밤(2): 열리지 않는 장지문, 책 도둑 넷
-    { cap: '책을 품에 넣고 나가는 손님을 보았다. 그런데 가게 안에서 부르는 소리가 없다.', dark: true, svg: () => page(`${sky(0)}
+    { cap: '책을 품에 넣은 손님이 나간 뒤에도 안주인은 모습을 보이지 않았다.', dark: true, svg: () => page(`${sky(0)}
         <rect x="100" y="0" width="1400" height="810" fill="${WOOD}" filter="url(#sb-cut)"/>
         <rect x="190" y="30" width="1220" height="120" fill="#141823"/>${Array.from({ length: 120 }, (_, i) => `<rect x="${194 + i * 10.2}" y="30" width="4.5" height="120" fill="${WOOD}"/>`).join('')}
         ${bookShop(130, 230, 1340, 580, { seed: 29, st: 'closed' })}
@@ -353,7 +353,7 @@ G.registerStory('16-d-zaka', (K) => {
         ${[[330, '하나'], [640, '둘'], [960, '셋'], [1270, '넷']].map(([x, t], i) => `<g filter="url(#sb-cut)"><rect x="${x - 54}" y="${468 - (i % 2) * 18}" width="108" height="56" rx="6" fill="${PAPER}"/></g>${pen(x, 510 - (i % 2) * 18, t, 46, RED)}`).join('')}`) },
 
     // 6. 그날 밤(3): 캄캄한 안방
-    { cap: '우리가 헌책방에 들어서자 묵은 종이 냄새가 훅 끼쳤다. 불러도 대답이 없었다.', dark: true, sfx: 'thud', svg: () => {
+    { cap: '아케치와 나는 길을 건너 헌책방에 들어섰다. 묵은 종이 냄새가 훅 끼쳤다. 불러도 대답이 없었다.', dark: true, sfx: 'thud', svg: () => {
       const r = rnd(53); let spines = '';
       for (let k = 0; k < 6; k++) { let x = 162; const by = 236 + k * 84; spines += `<rect x="150" y="${by + 70}" width="470" height="8" fill="#2e2016"/>`; while (x < 610) { const w = 14 + r() * 14, hh = 46 + r() * 22; spines += `<rect x="${n(x)}" y="${n(by + 70 - hh)}" width="${n(w - 2)}" height="${n(hh)}" fill="${SPINE[Math.floor(r() * SPINE.length)]}"/>`; x += w; } }
       return page(`<rect width="1600" height="900" fill="url(#sb-night)"/>

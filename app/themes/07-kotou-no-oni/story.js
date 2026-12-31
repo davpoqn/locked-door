@@ -288,10 +288,10 @@ G.registerStory('07-kotou-no-oni', (K) => {
   // ───────── 장면들 ─────────
   const SCENES = [
     // 1. 때와 곳 — 다이쇼 13년 가을 저녁, 마루노우치
-    { cap: '다이쇼 13년(1924) 가을, 도쿄 마루노우치. 빌딩마다 불이 켜지는 퇴근 무렵.', svg: () => page(marunouchi()) },
+    { cap: '잠긴 집에서 약혼녀 하쓰요가 숨졌다. 내게는 그녀가 맡긴 책 한 권이 남았다.', svg: () => page(marunouchi()) },
 
     // 2. 사람들 — 어머니·하쓰요·나·모로토
-    { cap: '나는 같은 회사의 하쓰요를 남몰래 좋아했다.', people: [['미노우라', '나. 상회에서 회계를 맡는다'], ['기자키 하쓰요', '어머니와 사는 견습 타자수'], ['모로토 미치오', '나를 오래 아껴 온 벗']], svg: () => page(sheet(`
+    { cap: '1924년 가을엔 하쓰요에게 말도 못 걸었다.', people: [['미노우라', '나. 상회에서 회계를 맡는다'], ['기자키 하쓰요', '어머니와 사는 견습 타자수'], ['모로토 미치오', '나를 오래 아껴 온 벗']], svg: () => page(sheet(`
         ${tie(250, 330, 620, 330, '모녀')}${tie(620, 330, 990, 330, '동료')}${tie(990, 330, 1360, 330, '오랜 벗')}
         ${dash('M1360 600Q990 790 640 600')}${dash('M600 600L420 690')}
         ${cam(250, 330, 'mother', '하쓰요의 어머니', '스가모 집에서|딸과 함께 산다', 0.85)}
@@ -305,18 +305,18 @@ G.registerStory('07-kotou-no-oni', (K) => {
         <text x="330" y="805" text-anchor="middle" font-family="Nanum Pen Script" font-size="40" fill="${RED}">멈추지 않는 타자기</text>`), '#e6d9bd') },
 
     // 3. 사람들 — 호텔 방, 기억 속 바닷가 저택과 계보 한 권
-    { cap: '그녀는 기억 속 바닷가 저택 이야기를 하고, 낡은 계보 한 권을 내게 맡겼다.', svg: () => page(`${hotel()}${memory()}
+    { cap: '도쿄에서 함께 일하던 우리는 차츰 가까워졌다. 하쓰요는 바닷가 저택 이야기를 하며 내게 낡은 계보를 맡겼다.', svg: () => page(`${hotel()}${memory()}
         ${person({ kind: 'man', x: 300, y: 800, h: 380, pose: 'point', acc: 'hair' })}
         ${kimono({ x: 520, y: 800, h: 345, flip: true, pose: 'give', obi: '#8a5a7a', item: `<rect x=".25" y="-.74" width=".12" height=".085" fill="${NAVYB}" stroke="${GOLD}" stroke-width=".008"/>` })}`) },
 
     // 4. 그날 전 — 처마 등 아래의 지팡이 노인
-    { cap: '죽기 며칠 전, 그녀가 말했다. 밤마다 낯선 노인이 창 앞에 서 있다고.', dark: true, svg: () => page(`<rect width="1600" height="900" fill="url(#sb-night)"/>${rain(140, 8, 0, 1640, 0, 900, 0.2)}
+    { cap: '죽기 며칠 전, 하쓰요는 밤마다 낯선 노인이 창 앞에 선다고 했다.', dark: true, svg: () => page(`<rect width="1600" height="900" fill="url(#sb-night)"/>${rain(140, 8, 0, 1640, 0, 900, 0.2)}
         ${rowFront({ night: true, shadow: `<g fill="#7a5a34" opacity=".55"><circle cx="760" cy="560" r="30"/><circle cx="732" cy="540" r="18"/><path d="M712 650Q716 596 760 592Q804 596 808 650Z"/></g>` })}
         <ellipse cx="600" cy="866" rx="150" ry="16" fill="#000" opacity=".5"/><path d="M600 866L300 900H520Z" fill="#000" opacity=".3"/>
         ${haori({ x: 600, y: 864, h: 360, cane: true })}`) },
 
     // 5. 그날 밤 — 새벽 3시, 안에서 잠긴 집
-    { cap: '이듬해 6월, 장마철 새벽 3시. 앞뒤 문과 덧문은 모두 안에서 잠겨 있었다.', dark: true, svg: () => page(house({ mother: 'sleep' })) },
+    { cap: '이듬해 6월, 장마철 새벽 세 시. 앞뒤 문과 덧문은 모두 안에서 잠겨 있었다.', dark: true, svg: () => page(house({ mother: 'sleep' })) },
 
     // 6. 그날 아침 — 6시, 맹장지를 연 어머니
     { cap: '아침 여섯 시, 어머니가 옆방 미닫이를 열었다. 하쓰요는 잠든 모습 그대로 숨져 있었다.', sfx: 'thud', svg: () => page(house({ dawn: true, open: true,
@@ -324,7 +324,7 @@ G.registerStory('07-kotou-no-oni', (K) => {
         fx: `<text x="1220" y="590" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="170" fill="#fff4d6" opacity=".2">?</text>` })) },
 
     // 7. 남은 것들
-    { cap: '없어진 건 월급 든 손가방과 초콜릿 깡통. 그리고 이상한 것들이 남았다.', svg: () => page(traces(), '#e6d9bd') },
+    { cap: '월급이 든 손가방이 사라졌다. 그런데 초콜릿 깡통은 왜 가져갔을까?', svg: () => page(traces(), '#e6d9bd') },
 
     // 8. 사건을 맡은 사람들 — 경찰과 탐정 미야마기
     { cap: '경찰은 범인이 드나든 길을 찾지 못했다. 나는 괴짜 탐정 미야마기를 찾아갔다.', svg: () => page(`

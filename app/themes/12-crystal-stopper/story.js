@@ -151,7 +151,7 @@ G.registerStory('12-crystal-stopper', (K) => {
   // ───────── 장면들 ─────────
   const SCENES = [
     // 1. 때와 곳
-    { cap: '1911년 9월 말, 파리 북쪽 앙기앵 호숫가. 안개 속에 의원의 별장이 있었다.', svg: () => page(`${DEFS}
+    { cap: '빈집이라던 별장에 불이 켜져 있었다. 오늘 밤 나와 두 부하가 털기로 한 집이었다.', svg: () => page(`${DEFS}
         <rect width="1600" height="900" fill="url(#sb-dusk)"/>${[[120, 70], [380, 130], [640, 50], [980, 110], [1180, 60], [1500, 120], [820, 160], [260, 210]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff7dd"/>`).join('')}
         <path d="M1380 130a46 46 0 1 0 30 80a38 38 0 1 1 -30 -80z" fill="#f3e6c4"/>
         <path d="M0 482C200 468 420 470 640 476S900 482 1060 486V520H0Z" fill="#2a3450"/>${trees([[60, 488, 0.5], [620, 486, 0.55], [720, 488, 0.45], [880, 490, 0.55]], '#26304a')}${casino(180, 490, 1)}
@@ -166,7 +166,7 @@ G.registerStory('12-crystal-stopper', (K) => {
         <g fill="#0f140e" filter="url(#sb-cut)">${Array.from({ length: 16 }, (_, i) => `<path d="M${20 + i * 22} 900Q${14 + i * 22} ${820 - (i % 4) * 26} ${30 + i * 22 + (i % 2 ? 10 : -6)} ${760 - (i % 3) * 30}Q${26 + i * 22} ${830 - (i % 4) * 20} ${36 + i * 22} 900Z"/>`).join('')}</g>`) },
 
     // 2. 사람들(1) — 뤼팽 일당
-    { cap: '오늘 밤 우리 셋은 의원의 별장을 털기로 했다.', people: [['아르센 뤼팽', '두 사람을 이끄는 나'], ['질베르', '내가 아끼는 젊은 부하'], ['보슈레', '성미가 거친 부하']], svg: () => page(`
+    { cap: '나는 아르센 뤼팽이다. 부하 질베르가 작은 마개 하나만은 꼭 챙겨 달라고 했다.', people: [['아르센 뤼팽', '두 사람을 이끄는 나'], ['질베르', '내가 아끼는 젊은 부하'], ['보슈레', '성미가 거친 부하']], svg: () => page(`
         <rect width="1600" height="900" fill="${SAND}"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         ${tie2(380, 330, 800, 330, '부하')}${tie2(800, 330, 1220, 330, '부하')}
         ${cam(380, 330, 't12_gilbert', '질베르', '뤼팽이 아끼는 젊은 부하')}
@@ -177,7 +177,7 @@ G.registerStory('12-crystal-stopper', (K) => {
         ${pen(720, 770, '질베르는 따로 찾는 것이 있다?', 40, RED, 'start')}`, SAND) },
 
     // 3. 사람들(2) — 별장의 주인 쪽
-    { cap: '별장 주인과 시종은 파리에 가 있을 터였다.', people: [['도브레크', '별장을 소유한 하원의원'], ['레오나르', '의원의 시종'], ['프라스빌', '파리 경찰청 사무총장']], svg: () => page(`
+    { cap: '별장 주인 도브레크 의원은 시종 레오나르와 함께 파리에 가 있을 터였다.', people: [['도브레크', '별장을 소유한 하원의원'], ['레오나르', '의원의 시종'], ['프라스빌', '파리 경찰청 사무총장']], svg: () => page(`
         <rect width="1600" height="900" fill="${SAND}"/><path d="M0 0h1600v40H0zM0 860h1600v40H0z" fill="#c9b892"/>
         ${tie2(330, 330, 800, 330, '주인과 시종')}
         ${cam(330, 330, 't12_leonard', '레오나르', '도브레크의 시종', 0.95)}
@@ -187,7 +187,7 @@ G.registerStory('12-crystal-stopper', (K) => {
         ${pen(1035, 836, '경찰은 왜 의원을 지켜볼까?', 38)}`, SAND) },
 
     // 4. 그날 밤(1) — 빈 별장의 불빛
-    { cap: '그날 밤, 별장에 가까이 다가가자 창 너머로 가스등 불빛이 보였다.', svg: () => page(`${DEFS}
+    { cap: '1911년 9월 말, 파리 북쪽 앙기앵 호숫가. 별장에 다가가니 창 너머로 가스등이 보였다.', svg: () => page(`${DEFS}
         <rect width="1600" height="900" fill="url(#sb-night)"/>${[[140, 90], [420, 160], [700, 70], [1000, 130], [1300, 80], [1520, 170]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff7dd" opacity=".7"/>`).join('')}
         <path d="M0 560C300 540 600 548 900 552V600H0Z" fill="#1c2338"/>${casino(40, 572, 0.6)}
         <rect y="580" width="1600" height="320" fill="url(#sb-t12-lake)"/>
@@ -200,7 +200,7 @@ G.registerStory('12-crystal-stopper', (K) => {
         <ellipse cx="600" cy="700" rx="520" ry="40" fill="#d6dbe6" opacity=".18" filter="url(#sb-soft)"/>`) },
 
     // 5. 그날 밤(2) — 빈집이어야 할 집 안
-    { cap: '식지 않은 저녁상, 넘어진 의자, 늘어진 수화기. 누군가 경찰을 불렀다.', svg: () => page(`${DEFS}${villaInside(
+    { cap: '저녁상은 아직 따뜻했다. 의자는 넘어져 있고 수화기가 늘어져 있었다. 누군가 경찰을 불렀다.', svg: () => page(`${DEFS}${villaInside(
         fig({ kind: 'man', x: 410, y: 742, h: 270, acc: 'boy', pose: 'reach', flip: true })
         + lupin({ x: 1150, y: 742, h: 300, pose: 'point', flip: true })
         + fig({ kind: 'man', x: 1300, y: 742, h: 285, acc: 'brim' }, SACK))}
@@ -208,7 +208,7 @@ G.registerStory('12-crystal-stopper', (K) => {
         <text x="560" y="606" text-anchor="middle" font-family="Gowun Batang" font-weight="700" font-size="30" fill="${INK}">여보세요?…</text>`) },
 
     // 6. 이튿날 아침 — 잠긴 방에서 사라진 마개
-    { cap: '이튿날 아침, 파리의 침실은 여전히 잠겨 있었다. 벽난로 선반의 물건이 하나 빈다.', svg: () => page(`${DEFS}
+    { cap: '이튿날 아침, 이번엔 내 침실에서 물건이 사라졌다. 파리의 그 방은 여전히 잠겨 있었다.', svg: () => page(`${DEFS}
         <rect width="1600" height="900" fill="url(#sb-dawn)"/><rect width="1600" height="900" fill="#2a2433" opacity=".55"/>
         <g filter="url(#sb-cut)"><path d="M100 160L800 110L1500 160L1500 790L100 790Z" fill="#2a2433"/></g>
         <rect x="140" y="170" width="1320" height="580" fill="#b8b4a8"/>${Array.from({ length: 33 }, (_, i) => `<rect x="${150 + i * 40}" y="170" width="10" height="580" fill="#a9a598"/>`).join('')}
@@ -250,7 +250,7 @@ G.registerStory('12-crystal-stopper', (K) => {
         <g font-family="Nanum Pen Script" font-size="40" fill="${INK}" text-anchor="middle"><text x="330" y="720">금박 머리의 작은 수정 마개</text><text x="800" y="720">줄 끝에 늘어진 수화기</text><text x="1270" y="720">안에서 잠긴 그대로의 문</text></g>`, SAND) },
 
     // 8. 수상한 움직임 — 파리 라마르틴 광장
-    { cap: '의원의 파리 저택을 엿보는 이는 뤼팽만이 아니었다. 경찰도, 낯선 여인도.', svg: () => page(`${DEFS}
+    { cap: '의원의 파리 저택을 엿보는 건 나만이 아니었다. 경찰도, 낯선 여인도 있었다.', svg: () => page(`${DEFS}
         <rect width="1600" height="900" fill="url(#sb-night)"/>
         <g fill="#141b2e" filter="url(#sb-cut)"><path d="M0 520V400h120l20-40h120l20 40h100v-60h40v60h120l24-50h160l24 50h80V300h30v100h120l30-60h200l30 60h100v-40h40v40h200V520Z"/></g>
         <circle cx="560" cy="470" r="260" fill="url(#sb-lamp)" opacity=".75"/>

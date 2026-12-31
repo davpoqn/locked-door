@@ -219,7 +219,7 @@ G.registerStory('13-kokushikan', (K) => {
 
   // ───────── 장면들 ─────────
   const SCENES = [
-    { cap: '쇼와 7년 1월, 가나가와의 분지 바닥. 사람들은 그 성관을 흑사관이라 불렀다.', svg: () => page(`${DEF}
+    { cap: '흑사관의 잠긴 방에서 바이올린 연주자가 숨졌다. 시신에서 푸른빛이 났다고 한다.', svg: () => page(`${DEF}
         <rect width="1600" height="900" fill="url(#sb-dusk)"/>${stars(30, 3)}<path d="M200 120a46 46 0 1 0 30 80a38 38 0 1 1 -30 -80z" fill="#f3e6c4"/>
         <g fill="#1b2136" opacity=".7"><ellipse cx="330" cy="250" rx="280" ry="20"/><ellipse cx="560" cy="282" rx="200" ry="14"/><ellipse cx="1180" cy="240" rx="320" ry="20"/><ellipse cx="1390" cy="285" rx="190" ry="13"/></g>
         <path d="M0 470L420 482C520 500 600 590 800 612C1000 590 1080 500 1180 482L1600 470V900H0Z" fill="#2b2a3a"/>${oaks(486, '#1c1d2b', 26, 44, 5, [380, 1220])}
@@ -230,14 +230,14 @@ G.registerStory('13-kokushikan', (K) => {
         ${oaks(800, '#0f0e14', 11, 118, 21, [340, 1260])}
         ${birds([[880, 250, 1.1], [930, 214, 0.9], [700, 236, 1], [1010, 280, 0.8], [760, 196, 0.7]])}`) },
 
-    { cap: '지난해 주인이 세상을 떠나고 소년이 뒤를 이었다.', people: [['후리야기 산테쓰', '성의 주인이던 의학자'], ['하타타로', '열일곱 살 새 주인'], ['가미타니 노부코', '산테쓰의 비서였던 하프 연주자']], svg: () => page(`${band}
+    { cap: '산테쓰가 죽고 열일곱 살 소년이 성을 물려받았다.', people: [['후리야기 산테쓰', '성의 주인이던 의학자'], ['하타타로', '열일곱 살 새 주인'], ['가미타니 노부코', '산테쓰의 비서였던 하프 연주자']], svg: () => page(`${band}
         ${tie(430, 360, 690, 330, '상속자')}${tie(910, 330, 1170, 360, '비서')}
         ${cam(800, 325, 't13_santetsu', '후리야기 산테쓰', '지난해 세상을 떠난 당주|의학자, 이 성관의 주인', 1, { mourn: true })}
         ${cam(320, 355, 't13_hatataro', '후리야기 하타타로', '열일곱 살 새 당주|바이올린을 켠다', 0.9)}
         ${cam(1280, 355, 't13_nobuko', '가미타니 노부코', '산테쓰의 비서였다|하프를 켠다', 0.9)}
         <path d="M800 590V640" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12"/>${qmark(800, 676)}${pen(800, 752, '유산은 누구에게 갔을까?', 38)}`, BG) },
 
-    { cap: '산테쓰가 데려온 아기 넷은 성 안에서 악사로 자랐다.', people: [['단네베르크', '제1바이올린'], ['세레나', '제2바이올린'], ['크리보프', '비올라'], ['레베즈', '첼로']], svg: () => page(`${band}
+    { cap: '산테쓰가 데려온 아기 넷은 악사로 자랐다. 숨진 단네베르크 부인도 그중 한 사람이었다.', people: [['단네베르크', '제1바이올린'], ['세레나', '제2바이올린'], ['크리보프', '비올라'], ['레베즈', '첼로']], svg: () => page(`${band}
         <path d="M230 246V206H1370V246M610 206V246M990 206V246" stroke="${INK}" stroke-width="4" fill="none"/>${chip(800, 206, '현악 4중주단')}
         ${cam(230, 365, 't13_dannenberg', '그레테 단네베르크', '제1바이올린|은발에 대모갑 안경', 0.9)}
         ${cam(610, 365, 't13_serena', '가리발다 세레나', '제2바이올린|흰 두건, 순한 눈', 0.9)}
@@ -245,11 +245,11 @@ G.registerStory('13-kokushikan', (K) => {
         ${cam(1370, 365, 't13_revez', '오토카르 레베즈', '첼로|바위 같은 거구', 0.9)}
         <path d="M1370 612Q1370 660 1290 690" stroke="${RED}" stroke-width="4" stroke-dasharray="14 12" fill="none"/>${qmark(1262, 700)}${pen(1262, 778, '누구를 마음에 두었나?', 36)}`, BG) },
 
-    { cap: '1월 27일 밤, 단네베르크 부인은 ‘열지 않는 방’의 문을 손수 잠갔다.', dark: true, svg: () => page(DEF + room({
+    { cap: '1932년 1월 27일 밤, 가나가와. 부인은 ‘열지 않는 방’에 들어가 손수 문을 잠갔다.', dark: true, svg: () => page(DEF + room({
         people: person({ kind: 'woman', x: 360, y: 742, h: 290, pose: 'reach', flip: true, color: '#221c24' }) + over(360, 742, 290, true, '<circle cx=".055" cy="-.93" r=".038"/>', SILVER),
         fx: `<circle cx="266" cy="527" r="7" fill="#fff1c0"/>${pen(490, 290, '30년 동안 세 번 열렸고,', 38, PAPER)}${pen(490, 340, '세 번 다 사람이 죽은 방', 38, PAPER)}` })) },
 
-    { cap: '새벽, 휘장 너머 침대 위의 부인은 푸르스름한 빛을 내며 숨져 있었다.', dark: true, sfx: 'thud', svg: () => page(DEF + room({ dawn: true, open: true, dark: true,
+    { cap: '새벽에 휘장 너머로 푸른빛이 비쳤다. 침대에 누운 부인은 이미 숨을 거둔 뒤였다.', dark: true, sfx: 'thud', svg: () => page(DEF + room({ dawn: true, open: true, dark: true,
         people: person({ kind: 'woman', x: 770, y: 742, h: 280, pose: 'shock', color: '#16121a' }) + person({ kind: 'man', x: 940, y: 742, h: 215, pose: 'shock', color: '#16121a' }),
         fx: `<ellipse cx="1170" cy="600" rx="260" ry="110" fill="url(#sb-kk-glow)" opacity=".85"/>
           <rect x="1044" y="632" width="256" height="22" fill="#c9d6dc"/><ellipse cx="1272" cy="628" rx="30" ry="13" fill="#d8e2e6"/>
