@@ -276,7 +276,7 @@ G.Fieldwork = (() => {
 
   // Keep the two histories separate. The model owns its physical changes.
   // The record page only handles values already transcribed by this player.
-  function trialControls(root,field,foot,labels,key,readModel){
+  function trialControls(root,field,foot,labels,key,readModel,sameSetup){
     const top=root.querySelector('.fw-top'),meter=top.querySelector('small');
     const undo=foot.querySelector('[data-undo]'),clear=foot.querySelector('[data-clear]');
     const back=field.querySelector('[data-unroll]'),ink=field.querySelector('[data-ink]');
@@ -298,25 +298,26 @@ G.Fieldwork = (() => {
     toggle.append(name,meter,relation);foot.append(toggle);top.append(foot);
     const primary=root.closest('#modal')?.querySelector('#modal-actions .primary');
     let confirmable=false,hand=[],filled=0,returned=false;
-    // Compare what would be written, not the position of the handles. Two
-    // different arrangements can give exactly the same measurement.
+    // Only evidence-bearing settings are part of a record. All other
+    // devices still compare the transcription alone.
     function compare(){
       if(!hand.length)return;
       const next=filled?readModel():null;
-      const same=next&&hand.every((v,i)=>v===next[i]);
+      const same=next&&hand.every((v,i)=>v===next[i])&&sameSetup();
       const changes=next?hand.filter((v,i)=>v!==next[i]).length:0;
-      const status=!filled?'기록 비움':!next?(ink.disabled?'모형 미완성':'조작 중'):
+      const settingsOnly=next&&!changes&&!same;
+      const status=!filled?'기록 비움':!next?(ink.disabled?'모형 미완성':'조작 중'):settingsOnly?'설정 다름':
         (panel.hidden?'기록과 ':'모형과 ')+(same?'같음':'다름');
       if(relation.textContent!==status)relation.textContent=status;
       relation.hidden=!status;
-      toggle.classList.toggle('wb-different',changes>0);
+      toggle.classList.toggle('wb-different',!!settingsOnly||changes>0);
       ink.setAttribute('aria-disabled',String(!!same&&!confirmable||ink.disabled));
       const label=same?(confirmable?'기록 보기':'이미 제출함'):'모형 제출';
       if(ink.textContent!==label)ink.textContent=label;
       ink.setAttribute('aria-label',same?(confirmable?'기록 보기 · 제출 전 기록 검토':'이미 제출함 · 기록과 같음'):
         filled?'모형 제출 · 현재 모형으로 기록을 바꿔 확인':'모형 제출 · 현재 모형을 기록하고 확인');
       if(panel.hidden)return;
-      const message=!filled?'모형은 그대로예요.':changes?
+      const message=!filled?'모형은 그대로예요.':settingsOnly?'시각은 같아도 모형의 설정이 달라요.':changes?
         (returned?'복원한 기록':'기록')+' → 현재 모형':returned?'기록만 복원했어요.':'';
       note.hidden=!message;
       if(note.textContent!==message)note.textContent=message;
@@ -577,17 +578,20 @@ G.Fieldwork = (() => {
     };
     // A move can alter several slots or eliminate alternatives. Roll them back together.
     const history=[];
-    const snapshot=()=>JSON.stringify([v,state.cross||null]);
+    // Keep the submitted evidence separate from the moving dials. Returning
+    // to a prior entry restores its own evidence, even for identical digits.
+    let setup=mode==='rebuild'?state.handSetup197??null:null;
+    const snapshot=()=>JSON.stringify([v,state.cross||null,setup]);
     let previous=snapshot();
     const rebuild=mode==='rebuild';
     let controls,restoredHand=true;
     // A single reversible transcription survives closing the puzzle. Do not
     // restore an unrelated history after editing in the original input view.
     if(rebuild&&state.priorHand190){
-      const {from,to}=state.priorHand190;
+      const {from,to,fromSetup}=state.priorHand190;
       if(JSON.stringify(v)===JSON.stringify(to)&&Array.isArray(from)&&from.length===N&&
         from.some(x=>x!=null)&&from.every((x,i)=>x===null||validValue(i,x))){
-        history.push(JSON.stringify([from,state.cross||null]));
+        history.push(JSON.stringify([from,state.cross||null,fromSetup??null]));
       }else delete state.priorHand190;
     }
     const priorHand=()=>history.length?JSON.parse(history[history.length-1])[0]:null;
@@ -612,8 +616,13 @@ G.Fieldwork = (() => {
       if(rebuild){
         restoredHand=restoring;
         const from=priorHand();
-        if(from?.some(x=>x!=null))state.priorHand190={from,to:v.slice()};
-        else delete state.priorHand190;
+        if(from?.some(x=>x!=null)){
+          state.priorHand190={from,to:v.slice()};
+          const old=JSON.parse(history[history.length-1])[2];
+          if(old)state.priorHand190.fromSetup=old;
+        }else delete state.priorHand190;
+        if(setup)state.handSetup197=setup;
+        else delete state.handSetup197;
       }
       const msg=root.closest('#modal-body')?.querySelector('.lock-msg');
       if(msg){msg.textContent='';msg.className='lock-msg'}
@@ -1217,11 +1226,13 @@ G.Fieldwork = (() => {
       }
       return next;
     }
+    const sameSetup=()=>!rebuild||JSON.stringify(setup)===JSON.stringify(experiment?.setup?.()??null);
     function record(entries){
       if(!ready||!root.isConnected)return;
       const next=project(entries);
       if(!next)return;
-      if(rebuild&&next.every((x,i)=>x===v[i]))return controls?.showSaved();
+      if(rebuild&&next.every((x,i)=>x===v[i])&&sameSetup())return controls?.showSaved();
+      if(rebuild)setup=experiment?.setup?.()??null;
       v=next;
       pendingSlot=pendingToken=null;
       redo();tick();draw();
@@ -1281,7 +1292,8 @@ G.Fieldwork = (() => {
     undo.onclick=()=>{
       if(mode==='signal'&&pressed>0){pressed--;draw();cue();return}
       if(!history.length)return;
-      const [before,cross]=JSON.parse(history.pop());
+      const [before,cross,origin]=JSON.parse(history.pop());
+      setup=origin??null;
       const changed=v.findIndex((x,i)=>before[i]!==x);
       v=before;
       if(cross)state.cross=cross;else delete state.cross;
@@ -1292,6 +1304,7 @@ G.Fieldwork = (() => {
     };
     foot.querySelector('[data-clear]').onclick=()=>{
       if(rebuild&&!v.some(x=>x!=null))return;
+      setup=null;
       v.fill(null);
       if(!rebuild)experiment?.clear?.();
       delete state.cross;active=pressed=ledgerPage=0;pendingSlot=pendingToken=null;tick();draw()
@@ -1304,7 +1317,7 @@ G.Fieldwork = (() => {
         return draft;
       };
       ink.onclick=()=>record(collect());
-      controls=trialControls(root,field,foot,labels,key,()=>project(collect()));
+      controls=trialControls(root,field,foot,labels,key,()=>project(collect()),sameSetup);
       undo.disabled=!history.length;
     }
     draw();previous=snapshot();ready=true;
@@ -1316,8 +1329,10 @@ G.Fieldwork = (() => {
         window.removeEventListener('pointerdown',otherContact,true);
       }
     };
-    return {read:()=>v.includes(null)?null:v.slice(),dispose,win:()=>{
-      delete state.trial187;delete state.priorHand190;
+    return {read:()=>v.includes(null)?null:v.slice(),
+      consistent:()=>experiment?.supports?.(setup)??true,
+      objection:experiment?.objection,dispose,win:()=>{
+      delete state.trial187;delete state.priorHand190;delete state.handSetup197;
       dispose();root.classList.add('fw-win');root.inert=true;delete state.cross;delete state.model186;delete state.tower186;tip(drawer?'세 글자가 한 줄에 맞았다. 고리가 풀렸다.':tower?'빛과 소리가 그날 밤의 기록과 맞아떨어졌다.':({route:'흩어진 자국이 하나의 동선으로 이어졌다.',link:'단서와 증언이 맞아떨어졌다.',stamp:'기록을 모두 분류했다.',timeline:'마지막 조각까지 제자리를 찾았다.',clock:'시각이 맞아떨어졌다.',place:'모든 조각이 제자리를 찾았다.'})[mode]||'추리가 맞았다. 수첩에 기록했다.');delete state.hand;
     }};
   }

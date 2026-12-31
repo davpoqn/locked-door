@@ -175,3 +175,111 @@
     margin-block:0;padding-block:1px
   }
 }
+
+/* The field notebook also uses .observe for lock panels. Resolve the
+   reading size from the user's root size, including the collapsed prompt.
+   Do not change the geometry of dials or ink drawn on the map. */
+#modal.lockbox #modal-body :is(.wb-summary,.question-full,.yr-question) {
+  font-size:1rem;line-height:1.38
+}
+#modal.lockbox #modal-body :is(.fw-tip,.yr-tip,.r187-instruction,.i186-help,.lock-msg) {
+  font-size:.9375rem;line-height:1.45
+}
+#modal.lockbox #modal-body :is(.br-rules,.wb-summary,.question-full,.wp-question,.wp-notice,.wp-readout,.fw-tip,.yr-question,.yr-tip,.r187-instruction,.i186-help,.lock-msg) .ko-sentence {
+  display:inline-block;max-width:100%;vertical-align:top;
+  font-size:inherit;line-height:inherit;text-wrap:wrap;white-space:normal;
+  word-break:keep-all;overflow-wrap:normal
+}
+
+/* Give short landscape layouts enough measure for the question and the
+   indicator, while leaving the controls in their own scrolling column. */
+#modal.lockbox.observe #modal-body .wb-open .wb-file .wb-content>p:first-child,
+#modal.lockbox.observe #modal-body .yr-copy .yr-question {
+  font-size:1rem;line-height:1.38
+}
+#modal.lockbox.observe #modal-body .yr-copy .yr-tip,
+#modal.lockbox.observe #modal-body .wb-open .wb-instructions .fw-tip {
+  font-size:.9375rem;line-height:1.45
+}
+@media (orientation:landscape) and (min-width:510px) and (max-height:540px) {
+  #modal.lockbox.reading-desk #modal-body .wb-open:has(>.wb-file):not(.wb-comparison,.wb-illustrated,.wb-tower) {
+    grid-template-columns:minmax(min(16rem,49%),35fr) minmax(0,65fr)
+  }
+  #modal.lockbox.reading-desk #modal-body .wb-open>.wb-file .wb-fold {
+    padding:2px;gap:3px
+  }
+  #modal.lockbox.reading-desk #modal-body .wb-open>.wb-file .wb-summary {
+    line-height:1.32
+  }
+}
+/* Keep a legible illustration between the narrative and the records.
+   The full directions scroll without squeezing the diagram out of view. */
+@media (orientation:portrait) {
+  #modal.wave-lab #modal-body .wp-sheet:is([data-model=loop],[data-model=garden],[data-model=cups]):has(.wp-board:not([hidden])) {
+    grid-template-rows:minmax(0,max-content) minmax(clamp(120px,42vw,230px),auto) minmax(150px,1fr)
+  }
+  #modal.wave-lab #modal-body .wp-sheet:is([data-model=loop],[data-model=garden],[data-model=cups]) .wp-copy {
+    min-height:0;overflow-y:auto;scrollbar-width:thin;touch-action:pan-y
+  }
+}
+@media (orientation:landscape) and (min-width:510px) and (max-height:540px) {
+  #modal.lockbox.reading-desk #modal-body .wb-open:has(>.wb-file):is([data-tool=thread],[data-tool=rebuild]) {
+    grid-template-columns:minmax(min(17rem,52%),40fr) minmax(0,60fr)
+  }
+  #modal.lockbox #modal-body .fw-code .fw-type {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,36px),1fr))
+  }
+  #modal.lockbox #modal-body .fw-code .fw-type button {min-width:0;width:auto}
+}
+@media (orientation:landscape) and (min-width:510px) and (max-height:365px) {
+  #modal.lockbox.reading-desk #modal-body .wb-open.side-guide>.wb-file {
+    padding-block:0
+  }
+  /* Allow the ledger caption to use a little more of the facing page
+     when the reading size makes two clauses taller than the viewport. */
+  #modal.lockbox.reading-desk #modal-body .wb-open.wb-illustrated.side-guide[data-tool=ledger] {
+    grid-template-columns:minmax(min(10rem,49%),46fr) minmax(0,54fr)
+  }
+  #modal.lockbox.reading-desk #modal-body .wb-open.side-guide:has(>.wb-file):not(.wb-comparison,.wb-illustrated:not([data-tool=ledger]),.wb-tower)>.wb-instructions {
+    max-height:27vh
+  }
+  /* Once the submit row appears, keep the progress tally alongside
+     feedback. A fourth line of the question still fits above them. */
+  #modal.lockbox.reading-desk:has(#modal-actions .primary:not([hidden])) #modal-body .wb-open.side-guide:has(.fw-file>[data-place]):has(.wb-summary>.ko-group>.ko-unit) {
+    /* The composer sets an inline width for the unfilled state. */
+    grid-template-columns:minmax(min(calc(9.25rem + 48px),59%),47fr) minmax(0,53fr)!important
+  }
+  #modal.lockbox.reading-desk:has(#modal-actions .primary:not([hidden])) #modal-body .wb-open.side-guide:has(.fw-file>[data-place]):has(.wb-summary>.ko-group>.ko-unit)>.wb-instructions {
+    display:grid;grid-template-columns:max-content minmax(0,1fr);max-height:20vh
+  }
+  #modal.lockbox.reading-desk:has(#modal-actions .primary:not([hidden])) #modal-body .wb-open.side-guide:has(.fw-file>[data-place]):has(.wb-summary>.ko-group>.ko-unit)>.wb-instructions .fw-top {
+    display:flex;flex-direction:column;justify-content:center;gap:0;padding:1px;
+    line-height:1.18;text-align:center
+  }
+  #modal.lockbox.reading-desk:has(#modal-actions .primary:not([hidden])) #modal-body .wb-open.side-guide:has(.fw-file>[data-place]):has(.wb-summary>.ko-group>.ko-unit)>.wb-instructions .fw-top b {
+    max-inline-size:2.25em;word-break:keep-all;white-space:normal
+  }
+  #modal.lockbox.reading-desk:has(#modal-actions .primary:not([hidden])) #modal-body .wb-open.side-guide:has(.fw-file>[data-place]):has(.wb-summary>.ko-group>.ko-unit)>.wb-instructions .fw-tip {
+    line-height:1.32;padding:1px 2px;margin:0
+  }
+}
+/* Keep the pendulum and gauge separate on a low, wide screen. The
+   question and observations retain independent reading positions. */
+@media (orientation:landscape) and (min-width:510px) and (max-height:365px) {
+  #modal.lockbox.wave-lab .modal-box:has(.wp-sheet:is([data-model=loop],[data-model=cups]) .wp-board:not([hidden])):has(.wp-part):not(:has(.lock-msg:not(:empty))) {
+    grid-template-areas:"head head" "prompt board" "guidance board" "inputs reading" "inputs commands";
+    grid-template-rows:auto minmax(0,1.4fr) minmax(0,1fr) auto auto;
+    grid-template-columns:minmax(0,1fr) minmax(0,43%)
+  }
+  #modal.wave-lab #modal-body .wp-sheet:is([data-model=loop],[data-model=cups]) .wp-copy :is(.wp-question,.wp-notice) {
+    min-height:0;max-height:100%;overflow-y:auto;box-sizing:border-box;
+    padding-block:0;line-height:1.32;align-self:center;
+    /* Never leave a half-line at the bottom of a scrollable reading pane. */
+    max-height:max(1lh,round(down,100%,1lh))
+  }
+}
+/* A line may use all remaining space up to the next protected phrase.
+   Avoid the prose-wide pretty rule shifting short words without cause. */
+#modal.lockbox.observe #modal-body :is(.wp-notice,.wp-question,.fw-tip,.yr-tip,.yr-question,.wb-summary,.r187-instruction,.question-full) {
+  text-wrap:wrap
+}

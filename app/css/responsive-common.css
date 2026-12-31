@@ -68,7 +68,7 @@
   font-size:inherit;line-height:1.62;background-image:none!important;
   text-wrap:pretty;word-break:keep-all;overflow-wrap:normal;
 }
-#modal:is(.bag-detail,.observe,.journal,.record,.story) #modal-body .ko-sentence {display:inline}
+#modal:where(:not(.lockbox)):is(.bag-detail,.observe,.journal,.record,.story) #modal-body .ko-sentence {display:inline}
 #modal:is(.bag,.bag-detail,.observe,.journal,.record,.story) #modal-title {
   font-size:clamp(15px,calc(13px + .7vmin),18px);letter-spacing:0;
   text-wrap:pretty;word-break:keep-all;

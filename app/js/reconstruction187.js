@@ -232,7 +232,13 @@ G.Recon187=(()=>{
         marks=[flagText(seen.book,'안내서 · 각 구간은 5, 99, 22마일.'),flagText(has('carlog'),'운행 수첩 · 밤길은 84마일에 4시간 12분.')];
         tool={
           surface:'drive',
-          actions:[['거리 −',0,-1],['거리 ＋',0,1],['감속',1,-1],['가속',1,1]],
+          // The same departure can be obtained by scaling both inputs. The
+          // road sections and night run are independent observations.
+          supports:([miles,speed])=>miles===5+99+22&&speed*(4*60+12)===84*60,
+          objection:'출발 시각이 같아도 길이 다를 수 있어요. 안내서의 총거리와 수첩의 밤길 속도를 따로 대조해요.',
+          actions:[['거리 −10',0,-10],['거리 ＋10',0,10],['거리 −1',0,-1],['거리 ＋1',0,1],
+            ['시속 −5',1,-5],['시속 ＋5',1,5],['시속 −1',1,-1],['시속 ＋1',1,1]],
+          secondRow:4,
           demo:'M84 88V24l-7 7m7 -7 7 7',
           move:(z,u,v)=>{
             if(z.x<172){
@@ -273,7 +279,14 @@ G.Recon187=(()=>{
         if(lo<=hi&&hi<600)record=[...hm(lo).slice(1),...hm(hi).slice(1)];
         marks=[flagText(has('wfile'),'짐꾼 · 5시 25분 유스턴. 정상 운행은 35분. 도착은 12시 10분.'),flagText(has('bradshaw'),'유스턴발 · 5시 15분 → 10시 20분, 7시 15분 → 12시 10분, 9시 → 1시 45분.')];
         tool={
-          actions:[['역 도착',0,1,true],['열차',1,1,true],['마차 −',2,-1],['마차 ＋',2,1]],
+          // Matching the interval alone does not establish either train
+          // time or the one-way trip in the cabman's statement.
+          surface:'train',
+          supports:([station,train,cab])=>300+5*station===5*60+25&&360+5*train===7*60+15&&5*cab===35,
+          objection:'체류 시간만으로는 부족해요. 짐꾼이 본 시각과 열차표, 마차의 편도 시간을 함께 대조해요.',
+          actions:[['도착 −',0,-1],['도착 ＋',0,1,true],['출발 −',1,-1],['출발 ＋',1,1,true],
+            ['마차 −',2,-1],['마차 ＋',2,1]],
+          secondRow:4,
           demo:'M50 55h58l-7 -6m7 6 -7 6',
           move:(z,u,v)=>{
             const delta=Math.round((u-z.x)/6.025);
@@ -912,12 +925,18 @@ G.Recon187=(()=>{
       if(device.surface)region.dataset.surface=device.surface;
       svg.setAttribute('viewBox','0 0 320 160');
       q('.r187-adjust').remove();
+      let row=q('.r187-axes');
       for(const [name,axis,increment,wrap] of device.actions){
         const b=document.createElement('button'),index=taps.length;
+        if(index===device.secondRow){
+          const next=row.cloneNode(false);
+          row.after(next);row=next;
+        }
         b.type='button';b.textContent=name;
         b.dataset.change=axis+':'+increment;
         const [label,min,max]=axes[axis];
-        b.setAttribute('aria-label',label+' · '+name);
+        const step=device.surface==='drive'?Math.abs(increment)+'마일':'5분';
+        b.setAttribute('aria-label',device.supports?label+' '+step+(increment<0?' 줄이기':' 늘리기'):label+' · '+name);
         b.onclick=()=>{
           if(!live||touch||slide)return;
           const old=p.slice(),v=device.bits?p[axis]^increment:p[axis]+increment;
@@ -928,9 +947,9 @@ G.Recon187=(()=>{
           if(device.bits){
             b.disabled=!device.bits[index];
             b.setAttribute('aria-pressed',String(!b.disabled&&!!(p[axis]&increment)));
-          }else b.disabled=!!device.locked?.[index]||(!wrap&&(increment>0?p[axis]>=max:p[axis]<=min));
+          }else b.disabled=!!device.locked?.[index]||(!wrap&&(p[axis]+increment>max||p[axis]+increment<min));
         });
-        q('.r187-axes').append(b);
+        row.append(b);
       }
     }
     const axisButtons=device?[]:axes.map(([name],j)=>{
@@ -1072,6 +1091,12 @@ G.Recon187=(()=>{
       }
     });
     return {
+      // Only deliberate transcription captures a setup, never a drag
+      // preview. Older records carry their digits without a setup.
+      setup:()=>device?.supports?p.slice():null,
+      objection:device?.objection,
+      supports:values=>!device?.supports||values==null||
+        Array.isArray(values)&&values.length===axes.length&&values.every(Number.isInteger)&&device.supports(values),
       sync(){if(!version)draw()},
       dispose(){live=false;touch=slide=null;guards.splice(0).forEach(off=>off())},
       clear(){i=0;p=defaults.slice();touch=slide=null;edits.length=0;delete state.trial187;draw()}

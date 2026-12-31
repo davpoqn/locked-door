@@ -4,7 +4,7 @@ G.Typeset=(()=>{
   const dynamic='#lib-bm-ch,#lib-bm-at,#lib-pg-title,#lib-last-title,#lib-caption,#lib-kick,#lib-sub,#lib-resume,#study-move,#lib-note-lines,#lib-note small,#lib-pg-text,#lib-last-text,#toast,#post-guide,#insp-body,#insp-title,#modal-title,#modal-actions,#todo>span,#study-guide';
   const prose=dynamic+',p,.say,.pcap,.cap,.paper,.lines,.return-place,blockquote,.ev-paper,.ko-sentence,.inq-msg,.bt-discovery,.modal-body,.lock-msg,.fw-guide,.hint-text,.memo-text,.hand-sheet [data-sheet="items"] details';
   const excluded='pre,code,textarea,[contenteditable],svg,canvas,.lock-row,.ko-group,.ko-strip,select,option';
-  const deskCopy='#modal :is(.wb-summary,.question-full,.i186-help,.r187-instruction,.r187-observed>div,.fw-tip,.fw-guide,.hint-text,.case-month .w-summary,.lock-msg,.wp-question,.wp-notice,.wp-readout,.wp-source p,.yr-question,.yr-tip)';
+  const deskCopy='#modal :is(.br-desk .br-rules,.wb-summary,.question-full,.i186-help,.r187-instruction,.r187-observed>div,.fw-tip,.fw-guide,.hint-text,.case-month .w-summary,.lock-msg,.wp-question,.wp-notice,.wp-readout,.wp-source p,.yr-question,.yr-tip)';
   const labels='button,label,li,dd,dt,summary,h1,h2,h3,h4,.menu-row,.modal-actions,.modal-title,.modal-head,.fw-guide,.fw-tip,.hud-center .case-name,#place-name,.sb-caption,.cast-role';
   // Preserve ordinary spaces, including when the text is copied or read aloud.
   // Priority matters for phrases such as "그 두 쪽의", where groups overlap.
@@ -20,7 +20,7 @@ G.Typeset=(()=>{
   // any group it touches.
   const joint=/\S\(|\S[·→~](?=\S)|[)”’…][가-힣]|[□○×―—─⸺]|--/;
   // Short sense groups move together. Keep the normal space in copied text.
-  const readingBeat=/(?:^|[\s(「『“‘"《〈·•:])((?:무슨 역할을 했나|(?:무슨|같은|다른) 역할|(?:다음|이전|앞선|같은|다른|마지막|첫|이|그) (?:단어|문장|질문|장면|페이지|사람|단서|날|장소|기록|칸|지점|사진|방|사건|순서|자리)|(?:(?:더|가장|조금|훨씬) (?:빨리|늦게|멀리|가까이|느리게|먼저|천천히|높이|낮게)|반응 시간|옹이구멍 아래|범죄 관련|된소리 표|사건 기록|첫 번째|두 번째|세 번째|첫소리 [ㅇㅅ]|그날 밤|그 순간|바로 아래|바로 위|조금 더|한 걸음))(?:들)?(?:이|가|을|를|은|는|에|에는|로|으로|와|과|의|도|만|에서|까지|부터|처럼|보다|이라|이라면|이다|입니다|으로는|마다|까지는|과는|에도)?[,.!?…’”」』]?)(?=\s|$)/gu;
+  const readingBeat=/(?:^|[\s(「『“‘"《〈·•:])((?:끝엔 마로가|내 이름|무슨 역할을 했나|샛길 왕복|어느 (?:문|서랍)|(?:오른쪽|왼쪽) 칸|말한 건|다시 누르면|(?:범행|출입) (?:동기|범위)|(?:무슨|같은|다른) 역할|(?:다음|이전|앞선|같은|다른|마지막|첫|이|그) (?:단어|문장|질문|장면|페이지|사람|단서|날|장소|기록|칸|지점|사진|방|사건|순서|자리)|(?:(?:더|가장|조금|훨씬) (?:빨리|늦게|멀리|가까이|느리게|먼저|천천히|높이|낮게)|반응 시간|옹이구멍 아래|범죄 관련|된소리 표|사건 기록|첫 번째|두 번째|세 번째|첫소리 [ㅇㅅ]|그날 밤|그 순간|바로 아래|바로 위|조금 더|한 걸음))(?:들)?(?:이|가|을|를|은|는|에|에는|로|으로|와|과|의|도|만|에서|까지|부터|처럼|보다|이라|이라면|이다|입니다|으로는|마다|까지는|과는|에도)?[,.!?…’”」』]?)(?=\s|$)/gu;
   function glue(value,list,start,end,cell){
     for(const w of value.matchAll(/\S{2,}/g)){
       if(!/[가-힣]/.test(w[0])||!joint.test(w[0]))continue;
@@ -68,7 +68,8 @@ G.Typeset=(()=>{
   // than the column. Preserve every space and never rewrite rich content.
   function deskSentences(n){
     const el=n.parentElement;
-    if(el.childNodes.length!==1||!el.matches(deskCopy)||el.closest('.ko-sentence,button,label,summary')||
+    if(el.childNodes.length!==1||!el.matches(deskCopy)||el.closest('.ko-sentence,label,summary')||
+       (el.closest('button')&&!el.matches('.wb-summary'))||
        /[\r\n]/.test(n.data))return [n];
     const parts=sentences(n.data);
     if(parts.length===1)return [n];
@@ -142,6 +143,12 @@ G.Typeset=(()=>{
         // its controls. Only the three layouts with a dedicated scrollport
         // put the active tray first. Leave focus and puzzle data alone.
         modal.addEventListener('toggle',({target})=>{
+          // The optional Braille chart is inserted after the paper is
+          // composed. Only touch its prose, never the user's note or cells.
+          if(target.matches?.('details.br-desk[open]')){
+            apply(target.querySelector('.br-rules'));
+            return;
+          }
           if(!target.matches?.('.wp-tool > details.wp-part[open]'))return;
           const tray=target.parentElement;
           if(target.closest('.wp-sheet:is([data-model=loop],[data-model=garden],[data-model=cups])')){

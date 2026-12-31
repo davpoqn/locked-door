@@ -311,6 +311,27 @@ G.Locks = (() => {
         const revising=()=>liveBoard&&!!(s.rechecks||s.total||s.wrong);
         if(wave){
           desk=lab.bind(body.querySelector('.wp-sheet'),ownerAtOpen,L,s,actions);
+          if(sheet==='dustline'||sheet==='pierclock'){
+            // These two questions compare the whole scene. The common
+            // "last edit · value · question" prefix can point to an entirely
+            // unrelated, correct selection. Revisit and undo also redraw it.
+            const notice=body.querySelector('.wp-notice');
+            const compareScene=()=>{
+              if(!notice?.classList.contains('wp-miss'))return;
+              const text=notice.textContent;
+              const question=text.replace(/^[^·]+ · [^·]+ · /u,'');
+              if(question===text)return;
+              notice.textContent=question;
+              G.Typeset?.apply(notice.parentElement);
+            };
+            if(notice){
+              compareScene();
+              const watch=new MutationObserver(compareScene);
+              watch.observe(notice,{childList:true});
+              const dispose=desk.dispose;
+              desk.dispose=()=>{watch.disconnect();dispose()};
+            }
+          }
         }else if(sheet){
           const root=body.querySelector('.yr-sheet');
           desk=G.Yellow.bind(root,ownerAtOpen,L,s,actions,
@@ -396,11 +417,12 @@ G.Locks = (() => {
           // Verdict only. Feedback receives the draft, never the answer,
           // correct-slot indices, a distance score or a hidden clue.
           const attempt=picked||[...val],described=attempt.map(display);
+          const supported=(!wave&&mode!=='rebuild')||desk.consistent();
+          const right=supported&&(choice?JSON.stringify(picked)===JSON.stringify(L.answer):val.toUpperCase()===String(L.answer).toUpperCase());
           if(automatic){
-            const exact=choice?JSON.stringify(picked)===JSON.stringify(L.answer):val.toUpperCase()===String(L.answer).toUpperCase();
-            if(!exact){
+            if(!right){
               if(actions)actions.hidden=true;
-              msg.className='lock-msg';msg.textContent=objection(described);
+              msg.className='lock-msg';msg.textContent=(!supported&&desk.objection)||objection(described);
               const tip=body.querySelector('.fw-tip');
               if(tip){
                 tip.textContent=msg.textContent;msg.textContent='';
@@ -426,8 +448,6 @@ G.Locks = (() => {
             msg.textContent=(first+1)+'번째와 '+(again+1)+'번째 칸이 같아요. 서로 다른 값을 넣어 주세요.';
             if(!desk)focusWheel(again);
             msg.scrollIntoView?.({block:'nearest'});return; }
-          const right = (!wave || desk.consistent()) &&
-            (choice ? JSON.stringify(picked) === JSON.stringify(L.answer) : val.toUpperCase() === String(L.answer).toUpperCase());
           if (right) {
             solved = true; if(actions)actions.hidden=false; const replay=desk?.win(); delete s.hand; delete s.cross; delete s.draft; delete s.letters; delete s.rechecks; delete s.retryLast;
             inputs.forEach((x) => {x.classList.add('off');if(!dial)x.readOnly=true});
@@ -476,7 +496,7 @@ G.Locks = (() => {
           // reveal whether this trial is closer than any other trial.
           const stuck = s.total >= 3;
           s.retryLast=sign;
-          let note = objection(described);
+          let note = (!supported&&desk?.objection)||objection(described);
           if(repeat&&stuck&&(!coaching||coaching.tier<3))note+=' 같은 시도를 반복해도 새로 얻을 단서는 거의 없어요.';
           if (L.feedback === 'sb' && !G.Breakthrough?.valid?.(G.Play.cur)) {
             // 숫자야구식: S는 숫자와 자리가 모두 맞음, B는 숫자만 맞음
