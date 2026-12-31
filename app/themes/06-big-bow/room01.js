@@ -36,8 +36,8 @@ G.registerRoom('06-big-bow', 1, {
         { if: 'rise.known&has:candle_lit', text: '촛불을 들었다. 이제 올라가 콘스턴트 씨를 깨울 차례다.' },
       ],
       lock: {
-        id: 'rise', need: { proof: 'ask.fire', say: '이모에게 아침마다 불을 붙이는 데 얼마나 걸리는지 여쭤보자.' }, log: '불이 막 섰을 때 선반 시계는 6시 45분. 불을 붙이느라 15분을 썼으니 이모는 6시 30분에 일어났다.', type: 'digits', labels: ['시', '분', '분'], answer: '630', maxTries: 3, button: '이모에게 답한다',
-        prompt: '“얘야, 깨울 때가 벌써 됐니? 그럼 내가 몇 시에 일어난 거지?” 불을 붙이는 데 든 시간을 빼자. 시 한 자리, 분 두 자리다.',
+        id: 'rise', need: { proof: 'ask.fire', anySeen: ['range'], orProof: 'bell&ask.clock', say: '이모에게 불이 붙는 시간을 묻고, 선반 시계나 성당 종으로 지금 시각을 짚자.' }, log: '불이 막 섰을 때 선반 시계는 6시 45분. 불을 붙이느라 15분을 썼으니 이모는 6시 30분에 일어났다.', type: 'digits', labels: ['시', '분', '분'], answer: '630', maxTries: 3, button: '이모에게 답한다',
+        prompt: '“얘야, 내가 몇 시에 일어났지?” 시계나 종으로 짚은 시각에서 불이 붙는 데 든 시간을 빼자.',
         then: {
           set: 'rise.known',
           say: '“여섯 시 반쯤이에요.” 이모가 선반 시계와 이제 막 붙은 불을 번갈아 본다. “불이 서는 데 딱 십오 분이니까… 삼십 분이나 늦었구나!”',

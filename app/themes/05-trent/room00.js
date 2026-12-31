@@ -45,7 +45,7 @@ G.registerRoom('05-trent', 0, {
     { id: 'desk', model: 'record-writing-table', at: [3.0, 2.2], rot: 0, name: '몰로이 경의 집필용 탁자',
       look: '붉은 가죽을 씌운 마호가니 탁자. 교정쇄 더미 옆에 실버가 전보 용지를 펴 두었다. 오늘 밤 열차를 정하면 말스톤 호텔 지배인에게 마중을 부탁하는 전보를 친다.',
       lock: {
-        id: 'wire', log: '먼저 떠난 열차를 빼니 저녁 차는 월요일 지선이 끊긴다. 자정 완행이면 아침 7시에 닿는다. 호텔에 마중을 청했다.', type: 'digits', labels: ['시', '시', '분', '분'], answer: '0700', maxTries: 3, button: '전보 용지에 적는다',
+        id: 'wire', need: { proof: 'brad.open&call', say: '시간표를 펴고 호텔에 전화해 몇 시까지 도착해야 할지 묻자.' }, log: '먼저 떠난 열차를 빼니 저녁 차는 월요일 지선이 끊긴다. 자정 완행이면 아침 7시에 닿는다. 호텔에 마중을 청했다.', type: 'digits', labels: ['시', '시', '분', '분'], answer: '0700', maxTries: 3, button: '전보 용지에 적는다',
         prompt: '부검 전에 현장을 보려면 어느 열차를 타야 할까? 말스톤 호텔에 보낼 전보에 비숍스브리지 도착 시각을 적자. 24시간제로 시와 분을 2자리씩 쓴다.',
       } },
     { model: 'candlestick-telephone', at: [3.6, 2.0], y: 0.76, rot: 200, id: 'phone', state: { lifted: 'call' }, name: '탁상 전화기',

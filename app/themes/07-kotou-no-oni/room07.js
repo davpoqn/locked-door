@@ -65,7 +65,7 @@ G.registerRoom('07-kotou-no-oni', 7, {
     { id: 'chabu', model: 'chabudai', at: [2.0, 1.5], rot: 0, name: '밥상',
       look: '붉게 바랜 다다미 위의 둥근 밥상. 여기에 깨진 석고상에서 나온 것을 펼친다.',
       lock: {
-        need: { proof: 'has:ango', say: '모로토가 살피던 물건 안에 감춘 글이 있을까? 가방 속 책의 표지까지 살펴보자.' },
+        need: { proof: 'has:ango', say: '모로토가 살피던 물건과 가방 속 책의 표지를 보자. 낯선 글자는 헌 사전에서 찾자.' },
         id: 'cipher', log: '손방은 동남, 이익은 숨긴 재물, 갈림길은 서로 얽힌 길이다. 쌍둥이의 수기와 계보를 석고상에 넣어 보낸 미야마기가 창 밑까지 왔었다.', type: 'choice', labels: ['손방', '미타의 이익', '육도의 갈림길', '창 밑의 살찐 남자'], button: '수첩에 적는다',
         slotOptions: [['북동', '동남', '남서', '북서'], ['극락왕생', '숨긴 재물', '염불 공덕', '절의 시주'], ['얽힌 갈림길', '무덤', '절 문 앞', '여섯 그루 나무'], ['미야마기', '모로토', '나', '아버지']],
         answer: ['동남', '숨긴 재물', '얽힌 갈림길', '미야마기'], maxTries: 3,
@@ -74,7 +74,7 @@ G.registerRoom('07-kotou-no-oni', 7, {
     { id: 'keizuP', model: 'keizucho', at: [1.85, 1.42], y: 0.333, rot: 10, if: 'broken', state: { peeled: 'got_ango' }, deco: true },
     { model: 'zakki-cho', at: [2.18, 1.55], y: 0.333, rot: -15, if: 'broken', deco: true },
     { id: 'dict', model: 'book-heap', at: [0.6, 2.25], rot: 15, scale: 0.42, name: '헌 사전 몇 권',
-      look: `<p>아래층 주인에게 빌린 낡은 자전과 불교 사전.</p><div class="paper">손방 — 진방과 사방의 사이. 방위로 동남. (간방 북동 / 곤방 남서 / 건방 북서)
+      look: `<p>아래층 주인에게 빌린 낡은 자전과 불교 사전.</p><div class="paper">손방 — 진방(동쪽)과 사방(남쪽)의 한가운데. 간방은 북동, 곤방은 남서, 건방은 북서.
 미타 — 아미타불.
 이익 — 신불이 내려 주는 은혜·이득. (장사에서 말하면 돈벌이의 이익)
 찾다 — 손으로 더듬어 살피다. 숨은 것을 알아내다.

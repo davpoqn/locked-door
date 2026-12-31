@@ -67,7 +67,7 @@ G.registerRoom('05-trent', 6, {
       id: 'tally', model: 'diary-leaves', at: [3.2, 2.6], y: 0.02, rot: -10, name: '수첩의 셈',
       look: '러그 위에 수첩을 펴고 셈을 한다. 계산기는 없다.',
       lock: {
-        id: 'loan', log: '5파운드권 다섯 장에 소버린 넷과 반소버린 하나. 은화는 남았다. 29파운드 10실링이다. 늘 돈을 지니던 이가 왜 빌렸을까?', type: 'digits', labels: ['파운드', '파운드', '실링', '실링'], answer: '2910', maxTries: 3, button: '수첩에 셈한다',
+        id: 'loan', need: { proof: 'esc.open', say: '책상 경사판을 열고 남은 돈과 가계부를 견주자.' }, log: '5파운드권 다섯 장에 소버린 넷과 반소버린 하나. 은화는 남았다. 29파운드 10실링이다. 늘 돈을 지니던 이가 왜 빌렸을까?', type: 'digits', labels: ['파운드', '파운드', '실링', '실링'], answer: '2910', maxTries: 3, button: '수첩에 셈한다',
         prompt: '“거의 30파운드였어요.” 일요일 밤 외출 직전 남편이 메이블의 책상에서 가져간 돈을 셈하자. 12파운드 5실링이면 1205로 쓴다.',
         then: { give: 'loan', set: 'loan.done', say: '29파운드 10실링. "거의 30파운드"와 맞는다.' },
       } },

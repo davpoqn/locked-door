@@ -3,27 +3,27 @@
 window.G=window.G||{};
 G.Yellow=(()=>{
   const pages={
-    '1.route':['정원 약도','범인은 어디서 기다렸다가 어느 길로 달아났을까요?','garden'],
-    '2.card':['별채의 저녁','창으로 들어올 수 있었던 때는 언제일까요?','film'],
-    '3.gap':['증언 대조','자정 전 마틸드를 아무도 보지 못한 시간은 언제부터 언제까지일까요?'],
-    '4.sort':['흔적 감정','방에 남은 흔적은 각각 언제 생겼을까요?','stamps'],
-    '4.height':['손 높이','같은 자세로 벽을 짚었을 때 손자국의 주인은 키가 몇 cm일까요?'],
-    '5.jacq':['사라진 물건','누가 권총과 꾸러미를 각각 가져갔고, 꾸러미는 언제 사라졌을까요?','record'],
-    '6.larsan6':['여섯 진술','라르상의 주장 중 물가의 흔적으로 입증할 수 있는 말은 무엇일까요?','stamps'],
-    '7.inn':['여관의 밤','문지기 부부는 밖에서 뭘 들었나요? 울음소리에 누가 움직였나요?','record'],
+    '1.route':['정원 약도','같은 장화가 멈췄던 곳부터 달아난 쪽까지 다섯 곳을 이으세요.','garden'],
+    '2.card':['별채의 저녁','창턱에 진흙이 묻을 수 있던 시간대를 표시하세요.','film'],
+    '3.gap':['증언 대조','교수와 딸이 헤어진 시각과 다시 만난 시각을 맞추세요.'],
+    '4.sort':['흔적 감정','어느 장면에서 생긴 흔적일까요? 혼자 있던 저녁은 18:05로 표시해요.','stamps'],
+    '4.height':['손 높이','손을 짚은 높이와 키의 비율이 같다면, 사내의 키는 몇 cm일까요?'],
+    '5.jacq':['사라진 물건','권총과 꾸러미를 가져간 두 사람과 꾸러미가 사라진 날을 짚으세요.','record'],
+    '6.larsan6':['여섯 진술','물가에 남은 흔적으로 라르상의 주장이 참인지 가리세요.','stamps'],
+    '7.inn':['여관의 밤','누가 누구를 불렀을까요? 문지기 부부가 나간 이유와 들은 총성도 짚으세요.','record'],
     '8.route8':['시간표','어느 길과 열차를 따르면 저녁 8시의 손님과 거짓말한 사람을 가려낼 수 있을까요?'],
-    '9.gal':['갤러리','누가 어디서 모습을 바꿨고, 무엇을 찾으러 돌아와 어떤 자국을 남겼을까요?'],
+    '9.gal':['갤러리','다섯처럼 보였는데 왜 넷만 만났을까요? 변장과 되돌아온 흔적을 이으세요.'],
     '10.yard':['안뜰','그가 사라진 길과 총탄의 행방을 짚으면 칼을 쥔 손과 창에 비친 얼굴은 누구일까요?'],
-    '10.final':['봉인 편지','세 번이나 사라진 수법을 밝히고 법정에서 언제 누구를 지목할까요?','record']
+    '10.final':['봉인 편지','사내는 매번 어떻게 사라졌나요? 약속을 지키며 그의 이름을 밝힐 첫 시각도 짚으세요.','record']
   };
   // Reuse the book's collapsible testimony sheet for long reports. These
   // are still verbal deductions, and count as choices in the review.
   const records={
-    '04.1.concl':['판권면의 이름','누구의 이름으로 어느 집을 찾아갈까요?'],
-    '04.10.iken':['검사에게 보낼 초고','그때 내가 믿었던 설명으로 다섯 줄을 이어요.'],
-    '04.12.accuse':['은신처에서 꺼낸 가설','주소의 중심과 내가 의심한 정체를 짚어요.'],
-    '04.13.last':['펜과 연필','확인한 기록과 사무카와의 추측을 나눠요.'],
-    '08.9.last':['두 사람의 기억','아케치가 짚은 단서와 나만 아는 일을 구별해요.'],
+    '04.1.concl':['판권면의 이름','판권면의 본명과 그 밤의 눈, 마지막 주소를 짚어요.'],
+    '04.10.iken':['검사에게 보낼 초고','초고의 가설대로 얼굴과 추락의 흔적을 이어요.'],
+    '04.12.accuse':['은신처에서 꺼낸 가설','원의 중심을 짚고 작가와 추락에 관한 의심을 적어요.'],
+    '04.13.last':['펜과 연필','어디까지 확인했고 어디부터가 사무카와의 추측일까요?'],
+    '08.9.last':['두 사람의 기억','아케치의 첫 의심부터 단추와 숨은 자리까지 짚자. 내가 담배를 멀리한 까닭은?'],
     '11.4.saito4':['사이토의 일기','5월의 화분과 방문객, 그가 두려워한 병은 무엇일까요?'],
     '16.10.final':['고발장에 못 쓴 말','손님 이야기와 그 밤의 행적을 어떻게 설명할까요?']
   };
@@ -220,23 +220,23 @@ G.Yellow=(()=>{
     },()=>show(hand));
     return {...events,cancelMove,render(a){hand=a.filter(Boolean);lift=-1;show(hand)}};
   }
-  const filmQuestions=[pages['2.card'][1],'별채 안에서는 발에 무엇을 신고 있었을까요?',
-    '세면실에서 장화와 꾸러미를 언제 다시 챙겼을까요?','그가 떠난 뒤 안에서 걸쇠를 건 사람은 누구일까요?'];
+  const filmQuestions=[pages['2.card'][1],'문턱의 무늬는 무엇을 신고 밟은 자국일까요?',
+    '바닥에 떨어진 두 핏방울을 보면 장화를 언제 들었을까요?','교수가 확인하기 전에 누가 안쪽 걸쇠를 걸 수 있었을까요?'];
   // The strip records the player's hypotheses. The evidence on the left is
   // copied from the collected statements, never inferred from the answer.
   const edges=['이전','5시','5시 반','6시','이후'];
   const span=(a,b,opts)=>b===a+1?opts[a]:edges[a]+'~'+edges[b];
   const timePairs=opts=>edges.flatMap((_,a)=>edges.slice(a+1).map((_,i)=>[a,a+i+1,span(a,a+i+1,opts)]));
-  const stageTips=['필름을 밀거나 양 끝을 짚어요.','밑창을 타일에 찍고 결을 견줘요.',
-    '장화를 들 자리에 놓아 보세요.','안에서 걸쇠를 내릴 사람을 짚어요.'];
+  const stageTips=['시작과 끝을 짚거나 그 사이를 그어요.','신발을 짚어 발끝과 뒤축을 견줘요.',
+    '때를 짚고 방울이 끊긴 자리를 견줘요.','사람을 짚고 그때 있던 쪽을 따져요.'];
   function filmReason(step,v){
     return [
-      {'5시 전':'교수가 나가기 전에 창턱에 재가 있었나요?','5시~5시 반':'이때 들어왔다면 재와 진흙 중 어느 쪽이 위에 남을까요?',
+      {'5시 전':'교수가 나가기 전에 창턱에 재가 있었나요?','5시~5시 반':'그 뒤에 내린 재라면 진흙을 덮어야 할까요?',
         '6시 뒤':'여섯 시에 닫힌 창이 다시 열린 적이 있나요?'},
       {'징 장화':'딱딱한 징이 박힌 밑창으로도 가는 실밥이 찍힐까요?','나막신':'굽이 닿는 두 곳과 발 가운데의 결을 견줘요.'},
       {'곧바로':'피가 떨어지기 전에 장화를 들면 방울의 가장자리가 어디서 끊길까요?','이튿날':'신발을 여기 둔다면 그날 밖으로 이어진 자국은 무엇으로 찍었을까요?'},
       {'범인':'창밖에서 두 짝을 붙이고 안쪽 빗장을 내릴 수 있을까요?','자크':'교수가 걸쇠를 확인했을 때 자크는 돌아왔나요?'}
-    ][step][v]||'두 증언 사이에 창이 닫혀 있던 때까지 넣었나요?';
+    ][step][v]||'필름에 창이 닫혀 있던 때도 들어갔나요? 두 끝을 좁혀 보세요.';
   }
   function hasFilm(c){
     const {inv,flags,seen}=c.st;
@@ -364,12 +364,12 @@ G.Yellow=(()=>{
       board.querySelector('.yr-sample').setAttribute('aria-label',['창문 시간선','문턱과 밑창 무늬','장화 가장자리와 핏방울','덧문 안쪽 걸쇠'][i]+' · '+(hand[i]||'미정'));
     }};
   }
-  const shortClaims=['두 사람이 물가에서 만났다.','범인은 자전거를 타고 달아났다.','손수건의 핏방울은 코피다.',
-    '장화에 돌을 묶어 가라앉혔다.','구두 자국과 다르작의 발이 같다.','달아난 사람은 다르작이다.'];
+  const shortClaims=['돌에서 구두 신은 공범을 만났다.','돌에서 큰길까지 자전거를 탔다.','다친 데가 없고 피는 코피다.',
+    '장화에 돌을 묶어 가라앉혔다.','다르작의 구두와 치수도 모양도 같다.','달아난 사람은 다르작이다.'];
   const headings={
     jacq:['권총을 꺼낸 사람','꾸러미를 가져간 사람','가져간 날'],
     inn:['울음소리를 낸 이','소리를 듣고 나간 이','문지기 부부가 나간 이유','부부가 들은 총성'],
-    final:['노란 방에서','갤러리에서','안뜰 끝에서','법정에서 밝힐 이름','지목할 시각']
+    final:['노란 방에서','갤러리에서','안뜰 끝에서','법정에서 밝힐 이름','약속을 지킬 첫 시각']
   };
   function frames(board,L,kind,c,change){
     const list=kind==='stamps';
@@ -391,7 +391,12 @@ G.Yellow=(()=>{
       // a shared scale keep their own list of people or times.
       const palette=document.createElement('div');
       palette.style.cssText='display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1';
-      let selected=list?0:-1,stamp=null;
+      // In the two observation sheets either tap order is legitimate.
+      // A row picked before the ink stays in view, including after a miss.
+      let selected=list?0:-1,stamp=null,awaiting=-1;
+      const imprint=i=>{
+        const next=hand.slice();next[i]=next[i]===stamp?null:stamp;change(next);
+      };
       board.prepend(palette);
       function options(){
         const menu=list?opts(0):selected<0?[]:opts(selected);
@@ -410,7 +415,17 @@ G.Yellow=(()=>{
         const el=e.target.closest('button');if(!el)return;
         if(el.dataset.ink!=null){
           if(list){
-            stamp=opts(0)[+el.dataset.ink];options();
+            stamp=opts(0)[+el.dataset.ink];
+            if(awaiting>=0){
+              const i=awaiting;awaiting=-1;
+              board.prepend(palette);
+              buttons[i].setAttribute('aria-expanded','false');
+              imprint(i);
+              buttons[i].focus({preventScroll:true});
+              buttons[i].scrollIntoView({block:'nearest'});
+              return;
+            }
+            options();
             palette.children[+el.dataset.ink]?.focus({preventScroll:true});
           }else{
             const next=hand.slice(),at=selected;
@@ -429,8 +444,16 @@ G.Yellow=(()=>{
           if(selected>=0)palette.scrollIntoView({block:'nearest'});
           return;
         }
-        if(stamp==null){palette.scrollIntoView({block:'nearest'});palette.children[0]?.focus({preventScroll:true});return}
-        const next=hand.slice();next[i]=next[i]===stamp?null:stamp;change(next);
+        if(stamp==null){
+          awaiting=awaiting===i?-1:i;
+          buttons.forEach((b,j)=>b.setAttribute('aria-expanded',String(j===awaiting)));
+          if(awaiting<0){board.prepend(palette);return}
+          buttons[i].after(palette);
+          palette.scrollIntoView({block:'nearest'});
+          palette.children[0]?.focus({preventScroll:true});
+          return;
+        }
+        imprint(i);
       };
       return {active:()=>false,dispose(){board.onclick=null},render(a){
         hand=a;
@@ -444,6 +467,53 @@ G.Yellow=(()=>{
     }
   }
 
+  // Refer only to a trace the player really collected. Compare two parts of
+  // the submitted account, never its distance from the answer key.
+  function compareAccount(c,id,a,i){
+    const seen=c.st.seen||{};
+    const cards=new Set((G.Cards?.list?.(c.themeId)??c.st.cards??[]).map(x=>x.id||x));
+    const has=s=>cards.has(s);
+    if(id==='sort'){
+      if(a[1]===a[2]&&has('r4-gun'))return '벽과 천장에 같은 시각을 찍었어요. 그때 들린 두 소리가 모두 총성이었나요?';
+      if(a[2]!==a[5]&&has('r4-table')&&has('r4-gun'))return '두 시각이 다르다면 협탁이 넘어진 뒤 권총은 어디서 떨어졌을까요?';
+      if(a[0]!==a[3]&&seen.bone&&seen.hand)return '벽과 뼈에 남은 손의 모양을 보세요. 두 번 다칠 필요가 있을까요?';
+      if(a.includes('22:00'))return '밤 열 시에 방에 들어온 이가 불빛 너머까지 볼 수 있었을까요?';
+      return has('r4-collar')?'그때 이마와 목이 모두 보였다면 옷깃에 관한 증언과 맞나요?':'이마와 목을 마지막으로 본 때를 조서에서 대조해요.';
+    }
+    if(id==='larsan6'){
+      if(a[0]===a[1]&&a[1]==='참'&&has('r6-bike'))return '둘이 만난 돌 앞의 발과 바퀴 옆을 걸은 발이 어떻게 이어질까요?';
+      if(a[4]!==a[5]&&has('r6-shoe')&&i<4)return '돌로 들어온 자국과 돌에서 떠난 자국을 따로 세어 보세요.';
+      if(a[4]===a[5])return '구두를 포갠 결과만으로 그날 그 신발을 신은 사람까지 가릴 수 있나요?';
+      if(i===2&&has('r6-blood'))return '코에서 떨어졌다면 핏방울이 발의 어느 쪽을 따라갈까요?';
+      if(i===3)return '물속에 무엇이 있는지 직접 확인한 기록과 대조해요.';
+      return '젖은 흙에서 바퀴와 발이 같은 속도로 움직일 때를 떠올려요.';
+    }
+    if(id==='jacq'){
+      if(a[1]==='피에르'||a[2]==='23일')return '꾸러미를 찾으러 온 날과 마지막으로 본 날을 구별해요.';
+      if(i===0&&has('r5-slipper'))return '서랍과 계단 사이에 이어진 뒤축은 그 사람의 신발과 맞나요?';
+      return '그날 현관에 남은 사람과 서명을 받으러 간 사람은 누구였나요?';
+    }
+    if(id==='inn'){
+      if(a[0]===a[1])return '신호를 보낸 이와 그 소리를 듣고 움직인 이가 같은 사람인가요?';
+      if(a[2]==='자다 깸'&&a[3]!=='못 들음')return '그 방까지 소리가 닿는지 어떻게 확인할 수 있을까요?';
+      if(i<2)return '고양이를 안은 사람과 밖을 보던 사람은 각각 뭘 들었나요?';
+      return has('r7-ledger')?'장부의 이니셜과 새벽마다 잡은 짐승 수를 함께 보세요.':'문지기 부부는 어디에서 소리를 들을 수 있었나요?';
+    }
+    if(id==='final'){
+      if(a[4]==='지금 당장')return '먼저 지켜야 하는 약속은 어디서 끝나나요?';
+      if(i===4)return '열차에서 내린 뒤에도 얼굴을 바꿀 시간이 남나요?';
+      return ['빗장을 걸었을 때도 방 안에 두 사람이 있었을까요?', '다섯 사람이 그대로 달렸다면 부딪친 자리에는 몇 명이 남을까요?',
+        '그 길이면 망루에서 보이지 않고 창까지 갈 수 있나요?', '세 현장에 그 이름을 놓으면 두 곳에서 동시에 보인 적이 있나요?'][i];
+    }
+    return '';
+  }
+  const resolved={
+    sort:'협탁이 넘어지며 권총이 떨어졌다. 비명 뒤의 두 소리 중 총성은 하나였다.',
+    jacq:'권총은 서랍 앞 발자국이, 꾸러미는 서명 전표의 빈 시간이 설명한다.',
+    larsan6:'구두는 맞았다. 하지만 장갑을 벗은 두 손에는 상처가 없었다.',
+    inn:'울음은 신호였다. 올무를 놓으러 나온 부부는 숲에서 총성을 들었다.',
+    final:'변장을 마칠 시간이 지났다. 이제 약속을 지키면서 이름을 밝힐 수 있다.'
+  };
   // The entry condition is also enforced on direct and restored maps.
   function testimony(c,L){
     const {flags={}}=c.st;
@@ -502,8 +572,11 @@ G.Yellow=(()=>{
       (prior.pin==null||step===0&&Number.isInteger(prior.pin)&&!!edges[prior.pin]))history.push(prior);
     undo.classList.add('btn');
     action.before(undo);
-    const normal=map?'징 자리가 겹쳤다. 발길을 순서대로 이어요.':
-      kind==='stamps'?'도장을 고르고 해당 기록에 찍어요.':records[fileKey(c,L)]?'기록을 펼쳐 한 줄씩 적어요.':'기록을 펼쳐 사람과 시각을 짚어요.';
+    const pairNames={pin:'벽 밑',pout:'핏자국',bush:'덤불',hedge:'도랑'};
+    const pair=map?String(c.st.flags?.bootPair||'').split('-').map(x=>pairNames[x]).filter(Boolean):[];
+    const normal=map?'빈 징 자리가 맞아요. 길을 짚거나 그어요.':
+      kind==='stamps'?'각 줄을 짚고 도장을 고르세요. 같은 도장은 이어 찍어요.':records[fileKey(c,L)]?'기록을 펼쳐 한 줄씩 적어요.':
+      L.id==='inn'?'각 줄을 눌러 울음과 총성을 나눠요.':L.id==='jacq'?'각 줄을 눌러 서랍과 전표를 대조해요.':'각 줄을 눌러 편지를 채워요.';
     const showTip=(s,bad=false)=>{
       guide.textContent=s;guide.classList.toggle('yr-miss',bad);
       G.Typeset?.apply(root);
@@ -531,7 +604,8 @@ G.Yellow=(()=>{
       action.textContent=film?'이 장면 확인':map?'다르작에게 말하기':'추리 확인';
       undo.disabled=film?!hand[step]&&state.filmPin==null&&!history.length:map?!history.length&&!hand[0]:!history.length&&!hand.some(Boolean);
       if(!action.disabled&&state.yrMiss===signature())reject(true);
-      else showTip(film?stageTips[step]:map?!hand.includes(null)?'두 곳을 짚으면 순서를 바꿀 수 있어요.':normal+' '+hand.filter(Boolean).length+'/'+hand.length:normal);
+      else showTip(film?step===0&&state.filmPin!=null?'다른 끝을 짚어 시간을 정해요.':stageTips[step]:
+        map?!hand.includes(null)?'두 곳을 짚으면 순서를 바꿀 수 있어요.':normal+' '+hand.filter(Boolean).length+'/'+hand.length:normal);
     }
     function change(next,pin=null,via=[]){
       if(dead||hand.every((x,i)=>next[i]===x)&&(!film||(state.filmPin??null)===pin))return;
@@ -574,19 +648,14 @@ G.Yellow=(()=>{
       const tip=typeof text==='function'?text(c,hand.slice()):text;
       const index=film?step:history.length?Math.max(0,hand.findIndex((x,i)=>x!==history[history.length-1][i])):0;
       const book=records[fileKey(c,L)];
-      const prefix=film?hand[step]:map?hand[0]+' → '+hand[4]:(book?L.labels[index]:headings[L.id]?.[index]||L.labels[index])+' · '+hand[index];
-      const count=hand.filter(x=>x===hand[index]).length;
+      const prefix=film?hand[step]:map?hand[0]+' → '+hand[4]:kind==='stamps'?'도장 대조':(book?L.labels[index]:headings[L.id]?.[index]||L.labels[index])+' · '+hand[index];
       const test=film?tip:book?G.WavePuzzles?.objection?.(c,L,hand,history[history.length-1],true)||tip:map?(hand.includes('현관문')?'“열쇠를 쓰지 않고 이 문을 지날 수 있소?”':
         hand.includes('노란방 창')?'“그 창의 쇠창살을 넘어설 틈이 있었소?”':
-        hand.indexOf('자갈길')>hand.indexOf('산울타리')?'“도랑을 지난 뒤에도 피가 자갈 쪽으로 이어졌소?”':
+        hand.includes('산울타리')&&hand.indexOf('자갈길')>hand.indexOf('산울타리')?'“도랑을 지난 뒤에도 피가 자갈 쪽으로 이어졌소?”':
         hand[4]==='정문 쪽'?'“도랑에서 미끄러진 발끝은 정문을 향했소?”':
         hand[0]==='떡갈나무'?'“나무 밑에도 흙이 깊이 다져진 자리가 있소?”':
         '“돌아오는 발과 나가는 발을 구별할 핏방울은 어디서 시작됐소?”'):
-        L.id==='sort'?'같은 시각으로 묶은 흔적이 '+count+'개예요. 그때 가구와 몸이 닿은 높이를 견줘요.':
-        L.id==='larsan6'?'그 주장과 같은 도장을 찍은 기록은 '+count+'개예요. 물속에서 확인한 것과 사람을 본 일을 나눠요.':
-        L.id==='jacq'?['권총을 꺼내려면 그 방에 드나들 틈이 있었을까요?', '꾸러미를 옮길 때 현관을 지킨 사람과 마주칠까요?', '그날에는 꾸러미가 도착했을까요? 전표의 날짜와 견줘요.'][index]:
-        L.id==='inn'?(hand[0]===hand[1]?'자기 자신을 부른 셈이 돼요.':['울음이 날 때 어디에 있었나요?', '소리가 난 곳까지 갈 수 있는 거리였나요?', '그 일을 숨겨야 증언을 바꿀 이유가 있었나요?', '총성이 들릴 때 부부는 어디에 있었나요?'][index]):
-        L.id==='final'?['빗장이 걸린 때에도 그 방에 사람이 남아 있어야 할까요?', '그 길이면 갤러리에서 몇 사람이 만나나요?', '추격이 끝난 자리에서 그쪽으로 발자국이 이어졌나요?', '소실된 사람과 추적자를 동시에 본 이가 있나요?', '그때 이름을 말해도 약속을 지킬 수 있나요?'][index]:tip;
+        compareAccount(c,L.id,hand,index)||tip;
       showTip(prefix+' · '+(test||'현장에 같은 흔적을 남길 수 있을까요?'),true);
       if(restored)return;
       if(!still()){
@@ -600,7 +669,9 @@ G.Yellow=(()=>{
       board.inert=true;undo.disabled=true;
       if(film)apparatus.render(hand,hand.length);
       if(map)doorAnswer(board);
-      showTip(records[fileKey(c,L)]?'그때의 진술을 기록했다.':film?'네 장면이 한 저녁으로 이어졌다.':map?'“징이 빠진 자리까지 같군.” 다르작이 열쇠를 돌렸다.':'현장과 기록이 맞아떨어졌다.');
+      const proof=pair.length===2?pair.join('과 '):'두 자국';
+      showTip(records[fileKey(c,L)]?'그때의 진술을 기록했다.':film?'범인이 떠난 뒤에도 안에 누군가 있었다. 덧문은 안에서 잠겼다.':
+        map?'“'+proof+'에 같은 징이 비었군.” 다르작이 열쇠를 돌렸다.':resolved[L.id]||'현장과 기록이 맞아떨어졌다.');
       board.classList.add('yr-replay');
       board.scrollIntoView?.({block:'nearest'});
       return still()?0:map||film?1600:550;

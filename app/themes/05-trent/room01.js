@@ -72,7 +72,7 @@ G.registerRoom('05-trent', 1, {
     { model: 'road-hedge', at: [6.0, 8.6], rot: 0, deco: true },
     {
       id: 'map', model: 'drawing-board', at: [7.6, 2.4], y: 0.12, rot: 0, name: '수첩에 그리는 약도',
-      look: '베란다 탁자 끝에 수첩을 펴 놓았다. 진료소로 가기 전에 이 바닷가의 길을 한 줄로 그려 둔다.',
+      look: '베란다 탁자 끝에 수첩을 폈다. 역을 떠나 맨 먼저 지나친 잔디에는 깃대가 꽂혀 있었다. 별장 앞을 지나 이 호텔에서 차를 내렸다. 난간 아래 길은 어디로 이어질까?',
       lock: {
         need: { anySeen: ['bayE', 'manager'], orProof: 'cup.talk|has:cupples', say: '역에서 온 사람이 지나친 길과 난간 너머로 굽은 길이 어디서 이어질까?' },
         id: 'road', log: '역에서 골프장과 화이트 게이블스를 지나 호텔에 닿았다. 난간 아래로 굽은 길 끝이 진료소가 있는 마을이다.', type: 'choice', labels: ['역 쪽', '둘째', '셋째', '바다 쪽'],

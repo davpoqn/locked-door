@@ -30,7 +30,7 @@ G.registerRoom('07-kotou-no-oni', 10, {
         { label: '8월 7일 오후로', if: '!@d807', phase: 'd807', say: '신불을 찾아 섬을 돌던 날로 돌아왔다.' },
         { label: '이튿날 17:00까지 기다린다', if: 'kami_open&!@t1700', phase: 't1700', say: '8월 8일 아침, 스케하치와 굳센 사내 둘이 커다란 나무상자를 메고 돛배로 떠났다. 모로토는 그 틈에 부모를 흙벽 창고에 가두고 나와, 열리지 않던 방의 문을 하나하나 열었다. 오후, 우리 둘은 에보시바위에 왔다. 도리이의 그림자는 아직 벼랑 끝에 걸려 있다.' },
         { label: '17:15', if: 'kami_open&!@t1715', phase: 't1715', say: '그림자는 눈에 안 보이는 속도로 땅을 기어 언덕 쪽으로 온다.' },
-        { label: '17:25', if: 'kami_open&!@t1725', phase: 't1725', say: '"지금이다." 그림자 끝이 지장보살과 어깨를 나란히 했다. 시계는 5시 25분.' },
+        { label: '17:25', if: 'kami_open&!@t1725', phase: 't1725', say: '바닷바람에 들뜬 종이를 눌렀다. 그림자 끝에 돌을 놓고 자를 대 보자.' },
         { label: '17:35', if: 'kami_open&!@t1735', phase: 't1735', say: '그림자는 지장보살 곁을 지나 더 멀리 눕는다.' },
       ],
     },
@@ -56,28 +56,28 @@ G.registerRoom('07-kotou-no-oni', 10, {
       actions: [{ label: '바위를 기어올라 도리이 높이를 잰다', if: 'has:tape&!climbed', set: 'climbed', say: '벼랑을 내려가 바위를 기어올랐다. 도리이 꼭대기에 줄자 끝을 대고 늘어뜨렸다.' }],
       use: { compass: { set: 'b.jizo', say: '도리이 밑에서 나침반을 평평히 들고 맞은편 언덕의 지장보살을 겨누었다. 줄자로 거리도 쟀다.' }, tape: { set: 'b.jizo', say: '도리이 밑에서 지장보살까지 줄자를 이어 붙여 쟀다. 나침반으로 방위도 보았다.' } },
       lock: {
-        need: { after: 'kami', say: '그림자를 어디서부터 어디까지 잴까. 네 줄에 적힌 두 지점부터 짚어 보자.' },
+        need: { after: 'kami', proof: 'climbed&b1725&b.jizo', say: '두 표지를 정하고 바위 위에서 높이를 재자. 시계를 옮겨 거리가 같아진 그림자 끝에서 나침반을 쓰자.' },
         id: 'zu', log: '오후 5시 25분. 109도와 99도는 10도 차이다. 20.4 m를 6 m로 나누면 3.4배다. 그날보다 그림자가 북쪽으로 비껴 있다.', type: 'digits', labels: ['시', '분(십)', '분(일)', '각(십)', '각(일)', '비(일)', '비(소수)'], button: '수첩에 축도를 적는다',
         answer: '5251034', maxTries: 3,
-        measure: { title: '해안의 축도', fields: [['오후 시각', '#:##'], ['두 방위의 차', '##°'], ['길이의 비', '#.#배']] },
+        measure: { title: '해안의 축도', fields: [['오후 시각', '#:##'], ['두 방위의 차', '##°'], ['길이 ÷ 높이', '#.#배']] },
         reference(c) {
           if (!c?.st) return '';
           const st=c.st, f=st.flags||{}, rows=[];
-          if(f.climbed)rows.push('도리이 높이 6.0 m<br>');
+          if(f.climbed)rows.push('<div>도리이 꼭대기와 돌상 발밑의 높이 차 6.0 m</div>');
           const marks=[['지장보살',20.4,109,'b.jizo'],['17:00',15.1,96,'b1700'],['17:15',17.9,97.5,'b1715'],['17:25',20.4,99,'b1725'],['17:35',23.3,100,'b1735']];
           for(const [name,metres,angle,key] of marks) {
             if(!f[key] && (key==='b.jizo' || !st.seen?.['s'+key.slice(1)]))continue;
             const width=(100*metres/25).toFixed(1);
-            rows.push('<div style="display:grid;grid-template-columns:5em minmax(20px,1fr) 4.2em 3.6em;align-items:center;gap:3px;font-variant-numeric:tabular-nums"><b>'+name+'</b><span style="border-bottom:5px solid currentColor;opacity:.65;width:'+width+'%"></span><span>'+metres+' m</span><span>'+(f[key]?angle+'°':'—')+'</span></div>');
+            rows.push('<div style="display:flex;align-items:center;gap:.35em;flex-wrap:wrap;font-variant-numeric:tabular-nums"><b style="flex:0 0 4.2em">'+name+'</b><span style="flex:1 1 7em;display:flex;justify-content:space-between;gap:.25em"><span style="white-space:nowrap">'+metres+' m</span><span>'+(f[key]?angle+'°':'—')+'</span></span></div><div aria-hidden="true" style="border-bottom:4px solid currentColor;opacity:.65;width:'+width+'%"></div>');
           }
-          return rows.length?'<div class="paper" style="font-size:14px;padding:10px"><b>도리이에서 잰 거리와 방위</b><br>'+rows.join('')+'</div>':'';
+          return rows.length?'<div class="paper" style="padding:.5em"><b>도리이에서 잰 거리와 방위</b><br>'+rows.join('')+'</div>':'';
         },
-        prompt: '그림자 길이가 지장보살까지의 거리와 맞는 오후 시각은? 12시간제로 적고 두 방위의 차이와 높이 대비 길이의 배율을 구하자. 배율은 소수 첫째 자리까지다.',
+        prompt: '두 거리가 같아진 오후 시각은? 두 방위의 차와 높이에 견준 길이도 적자. 배율은 소수 첫째 자리까지다.',
       } },
     { id: 'jizo', model: 'ishi-jizo', at: [23.26, 13.71], rot: -70, name: '언덕의 돌 지장보살',
       look: '에보시바위와 마주 보는 약간 높은 언덕. 옛날 섬을 한 바퀴 도는 사람길이 있던 흔적이 군데군데 있고, 지장보살은 그 길가에 이정표처럼 서 있다. 공양물도 없고 눈·코·입이 닳아 민얼굴. 넘어지지 않게 큰 돌을 대좌로 썼다. 이끼의 두께로 보아 도리이만큼 오래되었다. 바다 건너 도리이를 정면으로 마주 본다.',
       lock: {
-        id: 'kami', log: '에보시바위 도리이와 돌 지장보살은 그때도 여기 있었다. 해가 움직이면 도리이의 그림자가 돌에 닿는다.', type: 'choice', labels: ['신', '부처'], button: '모로토에게 알린다',
+        id: 'kami', need: { proof: 'b.jizo', say: '에보시바위에서 맞은편 돌상까지 나침반이나 줄자로 방위와 수평 거리를 함께 재자.' }, log: '에보시바위 도리이와 돌 지장보살은 그때도 여기 있었다. 도리이의 그림자가 지장보살까지 뻗는 시각을 찾아야겠다.', type: 'choice', labels: ['신', '부처'], button: '모로토에게 알린다',
         slotOptions: [['뜰의 사당', '에보시바위 도리이', '어부의 사당'], ['돌 지장보살', '북쪽 대좌', '저택 불단']],
         answer: ['에보시바위 도리이', '돌 지장보살'], maxTries: 3,
         prompt: '옛 노인이 글을 쓸 때부터 움직이지 않은 짝을 찾자. 섬의 어느 신과 부처라야 서로 만날 수 있나?',
@@ -97,7 +97,7 @@ G.registerRoom('07-kotou-no-oni', 10, {
       look: '도리이 밑에서 17.9 m. 아직 지장보살만큼 오지 않았다. 이대로라면 지장보살에 닿지 않고 옆으로 비켜 갈 것 같다.',
       looks: [{ if: 'b1715', text: '나침반: 방위 97½°.' }], use: { compass: { set: 'b1715', say: '그림자 끝의 방위를 쟀다.' } } },
     { id: 's1725', model: 'hiding-rock', at: [24.15, 10.19], scale: 0.16, if: '@t1725', name: '그림자 끝(17:25)',
-      look: '도리이 밑에서 <b>20.4 m</b> — 지장보살과 꼭 같은 거리, 어깨를 나란히 한 자리. 그런데 지장보살과 겹치지 않고 옆으로 비켜났다. 그림자 끝에서 지장보살까지 <b>2칸</b>(3.64 m).',
+      look: '도리이 밑에서 <b>20.4 m</b>. 그림자 끝의 돌은 지장보살과 겹치지 않고 옆으로 비켜났다. 그림자 끝에서 지장보살까지 <b>2칸</b>(3.64 m).',
       looks: [{ if: 'b1725', text: '나침반: 도리이 밑에서 이 그림자 끝은 방위 <b>99°</b>.' }], use: { compass: { set: 'b1725', say: '도리이 밑으로 돌아가 그림자 끝의 돌을 겨누었다.' }, tape: { say: '그림자 끝에서 지장보살까지 2칸, 도리이 밑까지 20.4 m.' } } },
     { id: 's1735', model: 'hiding-rock', at: [26.93, 11.08], scale: 0.16, if: '@t1735', name: '그림자 끝(17:35)',
       look: '도리이 밑에서 23.3 m. 지장보살보다 멀리 지나쳤다. 그림자 끝이 지장보살 쪽으로 조금 돌았지만 이제 거리가 맞지 않는다.',
