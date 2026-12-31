@@ -5,7 +5,7 @@
 // 검사: tools/puzzles/08-yaneura/room05.py
 (() => {
   const OSHI = { fill: 'bed', kouri: 1, graffiti: true };
-  const NOTE = '<table class="paper">'
+  const NOTE = '<table class="paper sleep-record">'
     + '<tr><th>밤</th><th>엔도의 잠자리(옹이구멍에서)</th><th>구멍 바로 밑 점에서 입까지</th></tr>'
     + '<tr><td>첫째 밤 4/19</td><td>반듯이 누워 입을 벌림 ○</td><td>0 — 바로 밑</td></tr>'
     + '<tr><td>둘째 밤 4/20</td><td>고개를 북쪽으로 돌림</td><td>북으로 다다미 눈 12</td></tr>'
@@ -35,6 +35,10 @@
       },
       techo: {
         name: '엔도의 잠자리 기록', icon: '📓',
+        sourceLabel: '나흘간의 관찰표와 원문',
+        reading: '<b>옹이구멍 아래에서 입까지</b>'
+          + '<dl><dt>첫째 밤</dt><dd>구멍 바로 밑</dd><dt>둘째 밤</dt><dd>북쪽으로 12눈</dd><dt>셋째 밤</dt><dd>서쪽으로 3눈</dd><dt>넷째 밤</dt><dd>남쪽으로 7눈</dd></dl>'
+          + '<p>나흘 내내 이불은 제자리였다.</p>',
         look: '옹이구멍을 찾은 밤부터 나흘, 산책 때마다 구멍으로 내려다보고 수첩에 연필로 적어 둔 것.' + NOTE,
       },
     },

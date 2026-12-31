@@ -1,0 +1,107 @@
+/* Reading surfaces. Size the page against usable space rather than device names. */
+#modal:is(.bag,.bag-detail) {
+  padding: max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+           max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+}
+#modal:is(.bag,.bag-detail) .modal-box {
+  min-width:0; max-height:100%; width:min(100%, 48rem);
+}
+#modal:is(.bag,.bag-detail) .modal-head {
+  display:flex; flex-wrap:wrap-reverse; gap:4px 8px; padding:4px 8px;
+  max-height:34vh; overflow:auto;
+}
+#modal:is(.bag,.bag-detail) .modal-head h3 {
+  flex:1 1 min-content; margin:0; line-height:1.4; max-width:100%; letter-spacing:normal;
+}
+#modal:is(.bag,.bag-detail) .modal-head>span {flex:none;display:flex;margin-left:auto}
+#modal:is(.bag,.bag-detail) .modal-head .x {min-width:44px;min-height:44px}
+#modal:is(.bag,.bag-detail) #modal-body {
+  padding:12px clamp(8px,2vw,18px) 16px; background-image:none; min-height:0;
+  overflow:auto; scroll-padding:8px; word-break:keep-all; overflow-wrap:normal;
+}
+/* Mixed inline sizes and tables do not follow a fixed notebook baseline. */
+#modal.bag-detail #modal-body>p {background-image:none!important}
+#modal.bag-detail #modal-body .paper {padding-inline:clamp(6px,2vw,16px);margin-inline:0;line-height:1.68}
+#modal.bag-detail #modal-body table.tenji tbody {grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+#modal.bag-detail #modal-body table.tenji td {line-height:1.45}
+#modal.bag-detail #modal-actions {max-height:35vh;max-height:35dvh;gap:6px;padding:6px}
+#modal.bag-detail #modal-actions .btn {padding:6px 10px;min-height:44px;line-height:1.4}
+#modal.bag .bag-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+#modal.bag .bag-item .nm {max-width:100%;word-break:keep-all;overflow-wrap:normal;white-space:normal}
+#modal.journal .inq-sheet .inq-nav button {white-space:normal;min-width:0;word-break:keep-all;padding-inline:4px}
+#modal.journal .inq-sheet .inq-nav {flex-shrink:0}
+#pen-bar {
+ max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
+ max-height:45vh;max-height:45dvh;overflow-y:auto;overscroll-behavior:contain;
+}
+#pen-bar button {min-height:44px;min-width:44px;line-height:1.25}
+@media (max-height:420px) {
+ #modal.bag-detail #modal-actions {max-height:31vh;max-height:31dvh}
+ #modal.bag-detail .modal-head {max-height:26vh;max-height:26dvh}
+ #modal.bag-detail .thumb-lg {width:min(26vh,140px);height:auto;aspect-ratio:1}
+}
+@media (max-width:440px) {
+ #modal.bag-detail #modal-body .paper:has(.reaction-grid){padding-inline:0}
+ #modal.bag-detail .reaction-grid, #modal.bag-detail .reaction-grid :is(thead,tbody) {display:block;width:100%}
+ #modal.bag-detail .reaction-grid tr {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #modal.bag-detail .reaction-grid tr>:first-child {width:auto!important}
+ #modal.bag-detail .reaction-grid tr>:nth-child(-n+2){background-color:#91622014}
+ #modal.bag-detail .reaction-grid td:has(br)::before {display:block;font-weight:700;color:#795634}
+ #modal.bag-detail .reaction-grid td:nth-child(3):has(br)::before {content:"후키야"}
+ #modal.bag-detail .reaction-grid td:nth-child(4):has(br)::before {content:"사이토"}
+}
+@media (max-width:440px) {
+ #modal.bag-detail .sleep-record, #modal.bag-detail .sleep-record tbody {display:block}
+ #modal.bag-detail .sleep-record tr {display:grid;grid-template-columns:56fr 44fr;gap:4px 6px;padding-block:6px;border-bottom:1px solid #91622055}
+#modal.bag-detail #modal-body .reading-source .sleep-record {padding-inline:0}
+ #modal.bag-detail .sleep-record :is(th,td) {min-width:0;padding:2px}
+ #modal.bag-detail .sleep-record tr>:first-child {grid-column:1/-1;background:#91622014;font-weight:700}
+}
+/* Shared reading scale. Respect user enlargement and avoid ruled backgrounds
+   behind variable-length lines. Keep the actual touch areas generous. */
+#modal:is(.bag,.bag-detail,.observe,.journal,.record,.story) #modal-body {
+  font-size:clamp(14px,calc(12px + .65vmin),16px);
+  line-height:1.62;word-break:keep-all;overflow-wrap:normal;
+  background-image:none;
+}
+#modal:is(.bag-detail,.observe,.journal,.record,.story) #modal-body :is(p,.paper,.say,.inq-row p,.journal-card p,.ev-paper,.ko-sentence) {
+  font-size:inherit;line-height:1.62;background-image:none!important;
+  text-wrap:pretty;word-break:keep-all;overflow-wrap:normal;
+}
+#modal:is(.bag-detail,.observe,.journal,.record,.story) #modal-body .ko-sentence {display:inline}
+#modal:is(.bag,.bag-detail,.observe,.journal,.record,.story) #modal-title {
+  font-size:clamp(15px,calc(13px + .7vmin),18px);letter-spacing:0;
+  text-wrap:pretty;word-break:keep-all;
+}
+#modal.bag-detail #modal-body {padding:12px clamp(12px,4vw,22px);scroll-padding-block:12px}
+#modal.bag-detail .modal-head {gap:2px;padding:2px 8px}
+#modal.bag-detail #modal-actions .btn {font-size:clamp(14px,calc(12px + .6vmin),16px);padding:5px 7px;letter-spacing:0;word-break:keep-all}
+#modal.bag-detail #modal-body :is(table,td,th) {font-size:inherit;line-height:1.5}
+#modal.bag-detail .reading-note {white-space:normal;text-align:left}
+#modal.bag-detail .reading-note>b {display:block;color:#60421e;font-weight:800}
+#modal.bag-detail .reading-note p {margin:3px 0 12px}
+#modal.bag-detail .reading-note dl {display:grid;grid-template-columns:auto 1fr;gap:0 12px;margin:8px 0 12px;background:#805c260c;border-block:1px solid #79563652}
+#modal.bag-detail .reading-note :is(dt,dd) {margin:0;padding:5px 4px}
+#modal.bag-detail .reading-note dd {text-align:right;font-weight:700;color:#234e44}
+#modal.bag-detail .reading-pairs {display:flex;flex-wrap:wrap;gap:4px 16px}
+#modal.bag-detail .reading-pairs span {white-space:nowrap}
+#modal.bag-detail .reading-source {margin-top:12px;border-top:1px solid #79563652}
+#modal.bag-detail .reading-source summary {min-height:44px;padding-block:9px;color:#674114;font-weight:700}
+#modal.bag-detail .reading-source .paper {margin:12px 0;padding:8px}
+#modal.bag-detail .reading-source[open] summary {margin-bottom:8px}
+#modal.bag-detail #modal-body .reading-note :is(b,p,dt,dd,span) {line-height:1.42}
+#modal.bag-detail .reading-note :is(dt,dd) {padding:3px 4px}
+#modal.bag-detail .reading-note dl {margin:6px 0}
+#modal.bag-detail .reading-source {margin-top:6px}
+#modal.bag-detail .reading-source summary {line-height:1.35;padding-block:7px}
+@media (min-width:700px) and (max-height:480px) {
+  #modal.bag-detail #modal-body:has(.reading-source:not([open])) {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:0 22px;align-content:start;align-items:start;padding-block:8px;
+  }
+  #modal.bag-detail #modal-body:has(.reading-source:not([open])) .reading-note {display:contents}
+  #modal.bag-detail .reading-note > b:first-child {grid-area:1/1}
+  #modal.bag-detail .reading-note dl {grid-area:2/1/6/2}
+  #modal.bag-detail .reading-note > :not(dl,:first-child), #modal.bag-detail .reading-source {grid-column:2}
+  #modal.bag-detail .reading-note p {margin-block:0 5px}
+}

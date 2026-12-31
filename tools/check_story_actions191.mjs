@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {first11} from './edition.mjs';
+import {matrix as responsiveCases} from './responsive48.cjs';
 
 const pics=process.argv.includes('--pictures');
 const out=process.argv[2]||'scratch/actions191';
@@ -48,6 +49,11 @@ try{
     return r.result.value;
   };
   await send('Runtime.enable');
+  // The debugger can connect before the blank page has created its head.
+  for(let attempt=0;!(await run('!!document.head && !!document.body'));attempt++){
+    if(attempt>=200)throw Error('Initial document did not become ready');
+    await new Promise(resolve=>setTimeout(resolve,50));
+  }
   await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
   const css=[...read('index.html').matchAll(/href="(css\/[\w.-]+\.css)/g)].map(([,f])=>read(f)).join('\n');
   const font=read('vendor/fonts-gowun.css').replace(/url\("fonts\/([^"]+)"\)/g,(_,f)=>'url(data:font/ttf;base64,'+fs.readFileSync('app/vendor/fonts/'+f).toString('base64')+')');
@@ -59,7 +65,7 @@ try{
   await run(read('js/screens.js').split('G.Themes =')[0]+'\n;true');
   const sources=['js/typeset.js','js/save.js','js/storybook.js',...ids.map(id=>'themes/'+id+'/story.js')];
   await run(sources.map(read).join('\n;\n')+'\n;true');
-  await run('Promise.all([400,700].map(n=>document.fonts.load(n+\' 16px "Gowun Batang"\'))).then(()=>true)');
+  assert.ok(await run('Promise.all([400,700].map(n=>document.fonts.load(n+\' 16px "Gowun Batang"\'))).then(a=>a.every(f=>f.some(face=>face.status==="loaded")))'));
   function testHost(){
     const q=s=>document.querySelector('#sb '+s),choice=v=>q('[data-choice="'+v+'"]');
     const box=e=>e.getBoundingClientRect();
@@ -67,7 +73,7 @@ try{
     const at=p=>document.elementFromPoint(p.x,p.y);
     const clock=window.setTimeout;
     window.setTimeout=(fn,ms,...args)=>{
-      if(window.fast191&&[450,700,1300].includes(ms)){fn(...args);return 0}
+      if(window.fast191&&[450,700,1300,3600].includes(ms)){fn(...args);return 0}
       return clock(fn,ms,...args);
     };
     const style=document.createElement('style');
@@ -91,9 +97,10 @@ try{
       if(scale===1)return;
       const root=document.getElementById('sb');
       root.classList.add('sb-last');
-      const syms=document.querySelectorAll('#sb .go,#sb .warn,#sb .pcap,#sb .tolib,#sb .skip');
+      const syms=document.querySelectorAll('#sb .go,#sb .warn,#sb .pcap,#sb .pcast,#sb .tolib,#sb .skip,#sb .turnhint');
       const sizes=Array.from(syms,e=>[e,parseFloat(getComputedStyle(e).fontSize)]);
       for(const [e,n]of sizes)e.style.setProperty('font-size',n*scale+'px','important');
+      for(const [e,n]of sizes)check(Math.abs(parseFloat(getComputedStyle(e).fontSize)-n*scale)<.05,'text scale');
       root.classList.remove('sb-last');
     }
     function measure(id,phase,insets,scale){
@@ -105,7 +112,7 @@ try{
         if(b.height<1||b.width<1||b.top<top-1||b.bottom>innerHeight-bottom+1||b.left<left-1||b.right>innerWidth-right+1)fail('bounds');
         if(e.scrollWidth>e.clientWidth+2)fail('x overflow');
         if(e.matches('button,.warn')&&e.scrollHeight>e.clientHeight+2)fail('y overflow');
-        if(e.matches('button')&&(b.height<43.9||!e.contains(at(point(e)))))fail('hit');
+        if(e.matches('button')&&(b.height<43.9||b.width<43.9||!e.contains(at(point(e)))))fail('hit');
         const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
         while(walker.nextNode()){
           const t=walker.currentNode;
@@ -114,7 +121,8 @@ try{
             const r=new Range();r.setStart(t,m.index);r.setEnd(t,m.index+m[0].length);
             const lines=Array.from(r.getClientRects()).filter(z=>z.width>1);
             if(lines.some(z=>z.top>lines[0].top+2))fail('split '+m[0]);
-            if(lines.some(z=>z.left<b.left-1||z.right>b.right+1||z.top<b.top-2||z.bottom>b.bottom+2))fail('word edge '+m[0]);
+            const end=e===caption&&/auto|scroll/.test(getComputedStyle(e).overflowY)?b.top+e.scrollHeight:b.bottom;
+            if(lines.some(z=>z.left<b.left-1||z.right>b.right+1||z.top<b.top-2||z.bottom>end+2))fail('word edge '+m[0]);
           }
         }
       };
@@ -132,6 +140,13 @@ try{
         for(const sample of ['네 장의','다섯 쪽의','두 쪽이'])check(units.includes(sample),'missing '+sample);
         if(caption.scrollHeight>caption.clientHeight+1)failures.push([id,phase,'clipped ending']);
       }
+      for(const sample of ['그 밤','현관 창 밑까지','12 분간'])if(body.includes(sample))units.push(sample);
+      const overflow=caption.scrollHeight-caption.clientHeight;
+      if(overflow>1){
+        caption.scrollTop=overflow;
+        if(caption.scrollTop<overflow-1||caption.clientHeight<43.9)failures.push([id,phase,'caption inaccessible']);
+        caption.scrollTop=0;
+      }
       const cursor=new Map();
       for(const phrase of units){
         const a=body.indexOf(phrase,cursor.get(phrase)||0),b=a+phrase.length-1;
@@ -142,7 +157,7 @@ try{
         if(!rects.length||rects.some(z=>Math.abs(rects[0].top-z.top)>2))failures.push([id,phase,'split counter',phrase]);
         lines.push([phrase,Math.round(rects[0]?.top)]);
       }
-checkBox(actions,'bar');
+      checkBox(actions,'bar');
       if(book.x-book.width*.012<left-1||book.right+book.width*.012>innerWidth-right+1)failures.push([id,phase,'frame']);
       for(const e of actions.querySelectorAll('button:not([hidden]),.warn:not([hidden])'))checkBox(e,e.dataset.choice||'warning');
       if(overlap(book,box(actions))||overlap(box(caption),box(actions))||overlap(dots,box(actions))||overlap(book,box(caption)))failures.push([id,phase,'overlap']);
@@ -156,7 +171,7 @@ checkBox(actions,'bar');
       }
       if(overlap(box(q('.skip')),box(q('.tolib'))))failures.push([id,phase,'header buttons']);
       if(getComputedStyle(caption).animationName!=='none')failures.push([id,phase,'caption movement']);
-      return {id,phase,scale,scroll:caption.scrollHeight>caption.clientHeight+1,
+      return {id,phase,scale,units:lines.length,captionSize:+parseFloat(getComputedStyle(caption).fontSize).toFixed(2),scroll:caption.scrollHeight>caption.clientHeight+1,
         caption:[caption.clientWidth,caption.clientHeight,caption.scrollHeight],art:Math.round(book.width),
         bottom:Math.round(box(actions).bottom),gap:Math.round(innerHeight-bottom-box(actions).bottom)};
     }
@@ -218,18 +233,33 @@ checkBox(actions,'bar');
     await sleep(75);return insets;
   };
   if(!pics){
-    const matrix=[];
-    for(const dim of (process.argv.includes('--short')?[dims[4]]:dims)){
+    const full=process.argv.includes('--48'),probe=process.argv.includes('--probe');
+    const cache=path.join(out,'actions48.json');
+    const matrix=full&&process.argv.includes('--resume')&&fs.existsSync(cache)?JSON.parse(fs.readFileSync(cache,'utf8')):[];
+    const requested=full?responsiveCases.filter(e=>e.pct===100).map(({width:w,height:h})=>{
+      const tablet=Math.min(w,h)>=768,compact=Math.min(w,h)<=375;
+      return [w,h,tablet?24:w>h?0:compact?20:w===390?47:59,tablet?20:compact?0:w>h?21:34,tablet||compact||h>w?0:44];
+    }):dims;
+    for(const dim of (process.argv.includes('--short')?[dims[4]]:probe?requested.slice(0,6):requested)){
       const insets=await configure(dim);
-      for(const scale of [1,1.25]){
-        const {rows,fail}=await run('(()=>{failures.length=0;const rows='+JSON.stringify(ids)+'.flatMap(id=>cycle191(id,'+JSON.stringify(insets)+','+scale+'));return {rows,fail:failures}})()');
+      for(const scale of (probe?[1.5]:full?[1,1.25,1.5]:[1,1.25])){
+        if(matrix.some(r=>r.scale===scale&&r.dim.join()===dim.join()&&r.rows.length===95))continue;
+        const rows=[],fail=[];
+        for(let offset=0;offset<ids.length;offset+=5){
+          const group=ids.slice(offset,offset+5);
+          const part=await run('(()=>{failures.length=0;const rows='+JSON.stringify(group)+'.flatMap(id=>cycle191(id,'+JSON.stringify(insets)+','+scale+'));return {rows,fail:failures}})()');
+          rows.push(...part.rows);fail.push(...part.fail);
+        }
         if(process.argv.includes('--short'))console.log(rows.filter(r=>r.phase==='warning').map(r=>[r.id,r.caption,r.art]));
         matrix.push({dim,scale,rows,fail});
+        if(full)fs.writeFileSync(path.join(out,'actions48.json'),JSON.stringify(matrix));
         console.log(dim.join('/'),scale,'states',rows.length,'scroll',rows.filter(r=>r.scroll).length,'issues',fail.length,JSON.stringify(fail.slice(0,4)));
       }
+      await send('HeapProfiler.collectGarbage');
     }
     assert.equal(ids.filter(id=>first11.has(id.slice(0,2))).length,11);
-    if(!process.argv.includes('--short'))fs.writeFileSync(path.join(out,'actions.json'),JSON.stringify(matrix,null,2));
+    if(full&&!probe&&!process.argv.includes('--short'))assert.equal(matrix.length,responsiveCases.length);
+    if(!process.argv.includes('--short'))fs.writeFileSync(path.join(out,full?'actions48.json':'actions.json'),JSON.stringify(matrix,null,2));
     if(!process.argv.includes('--diagnose'))assert.equal(matrix.flatMap(r=>r.fail).length,0,'layout errors');
   }else{
     await run('window.fast191=false;document.getElementById("fast191").remove();true');
@@ -274,14 +304,15 @@ checkBox(actions,'bar');
     await shot('cancelled-390');
     await tap(button('resume'));await sleep(1450);
     assert.ok(await run('log191.join()==="resume"&&G.Save.data.themes["01-yellow-room"].at===4'));
-    for(const index of [4,5,3]){
+    for(const index of [4,5,3,0,2]){
       const dim=dims[index];
+      const z=index===0||index===2?150:125;
       await configure(dim);
-      await run('open191("01-yellow-room","resume",1.25,true);true');await sleep(750);
+      await run('open191("01-yellow-room","resume",'+z+'/100,true);true');await sleep(750);
       await tap('.skip');await sleep(1200);
-      await shot('resume-'+dim[0]+'-125');
+      await shot('resume-'+dim[0]+'-'+z);
       const prev=await point(button('restart'));
-      await tap(prev);await shot('warning-'+dim[0]+'-125');
+      await tap(prev);await shot('warning-'+dim[0]+'-'+z);
       assert.ok(await run('q(".pcap").getBoundingClientRect().x>=0&&getComputedStyle(q(".pcap")).animationName==="none"'));
       await tap(prev);
       assert.ok(await run('log191.length===0&&choice("erase").hidden&&G.Save.data.themes["01-yellow-room"].at===4'));
@@ -293,6 +324,21 @@ checkBox(actions,'bar');
     await tap('.skip');await sleep(1250);await shot('start-320-125');
     await tap(button('start'));await sleep(1460);
     assert.equal(await run('log191.join()'),'start');
+    for(const index of [0,2]){
+      await configure(dims[index]);
+      await run('open191("01-yellow-room","start",1.5,true);true');await sleep(750);
+      await tap('.fold');await sleep(1180);
+      await run('(()=>{const c=q(".pcast");if(c)c.style.setProperty("font-size",parseFloat(getComputedStyle(c).fontSize)*1.5+"px","important")})()');
+      const drag=await run('(()=>{const e=q(".pcap"),r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.bottom-16,d:r.height-32,overflow:e.scrollHeight-e.clientHeight}})()');
+      assert.ok(drag.overflow>1);
+      const pt=i=>({id:1,x:drag.x,y:drag.y-drag.d*i/6});
+      await emit('touchStart',pt(0));
+      for(let i=1;i<=6;i++){await emit('touchMove',pt(i));await sleep(25)}
+      await emit('touchEnd');await sleep(250);
+      assert.ok(await run('q(".pcap").scrollTop>0&&document.querySelectorAll("#sb .turned").length===1&&log191.length===0'));
+      await shot('scroll-'+dims[index][0]+'-150');
+      await tap('.tolib');await sleep(500);
+    }
     console.log('PASS CDP touches, double tap, skip, fold, swipe, cancel, resume, restart, start');
   }
   assert.deepEqual(errors,[]);

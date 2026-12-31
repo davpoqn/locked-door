@@ -43,11 +43,13 @@ G.Bag = (() => {
     const it = G.Play.item(id);
     const look = it.look ? (/^\s*</.test(it.look) ? it.look : `<p>${it.look}</p>`) : '';
     // 모형 없이 아이콘만 있는 물건도 적힌 글은 보여 준다.
-    const body = it.model ? G.Play.thumbHtml(it) + look : look || it.desc || '';
+    const body = it.reading
+      ? '<section class="reading-note">'+it.reading+'</section><details class="reading-source"><summary>'+G.UI.esc(it.sourceLabel)+'</summary>'+look+'</details>'
+      : it.model ? G.Play.thumbHtml(it) + look : look || it.desc || '';
     // 물건 자체를 쓰는 행동(시계 바늘 돌리기 등)은 그 물건을 정의한 공간에서만(행동이 그 방의 시각·깃발을 바꾸므로)
     const here = !!(stage.items && stage.items[id]);
     G.UI.modal({
-      title: it.model ? it.name : `${it.icon} ${it.name}`,
+      title: it.name,
       cls: 'bag-detail',
       html: body,
       actions: [

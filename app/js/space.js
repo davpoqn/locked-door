@@ -73,6 +73,7 @@ G.Space = (() => {
 
   function init(cv) {
     canvas = cv;
+    watchFieldHud();
     // The left-50% toast otherwise shrink-wraps to half of a phone. Keep
     // this measure local to the field and leave modal/shelf styling alone.
     if(!document.getElementById('field-measure')){
@@ -2847,50 +2848,103 @@ G.Space = (() => {
       n.replaceWith(frag);
     }
   }
-  // Apply the final bounds after shifting a tag away from a face or the
-  // reticle. The canvas can extend past its parent while the device rotates.
-  const tagBounds=[];
-  function fitFieldTag(el,sp,r,host){
-    const hw=Math.ceil(el.offsetWidth/2),h=el.offsetHeight;
-    const x=r.left+r.width*.5,y=r.top+r.height*.5;
-    const left=Math.max(r.left,host.left,0),right=Math.min(r.right,host.right,innerWidth);
-    const guide=$('post-guide');
-    const top=Math.max(r.top+60,host.top,0,guide&&!guide.hidden?guide.getBoundingClientRect().bottom+6:0);
-    const bottom=Math.min(r.bottom,host.bottom,innerHeight)-10;
-    sp.x=clamp(sp.x,left+hw+8,right-hw-8);
-    sp.y=clamp(sp.y,Math.min(top+h,bottom),bottom);
-    if(Math.abs(sp.x-x)<=hw+16&&sp.y>y-16&&sp.y-h<y+16){
-      if(y-16-h>=top)sp.y=y-16;
-      else if(y+16+h<=bottom)sp.y=y+16+h;
+  // Stack the actual line boxes. Entry captions, held items, and hints can all
+  // change height independently of the viewport, including after a font swap.
+  function watchFieldHud(){
+    const safe=document.createElement('div');
+    safe.id='field-safe';safe.setAttribute('aria-hidden','true');
+    canvas.parentElement.append(safe);
+    const watch=new ResizeObserver(()=>{if(obs.active)layoutFieldHud()});
+    for(const el of [safe,$('place-name'),$('play-title')?.parentElement,
+      $('btn-menu'),$('screen-play')?.querySelector('.hud-bag'),$('held'),$('todo')]){
+      if(el)watch.observe(el);
     }
-    const obstacles=tagBounds.slice();
-    // Entry captions and the permanent title alternate. Account for both,
-    // including tall safe areas and titles wrapping to a second line.
-    for(const node of [$('todo'),$('place-name'),$('play-title')?.parentElement,
-      $('btn-menu'),$('screen-play')?.querySelector('.hud-bag')]){
-      if(node&&!node.hidden&&node.offsetWidth)obstacles.push(node.getBoundingClientRect());
-    }
-    const free=b=>b-h>=top&&b<=bottom&&obstacles.every(a=>
-      sp.x+hw+6<=a.left||sp.x-hw-6>=a.right||b<=a.top-6||b-h>=a.bottom+6);
-    if(!free(sp.y)){
-      const candidates=obstacles.flatMap(a=>[a.bottom+h+6,a.top-6]).filter(free);
-      if(!candidates.length){
-        const center=sp.x;
-        for(const a of obstacles){
-          for(const side of [a.left-hw-6,a.right+hw+6]){
-            sp.x=clamp(side,left+hw+8,right-hw-8);
-            if(free(sp.y))break;
-          }
-          if(free(sp.y))break;
-          sp.x=center;
+  }
+  function layoutFieldHud(){
+    const obstacles=[];
+    let y=0;
+    const include=node=>{
+      if(!node||node.hidden)return;
+      const r=node.getBoundingClientRect();
+      if(r.width&&r.height){obstacles.push(r);y=Math.max(y,r.bottom)}
+    };
+    const place=$('place-name');
+    include($('btn-menu'));include($('screen-play')?.querySelector('.hud-bag'));
+    include(place);
+    const title=$('play-title')?.parentElement;
+    if(!title?.classList.contains('case-place')||place?.hidden||!place?.classList.contains('show'))include(title);
+    for(const node of [$('held'),$('todo')]){
+      if(!node||node.hidden)continue;
+      if(node.id==='held'){
+        const label=node.querySelector('b');
+        if(label&&!label.classList.contains('ko-sentence')){
+          label.classList.add('ko-sentence');
+          G.Typeset?.apply(label);
         }
       }
-      if(candidates.length)sp.y=candidates.sort((a,b)=>Math.abs(a-sp.y)-Math.abs(b-sp.y))[0];
+      const row=Math.ceil(y+6)+'px';
+      if(node.style.getPropertyValue('--field-row')!==row)node.style.setProperty('--field-row',row);
+      include(node);
     }
-    const min=left-host.left+hw+8,max=right-host.left-hw-8;
-    el.style.left='clamp(calc('+min+'px + env(safe-area-inset-left, 0px)), '+(sp.x-host.left)+'px, calc('+max+'px - env(safe-area-inset-right, 0px)))';
-    el.style.top='min('+(sp.y-host.top)+'px, calc('+(bottom-host.top)+'px - env(safe-area-inset-bottom, 0px)))';
-    tagBounds.push(el.getBoundingClientRect());
+    include($('field-stick'));include($('post-guide'));include($('toast'));
+    return obstacles;
+  }
+  // Fit in the intersection of the canvas, its host and the safe area.
+  // Try the projected point first. In a crowded corner an earlier tag may
+  // also need to move, so solve the visible set together as a last resort.
+  const tagBounds=[];
+  function fitFieldTag(el,sp,r,host){
+    const safe=$('field-safe').getBoundingClientRect();
+    const left=Math.max(r.left,host.left,safe.left,0)+8;
+    const right=Math.min(r.right,host.right,safe.right,innerWidth)-8;
+    const top=Math.max(r.top,host.top,safe.top,0)+6;
+    const bottom=Math.min(r.bottom,host.bottom,safe.bottom,innerHeight)-8;
+    const hud=layoutFieldHud(),boxes=hud.concat(tagBounds.map(t=>t.box));
+    const size=el.getBoundingClientRect();
+    const target={el,box:size,x:clamp(sp.x-size.width/2,left,right-size.width),y:clamp(sp.y-size.height,top,bottom-size.height)};
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const reticle={left:cx-12,right:cx+12,top:cy-12,bottom:cy+12};
+    const move=(t,u,v)=>{
+      t.el.style.left=(u+t.box.width/2-host.left)+'px';
+      t.el.style.top=(v+t.box.height-host.top)+'px';
+      t.box=t.el.getBoundingClientRect();
+    };
+    // For axis-aligned rectangles a free area starts at an edge or an obstacle.
+    function options(t,obstacles,gap,pack=false){
+      const {width:w,height:h}=t.box;
+      const free=(u,v)=>obstacles.every(b=>u+w+gap<=b.left||u-gap>=b.right||
+        v+h+gap<=b.top||v-gap>=b.bottom);
+      if(!pack&&free(t.x,t.y))return [[t.x,t.y]];
+      const xs=new Set(pack?[left,right-w]:[t.x]),ys=new Set(pack?[top,bottom-h]:[t.y]);
+      for(const b of obstacles){
+        for(const x of [b.left-w-gap,b.right+gap])if(x>=left&&x+w<=right)xs.add(x);
+        for(const y of [b.top-h-gap,b.bottom+gap])if(y>=top&&y+h<=bottom)ys.add(y);
+      }
+      const points=[];
+      for(const x of xs)for(const y of ys)if(free(x,y))points.push([x,y,(x-t.x)**2+(y-t.y)**2]);
+      return points.sort((a,b)=>a[2]-b[2]);
+    }
+    const point=options(target,[...boxes,reticle],6)[0]||options(target,boxes,6)[0]||options(target,boxes,1)[0];
+    if(point)move(target,...point);
+    else{
+      // There are at most three locks and one nearby object in the same room.
+      const tags=[...tagBounds,target].sort((a,b)=>b.box.width-a.box.width);
+      let attempts=0;
+      function pack(i,gap){
+        if(i===tags.length)return true;
+        if(++attempts>250)return false;
+        const t=tags[i];
+        for(const [x,y] of options(t,hud,gap,true)){
+          hud.push({left:x,top:y,right:x+t.box.width,bottom:y+t.box.height});
+          const ok=pack(i+1,gap);
+          hud.pop();
+          if(ok){move(t,x,y);return true}
+        }
+        return false;
+      }
+      if(!pack(0,4)&&!pack(0,1))move(target,target.x,target.y);
+    }
+    tagBounds.push(target);
   }
   function draw(time) {
     if (!room || !renderer) return;

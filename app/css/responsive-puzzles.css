@@ -1,0 +1,105 @@
+/* The note, the experiment and the answer keep their own reading order.
+   Let the controls grow with their text, including accessibility text sizes. */
+#modal.lockbox .wb-open .wb-file.open .wb-fold { position:static }
+#modal.lockbox .wb-open .wb-file .wb-fold { touch-action:pan-y }
+#modal.lockbox.wave-lab .wp-sheet .wp-tool>.wp-lamp {
+  grid-column:1/-1;height:auto;min-height:44px
+}
+#modal.lockbox .wb-open .fw-field:is(.fw-strike,.fw-splice) .fw-tabs {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr))
+}
+#modal.lockbox .wb-open .fw-field.r187:not([data-surface]) .r187-axes {
+  display:flex;flex-wrap:wrap
+}
+#modal.lockbox .wb-open .fw-field.r187:not([data-surface]) .r187-axes button {
+  flex:1 0 max-content;min-width:44px;min-height:44px
+}
+#modal.lockbox .wb-open .fw-field.r187 .r187-actions {
+  flex-wrap:wrap
+}
+#modal.lockbox .wb-open .fw-field.r187 .r187-actions button {
+  min-width:min-content;min-height:44px
+}
+#modal.lockbox .wb-open .r188[data-surface] .r187-actions button {
+  grid-column:1/-1
+}
+#modal.lockbox .wb-open .f-drum button {
+  display:grid;place-items:center;min-height:44px;height:auto
+}
+#modal.lockbox .wb-open .f-drum button>span {line-height:1.5}
+#modal.lockbox .br-desk .br-lines {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,46px),1fr))
+}
+#modal.lockbox .br-desk .br-lines button {min-height:44px;padding-inline:2px}
+#modal.lockbox.reading-desk .wb-open .br-desk .br-groups {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))
+}
+#modal.lockbox .br-desk .br-groups button {min-height:44px;padding-inline:2px}
+#modal.lockbox .br-desk .br-chart {touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+
+/* Leave both borders outside the three 34px detents used by the dial.
+   Centre enlarged type on the detents even if line height grows. */
+#modal.lockbox .dial-entry .dial-win {height:106px}
+#modal.lockbox .dial-entry :is(.dial-neutral,.dial-reel) b {
+  display:flex;align-items:center;justify-content:center
+}
+#modal.reading-desk.lockbox .dial-entry .indexed-row.long-reel .dial-index {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr))
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #modal.reading-desk.lockbox .dial-entry .indexed-row:not(.long-reel) {
+    grid-template-columns:minmax(0,1fr)
+  }
+  #modal.reading-desk.lockbox .dial-entry .indexed-row:not(.long-reel) .lock-slots {
+    position:static;grid-column:1;grid-row:1
+  }
+  #modal.reading-desk.lockbox .dial-entry .indexed-row:not(.long-reel) .dial-index {
+    grid-column:1;grid-row:2;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr))
+  }
+}
+/* Keep the question above the separately scrollable notes. Short panels
+   need more room for the question even when there are several notes. */
+@media (orientation:landscape) and (max-height:365px) {
+  #modal.reading-desk.lockbox .wb-open.side-guide:has(>.wb-file):not(.wb-comparison,.wb-illustrated,.wb-tower) {
+    grid-template-columns:minmax(0,40fr) minmax(0,60fr)
+  }
+  #modal.reading-desk.lockbox .wb-open.side-guide:has(>.wb-file)>.wb-instructions {
+    max-height:29vh
+  }
+  #modal.reading-desk.lockbox .wb-open>.wb-file {
+    padding-inline:3px
+  }
+  #modal.reading-desk.lockbox .wb-open[data-tool=rebuild]>.wb-file .wb-fold {
+    padding-block:2px
+  }
+}
+/* Keep the option number with the first word. A long name can claim
+   another row before wrapping inside a narrower column. */
+#modal.reading-desk.lockbox .wb-open .fw-wheel>.st-pool button {
+  flex:1 1 max-content;max-width:100%
+}
+/* Long place names and joined labels must fit even inside a disclosure. */
+#modal.lockbox.wave-lab .wp-sheet:is([data-model=pod],[data-model=keyring],[data-model=script]) .wp-tool .wp-part>div {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))!important
+}
+@media (orientation:portrait) and (max-width:360px) {
+  #modal.observe.lockbox.reading-desk:has(.indexed-row.long-reel) {
+    padding-inline:max(3px,env(safe-area-inset-left)) max(3px,env(safe-area-inset-right))
+  }
+  #modal.observe.lockbox.reading-desk:has(.indexed-row.long-reel) .modal-box {
+    width:100%;max-width:100%
+  }
+  #modal.observe.lockbox.reading-desk #modal-body:has(.indexed-row.long-reel) {
+    padding-inline:3px
+  }
+}
+
+/* Use the punched margin beside the garden. Keep every pin centred on
+   the point used by the trail, including the two across the top. */
+#modal.lockbox.yr-modal .yr-map button[data-node] {padding-inline:2px}
+@media (orientation:portrait) and (max-width:360px) {
+  #modal.lockbox.yr-modal #modal-body:has(.yr-map) {padding-inline:6px}
+  #modal.lockbox.yr-modal .yr-map {max-width:100%}
+  #modal.lockbox.yr-modal .yr-map button[data-node] {padding-inline:1px}
+}

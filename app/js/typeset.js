@@ -1,7 +1,7 @@
 // Keep meaningful groups together without altering the text used by puzzles or copy.
 window.G=window.G||{};
 G.Typeset=(()=>{
-  const dynamic='#lib-note-lines,#lib-note small,#lib-pg-text,#lib-last-text,#toast,#post-guide,#insp-body,#insp-title,#modal-title,#modal-actions,#todo>span,#study-guide';
+  const dynamic='#lib-bm-ch,#lib-bm-at,#lib-pg-title,#lib-last-title,#lib-caption,#lib-kick,#lib-sub,#lib-resume,#study-move,#lib-note-lines,#lib-note small,#lib-pg-text,#lib-last-text,#toast,#post-guide,#insp-body,#insp-title,#modal-title,#modal-actions,#todo>span,#study-guide';
   const prose=dynamic+',p,.say,.pcap,.cap,.paper,.lines,.return-place,blockquote,.ev-paper,.ko-sentence,.inq-msg,.bt-discovery,.modal-body,.lock-msg,.fw-guide,.hint-text,.memo-text,.hand-sheet [data-sheet="items"] details';
   const excluded='pre,code,textarea,[contenteditable],svg,canvas,.lock-row,.ko-group,.ko-strip,select,option';
   const deskCopy='#modal :is(.wb-summary,.question-full,.i186-help,.r187-instruction,.r187-observed>div,.fw-tip,.fw-guide,.hint-text,.case-month .w-summary,.lock-msg,.wp-question,.wp-notice,.wp-readout,.wp-source p,.yr-question,.yr-tip)';
@@ -19,6 +19,8 @@ G.Typeset=(()=>{
   // "홍차·녹차", "하양→검정" or "쪽)에만". Keep the word whole, together with
   // any group it touches.
   const joint=/\S\(|\S[·→~](?=\S)|[)”’…][가-힣]|[□○×―—─⸺]|--/;
+  // Short sense groups move together. Keep the normal space in copied text.
+  const readingBeat=/(?:^|[\s(「『“‘"《〈·•:])((?:(?:다음|이전|앞선|같은|다른|마지막|첫|이|그) (?:단어|문장|질문|장면|페이지|사람|단서|날|장소|기록|칸|지점|사진|방|사건|순서|자리)|(?:(?:더|가장|조금|훨씬) (?:빨리|늦게|멀리|가까이|느리게|먼저|천천히|높이|낮게)|반응 시간|옹이구멍 아래|범죄 관련|된소리 표|사건 기록|첫 번째|두 번째|세 번째|첫소리 [ㅇㅅ]|그날 밤|그 순간|바로 아래|바로 위|조금 더|한 걸음))(?:들)?(?:이|가|을|를|은|는|에|에는|로|으로|와|과|의|도|만|에서|까지|부터|처럼|보다|이라|이라면|이다|입니다|으로는|마다|까지는|과는|에도)?[,.!?…’”」』]?)(?=\s|$)/gu;
   function glue(value,list,start,end,cell){
     for(const w of value.matchAll(/\S{2,}/g)){
       if(!/[가-힣]/.test(w[0])||!joint.test(w[0]))continue;
@@ -38,7 +40,7 @@ G.Typeset=(()=>{
     const fixed=[...value.matchAll(units)];
     const start=m=>m.index+m[0].length-m[1].length;
     const end=m=>m.index+m[0].length;
-    for(const m of [...value.matchAll(shortAction),...value.matchAll(quoted)]){
+    for(const m of [...value.matchAll(readingBeat),...value.matchAll(shortAction),...value.matchAll(quoted)]){
       if(!fixed.some(f=>start(m)<end(f)&&start(f)<end(m)))fixed.push(m);
     }
     const rest=[...value.matchAll(more)].filter(m=>!fixed.some(f=>start(m)<end(f)&&start(f)<end(m)));

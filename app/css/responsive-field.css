@@ -1,0 +1,79 @@
+/* The scene keeps the full viewport. Only chrome uses the measured safe box. */
+body.view-fp {
+  --field-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+  --field-mid:calc((100vw + env(safe-area-inset-left) - env(safe-area-inset-right)) / 2);
+  --field-top:max(10px,calc(env(safe-area-inset-top) + 4px));
+}
+#field-safe {
+  position:absolute; pointer-events:none; visibility:hidden;
+  inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+body.view-fp #screen-play :is(.hud-left,.hud-right) {top:var(--field-top)}
+body.view-fp #screen-play .hud-left {left:max(10px,calc(env(safe-area-inset-left) + 4px))}
+body.view-fp #screen-play .hud-right {right:max(10px,calc(env(safe-area-inset-right) + 4px))}
+body.view-fp #screen-play .hud-bag {min-width:44px;min-height:44px}
+body.view-fp #bag-count {height:auto; min-height:20px; min-width:20px; line-height:1.55; text-align:center}
+body.view-fp #screen-play :is(#obj-label,.lock-tag) {
+  font:700 16px/1.42 "Gowun Batang",Batang,serif;
+  padding:2px 8px;white-space:normal;overflow:visible;text-overflow:clip;
+}
+body.view-fp #screen-play :is(#todo,#held),body.view-fp > #place-name {
+  left:var(--field-mid);font-family:"Gowun Batang",Batang,serif;
+}
+body.view-fp > #place-name {
+  top:var(--field-top);max-width:calc(var(--field-width) - 146px);
+  line-height:1.42;gap:1px;padding-inline:0;
+}
+body.view-fp > #place-name :is(b,small) {letter-spacing:normal;max-width:100%}
+body.view-fp #screen-play:has(#held:not([hidden])) .hud-center.metric.case-place,
+body.view-fp #screen-play .hud-center.metric.case-place {
+  left:var(--field-mid);top:var(--field-top);width:max-content;
+  max-width:calc(var(--field-width) - 146px);
+}
+body.view-fp #screen-play .hud-center.metric.case-place .case-name {
+  pointer-events:none;padding:2px 4px;line-height:1.45;
+}
+/* The entry caption and location badge use the same place name. Only the
+   visible one reserves a row, followed by the held item and current task. */
+body.view-fp #screen-play #held {
+  position:fixed;top:var(--field-row,80px);transform:translateX(-50%);
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:auto auto;align-items:center;column-gap:6px;row-gap:0;
+  width:max-content;max-width:min(42rem,calc(var(--field-width) - 16px));
+  padding:3px 3px 3px 8px;line-height:1.45;
+}
+body.view-fp #held > span {grid-column:2;grid-row:1}
+body.view-fp #held > b {grid-column:2;grid-row:2;max-width:100%;text-wrap:wrap}
+body.view-fp #held > img {grid-column:1;grid-row:1/3}
+body.view-fp #held > button {
+  grid-column:3;grid-row:1/3;width:44px;min-height:44px;padding:0;margin:0;
+  color:#f6e6c2;line-height:1.5;touch-action:manipulation;
+}
+body.view-fp #screen-play #todo {
+  top:var(--field-row,80px);min-height:44px;line-height:1.42;
+  max-width:min(46rem,calc(var(--field-width) - 16px));padding:2px 6px;
+  gap:6px;touch-action:manipulation;
+}
+body.view-fp #screen-play #todo > small {letter-spacing:normal;white-space:nowrap}
+body.view-fp #screen-play #todo > span {min-width:0;text-wrap:wrap}
+@media (max-width:480px) {
+  body.view-fp #screen-play #todo:not(.folded) {display:block;text-wrap:pretty}
+  body.view-fp #screen-play #todo:not(.folded) > small {display:inline-block;margin-right:5px}
+  body.view-fp #screen-play #todo:not(.folded) > i {margin-left:4px}
+}
+@media (orientation:landscape) {
+  body.view-fp:has(#place-name[hidden]) #screen-play #held {
+    max-width:min(42rem,calc(var(--field-width) - 146px));top:var(--field-top)
+  }
+}
+/* The one-time controls reminder sits beside the stick. */
+body.view-fp > #toast:has(.observe-guide) {
+  --stick-edge:calc(max(16px,env(safe-area-inset-left)) + clamp(94px,28vmin,126px) + 6px);
+  --free:calc(100vw - var(--stick-edge) - env(safe-area-inset-right) - 6px);
+  left:calc(var(--stick-edge) + var(--free) / 2);
+  max-width:min(520px,var(--free));padding:5px 7px;
+}
+body.view-fp > #toast .observe-guide {max-width:100%;text-wrap:pretty}
+@media (min-width:860px) {
+  body.view-fp > #toast:has(.observe-guide) {left:var(--field-mid)}
+}

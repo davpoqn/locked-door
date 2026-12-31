@@ -166,6 +166,15 @@ G.Storybook = (() => {
         const at=m.index+m[0].length-m[1].length;
         const group=document.createElement('span');
         group.className=m.unit?'ko-group ko-unit':'ko-group'; group.textContent=m[1];
+        // 한 줄보다 긴 의성어는 앞의 긴 침묵 뒤에서만 쉬어 간다.
+        // wbr은 공백이나 개행을 원문에 추가하지 않는다.
+        const pause=!m.unit&&m[1].match(/^[“‘「『"]?…{3,}(?=[가-힣])/u);
+        if(pause){
+          group.classList.add('sb-sound');
+          const sound=document.createElement('span');
+          sound.textContent=m[1].slice(pause[0].length);
+          group.replaceChildren(pause[0],document.createElement('wbr'),sound);
+        }
         line.append(s.slice(pos,at),group);
         pos=at+m[1].length;
       }
@@ -254,79 +263,16 @@ G.Storybook = (() => {
 #sb .pg.turned { transform: rotateY(-178deg); }
 #sb .pg:not(.now) { pointer-events: none; }
 #sb .pg .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0,0,0,.25), rgba(0,0,0,0) 12%, rgba(0,0,0,0) 88%, rgba(0,0,0,.12)); }
-#sb .cap { position: absolute; left: 50%; top: 4.5%; transform: translateX(-50%); max-width: 88%; padding: .5em 1.2em; border-radius: 3px; background: rgba(239,228,204,.92); color: #1b1512;
-  font-size: clamp(13px, 2.05vw, 24px); line-height: 1.45; text-align: center; text-wrap: balance; box-shadow: 0 2px 0 rgba(0,0,0,.25); opacity: 0; transition: opacity .6s .5s; }
-#sb .pg.now .cap { opacity: 1; }
-#sb .cap.dark { background: rgba(20,16,14,.78); color: #efe4cc; }
 #sb .ui { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); display: flex; gap: 8px; }
 #sb .ui button { border: 1px solid rgba(201,162,79,.6); background: rgba(20,14,10,.6); color: #efe4cc; border-radius: 999px; padding: 8px 16px; min-height: 40px; font: inherit; font-size: 14px; cursor: pointer; }
 #sb .dots { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 6px; }
 #sb .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(239,228,204,.25); }
 #sb .dots i.on { background: #c9a24f; }
 #sb > .gos[hidden], #sb .gos [hidden], #sb.sb-last .skip[hidden], #sb.sb-last .back, #sb.sb-last .turnhint, #sb.sb-last .pg .cap { display:none !important; }
-/* The last leaf is an illustration, never a clipping mask for the controls.
-   The caption can scroll on short screens. Both choices stay on the paper's
-   safe side of the home indicator and outside the page-turn hit region. */
-#sb.sb-last {
-  --sb-head:calc(max(10px,env(safe-area-inset-top,0px)) + 54px);
-  --sb-foot:calc(max(8px,env(safe-area-inset-bottom,0px)) + clamp(26px,40vh - 210px,180px));
-  box-sizing:border-box;display:grid;justify-items:center;align-content:end;
-  grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,max-content) auto;
-  gap:clamp(10px,2vh,20px);
-  padding:var(--sb-head) max(12px,env(safe-area-inset-right,0px)) var(--sb-foot) max(12px,env(safe-area-inset-left,0px));
-}
-#sb.sb-last.truth { --sb-head:max(12px,env(safe-area-inset-top,0px)) }
-#sb.sb-last :is(.skip,.tolib) { min-height:44px }
-#sb.sb-last > div.book {
-  position:relative;grid-area:1/1;justify-self:start;align-self:start;top:50%;left:50%;
-  width:min(97%,65vh);width:min(97%,65dvh)
-}
-#sb.sb-last > .pcap.on {
-  display:block;grid-area:2/1;position:static;transform:none;animation:none;opacity:1;
-  min-width:0;min-height:0;max-height:none;width:min(100%,520px);box-sizing:border-box;padding-block:2px;
-  overflow-y:auto;overscroll-behavior:contain;
-  scrollbar-width:thin;word-break:keep-all;overflow-wrap:normal
-}
-#sb.sb-last > section.gos {
-  grid-area:3/1;display:grid;gap:8px;position:relative;z-index:7;
-  width:min(100%,310px);max-width:100%;grid-template-columns:minmax(0,1fr);
-  text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:normal
-}
-#sb.sb-last > .gos .go {
-  box-sizing:border-box;min-height:46px;width:100%;margin:0;
-  font:700 clamp(16px,2vw,19px)/1.35 "Gowun Batang",serif;white-space:normal;
-  word-break:keep-all;overflow-wrap:normal;touch-action:manipulation
-}
 #sb.sb-last > .gos .go:focus-visible { outline:2px solid #fff0ce;outline-offset:2px }
 #sb.sb-last > .gos .go[data-choice=erase] { background:#632f21;color:#ffead3;box-shadow:inset 0 0 0 1.5px #e2a07d }
 #sb.sb-last > .gos .warn { color:#ffdbb5;font-weight:700;font-size:16px;line-height:1.35;margin:0 }
 #sb.sb-last.dive > .gos { visibility:hidden }
-@media (orientation:portrait) and (max-height:660px){
-  #sb.sb-last {
-    grid-template-rows:minmax(0,1fr) auto auto;gap:7px;
-  }
-  #sb.sb-last > div.book {
-    height:min(100%,calc((100vw - 24px) * .545));width:auto;aspect-ratio:16/9;
-  }
-  #sb.sb-last > .pcap.on {
-    line-height:1.34;max-height:min(28vh,calc(100vh - var(--sb-head) - var(--sb-foot) - 245px));
-  }
-}
-@media (orientation:landscape) and (min-width:510px){
-  #sb.sb-last {
-    grid-template-columns:minmax(0,53fr) minmax(0,47fr);
-    grid-template-rows:minmax(0,1fr) auto;gap:10px 16px;align-content:stretch;
-  }
-  #sb.sb-last > div.book {grid-area:1/1/3/2;width:97%;max-width:calc((100vh - var(--sb-head) - var(--sb-foot) - 8px) * 16 / 9)}
-  #sb.sb-last > .pcap.on {grid-area:1/2;text-align:center;line-height:1.48;align-self:end;max-height:100%}
-  #sb.sb-last > section.gos {grid-area:2/2}
-}
-@media (orientation:landscape) and (min-width:510px) and (max-height:360px){
-  #sb.sb-last:not(.truth){padding-top:max(10px,env(safe-area-inset-top,0px));grid-template-columns:minmax(0,49fr) minmax(0,51fr);row-gap:6px}
-  #sb.sb-last > .pcap.on{line-height:1.34}
-  #sb.sb-last:not(.truth) > .ui{right:50%}
-  #sb.sb-last:not(.truth) > div.book{top:calc(50% + 27px)}
-}
 #sb .go.alt { background: rgba(20,14,10,.75); color: #efe4cc; box-shadow: 0 0 0 1.5px #c9a24f inset; }
 #sb .go { border: 0; border-radius: 999px; background: linear-gradient(#e7c06a, #c9973a); color: #2a1a06; font: inherit; font-weight: 700;
   padding: .6em 1.8em; font-size: clamp(14px, 2vw, 22px); box-shadow: 0 3px 0 #6e4d17; cursor: pointer; }
@@ -345,56 +291,10 @@ G.Storybook = (() => {
 #sb .turnhint { position:absolute;z-index:101;top:calc(100% + 6px);right:0;color:#ebd6ad;font:400 clamp(12px,1.6vw,15px)/1.4 'Gowun Batang',serif;pointer-events:none;white-space:nowrap;opacity:1;transition:opacity 1.1s; }
 #sb .turnhint.fade { opacity:0 }
 #sb .turnhint[hidden], #sb .fold[hidden] { display:none }
-@media (orientation:portrait) {
-  #sb.guided .pcap { --caption-gap:36px; }
-}
-@media (orientation:landscape) {
-  #sb.guided .book { width:min(94vw,calc((100vh - 98px) * 16 / 9)); }
-  #sb.guided .turnhint { top:calc(100% + 5px) }
-}
 #sb .tolib { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); border: 1px solid rgba(201,162,79,.6); background: rgba(20,14,10,.6); color: #efe4cc; border-radius: 999px; padding: 8px 16px; min-height: 40px; font: inherit; font-size: 14px; cursor: pointer; }
-#sb .pcap { display: none; }
 #sb .sb-sentence { display:inline-block; vertical-align:top; max-width:100%; word-break:keep-all; overflow-wrap:normal; text-wrap:balance; }
 #sb .sb-sentence .ko-group { display:inline-block; white-space:nowrap; }
-@media (orientation: landscape) {
-  #sb .cap { box-sizing:border-box; width:max-content; max-width:min(90%,calc(100vw - 242px)); padding:.25em .6em; line-height:1.3; }
-  #sb .cap.with-cast { top:1.2%; max-width:min(97%,calc(100vw - 214px)); padding:.12em .38em; line-height:1.2; }
-  #sb.guided .cap.with-cast .sb-sentence { display:inline; }
-}
-@media (orientation: portrait) {
-  #sb .pg .cap { display: none; }
-  #sb .book { top: 40%; }
-  #sb .pcap { display:block; position:absolute; left:50%; top:calc(40% + 94vw * 9 / 32 + var(--caption-gap,22px)); transform:translateX(-50%);
-    width:min(90vw,520px); max-height:calc(60% - 94vw * 9 / 32 - var(--caption-gap,22px) - max(8px,env(safe-area-inset-bottom,0px)) - 18px);
-    overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y pinch-zoom; text-align:center; font-size:clamp(17px,5.2vw,19px); line-height:1.4; color:#efe4cc; text-wrap:balance; opacity:0; }
-  #sb .pcap.on { animation: sb-pcap .7s ease .35s forwards; }
-  #sb .sb-caption { display:block; }
-  /* 이름과 설명은 각각 한 열을 공유한다. 설명이 두 줄일 때에도 이름은 첫 줄에 맞춘다. */
-  #sb .pcast { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:baseline; gap:.26em 1em;
-    margin:.75em auto 0; width:max-content; max-width:100%; font-size:14px; line-height:1.4; text-align:left; }
-  #sb .cast-person { display:contents; }
-  #sb .cast-name { white-space:nowrap; color:#f3d08a; }
-  #sb .cast-role { min-width:0; word-break:keep-all; overflow-wrap:normal; text-wrap:balance; }
-}
-@media (orientation: portrait) and (max-height:620px) {
-  #sb .pcap.with-cast { --caption-gap:13px; width:94vw; line-height:1.28; }
-  #sb.guided .pcap.with-cast { transition:top .5s .65s, max-height .5s .65s; }
-  #sb .pcast { margin-top:.45em; gap:.14em .66em; line-height:1.26; }
-  #sb .cast-name { max-width:6.6em; white-space:normal; overflow-wrap:normal; text-wrap:balance; }
-}
-/* 키가 작은 전화에서는 그림 위 여백에 문단을, 아래에는 인물 표 전체를 놓는다. */
-@media (orientation:portrait) and (min-height:540px) and (max-height:620px) and (max-aspect-ratio:2/3) {
-  #sb .pcap.with-cast, #sb.guided .pcap.with-cast { overflow:visible; transition:none; }
-  #sb .pcap.with-cast .sb-caption { position:absolute; left:0; right:0; bottom:calc(100% + 94vw * 9 / 16 + var(--caption-gap) + 6px);
-    max-height:calc(40vh - 94vw * 9 / 32 - max(10px,env(safe-area-inset-top,0px)) - 54px); line-height:1.15; padding-bottom:4px; box-sizing:border-box; overflow-y:auto; }
-  #sb .pcast { max-height:inherit; overflow-y:auto; margin-top:0; }
-}
-@media (orientation: portrait) and (max-width:299px) {
-  #sb .pcast { display:block; width:100%; }
-  #sb .cast-person, #sb .cast-role { display:block; }
-  #sb .cast-person + .cast-person { margin-top:.5em; }
-}
-@keyframes sb-pcap { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes sb-pcap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { #sb .pg, #sb .book { transition: none; } }`;
     document.head.appendChild(st);
   }
@@ -472,7 +372,7 @@ G.Storybook = (() => {
       const scenes = opts.scenes || build(G.StoryKit);
       const root = document.createElement('div'); root.id = 'sb';
       if (opts.truth) root.classList.add('truth');
-      root.innerHTML = '<div class="book"><button type="button" class="fold" aria-label="다음 삽화"></button><div class="turnhint"></div></div><div class="pcap"></div><button class="tolib">‹ 서재로</button><div class="ui"><button class="skip">건너뛰기 ›</button></div><div class="back">‹</div><div class="tip"></div><div class="dots"></div>';
+      root.innerHTML = '<div class="sb-stage"><div class="book"><button type="button" class="fold" aria-label="다음 삽화"></button></div><div class="back">‹</div></div><div class="turnhint"></div><div class="pcap" tabindex="0" role="region" aria-label="삽화 설명"></div><button class="tolib">‹ 서재로</button><div class="ui"><button class="skip">건너뛰기 ›</button></div><div class="tip"></div><div class="dots"></div>';
       document.body.appendChild(root);
       const book = root.querySelector('.book'), dots = root.querySelector('.dots');
       const pages = scenes.map((s, i) => {
@@ -496,6 +396,7 @@ G.Storybook = (() => {
         hintEl.textContent='접힌 모서리를 누르거나 왼쪽으로 밀어 보세요';
         setTimeout(fadeHint, 3600);
         hintEl.hidden=false;
+        G.Typeset?.apply(hintEl);
         G.Save.data.storyTurnSeen=true;
         G.Save.persist();
       }
@@ -507,7 +408,7 @@ G.Storybook = (() => {
         if(ending)root.querySelector('.pcap').scrollTop=0;
         pages.forEach((p, i) => { p.classList.toggle('now', i === at); p.classList.toggle('turned', i < at); });
         [...dots.children].forEach((d, i) => d.classList.toggle('on', i === at));
-        // 세로 화면: 그림 속 글 띠 대신 그림 아래에 크게(.pcap)
+        // 두 방향에서 같은 원문과 인물 목록을 그림 밖의 별도 읽기 영역에 표시한다.
         portraitCaption(root.querySelector('.pcap'),scenes[at]);
         backEl.classList.toggle('on', at > 0);
         fold.hidden=at>=pages.length-1;
@@ -576,6 +477,8 @@ G.Storybook = (() => {
         const btn = e.target.closest('.go');
         if(btn)return actions.choose(btn,finish);
         if(e.target.closest('.gos'))return;
+        const caption=e.target.closest('.pcap');
+        if(caption && caption.scrollHeight>caption.clientHeight+1)return;
         if (e.clientX < innerWidth * 0.3) prev(); else next();
       });
       skip.onclick=()=>{if(closed)return;if(at===pages.length-1)return prev();at=pages.length-1;show()};
