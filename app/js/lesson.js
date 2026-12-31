@@ -25,7 +25,15 @@ function plateFor(c,gate,classic=false,manual=false,comparison=null){
   const yellow=G.Yellow?.page(c,L)?.[2];
   const instrument=!yellow&&!manual&&key&&(G.Recon187?.info(key)||G.Studies186?.info(key)||G.Instruments186.info(key));
   const exclusive=mode==='shadow'||mode==='rail'||mode==='study'||mode==='rebuild';
-  if(yellow==='film'){
+  if(!classic&&c.themeId==='17-nisen-douka'&&c.n===6&&['first','msg'].includes(L.id)){
+    // Practice a different syllable from the recovered place name.
+    plate('점자 읽기','묶음을 누르면 점 번호 아래에 소리가 나타나요.',
+      '나미의 ㄴ과 나무불의 ㅏ를 붙이면 ‘나’가 돼요. 아래에서 읽은 글자나 낱말을 고르세요.',
+      box(78,32,'나미 ①④',108)+box(222,32,'나무불 ①②⑥',118)+
+      tap(126,18)+show(label(78,76,'첫소리 ㄴ',17),.55)+
+      tap(274,18,2,.88)+show(label(222,76,'모음 ㅏ',17),1.2)+
+      show(line('M78 91v8h144v-8M150 99v14')+box(150,136,'나',88,36,true),1.55));
+  }else if(yellow==='film'){
     plate('필름 맞추기','시간선에서 시작과 끝을 짚거나 이어요.',
       '무늬와 순서를 대 보고 ‘이 장면 확인’을 눌러요. 앞 장면은 그대로 남아요.',
       line('M18 30H282M18 108H282')+seq(4,i=>box(51+i*66,68,['가','나','다','라'][i],60,60,i===1))+

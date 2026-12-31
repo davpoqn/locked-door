@@ -75,7 +75,7 @@ G.registerRoom('19-dogura-magura', 9, {
     { id: 'maki2', model: 'emaki-scroll', at: [11.9, 4.6], y: 0.76, rot: 90, opts: { open: 'end' }, if: 'end_seen', name: '두루마리 끝',
       look: '<div class="paper">아이를 생각하는 어미의 마음을 노래한 한 수(‘자식 생각 어두운 맘 비추소서’로 시작한다)<br>　　<b>마사키 이치로 어미　지요코</b><br>　　<b>마사키 게이시 님</b>　곁에</div>흰 부분을 끝까지 펼친 사람만 볼 수 있는 자리다.' },
     { id: 'hikaku', model: 'saikai-gogai', at: [12.0, 3.9], y: 0.76, rot: 90, if: 'has:tsutsumi', name: '나란히 놓은 두 신문',
-      look: '호외(다이쇼 15년 10월 20일)와 편상화를 싼 신문(다이쇼 15년 11월 19일)을 탁자 위에 나란히 펼쳤다.',
+      look: '탁자에 신문 두 장을 나란히 펼쳤다.<div class="paper">호외　다이쇼 15년 10월 20일<br>편상화를 싼 신문　다이쇼 15년 11월 19일</div>아침에 구두를 풀면서 확인했다. 구두를 싼 건 어제 신문이었다.',
       lock: {
         if: 'has:tsutsumi',
         id: 'date', log: '편상화를 싼 어제 신문은 11월 19일자다. 오늘은 11월 20일이다. 호외 속 마사키는 한 달 전에 죽었다. 젖은 잉크도 꽁초도 없는 지금, 그 목소리는 한 달 전 기억으로 돌아간다.', type: 'choice', labels: ['오늘', '아침에 들은 마사키의 목소리'],

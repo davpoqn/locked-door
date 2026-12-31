@@ -35,7 +35,7 @@ G.registerRoom('16-d-zaka', 7, {
       opts: { top: 'jacket', topColor: '#3a3530', bottom: 'pants', bottomColor: '#2b2722', hat: 'bowler', hatColor: '#1a1816', hair: 'short', height: 1.66 },
       name: '형사', look: '계단을 올라와 손전등으로 방을 훑는다. "앞 창엔 손을 댔는지, 뒤 창으론 어디에 발을 디딜지 보시오."',
       lock: {
-        need: { observe: { at: 'uramado', action: 0 }, say: '소리만 듣고는 거리가 어림되지 않는다. 뒤창에서 지붕 너머를 살펴보자.' },
+        need: { observe: { at: 'uramado', action: 0 }, seen: ['degoushi'], say: '앞 창의 격자를 살피고 뒤 창에서 지붕을 내다보자. 퉁소는 어느 쪽에서 울릴까?' },
         id: 'nikai', log: '앞 창의 못에 녹이 그대로고 뒤 창의 그을음도 고르다. 지붕을 지킨 이는 시계방 건너 과자 가게 주인이다.', type: 'choice', labels: ['앞 창 격자', '뒤 창 밖 기와', '지붕 위 퉁소'],
         slotOptions: [['그대로', '뜯겼다'], ['자국 없다', '자국 있다'], ['아사히야', '버선 가게', '시계방', '과자 가게']],
         answer: ['그대로', '자국 없다', '과자 가게'], maxTries: 3, button: '형사에게 말한다',

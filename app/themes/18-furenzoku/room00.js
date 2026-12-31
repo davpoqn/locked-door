@@ -24,24 +24,26 @@ G.registerRoom('18-furenzoku', 0, {
       look: '<div class="paper">전보  도쿄 발\n내일 10시 N마치 도착 고세</div>고세는 하루 늦게, 내일 아침 10시에 N마치 역에 닿는다. 버스 종점은 역 앞이다.',
     },
     timetable: {
-      name: '베껴 온 시각표(8월)', model: 'bus-timetable',
-      look: `<div class="paper">N무라 정류장  여름 시각표 (8월 1일 개정 반영)
+      name: '시각표와 8월 정정표', model: 'bus-timetable',
+      look: `인쇄된 종이는 7월 표다. 위에 붙은 정정표까지 반영해 수첩에 옮겼다.<div class="paper"><b>8월 1일부터 적용</b>
+N무라 정류장
 N마치행 (N무라 출발)  <b>9:20</b>  10:40  12:40  15:00
 F마치행 (N마치 출발 → N무라 도착)
   7:20→9:10  9:00→10:50  10:30→12:20
   14:30→16:20  17:00→18:50
-※ 8월 1일부터 N마치행 첫차 8:40을 9:20으로 바꿈
+※ N마치행 첫차만 변경. F마치행은 종전과 같음
 ※ 목탄차라 늦게 닿는 일이 있음</div>`,
     },
   },
   props: [
     { id: 'post', model: 'bus-stop-post', at: [8.0, 7.2], rot: 0, name: '정류장 표지와 시각표판',
-      look: `녹슨 양철 표지 ‘N무라 정류장’. 차양 밑 종이 시각표:<div class="paper">N마치행 (N무라 출발)  8:40  10:40  12:40  15:00
+      look: `녹슨 양철 표지 ‘N무라 정류장’.<div class="paper"><b>7월 인쇄본</b>
+N마치행 (N무라 출발)  8:40  10:40  12:40  15:00
 F마치행 (N마치 출발 → N무라 도착)
   7:20→9:10  9:00→10:50  10:30→12:20
   14:30→16:20  17:00→18:50
 ※ 목탄차라 늦게 닿는 일이 있음</div>`,
-      looks: [{ if: 'has:alibi-list', text: '8월의 정류장. 종이 시각표 아래에 새 쪽지가 붙었다: ‘8월 1일부터 N마치행 첫차 8:40을 9:20으로 바꿈’. 7월에 보던 첫차 8:40은 이제 없다.' }],
+      looks: [{ if: 'has:alibi-list', text: '<div class="paper"><b>8월 1일 정정표</b><br>N마치행 첫차를 8:40에서 9:20으로 바꿈.<br>둘째 편부터는 종전과 같음. F마치행도 변경 없음.</div>' }],
       actions: [{ label: '시각표를 베낀다', if: 'has:alibi-list&!got_timetable', give: 'timetable', say: '수첩에 8월 시각표를 그대로 옮겨 적었다. 첫차 9:20, 개정 쪽지까지.' }] },
     { id: 'shed', model: 'waiting-shed', at: [11.6, 5.4], rot: 0, name: '대합실 판잣집', look: '삼나무 껍질 지붕의 판잣집과 긴 나무 의자. 버스가 30분씩 늦는 동안 앉아 기다리는 곳이다.',
       actions: [{ label: '의자 밑을 본다', say: '빈 ‘긴시’ 담뱃갑 하나와 새끼 토막. 기다림의 흔적뿐이다.' },
@@ -57,7 +59,7 @@ N무라 ──N마치행──▶ N마치(역 앞)
     { model: 'kumazasa-thicket', at: [7.0, 1.4], rot: 70, deco: true },
     { id: 'genan', model: 'common:person', at: [9.31, 8.19], rot: 0, solid: false,
       opts: { top: 'jacket', topColor: '#4a4438', bottom: 'pants', bottomColor: '#3a3630', hair: 'buzz', hairColor: '#151312', hat: 'cap', hatColor: '#3a342c', height: 1.62 },
-      name: '우타가와 집안의 젊은 머슴', look: '짐을 지러 내려온 젊은 머슴. 손에 짧은 연필과 종이쪽.',
+      name: '우타가와 집안의 젊은 머슴', look: '짐을 지러 내려온 젊은 머슴. 손에 든 종이쪽에 ‘저택에서 정류장까지 걸어서 한 시간’이라고 적혀 있다.',
       actions: [
         { label: '저택까지 얼마냐고 묻는다', say: '"1리요. 수호신사 아래를 지나 산길로 꼭 한 시간이지요. 버스는 늦을 때는 있어도 일찍 오는 법은 없어서, 마중은 버스가 서기 전에만 닿으면 되오."' },
         { label: '내일 고세가 온다고 말한다', say: '"그 손님도 제가 모시러 나와야지요. 몇 시 차로 오신답니까?" 머슴이 종이쪽에 적을 채비를 한다.' },
@@ -65,7 +67,7 @@ N무라 ──N마치행──▶ N마치(역 앞)
       ],
       lock: {
         id: 'mukae', need: { anySeen: ['post'], say: '정류장 시각표를 확인하자. 어느 방향으로 가는 버스인가?' }, log: '행선지를 거꾸로 읽으면 다른 차다. N마치에서 10시 반에 떠나 N무라에 낮 12시 20분에 서는 버스다. 산길 한 시간을 빼면 출발은 11시 20분이다.', type: 'digits', labels: ['시', '시', '분', '분'], answer: '1120', maxTries: 4, button: '시각을 일러 준다',
-        prompt: '머슴이 묻는다. “내일 고세 님은 역에 닿는 대로 첫 버스를 타신답니다. 마중은 몇 시 몇 분에 저택을 나서면 될까요?”',
+        prompt: '머슴이 묻는다. “내일 고세 님은 역에 도착한 뒤 바로 다음 버스를 타신답니다. 정류장에 버스가 설 때 맞춰 가려면 몇 시 몇 분에 저택을 나서야 할까요?”',
       } },
     { id: 'kamiyama', model: 'common:person', at: [12.6, 8.7], rot: -90, solid: false,
       opts: { top: 'jacket', topColor: '#6b5a44', bottom: 'pants', bottomColor: '#5a4c3a', hair: 'short', hairColor: '#151312', hat: 'hunting', hatColor: '#5a4c3a', height: 1.8 },

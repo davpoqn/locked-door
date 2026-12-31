@@ -50,7 +50,10 @@ G.registerRoom('16-d-zaka', 9, {
     { id: 'yama', model: 'hon-yama', at: [0.85, 1.1], rot: 15, name: '책 더미', look: '아케치 말로는 ‘말랑말랑한 책’들이다. 위에 벼루와 화선지가 놓였다.' },
     { model: 'hon-yama', at: [1.95, 0.85], rot: -30, deco: true },
     { id: 'suzuri', model: 'suzuri', at: [0.75, 1.0], y: 0.4, rot: 0, name: '벼루', look: '아케치에게 빌린 검은 벼루. 먹을 갈아 두었다.',
-      actions: [{ label: '오른손 엄지에 먹을 묻힌다', if: '!ink&!p2', set: 'ink', say: '엄지 끝이 까맣게 젖었다.' }] },
+      actions: [
+        { label: '오른손 엄지에 먹을 묻힌다', if: '!ink&!p1&!p2', set: 'ink', say: '엄지 끝이 까맣게 젖었다. 옆의 화선지에 한 번 찍어 보자.' },
+        { label: '같은 엄지에 다시 먹을 묻힌다', if: '!ink&p1&!p2', set: 'ink', say: '첫 자국은 말랐다. 이번에는 손을 돌려 그 위에 겹쳐 보자.' },
+      ] },
     { id: 'hanshi0', model: 'hanshi-shimon', at: [1.0, 1.25], y: 0.4, rot: 0, if: '!p1', opts: { stage: 0 }, name: '화선지', look: '품에서 꺼낸 빈 화선지.',
       actions: [{ label: '엄지를 꾹 누른다', if: 'ink', set: 'p1', unset: 'ink', say: '첫 자국이 말랐다. 엄지의 먹도 닦였다. 벼루에 같은 엄지를 다시 대자.' }] },
     { id: 'hanshi1', model: 'hanshi-shimon', at: [1.0, 1.25], y: 0.4, rot: 0, if: 'p1&!p2', opts: { stage: 1 }, name: '지문 하나', look: '첫 자국의 선이 또렷하다. 같은 엄지로 방향을 달리해 찍으면 어찌 될까?',
@@ -60,7 +63,7 @@ G.registerRoom('16-d-zaka', 9, {
     { id: 'bojima', model: 'yukata-bojima', at: [2.275, 2.73], rot: 180, name: '아케치의 유카타',
       look: '문 위 인방 못에 걸린 굵은 줄무늬 유카타. 흰 바탕에 굵은 남색 세로줄, 자로 재니 줄도 바탕도 꼭 1치다.',
       lock: {
-        id: 'accuse', log: '두 시선은 옷 위에서 1치 어긋난다. 아케치의 옷과 지문에 맞춰 고발을 적었다. 두 증인의 기억이 맞아야 성립하는 이야기다.', type: 'choice', labels: ['격자 틈 옷의 줄 폭', '처음부터 스위치를 만진 사람', '그런 옷을 입은 사람'],
+        id: 'accuse', need: { proof: 'p2', say: '지문이 포개지면 어떻게 될까? 찍을 때마다 벼루에 엄지를 대고 화선지에 방향을 달리해 두 번 찍자.' }, log: '두 시선은 옷 위에서 1치 어긋난다. 아케치의 옷과 지문에 맞춰 고발을 적었다. 두 증인의 기억이 맞아야 성립하는 이야기다.', type: 'choice', labels: ['격자 틈 옷의 줄 폭', '처음부터 스위치를 만진 사람', '그런 옷을 입은 사람'],
         slotOptions: [['5푼', '1치', '2치', '3치'], ['아케치뿐', '범인과 아케치'], ['아케치', '헌책방 주인', '학생']],
         answer: ['1치', '아케치뿐', '아케치'], maxTries: 3, button: '아케치를 고발한다',
         prompt: '두 증인이 같은 틈을 보고도 둘 다 옳았다고 가정하자. 옷의 줄 폭과 지문, 옷 주인을 맞춰 내 의심을 말해 보자.',

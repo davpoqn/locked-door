@@ -1078,45 +1078,108 @@ G.Fieldwork = (() => {
       const groups=sheet.match(/<div class="paper">([^<]+)<\/div>/)?.[1].split(',').map(x=>x.trim()).filter(Boolean);
       const table=lesson.match(/<table class="tenji">[\s\S]*?<\/table>/)?.[0];
       if(!table||groups?.length!==75)return;
-      const first=L.id==='first', last=first?7:75, count=first?1:5;
-      const scratch=c.st.brailleNotes ||= {};
-      const panel=document.createElement('details');
-      panel.className='br-desk'; panel.open=true;
-      panel.innerHTML='<summary>점자표와 해독 메모</summary>'+
+      // The codebook is the one the player collected, never an answer or a
+      // decoded sentence. Read one cell on demand and assemble the word by hand.
+      const sounds=new Map();
+      const chart=document.createElement('div');
+      chart.innerHTML=table;
+      let role='';
+      for(const cell of chart.querySelectorAll('th,td')){
+        if(cell.tagName==='TH'){role=cell.textContent.trim();continue}
+        const code=cell.querySelector('small')?.textContent;
+        const sound=cell.firstChild?.textContent?.trim().split(/\s+/)[1];
+        if(code&&sound)sounds.set(code,{role,sound});
+      }
+      const dots=word=>[...word].map(x=>'①②③④⑤⑥'['나무아미타불'.indexOf(x)]).join('');
+      if(groups.some(word=>!sounds.has(dots(word))))return;
+      const first=L.id==='first', scratch=c.st.brailleNotes ||= {};
+      root.querySelector('.fw-top b').textContent=first?'첫 지명 해독':'심부름 쪽지';
+      // Inclusive group numbers on this particular slip. The missing spans
+      // are the particles and verbs printed on the transcribing sheet.
+      const spans=first?[[1,2],[3,5],[6,7]]:[[1,7],[19,26],[30,42],[62,75]];
+      const heads=first?['첫 글자','둘째 글자','끝 글자']:['행선지','가게','받을 물건','주문 명의'];
+      if(!first&&c.st.flags?.first&&opt(0).includes(scratch.place)&&v.every(x=>x==null)&&!Array.isArray(state.hand)){
+        v[0]=scratch.place;
+        redo();
+      }
+      const ref=document.createElement('details');
+      ref.className='br-desk';
+      ref.innerHTML='<summary>원문과 점자표 · 해독 메모</summary>'+
         '<div class="br-legend">왼쪽 ①나 ②무 ③아<br>오른쪽 ④미 ⑤타 ⑥불</div>'+
-        (first?'':'<div class="br-lines">'+seq(count,i=>btn((i+1)+'줄','data-line="'+i+'"'))+'</div>')+
-        '<div class="br-groups"></div><p class="br-focus" role="status"></p>'+
-        '<div class="br-chart" role="region" tabindex="0" aria-label="첫소리, 모음, 받침 점자표">'+table+'</div>'+
+        (first?'':'<div class="br-lines">'+seq(5,i=>btn((i+1)+'줄','data-line="'+i+'"'))+'</div>')+
+        '<div class="br-groups"></div>'+
+        '<label class="br-note"><span></span><input maxlength="80" type="text" autocomplete="off" placeholder="읽은 소리를 적으세요"></label>'+
         '<p class="br-rules">첫소리 ㅇ은 생략합니다. ⑥ 다음에 첫소리가 오면 된소리표, 모음이 오면 ㅅ입니다.</p>'+
-        '<label class="br-note"><span></span><input maxlength="80" type="text" autocomplete="off" placeholder="읽은 자모나 글자를 적으세요"></label>';
-      field.before(panel);
-      const bank=panel.querySelector('.br-groups');
-      const note=panel.querySelector('input'),desc=panel.querySelector('.br-focus');
+        '<div class="br-chart" role="region" tabindex="0" aria-label="첫소리, 모음, 받침 점자표">'+table+'</div>';
+      field.after(ref);
+      const note=ref.querySelector('input');
       let line=first?0:Math.max(0,Math.min(4,Number.isInteger(scratch.line)?scratch.line:0));
-      function select(idx){
-        const word=groups[idx];
-        const dots=[...word].map(x=>'①②③④⑤⑥'['나무아미타불'.indexOf(x)]).join('');
-        desc.textContent=(idx+1)+'번째 · '+word+' → '+dots;
-        bank.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.group===idx)));
+      function cells(bank,start,end,example=false){
+        // Only the current sound is turned over. Previously studied groups
+        // remain in the player's own notes. Do not prefill a new response.
+        bank.innerHTML=groups.slice(start,end).map((word,j)=>
+          btn('','data-group="'+(j+start)+'" style="line-height:1.4;min-height:44px;touch-action:pan-y"')).join('');
+        const show=idx=>{
+          for(const b of bank.querySelectorAll('[data-group]')){
+            const n=+b.dataset.group,on=n===idx,word=groups[n],code=dots(word);
+            const {role,sound}=sounds.get(code);
+            const read=on?(code==='⑥'&&sounds.get(dots(groups[n+1]||''))?.role==='첫소리'?'된소리표':role+' '+sound):'';
+            b.setAttribute('aria-pressed',String(on));
+            b.setAttribute('aria-label',(n+1)+'번째 묶음 '+word+' '+code+' '+read);
+            b.innerHTML='<b>'+esc(word)+'</b><br>'+esc(code)+(read?'<br>'+esc(read):'');
+          }
+        };
+        for(const b of bank.querySelectorAll('[data-group]'))b.onclick=()=>show(+b.dataset.group);
+        show(example?0:-1);
       }
       function showLine(i){
         line=i;
         if(!first)scratch.line=i;
-        panel.querySelectorAll('[data-line]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.line===i)));
-        const from=15*i;
-        bank.innerHTML=groups.slice(from,Math.min(from+15,last)).map((word,j)=>
-          btn(esc(word),'data-group="'+(from+j)+'" aria-label="'+(from+j+1)+'번째 '+esc(word)+'"')).join('');
-        bank.querySelectorAll('button').forEach(b=>b.onclick=()=>select(+b.dataset.group));
-        panel.querySelector('.br-note span').textContent=(i+1)+'줄 메모';
+        ref.querySelectorAll('[data-line]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.line===i)));
+        cells(ref.querySelector('.br-groups'),15*i,first?7:15*(i+1));
+        ref.querySelector('.br-note span').textContent=(i+1)+'줄 메모';
         note.value=typeof scratch[i]==='string'?scratch[i].slice(0,80):'';
-        select(from);
       }
-      panel.querySelectorAll('[data-line]').forEach(b=>b.onclick=()=>{showLine(+b.dataset.line);G.Save.persist()});
+      ref.querySelectorAll('[data-line]').forEach(b=>b.onclick=()=>{showLine(+b.dataset.line);G.Save.persist()});
       note.oninput=()=>{scratch[line]=note.value.slice(0,80)};
       note.onchange=()=>G.Save.persist();
       showLine(line);
+      return function transcribe(){
+        if(first&&v.every(Boolean))scratch.place=v.join('');
+        const i=active,[start,end]=spans[i],full=v.every(Boolean);
+        tip(full?'기록을 짚어 수정하세요.':'묶음을 누르면 점 아래에 소리가 보여요.');
+        const optionStyle='style="min-height:44px;line-height:1.5;touch-action:pan-y;word-break:keep-all;white-space:normal"';
+        const grid='style="display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(min(100%,'+(first?'3em':'8em')+'),1fr))"';
+        const row=seq(N,j=>btn('<b>'+heads[j]+'</b><br>'+esc(v[j]||'—'),
+          'data-slot="'+j+'" aria-pressed="'+(i===j)+'" '+optionStyle,i===j?'now':''));
+        const choices=opt(i).map((x,j)=>btn(esc(x),'data-read="'+j+'" aria-pressed="'+(v[i]===x)+'" '+optionStyle,v[i]===x?'ink':'')).join('');
+        const hint=first&&i===0?'미는 점 ④예요. 옆 묶음의 모음을 붙이세요.':
+          (first?'':'쪽지에서 이 부분을 옮기세요.');
+        layout('<section class="br-desk" aria-label="해독대" style="margin:0">'+
+          '<strong role="status">'+heads[i]+' · '+start+'~'+end+'번째 묶음</strong>'+
+          (hint?'<p class="br-rules">'+hint+'</p>':'')+'<div class="br-groups"></div>'+
+          '<div role="group" aria-label="'+heads[i]+' 입력" '+grid+'>'+choices+'</div>'+
+          '<hr><div role="group" aria-label="해독 기록 수정" '+grid+'>'+row+'</div></section>');
+        field.className='fw-field br-transcript';
+        cells(field.querySelector('.br-groups'),start-1,end,first&&i===0);
+        const focus=()=>{
+          const heading=field.querySelector('strong');
+          heading.tabIndex=-1;heading.focus({preventScroll:true});
+          heading.scrollIntoView?.({block:'nearest',inline:'nearest'});
+        };
+        for(const b of field.querySelectorAll('[data-slot]'))b.onclick=()=>{active=+b.dataset.slot;draw();focus()};
+        for(const b of field.querySelectorAll('[data-read]'))b.onclick=()=>{
+          if(!ready||!b.isConnected||active!==i)return;
+          const value=opt(i)[+b.dataset.read];
+          if(v[i]===value)return;
+          v[i]=value;
+          if(v.includes(null))next();
+          tick();draw();focus();
+        };
+        G.Typeset?.apply(field);
+      };
     }
-    attachBraille();
+    const readBraille=attachBraille();
     // Labels and punctuation occupy no answer slots. Keep the stored digits
     // and validation identical to the classic dial.
     function measuredFields(){
@@ -1173,7 +1236,8 @@ G.Fieldwork = (() => {
     const preview=rebuild&&!!root.ownerDocument;
     const experiment=model?.mount(root,key,c,state,opt,preview?entries=>{draft=entries}:record);
     const draw=()=>{
-      if(mode==='rebuild'){
+      if(readBraille)readBraille();
+      else if(mode==='rebuild'){
         tip('');
       }
       else if(mode==='study'){

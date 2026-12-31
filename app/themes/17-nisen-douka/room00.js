@@ -57,7 +57,7 @@ G.registerRoom('17-nisen-douka', 0, {
         { label: '담배 이야기를 묻는다', say: '“나는 반 시간 동안 시키시마 두 대를 피웠소. 그 사람은 은 궐련갑에서 외국 담배를 꺼내 내 성냥으로 불을 붙이더군. 연기를 내 코앞에 후 불고.”' },
       ],
       lock: {
-        need: { proof: 'called', say: '명함에 적힌 소속을 전화로 확인해 보자.' },
+        need: { proof: 'called', anySeen: ['ashtray'], orProof: 'has:figaro', say: '명함의 소속을 전화로 확인하고 재떨이의 꽁초를 비교하자.' },
         id: 'who', log: '신문사는 취재를 보낸 적이 없다. 가짜 기자다. 지배인이 피운 시키시마 둘을 빼면 납작한 FIGARO 꽁초 하나가 남는다.', type: 'choice', labels: ['그 신사', '남긴 실마리'],
         slotOptions: [['진짜 기자', '가짜 기자', '회사 사람'], ['시키시마 꽁초', 'FIGARO 꽁초', '탁상 성냥']],
         answer: ['가짜 기자', 'FIGARO 꽁초'], maxTries: 3, button: '지배인에게 말한다',

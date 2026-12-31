@@ -82,8 +82,6 @@ G.Breakthrough=(()=>{
     strike:'진술 검토 완료',doors:'문패 확인',weekday:'요일 확인',place:'배치 복원'
   };
   function finishStroke(body,mode){
-    const tip=body.querySelector('.fw-tip');
-    tip?.classList.remove('wb-miss');
     if(!window.Element || !body.querySelectorAll || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
     const field=body.querySelector('.fw-field')||body.querySelector('.lock-slots');
     if(!field)return;
@@ -109,10 +107,17 @@ G.Breakthrough=(()=>{
     const n=Array.isArray(l.answer)?l.answer.length:String(l.answer).length;
     const mode=G.Fieldwork?.modeOf?.(G.Play.cur,l);
     bar.innerHTML='<span class="bt-notches" aria-hidden="true">'+Array.from({length:Math.min(12,n)},(_,i)=>'<i style="--i:'+i+'"></i>').join('')+'</span>'+(phys?'잠금 해제':resolutions[mode]||'추리 성공')+'　✓';
-    try{finishStroke(body,mode)}catch(e){console.warn('Solve stroke unavailable',e)}
+    body.querySelector?.('.fw-tip')?.classList.remove('wb-miss');
     if(!scored)G.Sound?.play('resolve');
-    try{return G.Mechanism?.show(body,bar,G.Play.cur,obj,phys)}
+    let duration;
+    try{duration=G.Mechanism?.show(body,bar,G.Play.cur,obj,phys)}
     catch(e){console.warn('Solve illustration unavailable',e)}
+    // One focus. The paper settles only when the live prop did not already
+    // take over the work surface. Keep the original transition duration.
+    if(!G.Resonance?.presented?.(G.Play.cur,l)){
+      try{finishStroke(body,mode)}catch(e){console.warn('Solve stroke unavailable',e)}
+    }
+    return duration;
   }
   return {book,record,notebook,intermediate,impact,valid,solved};
 })();

@@ -50,7 +50,7 @@ G.registerRoom('15-tomurai', 10, {
       name: 'H서 순사',
       look: '"보지 마십시오, 조역님. 아버지는 이미 식었습니다. 딸은 없습니다. 2~3년 집 밖에 나간 적이 없다는 사람이."',
       lock: {
-        need: { proof: 'has:rubbing', say: '책상에서 편지지와 연필을 챙기자. 둘을 조합하면 눌린 글씨를 읽을 수 있겠다.' },
+        need: { proof: 'has:rubbing', seen: ['butsudan'], say: '연필로 편지지를 문질러 부탁을 읽고, 불단의 위패 뒤에서 날짜를 확인하자.' },
         id: 'where', log: '열차에 화환을 달아 달라고 했다. 기록부의 첫 화환은 어머니가 사고를 당한 H역 서쪽 육교 밑과 이어진다.', type: 'choice', labels: ['간 곳'],
         slotOptions: [['육교 밑', '공동묘지', 'H역 홈']],
         answer: ['육교 밑'], maxTries: 2, button: '간 곳을 말한다',

@@ -6,6 +6,11 @@ G.Resonance=(()=>{
   // event -> preferred object(s), movement, sound, seconds from impact.
   // Only the solved object and already observed evidence are eligible.
   const cues={
+    // These close-ups reuse the ordinary solve timing and audio.
+    '07.0.books':['soro','countRails'],
+    '15.7.train':['diagram','runLine'],
+    '17.6.first':['yohaku','pencilPass'],
+    '19.3.mirror':['kagami','mirrorLight'],
     // 191 · the motion bridges the submitted object and its actual next state.
     '08.4.pack':['kouC','retie','cloth',.08],
     '12.8.bar':['tunnel','bendBar','metal',.12],
@@ -119,8 +124,14 @@ G.Resonance=(()=>{
     const key=id(c,p),cue=cues[key],seen=c.st.seen||{},entries=d.entries;
     const source=entries.find(e=>e.p===p||e.p.lock?.id===p.lock.id);
     if(!visible(source))return null;
+    // The vase is a return visit. The old, full vase is still the same
+    // model, but only the two open sleeves belong to this later record.
+    if(key==='12.3.maryland'&&source.id==='vase'&&source.p.model==='tobacco-vase'&&
+        seen.vase&&c.st.inv?.includes('marie')&&/[A-Z]{4}····/.test(p.look)&&/····[A-Z]{4}/.test(p.look))
+      return {key,e:source,kind:'packets',staged:true};
     const known=e=>visible(e)&&(e===source||!!seen[e.id]||!!(e.p.lock&&c.st.flags?.[e.p.lock.id+'_open']));
     let e=cue&&cue[0].split(' ').map(s=>entries.find(a=>a.id===s)).find(known);
+    if(cue?.[1]==='mirrorLight'&&!e?.opts?.uncovered)e=null;
     // The desk alone isn't proof that both sets of figures were examined.
     if(cue?.[1]==='pairedReceipts'&&(!seen.hara||!(seen.daicho||seen.hyaku&&seen.juu)))e=null;
     // A taken item has no scene mesh. Answer through a related, still visible
@@ -266,7 +277,114 @@ G.Resonance=(()=>{
         new THREE.MeshBasicMaterial({color:tint,transparent:true,depthWrite:false,side:THREE.DoubleSide})));
       m.position.set(x,y,z);return m;
     };
-    if(kind==='retie'){
+    // A short return to what was just handled. Sound is supplied by the
+    // existing solve path. No fresh evidence, body motion or extra beat.
+    if(kind==='countRails'){
+      // The bead coordinates and colouring come from the live soroban.
+      // Settle only the last four occupied rods. Do not change the amount.
+      const beads=parts.filter(m=>m.isMesh&&m.position.x>.085&&near(m.position.y,.011)&&
+        m.geometry?.type==='LatheGeometry');
+      const rods=[...new Set(beads.map(b=>b.position.x))].sort((x,y)=>x-y);
+      if(rods.length!==4)return;
+      for(const [i,x] of rods.entries()){
+        const row=beads.filter(m=>m.position.x===x);
+        const top=row.find(m=>m.position.z<-.015);
+        if(row.length!==6||!top)continue;
+        const engaged=top.position.z>-.024?[top]:[];
+        for(const [j,b] of row.filter(m=>m!==top).sort((u,v)=>u.position.z-v.position.z).entries())
+          if(b.position.z<-.004+.0074*j)engaged.push(b);
+        for(const bead of engaged){
+          const z=bead.position.z,shift=z<-.015?-.0085:.0085;
+          fixed([bead],'position','z',t=>z+shift*(1-smooth((t-.055-i*.14)/.265)));
+        }
+      }
+      a.detail=[g,.108,.012,0,.098];a.eye=[.003,1,.12];
+    }else if(kind==='packets'){
+      // Compare the two empty sleeves. Leave the room mesh and picking
+      // untouched, especially the earlier full-vase variant.
+      const packets=parts.filter(o=>o.isGroup&&near(Math.abs(o.position.x),.03)&&near(o.position.y,.18));
+      if(packets.length!==2)return;
+      const view=a.g=new THREE.Group();
+      for(const model of packets){
+        const packet=model.clone(),s=Math.sign(packet.position.x);
+        const u=t=>smooth((t-(s>0?.18:.02))/.53);
+        view.add(packet);
+        packet.scale.z=.095;
+        // Only the two halves already printed on the inspected bands.
+        const fragment=e.p.look.match(s<0?/([A-Z]{4})····/:/····([A-Z]{4})/)[1];
+        const band=paper(.055,.028,pen=>{
+          const colour=pen.createLinearGradient(0,0,384,22);
+          colour.addColorStop(0,'#c69754');colour.addColorStop(.12,'#f2dfb1');
+          colour.addColorStop(.75,'#efdaa8');colour.addColorStop(1,'#d6af6b');
+          pen.fillStyle=colour;pen.fillRect(0,0,384,224);
+          pen.fillStyle='#784331';
+          for(const y of [9,22,196,211])pen.fillRect(0,y,384,4);
+          for(let i=0;i<61;i++){
+            pen.fillStyle=i%2?'#fdeace44':'#9e6c3233';
+            pen.fillRect(i*83%384,i*47%224,i%7+1,2);
+          }
+          pen.font='bold 116px Georgia,serif';pen.textAlign='center';pen.textBaseline='middle';
+          pen.fillStyle='#432c20';pen.fillText(fragment,s<0?198:186,118,355);
+        });
+        packet.add(band);band.rotation.x=0;band.position.set(0,.0253,.028);
+        fixed([packet],'position','x',t=>s*(.025+.014*(1-u(t))));
+        fixed([packet],'position','y',t=>-.027+s*.009*(1-u(t)));
+        fixed([packet],'position','z',()=>0);
+        fixed([packet],'rotation','x',()=>-.22);
+        fixed([packet],'rotation','z',t=>-s*.23*(1-u(t)));
+        fixed([packet],'rotation','y',t=>s*.26*(1-u(t)));
+      }
+      a.detail=[view,0,0,0,.079];a.eye=[0,.07,1];
+    }else if(kind==='runLine'){
+      // Follow the existing uphill freight trace in diaTex (720 by 540).
+      // Its junction is on the curve, not on the nearby down-line.
+      const at=(hour,y)=>[1.18*((110+(hour-3.5)*580/3)/720-.5),1.5+.88*(.5-y/540)];
+      const pts=[at(3.9,70),at(5.167,300),at(5.2,330)];
+      for(let i=1;i<pts.length;i++){
+        const [x,y]=pts[i-1],[x2,y2]=pts[i],dx=x2-x,dy=y2-y;
+        const trace=stain(x,y,.023,Math.hypot(dx,dy),.009,0x204461);
+        trace.rotation.z=Math.atan2(dy,dx);
+        a.ticks.push(t=>{
+          const f=i===1?smooth(t/.48):smooth((t-.48)/.16);
+          trace.position.set(x+dx*f/2,y+dy*f/2,.023);
+          trace.scale.x=Math.max(.001,f);trace.material.opacity=.56*f;
+        });
+      }
+      const [x,y]=pts[2],mark=ring(x,y,.025,.041,.004,0xab4a29);
+      a.ticks.push(t=>{
+        // The lens collects visible meshes once, then follows their transforms.
+        const s=smooth((t-.55)/.22);
+        mark.scale.setScalar(Math.max(.001,s+.31*pulse(s)));
+      });
+      a.detail=[g,0,1.59,.022,.668];a.eye=[0,0,1];
+    }else if(kind==='pencilPass'){
+      const pencil=parts.find(o=>o.isGroup&&near(o.position.x,.08)&&near(o.position.z,.08));
+      if(!pencil)return;
+      // Keep the graphite in contact with the page until the pencil lifts.
+      const tip=new THREE.Vector3(0,.060,0).applyQuaternion(pencil.quaternion).add(pencil.position);
+      const stroke=stain(tip.x,.001,tip.z,.085,.0018,0x38312e);
+      stroke.rotation.x=-Math.PI/2;
+      const motion=t=>smooth((t-.12)/.48);
+      at([pencil],'x',t=>.085*motion(t));
+      at([pencil],'y',t=>.013*smooth((t-.6)/.19));
+      a.ticks.push(t=>{
+        const f=motion(t);stroke.scale.x=Math.max(.001,f);stroke.position.x=tip.x+.0425*f;
+        stroke.material.opacity=.92*f;
+      });
+      a.detail=[g,.042,.001,.047,.172];a.eye=[0,1,.10];
+    }else if(kind==='mirrorLight'){
+      // The cloth is already pulled aside. Run a reflected strip of light
+      // over the same glass without turning it into a new portrait.
+      const edge=stain(0,1.11,.035,.013,1.5,0xfff4da);
+      const haze=stain(0,1.11,.036,.092,1.5,0xc1dff1);
+      edge.rotation.z=haze.rotation.z=-.102;
+      a.ticks.push(t=>{
+        const x=-.165+.28*smooth(t);
+        edge.position.x=x;haze.position.x=x+.023;
+        edge.material.opacity=.72*pulse(t);haze.material.opacity=.39*pulse(t);
+      });
+      a.detail=[g,0,1.58,.03,.766];a.eye=[-.29,.07,1];
+    }else if(kind==='retie'){
       // The detached lid goes over the same basket. No second bottle in
       // the close-up once the original has been put in the player's bag.
       const lid=parts.find(o=>o.isGroup&&near(o.position.z,-.5));
@@ -1484,26 +1602,37 @@ G.Resonance=(()=>{
     const result=body.querySelector('.lock-msg');
     const input=body.querySelector('.wb-tray,.dial-entry');
     const reading=body.querySelector('.wb-file,.dial-paper');
-    const keepQuestion=a.item||a.wreath||a.handoff||['northwest','readDots','datelines','retie','bendBar','matchPod','stripeGap','outfitSale','collate'].includes(a.kind);
+    const replaceField=['countRails','packets','runLine','pencilPass','mirrorLight'].includes(a.kind);
+    const keepQuestion=replaceField||a.item||a.wreath||a.handoff||['northwest','readDots','datelines','retie','bendBar','matchPod','stripeGap','outfitSale','collate'].includes(a.kind);
     const question=keepQuestion&&(reading||body.querySelector(':scope > p'));
+    // Exchange the inert input area for the close-up as a whole, so a row
+    // of letters cannot be cut in half. The verdict and footer stay in place.
+    const field=replaceField&&body.querySelector(a.kind==='runLine'?
+      '.fw-work.fw-win .i186':'.fw-work.fw-win .fw-field');
+    const original=field&&field.style.opacity;
+    const reveal=()=>{if(field)field.style.opacity=original};
+    if(field)a.restore.push(reveal);
     const place=()=>{
       const panel=body.getBoundingClientRect();
+      const bounds=field&&field.getBoundingClientRect();
       const seal=result?.getBoundingClientRect();
       const tray=input?.getBoundingClientRect(),page=reading?.getBoundingClientRect();
       // Keep the evidence on the left readable through the entire animation.
       const dual=page?.width>0&&tray?.width>=150&&page.right<=tray.left+1;
-      const left=dual?Math.max(panel.left,tray.left):panel.left;
-      const right=dual?Math.min(panel.right,tray.right):panel.right;
+      const left=Math.max(panel.left,dual?tray.left:panel.left,bounds?bounds.left:panel.left);
+      const right=Math.min(panel.right,dual?tray.right:panel.right,bounds?bounds.right:panel.right);
       // In a stacked layout the printed question sits above the disabled
       // answer cells. Keep it clear even after the verdict expands.
       const skip=!dual&&question?question.getBoundingClientRect().bottom:0;
-      const top=Math.max(0,panel.top,skip),bottom=Math.min(panel.bottom,innerHeight);
+      const top=Math.max(0,panel.top,skip,bounds?bounds.top:0);
+      const bottom=Math.min(panel.bottom,innerHeight,bounds?bounds.bottom:Infinity);
       const clear=seal?.height&&seal.top<bottom&&seal.bottom>top&&seal.left<right&&seal.right>left;
       const above=clear?seal.top-top:bottom-top,below=clear?bottom-seal.bottom:0;
       const room=Math.max(above,below),start=below>above?seal.bottom:top;
       const w=Math.min(326,right-left-12,(room-(clear?22:8))*1.84);
-      if(w<112){photo.hidden=true;return false}
+      if(w<(a.kind==='packets'?186:112)){photo.hidden=true;reveal();return false}
       photo.hidden=false;
+      if(field)field.style.opacity='0';
       Object.assign(photo.style,{width:w+'px',height:w/1.84+'px',
         left:(left+(right-left-w)*.5)+'px',top:(start+(room-w/1.84)*.5)+'px'});
       return true;
@@ -1512,9 +1641,9 @@ G.Resonance=(()=>{
     const start=performance.now();let prev=start,layout=0;
     a.capture=t=>{
       const now=performance.now();
-      if(!body.isConnected||body.closest('[hidden]')||(result&&!body.contains(result))||now-start>duration||document.hidden){photo.remove();a.capture=null;return}
+      if(!body.isConnected||body.closest('[hidden]')||(result&&!body.contains(result))||now-start>duration||document.hidden){photo.remove();reveal();a.capture=null;return}
       if(now-prev<32)return;
-      if(layout++<3||photo.hidden)place();
+      if(field||layout++<3||photo.hidden)place();
       prev=now;draw(t);photo.style.opacity=String(1-smooth((t-.91)/.09));
     };
     if(typeof ResizeObserver==='function'){
@@ -1522,7 +1651,7 @@ G.Resonance=(()=>{
       follow.observe(body);if(result)follow.observe(result);
       a.restore.push(()=>follow.disconnect());
     }
-    const timeout=setTimeout(()=>{photo.remove();a.capture=null},duration);
+    const timeout=setTimeout(()=>{photo.remove();reveal();a.capture=null},duration);
     a.restore.push(()=>clearTimeout(timeout));
     return true;
   }
@@ -1553,6 +1682,63 @@ G.Resonance=(()=>{
       trial.paint(lit?1:0,(160-x)/65,south&&Math.abs(x-160)<69?1:0);
     }catch(err){unproject(region);console.warn('Curtain projection',err)}
   }
+  // The three reconstruction desks finish on their own drawing, without
+  // calling Mechanism.show. Trace the solved geometry in that space only.
+  // A route keeps its original bends, and a contact settles on its own pin.
+  // No labels, action buttons or artwork are replaced.
+  function traceDesk(a,svg){
+    if(!svg?.isConnected||!svg.parentElement.inert||svg.closest('[hidden]')||
+        (svg.animate&&!svg.getAnimations))return;
+    const box=svg.getBoundingClientRect();
+    if(box.width<60||box.height<34||box.top>=innerHeight||box.bottom<=0)return;
+    const hasInk=(el,ink)=>ink===el.getAttribute('stroke')||ink===el.getAttribute('fill');
+    const shapes=Array.from(svg.querySelectorAll('path[stroke],line[stroke],polyline[stroke],circle,rect[stroke],ellipse[stroke]'))
+      .filter(el=>!el.closest('defs,clipPath,mask,[display="none"],[opacity="0"]')&&
+        !el.hasAttribute('stroke-dasharray')&&!el.hasAttribute('filter')&&el.getAttribute('stroke')!=='transparent');
+    // Copper is the active reading, teal may also describe a static axis.
+    // Do not animate unrelated neighbouring values when a reading exists.
+    const active=shapes.filter(el=>hasInk(el,'#984525'));
+    const marks=active.length?active:shapes.filter(el=>hasInk(el,'#174d50')||hasInk(el,'#3d7470')||hasInk(el,'#d39743'));
+    const runs=marks.filter(el=>el.matches('path,line,polyline')&&el.getAttribute('fill')==='none');
+    const pins=marks.filter(el=>el.matches('circle,rect,ellipse'));
+    // Never extrapolate a missing stroke or infer a clue from the answer.
+    const nodes=runs.slice(-5).concat(pins.slice(-4));
+    if(!nodes.length)return;
+    const glints=[];
+    for(const [i,el] of nodes.entries()){
+      const path=runs.includes(el);
+      const edge=el.cloneNode(false);
+      for(const k of [...edge.attributes].map(x=>x.name)){
+        if(!/^(?:x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|width|height|d|points|transform|clip-path)$/.test(k))edge.removeAttribute(k);
+      }
+      edge.setAttribute('pointer-events','none');
+      edge.setAttribute('aria-hidden','true');
+      edge.setAttribute('fill','none');
+      edge.setAttribute('stroke',path?'#f7c577':'#e5ad56');
+      edge.setAttribute('stroke-linecap','round');
+      edge.setAttribute('stroke-linejoin','round');
+      edge.setAttribute('stroke-width',String(path?Math.max(1.4,Math.min(3,+el.getAttribute('stroke-width')||2)):2.4));
+      edge.setAttribute('opacity','0');
+      if(path){edge.setAttribute('pathLength','1');edge.setAttribute('stroke-dasharray','.36 1.02')}
+      el.after(edge);
+      a.restore.push(()=>edge.remove());
+      glints.push({edge,path,delay:i*.36/Math.max(1,nodes.length-1)});
+    }
+    // Replace just the old success fade. Never interrupt another animation.
+    for(const fx of svg.getAnimations?.()||[]){
+      const frames=fx.effect?.getKeyframes?.();
+      if(frames?.length===2&&+frames[0].opacity<.7&&+frames[1].opacity===1&&
+        [360,365,380].includes(fx.effect.getTiming().duration))fx.cancel();
+    }
+    a.board=svg;
+    a.ticks.push(t=>{
+      for(const {edge,path,delay} of glints){
+        const u=clamp((t-delay)/.61);
+        edge.setAttribute('opacity',String(.94*pulse(u)));
+        if(path)edge.setAttribute('stroke-dashoffset',String(.36-1.36*smooth(u)));
+      }
+    });
+  }
   function hit(c,p){
     if(!live(c)||!p?.lock||c.st.flags?.[p.lock.id+'_open']||done.has(p.lock.id))return null;
     try{
@@ -1564,8 +1750,27 @@ G.Resonance=(()=>{
       last={key,kind,target:e.id,staged,sound,delay};
       if(take.item)last.item=take.item;
       if(take.wreath)last.detail=take.wreath.id;
-      if(reduced()||kind==='voice')return response;
+      // A successful sheet already has a replay. Do not also launch the
+      // delayed Living burst. Keep the audio source and the actual close-up
+      // eligibility (last.staged) independent of that scheduling signal.
+      const modal=document.querySelector?.('#modal.lockbox:not([hidden])');
+      const desk=modal?.querySelector?.('.wp-board');
+      const board=desk?.inert&&desk.querySelector(':scope > svg');
+      const yellow=modal?.querySelector?.('.yr-board.yr-replay');
+      if(reduced()||yellow){response.staged=true;return response}
+      if(board)response.staged=true;
+      if(kind==='voice'&&!board)return response;
       current=make(e,kind);current.key=key;current.staged=staged;
+      if(board){
+        traceDesk(current,board);
+        if(current.board)last.traced=true;
+      }
+      // There is no cutaway request from a sheet. It must not build a
+      // private inventory model or lose its trace if that model is absent.
+      if(kind==='voice'||(board&&take.held)){
+        if(!current.board)stop();
+        return response;
+      }
       if(kind==='matEnvelope'||kind==='handPlan'){
         current.handoff=true;
         return response;
@@ -1573,10 +1778,11 @@ G.Resonance=(()=>{
       if(!viewProof(current,take,c)){stop();last.staged=response.staged=false;return response}
       if(kind==='projection'||kind==='testimony')curtain(current);
       else {
+        const initial=current.ticks.length;
         mechanics(current);
         // These mechanisms signal the consequence with their own moving parts.
         // Don't duplicate all the scene materials in order to add a glint.
-        if(!current.ticks.length||/^(bolt|exhibit|treasure|stain|supper|call|tide|furnace|radius|prism|codicil|bell|needle|slats|hoist|lens|coin|filament|rewrite|cabinet|summons|case|drawer)$/.test(kind))rake(current);
+        if(current.ticks.length===initial||/^(bolt|exhibit|treasure|stain|supper|call|tide|furnace|radius|prism|codicil|bell|needle|slats|hoist|lens|coin|filament|rewrite|cabinet|summons|case|drawer)$/.test(kind))rake(current);
       }
       for(const fn of current.ticks)fn(0);
       return response;
@@ -1597,7 +1803,8 @@ G.Resonance=(()=>{
     if(trial&&(!trial.region.isConnected||trial.e.group!==trial.g||!visible(trial.e)))unproject(trial.region);
     const a=current;if(!a)return;
     const t=clamp((performance.now()-a.at)/a.duration);
-    if(!live(c)||d!==scene||!stillHere(a)||t>=1||reduced()){stop();return}
+    if(!live(c)||d!==scene||!stillHere(a)||t>=1||reduced()||
+      (a.board&&(!a.board.isConnected||!a.board.parentElement?.inert||a.board.closest('[hidden]')))){stop();return}
     for(const fn of a.ticks)fn(t);
     a.capture?.(t);
   }
