@@ -47,7 +47,7 @@ G.registerRoom('12-crystal-stopper', 8, {
         need: { proof: 'tap&feel', say: '울림은 쇠마다 다르고 끝에 닿는 감촉도 다르다. 둘을 나란히 견줘 보자.' },
         id: 'bar', log: '둔한 울림은 왼쪽이다. 위는 백악에 박혀 있고 아래엔 녹 비늘이 일었다. 아래 끝부터 줄을 댄다.', type: 'choice', labels: ['자를 창살', '자를 곳'], slotOptions: [['왼쪽', '가운데', '오른쪽'], ['위', '아래']],
         answer: ['왼쪽', '아래'], maxTries: 3, button: '줄질을 시작한다',
-        prompt: '소리가 울리면 들킨다. 창살 셋의 울림과 녹을 살펴 어느 창살의 어느 끝이 가장 무른지 가리자.',
+        prompt: '굴에서 방 안을 보는 방향으로 좌우를 잡자. 덜 울리는 창살을 찾아 위쪽 끝과 아래 끝 중 무른 곳에 줄을 대자.',
         then: { set: 'bar_open', say: '줄이 녹을 파고들었다. 반 시간 뒤 왼쪽 창살의 아래 끝이 끊어져, 바깥으로 휘어 벌어졌다. 사람 하나가 지날 틈이다.' },
       } },
     { id: 'bush0', model: 'laurel-bush', at: [1.3, 1.6], rot: 0, scale: 0.8, if: '!$hand', name: '홈의 관목 덤불',
@@ -60,7 +60,11 @@ G.registerRoom('12-crystal-stopper', 8, {
         id: 'letter', log: '굽은 t와 말아 올린 e는 아델라이드의 버릇이다. 동생 이름을 썼다면 경고일 수 있다. 편지를 던지는 대신 직접 내려간다.', type: 'choice', labels: ['편지를 쓴 손', '할 일'],
         slotOptions: [['외프라지', '아델라이드', '도브레크', '후작'], ['편지를 던진다', '던지지 않는다']],
         answer: ['아델라이드', '던지지 않는다'], maxTries: 3, button: '정한다',
-        prompt: '봉투의 이름과 글씨가 일치할까? 영수증과 견줘 실제 쓴 이를 찾자. 이걸 던지면 안심할까, 경계할까?',
+        reference(c) {
+          if (!c?.st?.seen?.bush || !G.Save?.theme?.(c.themeId)?.flags?.hand) return '';
+          return '<details class="f-notes"><summary>편지에 적힌 이름</summary><p>Euphrasie Rousselot</p><p>외프라지의 이름이다. e와 t의 끝획을 자매의 영수증과 견주자.</p></details>';
+        },
+        prompt: '서명에 적힌 이름과 실제로 쓴 손이 같을까? 두 자매에게 매달 돈을 보내는 도브레크에게 의심을 사지 않을 때만 던지자.',
       } },
   ],
   solution: '창살은 왼쪽 / 아래(둔한 소리와 녹 비늘, 위 끝은 백악에 박혔고 아래 끝이 무르다). 편지는 아델라이드 / 던지지 않는다. 영수증에서 밑이 굽은 t와 말아 올린 e는 아델라이드의 손이다. 언니가 동생 이름으로 서명한 것은 도브레크와 짜 둔 경고 표시일 수밖에 없다. 편지 대신 내가 직접 내려간다.',

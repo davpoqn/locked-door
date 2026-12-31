@@ -70,7 +70,7 @@ G.registerRoom('09-greene', 0, {
         labels: ['서·앞', '서·중', '서·뒤', '동·앞', '동·중', '동·뒤'],
         options: ['줄리아', '체스터', '시벨라', '렉스', '에이다', '그린 부인'],
         answer: ['렉스', '에이다', '그린 부인', '줄리아', '체스터', '시벨라'], maxTries: 3,
-        prompt: '누가 어느 소리를 들을 수 있었을까? 53번가 큰 창을 앞, 하인 계단을 뒤로 두자. 약도 서쪽과 동쪽에 앞에서부터 방 주인을 적자.',
+        prompt: '53번가 큰 창을 앞으로, 하인 계단을 뒤로 두자. 진입로 쪽과 강 쪽을 가른 뒤 문과 증언을 맞추자. 어느 방에서 계단 소리가 들릴까?',
       } },
     { model: 'common:person', at: [1.6, 14.6], rot: 180, opts: { top: 'coat', topColor: '#3a3a3e', bottomColor: '#2a2a2e', hat: 'bowler', hatColor: '#1e1e22', height: 1.8 }, deco: true },
   ],

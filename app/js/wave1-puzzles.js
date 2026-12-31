@@ -7,8 +7,8 @@ G.WavePuzzles=(()=>{
       '한쪽 얼굴에 점을 찍고 머리와 눈, 웃을 때를 골라요.','유리에 비친 손과 내 손의 방향을 견줘요.','두 시선이 한 사람의 얼굴로 모인다.'],
     '16.4.report':['가루에 남은 엄지','손잡이의 세 자국이 누구의 손과 겹칠까요?','thumb',
       '지장을 짚고 자국에 포개요. 여럿을 시험해도 돼요.','마지막으로 손을 댄 때가 중요해요.','손잡이에 닿은 손과 불을 켜 두던 습관을 구별했다.'],
-    '11.2.okuzashiki':['병풍까지의 거리','쓰러진 자리에서 병풍에 손이 닿을까요?','reach',
-      '쓰러진 자리를 찍고 손끝을 옮겨요.','약도의 표식과 종이가 찢긴 자리를 견줘요.','쓰러진 사람의 손과 방석에 난 상처가 갈라졌다.'],
+    '11.2.okuzashiki':['병풍까지의 거리','노파는 어디로 가다 쓰러졌을까요?','reach',
+      '손을 뻗어 병풍과 방석의 상처를 견줘요.','넘어진 자리와 찻그릇, 종이와 천이 찢긴 모양을 대조해요.','찻그릇이 일어난 까닭을 가리켰다. 병풍의 찢긴 결은 방석의 칼집과 달랐다.'],
     '08.6.night6':['옹이 아래 소리','병은 어디에 닿아 울렸나요?','timbre',
       '닿은 면과 울림을 짝지어요.','‘달각’은 얼마나 오래 울렸나요? 들은 소리와 손전등으로 본 흔적을 구별해요.','소리로 짚은 곳과 눈으로 살핀 판이 갈린다. 어둠 속에서도 내 판을 다시 찾았다.'],
     '01.10.yard':['안뜰의 20초','달아난 길과 산탄의 끝을 짚으세요. 칼을 쓴 이와 창에 나타난 이는 누구일까요?','corner',
@@ -25,8 +25,8 @@ G.WavePuzzles=(()=>{
       '소품을 하나씩 얼굴에 대고 가려질 특징을 짚어요.','양쪽 눈과 한쪽 뺨의 흔적을 구별해요.','혼다가 본 차림 아래로 박물관의 인상이 겹친다.'],
     '08.0.note0':['벤치의 쪽지','어느 벤치에 무슨 말이 남았나요?','slip',
       '숫자와 이로하를 짝지어요.','반복된 숫자는 같은 소리인가요? 종이의 얼룩과 판자 모서리가 맞는지도 살펴요.','세 줄이 문장이 됐다. 이슬 자국은 판자에 딱 맞아 한 주 동안 움직이지 않은 듯하다.'],
-    '11.5.ishigaki5':['노점의 정찰','검안에 적힌 길이와 폭을 함께 만족하는 물건은 무엇일까요?','caliper',
-      '두 자의 끝을 각각 옮겨 정찰과 견줘요.','길이가 비슷해도 폭은 다를 수 있어요.','정찰과 수색 장부 사이에 빈틈이 드러났다.'],
+    '11.5.ishigaki5':['노점의 정찰','칼과 장갑, 지갑의 특징과 수색의 빈틈은?','caliper',
+      '날 길이와 폭을 맞춰요.','검안은 날의 치수, 손잡이는 장갑의 재질을 말해 줘요.','노점 물건은 기록과 맞았다. 장대가 바닥을 짚지 못한 곳이 하나 남았다.'],
     '16.8.roji':['장수의 시야','부엌을 지나 어디까지 가면 노점에서 보일까요?','passage',
       '들고 난 길을 차례로 잇고 끝을 짚어요.','장수는 골목 전체를 볼 수 있었나요?','문지방과 골목 어귀 사이에 장수가 놓친 길이 남았다.'],
     '02.4.chrono':['출항 명부','혼인일을 짚고 로빈스의 본명과 신부, 증인을 가리세요.','sailing',
@@ -35,8 +35,8 @@ G.WavePuzzles=(()=>{
       '아래 세 길에 경계를 놓고 위에서 침실을 골라요.','틈이 있는 천장 아래를 확인해요.','담 밖에 친구를 세우고 잠자리를 옮겼다.'],
     '08.2.walk':['어둠 속의 귀로','돌 셋을 놓으면 내 방은 몇째 돌 아래죠?','rafters',
       '내 돌은 아래로 끌어요.','돌 사이에 빈 판만 셌나요? 사진에 찍힌 이름과 편지 겉면의 이름을 견줘요.','북서 모서리부터 돌을 짚자 내 방이 잡힌다. 간직한 사진과 감춘 편지는 서로 다른 곳을 향했다.'],
-    '11.3.niwa':['선반 아래 흙','작업화 자국은 언제 찍혔을까요?','imprint',
-      '먼저 찍힌 밑창부터 옮겨요. 다시 누르면 빼요.','가로지르는 자국과 밑에 묻힌 자국을 살펴요.','게다의 굽 아래로 작업화 자국이 이어졌다.'],
+    '11.3.niwa':['선반 아래 흙','5일 낮에 누가 뜰을 지났을까요?','imprint',
+      '오래된 굽부터 찍고 화분과 시야를 짚어요.','겹쳐진 굽의 선은 어느 쪽에서 끊기나요?','아침에 찍힌 굽 위에는 경찰 구두뿐이다. 뜰에서는 벽감 안도 보이지 않았다.'],
     '16.8.doors':['담 너머의 지붕','헌책방과 과자 가게의 뒷문은 어디일까요?','alley',
       '셋집과 뒷문을 잇고 지붕에 빨래줄을 걸어요.','담과 맞은편의 수가 같을까요?','셋집과 지붕을 기준으로 뒷문이 갈렸다.'],
     '16.9.accuse':['격자 너머의 옷','어떤 줄 폭이면 서로 다른 색이 보일까요?','fabric',
@@ -73,14 +73,14 @@ G.WavePuzzles=(()=>{
       '위에 떨어진 때, 아래에 놓인 때를 짚고 이유를 골라요.','처음 떨어진 때와 물청소를 지난 때를 나눠 보세요. 그동안 단추는 어디에 있었을까요?','청소를 사이에 두고 단추의 행방이 비었다.'],
     '08.5.gaku':['나흘의 기록','구멍에 든 밤은? 빗나간 최단 거리는?','mat',
       '중심에서 점까지 끌어요.','선은 구멍 한가운데서 시작해요. 거리를 재는 원과 처음 그려진 구멍을 구별해요.','나흘을 같은 자리에 포개도 입은 매번 옮겨 갔다. 첫날의 우연을 기약할 수는 없다.'],
-    '11.1.genkan1':['문의 울림','어느 문을 어떻게 지나야 옆집에서 눈치채지 못했을까요?','gate',
-      '출입구를 짚고 문을 밀어 소리의 차이를 살펴요.','그때 잠겨 있던 문과 이웃이 들을 만한 소리를 함께 따져 보세요.','문단속과 이웃의 증언이 맞물렸다.'],
-    '11.8.memo8':['반응 시간','지연이 번진 순간과 유난히 빠른 대답은 어디였을까요?','trace',
-      '기준선을 밀고 번호를 짚어 다음 반응까지 살펴요.','평균과 최단 시간은 달라요. 늦은 대답 바로 앞에서 들은 말도 살펴보세요.','두 사람의 대답이 서로 다른 리듬으로 드러난다.'],
-    '11.9.chosho9':['청취서','병풍을 볼 수 있었던 시간에는 누가 그 집에 있었을까요?','visit',
-      '날짜와 시간이 만나는 칸을 짚어요.','병풍이 들어온 때와 그 집을 지키던 사람이 바뀐 때를 겹쳐 보세요.','방문할 수 있었던 구간이 좁혀졌다.'],
-    '11.9.wana':['병풍의 행방','그의 방문과 병풍이 들어온 때를 비교하면 무엇을 물어야 할까요?','fold',
-      '병풍과 방문을 각각 움직여 순서를 맞춰요.','그가 말한 날 그 방에 있었다면 무엇을 볼 수 있었고, 무엇은 볼 수 없었을까요?','진술과 병풍 사이에 어긋난 시간이 남았다.']
+    '11.1.genkan1':['문의 울림','손님이 택한 문과 여는 법은?','gate',
+      '문을 들어 방울 소리로 초행인지 가려요.','길에서도 방울이 보였나요? 이웃이 들은 것과 견줘요.','바퀴가 뜨자 소리가 죽었다. 손님은 안쪽 방울을 미리 알았을지 모른다.'],
+    '11.8.memo8':['반응 시간','‘새’에서 늦은 까닭과 평균 차이는?','trace',
+      '왼쪽 최단 시간에 선을 맞춰 ○를 견줘요.','늦은 대답은 바로 앞 질문과, 가장 빠른 대답은 다른 묶음의 최단 시간과 견줘요.','사이토의 망설임은 다음 단어까지 이어졌다. 후키야는 사건에 얽힌 말에 오히려 빨리 답했다.'],
+    '11.9.chosho9':['청취서','후키야는 언제 누구와 있을 때 병풍을 봤나요?','visit',
+      '병풍이 온 뒤 비는 시간을 찾아 표에 짚어요.','강의와 귀가, 봉인 사이에 비는 시간을 견줘요.','강의가 끝난 뒤부터 사이토가 돌아올 때까지다. 그 집에 남은 두 사람이 드러났다.'],
+    '11.9.wana':['병풍의 행방','병풍을 본 방과 날짜로 무엇을 물을까요?','fold',
+      '병풍이 온 날과 그가 말한 방문일을 짚어요.','그날 방 안을 본 사람이라면 무엇을 기억할 수 있나요?','방문했다는 날에는 병풍이 없었다. 상처를 기억하는지 묻는 것만으로도 날짜가 드러난다.']
   };
   const key=(c,L)=>(c?.themeId||'').slice(0,2)+'.'+c?.n+'.'+L.id;
   const page=(c,L)=>pages[key(c,L)];
@@ -308,12 +308,15 @@ G.WavePuzzles=(()=>{
       case 'pierclock':return !(flag('p.talk')&&flag('o.talk'))&&'순경과 매표소 노인의 말을 먼저 들어요.';
       case 'disguise':return !seen('henso')&&'손수건 위 물건들을 살펴요.';
       case 'slip':return !(has('ango')&&has('goraku'))&&'분필 자국을 따라 쪽지를 찾고 놀이책을 대조해요.';
-      case 'caliper':return !(has('memo5')&&flag('r_knife')&&flag('q_junsa'))&&'칼 정찰을 읽고 순사에게 치와 푼을 물어요.';
+      case 'caliper':return !has('memo5')?'가방에서 선생의 메모를 확인해요.':
+        !flag('r_knife')?(st.phase==='day'?'벤치에서 밤을 기다려요. 노점에 칼 정찰이 있어요.':'노점에서 칼 정찰을 읽어요.'):
+        !flag('q_junsa')&&'순사에게 치와 푼을 물어요.';
       case 'passage':return !(has('doro')&&seen('vendor'))&&'부엌 문턱을 살피고 장수에게 말을 걸어요.';
       case 'sailing':return !((flag('glue_open')||flag('glued'))&&has('brown')&&has('register')&&has('cook'))&&'편지를 붙인 뒤 책상 서류와 쿡의 말을 대조해요.';
       case 'watch':return !(flag('s.lock')&&flag('m.note'))&&'천장에서 적은 수첩과 시즈코의 문단속 이야기를 살펴요.';
       case 'rafters':return !(seen('b1')&&seen('b4')&&seen('b7')&&flag('pk_chiyo')&&flag('pk_sugi'))&&'돌이 놓인 판을 찾고 밤에 모퉁이와 북쪽 틈을 살펴요.';
-      case 'imprint':return !(flag('tana_look')&&flag('q_mizu')&&flag('garasu'))&&'선반 아래와 유리문 안을 보고 물 주던 때를 물어요.';
+      case 'imprint':return !flag('tana_look')?'화분 선반 아래의 자국을 들여다봐요.':
+        !flag('q_mizu')?'정원에 물 주던 때를 물어요.':!flag('garasu')&&'툇마루 유리문을 열고 안을 들여다봐요.';
       case 'alley':return !(seen('nagaya4')&&seen('d5'))&&'맞은편 셋집과 담 끝까지 지붕을 살펴요.';
       case 'fabric':return !(seen('bojima')&&flag('p2'))&&'옷을 살펴요. 같은 엄지에 먹을 다시 묻혀 방향을 바꿔 찍어요.';
       case 'cups':return !(seen('clock')&&seen('window')&&seen('empties')&&seen('waitress'))&&'창과 벽시계, 비운 잔을 보고 점원에게 물어보세요.';
@@ -819,20 +822,21 @@ G.WavePuzzles=(()=>{
           }));
       }
       case 'trace':{
-        const y=n=>170-(n-5)*9;
+        const y=n=>173-(n-6)*12;
         const h=at(2)<0?null:y(6+at(2));
         const series=rows.filter(r=>!r.event);
         const related=rows.filter(r=>r.event);
         return rect(3,4,314,183,'#f5eacc')+
-          each(6,j=>line('M10 '+y(6+2*j)+'H310','#b8985f',.7))+
-          series.map((r,i)=>line('M'+(17+6*i)+' 177V'+y(r.f),teal,4)).join('')+
+          each(6,j=>line('M34 '+y(6+2*j)+'H310','#b8985f',.7)+
+            (j%2?'':word(17,y(6+2*j),((6+2*j)/10).toFixed(1))))+
+          series.map((r,i)=>line('M'+(40+5*i)+' 177V'+y(r.f),teal,4)).join('')+
           related.map((r,i)=>{
             const x=164+20*i,j=traceWords.indexOf(r.word);
             return line('M'+x+' 177V'+y(r.f),j>=0&&at(3)===j?copper:blue,10)+dot(x,y(r.f),4,parchment,ink)+
-              (j<0?'':word(x,61,j+1)+(at(3)===j?dot(x,61,10,'none',copper):''));
+              (j<0?'':word(x,44,j+1)+(at(3)===j?dot(x,44,10,'none',copper):''));
           }).join('')+
-          word(79,24,'일반 낱말')+word(227,24,'○ 표시')+
-          (h===null?'':line('M8 '+h+'H312',copper,2)+dot(308,h,5,gold));
+          word(84,21,'일반 낱말')+word(227,21,'○ 표시')+word(17,56,'초')+
+          (h===null?'':line('M33 '+h+'H312',copper,2)+dot(308,h,5,gold));
       }
     }
   }
@@ -1201,14 +1205,22 @@ G.WavePuzzles=(()=>{
         case 'button':if(t<110)pick(0,x<165?0:1);else pick(1,x<215?1:0);break;
         case 'fold':pt(t<110?1:2,row([58,160,262],t));break;
         case 'gate':if(t<70)pt(0,row([56,160,264],32));else pick(1,y<124?1:0);break;
-        case 'visit':pt(0,row([68,138,208,278],y));pt(1,[[x,62],[x,110],[x,158]]);break;
+        case 'visit':
+          if(x>=36)pt(0,row([68,138,208,278],y));
+          if(y>=40)pt(1,[[x,62],[x,110],[x,158]]);
+          break;
         case 'trace':
-          if(t<88&&s>=150)pt(3,row(traceWords.map(w=>164+20*rows.filter(r=>r.event).findIndex(r=>r.word===w)),61));
-          else pick(2,clamp(Math.round((161-y)/9),0,3));break;
+          if(s>=153){
+            const marks=row(traceWords.map(w=>164+20*rows.filter(r=>r.event).findIndex(r=>r.word===w)),44);
+            const mark=nearest(marks,x,y);
+            if(Math.abs(marks[mark.i][0]-x)<=(t<70?18:10))pick(3,mark.i);
+          }
+          else pick(2,clamp(Math.round((173-y)/12),0,3));break;
       }
     }
     const captions={
       imprint:{0:'낮에 온 사람',2:'소나무를 둔 때',3:'뜰에서 본 벽감'},
+      caliper:{1:'보풀과 맞는 장갑',2:'습득한 지갑',3:'수색이 닿지 않은 곳'},
       fabric:{1:'스위치의 지문',2:'옷의 주인'},
       cups:['격자가 닫힌 때','안방 불'],ash:['엘리너가 주운 곳','띠를 버린 때','원래 종이','목소리가 들린 곳'],
       parcel:['고백서 종이','고백서의 출처','가루의 출처','한나의 글씨','없앨 대상'],attic:['천장판','누르는 물체','못이 없는 까닭','몸의 위치'],
@@ -1216,7 +1228,7 @@ G.WavePuzzles=(()=>{
       screen:['사람의 위치','지나간 사람'],roof:['앞 창 격자','기와 자국','퉁소 소리'],
       study:['쏜 자리','쏜 뒤 권총','퇴로','집과의 관계'],button:['장갑에서 떨어짐','천장에 놓임','놓인 까닭'],
       mat:['구멍 안','가장 짧은 거리','다음 밤'],gate:['출입구','격자문','방문한 이'],
-      trace:['사이토의 지연','후키야의 ○ 평균','일반 낱말 최단','더 빠른 ○'],
+      trace:['사이토가 ‘새’에서 늦은 까닭','○ 평균과 일반 평균','일반 낱말의 최단 시간','그보다 빠른 ○'],
       visit:['방문한 날','방문 시간','함께 있던 이'],fold:['병풍의 장소','병풍이 온 때','진술한 방문일','물어볼 내용']
     };
     const handles={
@@ -1232,7 +1244,7 @@ G.WavePuzzles=(()=>{
       study:{0:['통로 문턱','침실 안','의자 옆','탁자 앞'],2:['창','침실 문','안에서 잠금','밖에서 잠금']},
       button:{0:['건네기 전','청소 뒤'],1:['청소 뒤','청소 전']},mat:{1:['한 눈','세 눈','여섯 눈','일곱 눈']},
       gate:{0:['현관','부엌','툇마루'],1:['레일 위로','들어서']},trace:{2:['0.6초','0.7초','0.8초','0.9초']},
-      visit:{0:['3일','4일 밤','5일','7일 뒤'],1:['전','중','후']},fold:{1:['3일','4일','5일'],2:['3일','4일','5일']}
+      visit:{0:['3일','4일 밤','5일','7일 뒤'],1:['오전','정오~4시','4시 뒤']},fold:{1:['3일','4일','5일'],2:['3일','4일','5일']}
     };
     const heading=i=>captions[k]?.[i]||L.labels[i];
     function slot(i){
@@ -1258,7 +1270,7 @@ G.WavePuzzles=(()=>{
         case 'button':return touch(i?(j?125:278):j?278:35,i?145:73);
         case 'mat':return touch(177+[8,24,48,56][j],122,74,60);
         case 'gate':return i?touch(92,j?100:145):touch([56,160,264][j],33);
-        case 'trace':return touch(102,161-j*9);
+        case 'trace':return touch(102,173-j*12);
         case 'fold':return touch(58+j*102,i===1?70:145);
       }
       pick(i,j);
@@ -1287,8 +1299,8 @@ G.WavePuzzles=(()=>{
         }
         if(k==='reach'){
           buttons=verb('place','쓰러진 자리',['동쪽','서쪽','남쪽','북쪽'],i=>idx[0]===i)+
-            verb('arm','뻗은 손',['북쪽','동쪽','남쪽','서쪽'],i=>(m.arm??0)===i)+slot(1)+slot(2)+slot(3);
-          info=read('자리',dash(v[0]));
+            verb('arm','손끝 시험',['북쪽','동쪽','남쪽','서쪽'],i=>(m.arm??0)===i)+slot(1)+slot(2)+slot(3);
+          info=read('자리',dash(v[0]))+read('손끝',v[0]?['북쪽','동쪽','남쪽','서쪽'][m.arm??0]:'—');
         }
         if(k==='timbre'){
           buttons=verb('surface','닿는 면',contact,i=>m.surface===i)+verb('ring','울림',echo,i=>m.ring===i)+slot(1)+slot(2)+slot(3);
@@ -1317,8 +1329,9 @@ G.WavePuzzles=(()=>{
         if(k==='caliper'){
           buttons=verb('length','날 길이',lengthScale.map(i=>i+'푼'),i=>m.len===lengthScale[i])+
             verb('breadth','폭',widthScale.map(i=>i+'푼'),i=>m.breadth===widthScale[i])+slot(1)+slot(2)+slot(3);
-          const cm=n=>n?(n*0.303).toFixed(2)+' cm':'—';
-          info=read('날 길이',cm(m.len))+read('폭',cm(m.breadth))+read('정찰과 대조',dash(v[0]));
+          const cm=n=>n?(n*0.303).toFixed(1)+' cm':'—';
+          info=read('검안 폭','1.5 cm')+read('검안 깊이','7.5 cm 초과')+
+            read('환산값',cm(m.len)+' × '+cm(m.breadth))+read('정찰',dash(v[0]));
         }
         if(k==='dossier'){
           buttons=verb('bundle','묶을 일',L.labels,i=>m.batch?.includes(i))+verb('assign','맡은 사람',options(0),()=>false);
@@ -1387,11 +1400,12 @@ G.WavePuzzles=(()=>{
       }else if(k==='trace'){
         const series=rows.filter(r=>!r.event),marked=rows.filter(r=>r.event);
         const selected=rows.findIndex(r=>r.word===v[3]);
-        info=read('일반 · ○',series.length+'개 · '+marked.length+'개');
+        const total=group=>(group.reduce((sum,row)=>sum+row.f,0)/10).toFixed(1)+'초 ÷ '+group.length;
+        info=read('후키야 일반',total(series))+read('후키야 ○',total(marked));
         if(selected>=0){
           const event=rows[selected],next=rows[selected+1];
           info+=read('후키야',event.word+' '+(event.f/10).toFixed(1)+'초');
-          info+=read('사이토',rows.slice(selected,next?selected+2:selected+1).map(r=>r.word+' '+(r.s/10).toFixed(1)+'초').join(' → '));
+          info+=read('사이토 순서',rows.slice(selected,next?selected+2:selected+1).map(r=>r.word+' '+(r.s/10).toFixed(1)+'초').join(' → '));
         }
         buttons='<div class="wp-four">'+traceWords.map((word,i)=>button('word:'+i,(i+1)+' '+word,'','aria-pressed="'+(idx[3]===i)+'"')).join('')+'</div>'+slot(2)+slot(1)+slot(0);
       }else{
@@ -1407,7 +1421,7 @@ G.WavePuzzles=(()=>{
         if(k==='attic')info=read('밀어 본 판',idx[0]<0?'—':idx[0]===3?'한쪽이 들림':'못이 버팀');
         if(k==='knot')info=read('윗면 · 밑면','2치 · 1치');
         if(k==='screen')info=read('손잡이',v[0]?(idx[0]===2?'앞에 있음':'종이 너머'):'—')+read('홈의 나방',v[1]?(idx[1]===0?'날개가 눌림':'날개가 펼쳐짐'):'—');
-        if(k==='gate'&&v[1])info=read('쇠바퀴',idx[1]===0?'레일과 맞닿음':'레일에서 뜸');
+        if(k==='gate')info=v[1]?read('쇠바퀴',idx[1]===0?'레일과 맞닿음':'레일에서 뜸')+read('방울',idx[1]===0?'울림':'고요함'):read('아래 격자문','위로 들거나 레일을 따라 밀어요.');
         if(k==='exits')info=read('남은 길',v.filter(x=>x==='열려 있다').length+'곳');
         if(k==='visit')info=read('전 · 중 · 후','오전 · 정오~4시 · 4시 뒤');
         if(k==='study'){
@@ -1539,7 +1553,10 @@ G.WavePuzzles=(()=>{
         case 'disguise':line=new Set(v).size<4?'두 물건이 같은 특징을 가려요. 남는 자리는 어디인가요?':
           '고약을 '+contours[e]+' 위에 대면 혼다가 본 치통의 위치와 맞나요?';break;
         case 'slip':line='첫 글자가 '+v[1][0]+'인 쪽지예요. 같은 숫자가 나온 두 자리를 함께 대조해요.';break;
-        case 'caliper':line='길이 '+(m.len*.303).toFixed(2)+' cm, 폭 '+(m.breadth*.303).toFixed(2)+' cm예요. 정찰과 수색 기록을 따로 대조해요.';break;
+        case 'caliper':line=touched===3?(c.st.flags?.probed?'장대로 끝까지 짚었나요?':'장대가 어디까지 닿을까요?'):
+          touched===1?'손잡이에 남은 보풀과 장갑의 재질을 견줘요.':
+          touched===2?'접힌 자국과 잠금쇠도 서장 보고와 같나요?':
+          '날의 폭과 길이를 따로 재서 한 자루의 정찰에 맞춰 봐요.';break;
         case 'passage':line=d===0?'골목을 나갈 때 노점에서 보이는 구간을 지나게 돼요.':b===2||d===1?'위로 오르면 어느 기와와 창에 흔적을 남길까요?':
           a===1&&b===1?'두 번 문턱을 지날 때 흙이 쓸리는 방향은 같을까요?':'앞뒤 문 중 어느 쪽으로 진흙이 안까지 이어지나요?';break;
         case 'sailing':line=touched===0?'비슷한 체격만으로 같은 사람일까요? 명함의 획도 견줘요.':v[2]===v[3]?'혼인한 사람이 자기 혼인 기록에 증인으로도 서명했나요?':
@@ -1587,8 +1604,8 @@ G.WavePuzzles=(()=>{
         case 'pins':line='두 곳을 뺀 순서를 이사 기록과 대조해요. 실의 모양만으로는 편지가 오간 때를 알기 어려워요.';break;
         case 'mat':line=touched===2?'이불은 그대로인데 입이 옮겨 간 순서에 규칙이 있나요?':m.mark&(m.mark-1)?'구멍은 파란 원이에요. 거리를 재는 원까지 포함해 세었나요?':'구멍 밖의 점들만 견줘요. 중심에서 가장 짧은 선은 어느 쪽인가요?';break;
         case 'gate':line=b?'소리를 죽이려면 보이지 않는 방울을 미리 알아야 할까요?':'바퀴가 레일을 구르는 소리가 어디까지 닿을까요?';break;
-        case 'trace':line='기준선보다 낮은 막대가 어느 묶음에 있나요? 느린 대답 직전의 말도 짚어요.';break;
-        case 'visit':line=a<2?'그날 택한 시각에 병풍이 이미 방 안에 있었을까요?':'그때 집을 비운 사람과 출입이 끊긴 시간을 겹쳐 봐요.';break;
+        case 'trace':line='선을 걸친 막대와 선보다 짧은 막대를 구별해요. 사이토가 ‘새’ 직전에 들은 말은 무엇이죠?';break;
+        case 'visit':line='그때 병풍은 어디 있었을까요? 강의가 끝난 때와 두 사람의 귀가 시각을 시간표에 겹쳐 봐요.';break;
         case 'fold':line=b>d?'방문이 먼저라면 그때 본 적 없는 물건에 어떻게 답하게 할까요?':'방문한 날과 물건이 들어온 날을 누구의 말로 정했나요?';break;
         case 'screen':line=b?'문짝이 움직이지 않았다면 손을 뻗어 안쪽 손잡이에 닿나요?':'문짝을 보내면 문지방에 걸친 날개가 어떻게 될까요?';break;
         case 'exits':line='연결한 길은 '+v.filter(x=>x==='열려 있다').length+'곳이에요. 그 길에서 손상돼야 할 흔적을 따라가요.';break;

@@ -43,7 +43,7 @@ G.registerRoom('09-greene', 6, {
       ],
       lock: {
         id: 'panel', need: { anySeen: ['doremus'], say: '검시관에게 상처의 위치와 탄도를 묻자. 벽의 무늬와 견주어 보아야겠다.' }, log: '양쪽에서 마주 보면 좌우가 바뀐다. 에이다 방 아랫줄 셋째는 여기서 아랫줄 둘째다. 그 장미를 누르자 통로가 열렸다.', type: 'digits', button: '장미 패널을 눌러 본다', labels: ['줄', '칸'], answer: '32', maxTries: 3,
-        prompt: '벽 반대편의 장미는 어디와 맞을까? 상처 높이도 맞춰 보자. 위에서 몇째 줄인지, 이 방에서 마주 보고 왼쪽부터 몇째 칸인지 적자.',
+        prompt: '상처 높이에 맞는 줄을 위에서부터 세자. 벽 양쪽에서 서로 마주 봤을 때 같은 장미가 이 방 왼쪽에서 몇째 칸에 보일까?',
         then: { set: 'pan_open', say: '장미 하나를 엄지로 누르자 딸깍 하고 패널이 안쪽으로 튕겨 열렸다. 렉스가 "우리 전용 우편함"이라 부르던 것이 여기 있었다.' },
       } },
     { model: 'private-mailbox-shaft', at: [3.25, -0.25], y: 1.43, rot: 0, if: 'pan_open', opts: { empty: true, rexOpen: true }, solid: false, deco: true },

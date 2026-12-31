@@ -60,7 +60,7 @@ G.registerRoom('13-kokushikan', 9, {
           }
           return '<div class="paper" style="padding:10px;white-space:normal;text-align:left;font-size:15px"><b>『죽음의 무도』 여백</b><br>'+quote+'<br>'+tables+'</div>';
         },
-        prompt: '『죽음의 무도』에서 왜 문장 첫머리가 눈에 띄었을까? 낱말마다 머리글자를 모아 여백의 표에 대고 띄어쓰기 없이 적자.',
+        prompt: '낱말마다 첫 글자를 차례로 읽자. 표의 암호 줄에서 그 글자를 찾고 같은 열의 평문을 한 칸씩 찍는다. 틀린 칸만 고쳐도 된다.',
         then: { give: 'crestnote', say: 'crestless stone — 문장 없는 돌. 열지 않는 방 벽난로의 그 돌이다.' },
       } },
     { model: 'acanthus-candlestick', at: [2.4, 5.0], y: 0.86, rot: 0, opts: { lit: true }, deco: true },

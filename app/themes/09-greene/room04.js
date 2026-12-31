@@ -96,7 +96,7 @@ G.registerRoom('09-greene', 4, {
           ['체스터', '렉스', '스프루트', '폰 블론'],
         ],
         answer: ['의자 바로 앞', '책 든 채 앉아', '다른 한 켤레', '체스터'], maxTries: 3,
-        prompt: '히스가 판지 본을 내밀었다. 쏜 자리와 체스터의 몸짓을 복원하고, 앞길에 찍힌 덧신이 어느 켤레인지와 소유자를 가리자.',
+        prompt: '책이 떨어진 자리와 가운의 흔적으로 두 사람의 위치를 맞추자. 판지 본에 맞는 덧신이 어젯밤에 젖었을까? 같은 무늬라도 누구의 어느 켤레인지 따로 확인하자.',
       } },
     { id: 'rex', model: 'common:person', at: [5.2, 3.3], rot: 160, opts: { top: 'jacket', topColor: '#5a3a2a', bottomColor: '#3a3028', hair: 'short', hairColor: '#3a2a1a', glasses: true, height: 1.6 }, name: '렉스 그린',
       look: '거북테 안경, 이마로 흘러내린 머리를 홱 넘기는 버릇. 스모킹재킷 끈 장식을 만지작거린다. 간밤 무슨 소리를 들었다고 한다.',

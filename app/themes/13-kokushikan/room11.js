@@ -40,11 +40,17 @@ G.registerRoom('13-kokushikan', 11, {
         { if: '!$tunnel&has:crestnote', text: '도서실에서 옮겨 적은 메모가 있다. 열지 않는 방의 벽난로 앞에서 다시 읽어 보자.' },
         { if: '$tunnel', text: '갱도에서 나온 문 안쪽에 흔적이 넷. 문틀에 분필로 크게 K. 문짝에 바늘 두 개가 나란히 꽂혔고, 그 아래로 젖은 섬유가 U자로 늘어졌다 — Ü. 떨어진 빗장이 바닥에 S자 긁힘을 두 번 그었다 — SS. 노부코는 이 길로 나갔다.' }] },
     { id: 'kobold', model: 'elemental-warning', at: [3.6, 0.5], y: 0.9, rot: 0, opts: { kind: 'kobold' }, if: '$tunnel', name: '네 번째 예고장',
-      look: '가면 문 옆 돌턱에 끼워 둔 종이. ‘Kobold sich mühen’ — 땅의 정령이여 애써라. 넷째 정령. 그 위에 연필로: "K"',
+      look: '가면 문 옆 돌턱에 끼워 둔 종이. ‘Kobold sich mühen’ — 땅의 정령이여 애써라. 넷째 정령. 그 위에 연필로 K.<br><br>눈을 들자 문틀에도 같은 K가 보인다. 문짝에는 U자로 처진 실과 그 위의 바늘 두 개. 발치에는 빗장이 남긴 S자 흠이 나란히 두 줄이다.',
       lock: {
         id: 'kuss', log: '남은 글자를 이어 읽자 로댕의 ‘입맞춤’이 떠올랐다. 관을 둘러싼 옛 기록과 이어지는 자리다.', type: 'choice', labels: ['네 글자가 가리키는 것'], button: '수첩에 적는다',
         options: ['로댕 ‘입맞춤’', '물망초 단지', '나무껍질 정자 시구', '장미창', '인형 시계'], answer: ['로댕 ‘입맞춤’'], maxTries: 3,
-        prompt: '지하 묘실 문에 K · Ü · S · S가 남았다. 성관 안에서 그 말과 짝이 되는 작품은?',
+        reference(c) {
+          const profile = c?.st && G.Save?.theme?.(c.themeId);
+          const plaque = profile?.journal?.find(r => r.n===2 && r.k?.startsWith('2:kiss:') && r.text?.includes('DER KUSS'));
+          if (!plaque || !c.st.seen?.kobold) return '';
+          return '<details class="f-notes"><summary>큰 홀의 명판 탁본</summary><p>LE BAISER　DER KUSS</p><p>문틀의 K와 실 위의 바늘, 두 줄의 흠을 이 철자와 견줘 보자.</p></details>';
+        },
+        prompt: '문틀부터 발치까지 차례로 읽어 보자. 실 위의 바늘을 뺀 모양은 큰 홀에서 어느 물건의 명판에 새겨져 있을까?',
         then: { give: 'kussnote', say: 'Küss — 입맞춤하라. 큰 홀 벽난로 선반의 ‘입맞춤’, DER KUSS.' },
       } },
 
@@ -69,7 +75,7 @@ G.registerRoom('13-kokushikan', 11, {
         id: 'final', log: '관의 스위치에 깃털이 끼었다. 유산은 노부코에게 가지 않는다. 건판과 뼈에 새긴 말은 딸의 이름을 지운 아버지를 향한 복수를 가리킨다.', type: 'choice', labels: ['범인', '산테쓰를 산 채 묻히게 한 것', '동기'], button: '이름을 말한다',
         slotOptions: [['노부코', '하타타로', '시즈코', '오시카네 쓰타코', '세레나', '신사이'], ['경보 스위치의 깃털', '관 뚜껑의 못', '독', '물'], ['딸을 지운 아버지에 대한 복수', '유산', '레베즈의 청혼', '디그스비의 저주']],
         answer: ['노부코', '경보 스위치의 깃털', '딸을 지운 아버지에 대한 복수'], maxTries: 3,
-        prompt: '경보가 울리지 않은 게 처음부터 죽어 있었기 때문일까? 일을 꾸민 이와 경보를 막은 것, 유언으로는 풀리지 않는 동기를 찾자.',
+        prompt: '건판이 가리키는 사람부터 짚자. 관 속에서 당긴 끈이 경보를 울리지 못한 까닭은? 유언장과 흉골의 글은 각각 어떤 동기를 뒷받침할까?',
       } },
   ],
   solution: '로댕 ‘입맞춤’ / 노부코 / 경보 스위치의 깃털 / 딸을 지운 아버지에 대한 복수. K·Ü·SS = Küss, DER KUSS. 건판은 노부코가 산테쓰가 남아와 바꿔 내보낸 친딸이라 밝힙니다. 심장이 오른쪽이라 살아 있던 산테쓰는 관 속에서 끈을 당겼지만 깃털로 막힌 스위치는 울리지 않았고, 흉골에 새긴 "아버지여, 나도 사람의 자식이다"가 까닭입니다. 유언장에 노부코 몫은 없고, 청혼은 살인보다 늦었습니다.',

@@ -125,7 +125,7 @@ II권 943쪽 — <i>Selbstschüsse</i> … <i>Stiefelknecht</i>
           ['그린 부인', '시벨라', '폰 블론'],
         ],
         answer: ['복제 열쇠', '촛불', '수십 밤', '독일어도', '덧신', '그린 부인'], maxTries: 3,
-        prompt: '밤에 드나든 이를 그려 보자. 열쇠와 불빛, 방문 횟수, 읽을 줄 아는 말과 숨긴 물건은? 마지막에는 아래 칸 책의 증상에 해당하는 이를 적자.',
+        prompt: '열쇠와 불빛, 드나든 횟수, 읽을 줄 아는 말과 숨긴 물건을 짚자. 마지막 칸에는 아래 칸 책에 적힌 증상이 누구에게 있었는지 적자. 그 사람이 독자였을까?',
       } },
     { model: 'common:person', at: [2.0, 8.2], rot: 160, opts: { top: 'coat', topColor: '#3a3a3e', bottomColor: '#2a2a2e', hat: 'bowler', hatColor: '#1e1e22', height: 1.8 }, deco: true },
   ],

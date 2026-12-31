@@ -32,7 +32,7 @@ G.registerRoom('12-crystal-stopper', 7, {
       actions: [{ label: '담쟁이를 살짝 걷어 본다', if: '!ivy.open', set: 'ivy.open', say: '잎을 손가락 하나만큼 젖혔다. 계단 아래 어둠에서 총을 든 사내 셋의 그림자. 곧 담쟁이를 놓았다.' }],
       lock: {
         id: 'height', log: '66 m에서 21.5 m를 빼고 5.5 m를 더한다. 강물 위 50 m라면 저 빛의 자리다.', type: 'digits', labels: ['십', '일'], answer: '50', maxTries: 3, button: '단면도와 맞춰 본다',
-        prompt: '멀리 새는 빛이 고문실 창일까? 소책자의 단면도를 망루와 맞춰 강물에서 채광창까지의 높이를 m로 적자.',
+        prompt: '단면도에서 강물을 기준으로 평지를 놓자. 고문실 바닥은 평지에서, 채광창은 방바닥에서 잰다. 마지막 높이는 강물에서 몇 m인가?',
         then: { set: 'h50', say: '66 − 21.5 + 5.5 = 50. 강물에서 50 m. 사다리로 첫 턱까지 오르고, 나머지는 절벽을 손으로 기어오를 높이다.' },
       } },
     { id: 'gate', model: 'mortepierre-gate', at: [9.0, 16.0], rot: 180, name: '정문과 두 탑',
@@ -42,7 +42,7 @@ G.registerRoom('12-crystal-stopper', 7, {
       looks: [{ if: 'heard', text: '사냥 날 오후, 덤불에서 들은 후작의 말이다. 그날 밤 열 시에 다시 오겠다고 했다.<br><br>« Ce soir… à dix heures, je reviendrai… »<br>« La trappe est là… »<br>(오늘 밤 열 시에 다시 오지… 바닥 문은 저기…)' }],
       actions: [{ label: '덤불에 숨어 기다린다', if: '!heard', set: 'heard', say: '키 크고 창백한 신사가 세바스티아니와 걷는다.<br><br>« Ce soir… à dix heures, je reviendrai… »<br>« La trappe est là… »<br>(오늘 밤 열 시에 다시 오지… 바닥 문은 저기…)<br><br>낮엔 절벽 길까지 몰이꾼과 사냥개로 찬다.' }],
       lock: {
-        need: { after: 'height', say: '거리가 맞지 않으면 오갈 수 없는 길이다. 단면도에 적힌 치수를 다시 보자.' },
+        need: { after: 'height', proof: 'heard', say: '단면도에서 창까지의 거리를 재고 덤불에 숨어 후작의 이야기를 들어 보자.' },
         id: 'route', log: '정문은 사슬, 샛길은 아들 셋이 막는다. 사냥이 끝나고 후작이 돌아올 밤 10시에 강 쪽 절벽으로 간다.', type: 'choice', labels: ['들어갈 길', '때'],
         slotOptions: [['정문', '성벽 틈', '담쟁이 계단', '강 쪽 절벽'], ['사냥하는 낮', '밤 열 시']],
         answer: ['강 쪽 절벽', '밤 열 시'], maxTries: 3, button: '계획을 정한다',

@@ -38,7 +38,12 @@ JOHN HOWARD — … — STOURBRIDGE
       looks: [{ if: 'word', text: '쪽지의 낱말: CRISTAL. 크리스털의 속을 파내라.' }],
       lock: {
         id: 'word', need: { proof: 'has:note6&has:invoice', say: '글자만으로는 빈칸을 메울 수 없다. 버린 종이와 태우다 남은 종이를 나란히 놓아 보자.' }, log: 'CRISTAL. 수정의 속을 파 달라는 주문이다. 빛이 고르게 지나던 마개와는 어떻게 맞을까?', type: 'text', labels: ['1', '2', '3', '4', '5', '6', '7'], answer: 'CRISTAL', maxTries: 4, button: '지워진 낱말을 채운다',
-        prompt: '« Évidez le ███████ à l’intérieur… » 무엇의 속을 파라는 주문일까? 휴지통 쪽지의 얼룩 아래 일곱 글자를 되살리자.',
+        reference(c) {
+          const bag = c?.st?.inv || [];
+          if (!bag.includes('note6') || !bag.includes('invoice')) return '';
+          return '<details class="f-notes"><summary>쪽지와 송장의 활자</summary><p>쪽지　· · · · · · l</p><p>송장　bouchon de c······ conforme au modèle</p><p>양쪽 종이에 남은 첫 획과 끝 획을 원래 송장에 대어 보자.</p></details>';
+        },
+        prompt: '쪽지에는 재료의 이름이 지워졌다. 같은 주문을 적은 송장에서 일곱 칸에 맞는 낱말을 찾자. 송장에 찍힌 철자를 그대로 쓴다.',
         then: { set: 'word', say: 'CRISTAL. 도브레크는 크리스털의 속을 파내 아무도 의심하지 못할 빈 곳을 만들라고 누군가에게 주문했다.' },
       } },
     { id: 'bin', model: 'corbeille', at: [3.75, 1.5], rot: 0, state: { note: '!got_note6' }, name: '책상 곁 휴지통',

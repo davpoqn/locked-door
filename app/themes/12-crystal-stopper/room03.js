@@ -47,7 +47,7 @@ G.registerRoom('12-crystal-stopper', 3, {
         id: 'search', need: { anySeen: ['letter'], say: '도브레크가 프라스빌에게 남긴 편지를 읽자. 수색할 때 놓친 일이 있을까?' }, log: '직접 하나씩 들어 본 건 책상 위 물건뿐이다. 편지대로면 프라스빌도 만졌다. 그대로 드러난 마개라면 놓치기 어렵다. 무언가에 넣었을까?', type: 'choice', labels: ['숨긴 곳', '그 물건은', '프라스빌은'],
         slotOptions: [['마루·벽 속', '천장·전등', '서가', '책상 위'], ['마개 그대로', '다른 것 속에'], ['만졌다', '손도 못 댔다']],
         answer: ['책상 위', '다른 것 속에', '만졌다'], maxTries: 3, button: '수첩에 적는다',
-        prompt: '편지의 조롱이 사실이라면? 수색표에서 숨길 만한 자리와 겉모습을 좁히고 프라스빌의 손이 거기 닿았는지 가리자.',
+        prompt: '수색표에서 프라스빌이 직접 조사한 범위를 먼저 짚자. 편지대로라면 무엇을 어디에 어떻게 감춰야 들키지 않을까?',
       } },
     { id: 'letter', model: 'daubrecq-letter', at: [3.55, 3.0], y: 0.79, rot: 10, name: '프라스빌에게 남긴 편지',
       look: `<div class="paper">겉봉: « Monsieur Prasville, secrétaire général » (경찰청 사무총장 프라스빌 귀하). 봉하지 않았다. 일부러 읽으라는 듯이.
@@ -73,7 +73,11 @@ G.registerRoom('12-crystal-stopper', 3, {
       actions: [{ label: '니스의 호텔로 돌아간다', if: '$maryland', revisit: 11 }],
       lock: {
         id: 'maryland', log: '화병의 빈 봉지 두 장에서 앞과 뒤를 읽었다. MARYLAND. 이제 그 이름의 물건이 어디로 갔는지 찾아야 한다.', type: 'text', labels: ['1', '2', '3', '4', '5', '6', '7', '8'], answer: 'MARYLAND', maxTries: 5, button: '낱말을 맞춘다',
-        prompt: '‘Marie…’에서 말이 끊겼다. 수색표에 있었지만 지금 사라진 물건을 짚고 두 노란 띠로 상표 여덟 글자를 복원하자.',
+        reference(c) {
+          if (!c?.st?.seen?.vase || !c.st.inv?.includes('marie')) return '';
+          return '<details class="f-notes"><summary>화병에서 본 두 띠</summary><p>····LAND — 40 GR.</p><p>MARY····</p></details>';
+        },
+        prompt: '후작이 들은 말은 중간에 끊겼다. 노란 띠 두 장의 첫 칸을 맞추고 상표의 영문을 왼쪽부터 옮기자. 무게 표시는 뺀다.',
         then: { set: '$maryland', say: 'MARYLAND. "마리…"는 메릴랜드였다. 국가 띠를 두른 뜯지 않은 노란 봉지, 프라스빌이 열 번은 들었다 놓은 그것. 도브레크는 오늘 아침 그것을 챙겨 떠났다.' },
       } },
     { id: 'mirror', model: 'study-fireplace', at: [1.5, 6.0], rot: 180, name: '벽난로와 위 거울',

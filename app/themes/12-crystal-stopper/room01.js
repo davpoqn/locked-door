@@ -34,7 +34,7 @@ G.registerRoom('12-crystal-stopper', 1, {
         need: { proof: 'tap&sun', say: '소리만 비슷한 판과 빛만 새는 판이 섞여 있다. 아침 빛을 들이고 울림도 견줘 보자.' },
         id: 'panel', log: '빛의 틈과 빈 울림이 아래 왼쪽에서 겹친다. 패널 하나만 따로 빠진다.', type: 'choice', labels: ['빠지는 패널'], options: ['위 왼쪽', '위 오른쪽', '가운데 왼쪽', '가운데 오른쪽', '아래 왼쪽', '아래 오른쪽'],
         answer: ['아래 왼쪽'], maxTries: 2, button: '패널을 눌러 뺀다',
-        prompt: '문 전체를 열 필요가 없었다면? 여섯 패널 중 빛이 새고 두드릴 때 속이 비어 울리는 곳을 누르자.',
+        prompt: '판을 하나씩 짚어 보자. 가벼운 울림과 빛이 드는 실금이 같은 판에서 만날까?',
         then: { set: 'panel_open', say: '테두리를 손끝으로 누르자 쇠못 두 개가 벌어지며 판이 통째로 빠졌다. 15 × 40 cm의 어두운 구멍이 살롱 쪽으로 뚫렸다.' },
       } },
     { id: 'ldoor', model: 'six-panel-door', at: [3.3, 4.0], rot: 180, name: '층계참 문',

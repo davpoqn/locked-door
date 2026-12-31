@@ -24,7 +24,7 @@ G.registerRoom('14-main', 16, {
   },
   props: [
     { id: 'hat', model: 'panama-mo', at: [2.6, 2.1], y: 0.66, rot: 30, name: '총알 구멍 난 파나마모',
-      look: '오상억이 ×천에서 "해월에게 습격당했다"며 내보인 하얀 파나마모. 꼭대기 손잡이(움푹 집는 자리)를 <b>옆으로</b> 꿰뚫은 구멍 둘. 등 뒤 숲에서 쏜 총알이 쓰고 있던 모자를 맞혔다면 뒤에서 앞으로 뚫렸을 것이다. 옆으로 뚫리려면 모자를 손에 들고 옆에서 쏘아야 한다.' },
+      look: '오상억이 해월에게 습격당했다며 내민 파나마모. 오목한 꼭대기의 양 귀 쪽에 바늘을 꽂아 보니 두 구멍이 같은 높이에 있다. 이마와 뒤통수 쪽 천은 온전하다.' },
     { id: 'case', model: 'eun-siga-case', at: [2.85, 2.25], y: 0.66, rot: 0, opts: { open: true }, name: '은 시가렛 케이스',
       look: '오상억의 은 시가렛 케이스. 고무줄 밑에 가지런한 ‘시키시마’. 무도회 밤에도 그는 이것을 손에 들고 있었다.' },
     { id: 'willp', model: 'geojit-yuseo', at: [2.4, 2.35], y: 0.66, rot: -10, take: 'will', name: '은몽의 유서', look: '어젯밤 침실 머리맡에서 나왔다는 유서 봉투. 오상억 앞이다.' },
@@ -42,9 +42,9 @@ G.registerRoom('14-main', 16, {
     { id: 'oh', model: 'common:person', at: [4.4, 2.2], rot: -90, if: '$dohwa', opts: { top: 'jacket', topColor: '#1c1a1c', bottom: 'pants', bottomColor: '#1c1a1c', hair: 'short', hairColor: '#141210', glasses: true, height: 1.74 }, name: '오상억',
       look: '대리석처럼 표정 없는 얼굴. "증거가 있소, 유 선생?" 이제 있다. 아래층 옷장의 주홍 도화복은 해월이 은몽이었다는 물증이다. 그리고 은몽은 홍서방이 죽던 밤 명수대에서 한 발짝도 나가지 않았다.',
       lock: {
-        id: 'partner', log: '손에 든 모자 옆으로 총알이 지났다. 유서는 앞으로 받을 몫까지 넘긴다. 숲이 막힌 그 자리에서 홍서방을 쏜 건 오상억이다.', type: 'choice', labels: ['파나마모를 꿰뚫은 총알', '‘모든 권리’', '홍서방을 쏜 사람'],
+        id: 'partner', need: { proof: 'got_will', seen: ['hat'], say: '유서 봉투와 파나마모를 살펴본 뒤 오상억의 말을 검토하자.' }, log: '모자 구멍은 숲을 등졌다는 말과 어긋난다. 벼랑과의 사이에 바위가 없고 유서로 장래의 몫까지 얻게 되는 이는 오상억이다.', type: 'choice', labels: ['파나마모를 꿰뚫은 총알', '‘모든 권리’', '홍서방을 쏜 사람'],
         slotOptions: [['등 뒤에서', '옆에서(손에 든 모자)'], ['명수대 집 한 채', '앞으로 굴러올 몫까지'], ['숲의 해월', '오상억']],
-        answer: ['옆에서(손에 든 모자)', '앞으로 굴러올 몫까지', '오상억'], maxTries: 3, button: '임경부 앞에서 말한다',
+        answer: ['옆에서(손에 든 모자)', '앞으로 굴러올 몫까지', '오상억'], maxTries: 3, button: '모자와 유서를 대조한다',
         prompt: '그 밤 은몽은 ×천에 없었다. 파나마모에 난 구멍의 방향과 유서 속 ‘모든 권리’의 범위를 살피자. 홍서방을 쏜 이는?',
       } },
     { id: 'lim', model: 'common:person', at: [1.0, 3.2], rot: 90, opts: { top: 'coat', topColor: '#3a3530', bottom: 'pants', bottomColor: '#3a3530', hair: 'short', hairColor: '#2a2420', height: 1.72 }, name: '임경부',

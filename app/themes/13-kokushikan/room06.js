@@ -47,7 +47,7 @@ G.registerRoom('13-kokushikan', 6, {
       use: { fiber: { set: 'sealed', say: '그림 칸의 틈에 섬유를 끼워 막았다. 오후 2시 반에 누군가 한 일과 같다.' } },
       lock: {
         id: 'rose', log: '별자리마다 흰 틈을 따라가면 BEHINDSTAIRS가 된다. 계단 뒤를 살펴보라는 말이다.', type: 'text', labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'], answer: 'BEHINDSTAIRS', maxTries: 5, button: '창을 읽는다',
-        prompt: '디그스비는 왜 장미창에 흰 틈을 남겼을까? 표와 견주어 칸마다 영문 한 글자씩 띄지 않고 적자.',
+        prompt: '본의 왼쪽 위에서 출발해 흰 선을 따라가자. 선 기호는 점의 유무와 테두리 모양을 보고, 별 무리는 그림을 보고 한 칸씩 영문으로 옮긴다.',
         then: { give: 'behindnote', say: 'Behind stairs — 계단 뒤. 대계단 뒤, 인형 방 옆 빈방의 울리는 벽이다.' },
       } },
     { id: 'clavier', model: 'carillon-clavier', at: [4.0, 5.55], rot: 180, state: { played: 'played' }, name: '카리용 건반',

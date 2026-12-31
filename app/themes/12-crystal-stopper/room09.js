@@ -39,7 +39,16 @@ G.registerRoom('12-crystal-stopper', 9, {
         id: 'where', log: '초록 갓의 램프는 라마르틴 서재에만 있다. ‘Marie…’ 뒤가 끊겼다. 이 말만으로 이름을 단정하지 말고 서재로 돌아가자.', type: 'choice', labels: ['숨긴 곳', '그 물건의 이름'],
         slotOptions: [['라마르틴 침실', '니스 빌라', '앙기앵 서재', '라마르틴 서재'], ['다 말했다', '끊겼다']],
         answer: ['라마르틴 서재', '끊겼다'], maxTries: 3, button: '수첩에 적는다',
-        prompt: '후작이 받아 적은 말만으로 알 수 있는 데까지 가자. 어느 서재의 책상인가? 거기 둔 물건의 이름도 끝까지 들었나?',
+        reference(c) {
+          if (!c?.st?.inv?.includes('marie')) return '';
+          const journal = G.Save?.theme?.(c.themeId)?.journal || [];
+          const saw = (n,id,phrase) => journal.some(r => r.n===n && r.k?.startsWith(n+':'+id+':') && r.text?.includes(phrase));
+          const lines = [];
+          if (saw(3,'desk','초록 갓')) lines.push('라마르틴 서재　초록 갓 탁상 등');
+          if (saw(6,'table','가스등')) lines.push('앙기앵 서재　벽의 가스등');
+          return lines.length ? '<details class="f-notes"><summary>수첩에 남은 조명</summary><p>'+lines.join('</p><p>')+'</p></details>' : '';
+        },
+        prompt: '후작이 받아 적은 조명과 두 서재의 조명을 맞춰 보자. 심문이 끝났을 때 장소와 물건 이름 중 어디까지 확인됐을까?',
       } },
     { id: 'page', model: 'notebook-981', at: [2.25, 4.15], rot: 40, take: 'marie', name: '걸상 곁에 떨어진 수첩 쪽',
       look: '걸상 곁 젖은 포석에 연필 글씨가 빽빽한 종이 한 장. 후작이 서둘러 물러나며 떨어뜨렸다.',

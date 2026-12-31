@@ -17,7 +17,7 @@
   // 응답과 초를 한 열로 묶어 좁은 화면에서도 두 피험자를 나란히 읽는다.
   function record(rows) {
     const column = (word,seconds) => '<td style="padding:5px 2px;vertical-align:top"><span>'+word+'</span><br><b>'+seconds.toFixed(1)+'초</b></td>';
-    return '<table class="reaction-grid" style="width:100%;font-size:15px;line-height:1.4;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums"><thead><tr><th scope="col" style="width:2.5em">번호</th><th scope="col">자극어</th><th scope="col">후키야</th><th scope="col">사이토</th></tr></thead><tbody>'+
+    return '<table class="reaction-grid" style="width:100%;font-size:1rem;line-height:1.4;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums"><thead><tr><th scope="col" style="width:2.3em">번호</th><th scope="col">자극어</th><th scope="col">후키야</th><th scope="col">사이토</th></tr></thead><tbody>'+
       rows.map(([n,mark,word,f,ft,s,st])=>'<tr style="border-top:1px solid #8a755b66;background:'+(mark?'#9474391c':'transparent')+'"><th scope="row" style="padding:5px 0">'+n+'</th><td style="padding:5px 1px">'+mark+word+'</td>'+column(f,ft)+column(s,st)+'</tr>').join('')+'</tbody></table>';
   }
   const fold = (title,contents,open=false) => '<details'+(open?' open':'')+'><summary style="padding:11px 2px;cursor:pointer;font-weight:700;border-top:1px solid #91734b66">'+title+'</summary>'+contents+'</details>';
@@ -29,7 +29,9 @@
     }).join('');
   }
   function sheet(desk) {
-    return '<div class="paper" style="font-size:15px;padding:10px;white-space:normal;text-align:left"><b>연상 진단표 · 12월 18일</b><br>○는 사건에 관계있는 말이다. 두 사람의 대답 아래에 반응 시간을 적었다.'+
+    const instruction=text=>'<span style="display:inline-block;max-width:100%;vertical-align:top">'+text+'</span>';
+    return '<div class="paper" style="font-size:1rem;padding:10px 5px;white-space:normal;text-align:left"><b>연상 진단표 · 12월 18일</b><br>'+
+      ['○는 사건에 얽힌 말이다.','숫자는 반응 시간이다.','묶음별 평균을 견주자.','다음 단어도 함께 보자.'].map(instruction).join(' ')+
       groups()+fold('시험 순서 · 전체 '+ROWS.length+'개',record(ROWS),!desk)+'</div>';
   }
   const PAPER=sheet(false);
@@ -91,7 +93,7 @@
       // ── 북쪽 벽 ──
       { id: 'chrono', model: 'chronoscope', at: [4.3, 0], rot: 0, state: { running: 'self_test' }, name: '히프 크로노스코프',
         look: '‘어떤 장치’. 유리 상자 속 태엽과 문자판 둘(위 1/1000초, 아래 1/10초), 꼭대기에 전자석 코일. 판사가 전신 키를 누르면 바늘이 돌고, 피험자의 목소리가 음성 키를 떨어뜨리면 멎는다. 오늘 나는 이 문자판을 육십 번 읽었다.',
-        looks: [{ if: 'self_test', text: '수첩: 나를 재 본 결과 — 하양→검정 0.8, 산→강 0.9, 빨강→하양 0.8, 오른쪽→왼쪽 <b>0.7</b>, 남자→여자 0.8. 아무리 쉬운 짝말이라도 <b>0.7초 밑으로는 내려가지 않는다</b>. 서기 말로는 사람의 귀와 입이 말 하나를 받아 내놓는 데 그만큼은 걸린다고.' }] },
+        looks: [{ if: 'self_test', text: '수첩: 나를 재 본 결과 — 하양→검정 0.8, 산→강 0.9, 빨강→하양 0.8, 오른쪽→왼쪽 <b>0.7</b>, 남자→여자 0.8. 내가 짝말을 댄 다섯 번 중 가장 짧은 기록에도 한계가 있었다. 다른 두 사람의 기록은 각자 평범한 말에 답한 때와 견줘야겠다.' }] },
       { id: 'kake', model: 'kakedokei', at: [2.4, 0], rot: 0, opts: { time: '15:30' }, name: '팔각 괘종시계',
         look: '세 시 반. 회반죽 벽에 걸린 것은 이 시계 하나다. 그림도 족자도 병풍도 없는 관청 방. 피험자는 이 방에서 기구와 판사의 얼굴밖에 볼 것이 없다.' },
       { id: 'todana', model: 'kiki-todana', at: [0.75, 0.25], rot: 0, state: { open: 'todana_open' }, name: '기구 찬장',
@@ -129,7 +131,7 @@
         look: '판사실의 늙은 서기. 오늘 시험의 질문을 받아 적었다. 펜을 귀에 꽂고 기구를 정리한다.',
         actions: [
           { label: '크로노스코프로 나를 재 달라고 한다', if: '!self_test', set: 'self_test', say: '서기가 전신 키를 눌렀다. “하양.” “검정.” 0.8초. “산.” “강.” 0.9초. “오른쪽.” “왼쪽.” 0.7초.<br><br>다섯 번 해도 더 빨라지지 않았다. “듣고 입을 여는 데도 시간이 들지요.”' },
-          { label: '사이토의 시험이 어땠는지 묻는다', if: '!q_saito', set: 'q_saito', say: '“사이토 군은 화분에서 여섯 초나 입을 못 열었어요. 뒤에 오는 말에도 더듬더군요. 판사님은 ‘돈’과 ‘소나무’를 입 밖에 안 내려고 그랬다고 보셨지요.”' },
+          { label: '사이토의 시험이 어땠는지 묻는다', if: '!q_saito', set: 'q_saito', say: '“사이토 군은 한 번은 여섯 초를 넘도록 입을 못 열었어요. 앞뒤 두세 장을 이어 읽어 보시죠. 판사님은 ‘돈’과 ‘소나무’를 입 밖에 안 내려고 그랬다고 보셨지요.”' },
           { label: '후키야의 시험이 어땠는지 묻는다', if: '!q_fukiya', set: 'q_fukiya', say: '“후키야 군은 화분에 ‘소나무’, 기름종이에 ‘숨기다’, 범죄에 ‘살인’이라 했지요. 판사님은 범인이라면 그리 태연할 리 없다고 하셨고요.”' },
         ],
       }),

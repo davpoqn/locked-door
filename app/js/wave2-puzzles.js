@@ -19,12 +19,12 @@ G.Wave2Puzzles=(()=>{
       '같은 흔적을 또 써도 돼요.','그 주장이 맞다면 어디에 어떤 자국이 남을까요? 목격자의 자리에서도 보였을까요?','여섯 투고에 줄이 그어진다. 일곱째 투고는 아직 남았다.'],
     '06.11.door':['법정의 문틀','문을 부수기 전 누가 들어갔을까요?','trial',
       '열쇠와 나사, 창을 맞춰요.','나사가 뽑힌 때와 창을 연 때를 구별해요. 차를 마신 사람과 늦잠을 잔 사람은 같았나요?','안쪽의 열쇠와 휜 나사, 두 창의 걸쇠가 같은 시간을 가리킨다. 문을 부수기 전이다.'],
-    '09.1.rebut':['총성 사이','침실까지 얼마나 걸렸나요?','shots',
-      '초시계를 맞추고 침대 곁의 자리를 짚어요.','걸음이 더뎠던 곳과 숄에 남은 흔적을 비교해요.','복도를 지나는 시간과 진술이 이어졌다.'],
-    '09.9.pages':['그로스의 책갈피','사건마다 어느 쪽을 끼울까요?','indexer',
-      '사건을 짚고 책등의 숫자를 밀어요.','같은 물건과 같은 수법은 다를 수 있어요.','흩어진 사건이 책 한 권에 모였다.'],
-    '10.8.truth':['젖은 제복','무엇을 보고 무엇을 들었나요?','jacket',
-      '목격한 모양을 고르고 제복에 싸 봐요.','계단에서 보인 손의 모양을 떠올려요.','탑과 안방의 이야기가 이어졌다.'],
+    '09.1.rebut':['총성 사이','총성의 간격과 당시 상황은?','shots',
+      '재연 시간과 쏜 자리를 짚고 문과 불, 자세를 맞춰요.','재연의 시작과 끝은 어느 동작이었나요? 잠옷의 자국과 베개도 견줘요.','체스터의 걸음으로 두 총성 사이가 채워졌다. 열쇠와 불빛은 손님을 맞은 흔적이다.'],
+    '09.9.pages':['그로스의 책갈피','네 사건과 수법이 같은 책의 쪽수는?','indexer',
+      '쪽수가 두 자리면 앞에 0을 붙여요.','책에 같은 물건이 나와도 쓰인 방법까지 같을까요?','쪽수가 맞물리자 별개의 사건들이 한 권에서 빌려 온 수법으로 이어졌다.'],
+    '10.8.truth':['젖은 제복','창에 보인 것과 제복에 싼 것은 같았을까요?','jacket',
+      '두 모습을 잇고 두 소리와 액체, 뛰어든 이를 짚어요.','계단에서 두 팔이 무엇을 감쌌는지 떠올려요.','가자마가 안고 간 것과 바다로 뛰어든 사람이 갈렸다. 두 소리가 한 사건이 됐다.'],
     '15.0.where':['검표원의 펀치','노인은 어디에 왜 내리나요?','ticketPunch',
       '표의 출발과 도착을 잇고 짐을 살펴요.','표의 방향과 해마다 챙긴 짐을 대조해요.','노인의 차표에서 여정이 시작됐다.'],
     '15.2.what':['재 구덩이의 표본','무엇이 어디서 치였나요?','hair',
@@ -63,15 +63,15 @@ G.Wave2Puzzles=(()=>{
     '06.10.dark':['어두워진 홀','누가 불을 끄고 톰은 어디로 갔나요?','gas',
       '꼭지와 출구를 짚어요.',
       '한 손이 움직인 거리와 꺼진 불의 수를 견줘요. 문턱의 흙은 어느 쪽으로 이어졌나요?','불 하나 남지 않은 홀에서 문턱의 흙이 톰의 길을 일러 준다.'],
-    '09.2.ada1':['에이다의 방','에이다의 진술대로라면?','witness',
-      '자리와 출구를 잇고 거리와 점등 시각을 맞춰요.',
-      '탁자를 지난 뒤 어느 쪽으로 달렸나요? 옷감의 그을음과 문간의 불을 견줘요.','어둠을 지나온 발소리가 문간에서 끊겼다.'],
-    '10.5.ledger':['선반 아래','어떤 자투리가 잘린 끝과 이어질까요?','spliceRope',
-      '번호표를 올려 줄을 잇고 먼지를 봐요.',
-      '길이가 같아도 끝을 어떻게 마감했는지, 어느 면에 먼지가 앉았는지 달라요.','선반에 남은 먼지와 잘린 두 끝이 이어졌다.'],
-    '10.6.tsurube':['등탑 단면','불이 꺼진 뒤 왜 한참 동안 조용했을까요?','hoist',
-      '저울을 기울이고 빛과 소리를 시간선에 놓아요. 아래 눈금으로 재생해요.',
-      '추가 중간에 멈춘 순간과 풀매듭에 힘이 걸린 순간을 나눠 보세요.','끊어진 밧줄과 뒤늦은 울림 사이에 사람의 손이 보인다.'],
+    '09.2.ada1':['에이다의 방','쓰러진 곳에서 어디로 달아났다고 했나요?','witness',
+      '두 곳을 잇고 쏜 거리와 점등 시점을 짚어요.',
+      '거울에 비친 위치와 옷감의 그을음을 견줘요. 불빛을 처음 본 사람은 누구죠?','이 진술대로라면 어둠 속에 다가간 사람이 총을 쏜 뒤 불까지 켜야 한다.'],
+    '10.5.ledger':['선반 아래','두 줄을 언제 잘랐고 어떤 토막이 남았나요?','spliceRope',
+      '끝의 먼지를 견줘 번호표를 줄에 붙여요.',
+      '길이와 굵기가 같아도 본래 끝이 남았는지 살펴요.','길이와 끝매듭이 두 줄의 짝을 가렸다. 잘린 면에도 먼지가 내려앉았다.'],
+    '10.6.tsurube':['등탑 단면','어느 쪽이 내려가고 누가 남았나요?','hoist',
+      '저울을 맞춘 뒤 빛과 소리를 이어요.',
+      '추가 처음 멈춘 높이와 끈을 풀었을 때의 높이를 비교해요.','빛이 꺼졌을 때 추는 아직 떠 있었다. 끈이 풀려야 바닥에 닿는다.'],
     '15.4.days':['순찰부와 달력','사고와 도난은 각각 무슨 요일이었나요?','patrol',
       '달력의 날짜를 짚어요. 아침과 밤은 따로 움직여요.',
       '수첩의 날짜는 언제 붙었을까요? 날이 밝기 전과 전날 밤을 구분해요.','잃어버린 밤과 사고가 난 아침이 이레마다 맞물렸다.'],
@@ -99,18 +99,18 @@ G.Wave2Puzzles=(()=>{
     '06.4.win':['창턱까지','창턱까지 닿을까요? 발판도 살펴요.','reach',
       '벽돌 줄 수로 높이를 맞춰요.',
       '홈통에서 창까지 손이 닿을까요? 더 긴 사다리를 댔다면 보도에는 무엇이 남을까요?','짧은 사다리는 창에 못 미친다. 긴 사다리를 세웠다면 그을음에 자국이 남았을 것이다.'],
-    '09.5.inside':['눈 위의 길','덧신은 어디를 거쳐 돌아왔을까요?','snow',
-      '아래 눈밭을 쓸어 발을 옮기고 위쪽 문을 짚어요.',
-      '눈이 그친 때를 기준으로, 돌아온 자국과 남지 않은 자국을 나눠 봐요.','닫힌 문과 눈 위의 한 줄이 이어졌다.'],
-    '09.6.device':['장미 패널','렉스가 움직였을 때 무엇이 따라 움직였을까요?','mantel',
-      '판을 당겨 끈을 시험하고 렉스의 자세를 바꿔요.',
-      '시선과 당기는 힘을 따로 보세요. 그 위치에서 소리는 어느 길로 퍼질까요?','판의 움직임과 벽 안의 울림이 이어졌다.'],
-    '10.1.roster':['불이 꺼진 때','각자 그때 어디에 있었다고 했나요?','post',
-      '아래 명패를 짚고 건물에 놓아요. 한곳에 여럿도 돼요.',
-      '사는 곳과 그 순간 머문 곳을 구분해요. 같은 지붕 아래 두 사람의 말을 모두 들었나요?','그 밤에 서로 확인할 수 있던 자리가 드러났다.'],
-    '10.3.memo':['유리 아래','얼룩과 파편은 어떤 순서로 쌓였을까요?','layers',
-      '아래 재료를 쌓고 단면을 짚어 벗겨요.',
-      '파편을 들면 바닥에 남는 것과 함께 들리는 것이 달라요. 잘린 밧줄도 대조해요.','바닥의 층과 상처가 서로 다른 순간을 가리킨다.'],
+    '09.5.inside':['눈 위의 길','덧신이 도착한 때와 숨긴 곳은?','snow',
+      '문을 짚고 자국을 따라 안팎을 가려요.',
+      '자국이 시작된 곳과 계단을 오른 방향을 견줘요.','걸쇠 소리가 숨긴 곳을 짚었다. 대문에서 이어지지 않는 길은 집 안에서 시작됐다.'],
+    '09.6.device':['장미 패널','렉스가 다가가자 왜 아래층에 소리가 났나요?','mantel',
+      '판을 당겨 소리가 간 길을 짚어요.',
+      '손끝이 닿는 곳과 소리가 통할 빈 곳을 따로 따라가요.','판을 여는 힘이 끈을 당겼다. 통로가 소리를 아래층으로 보냈다.'],
+    '10.1.roster':['불이 꺼진 때','유리가 깨질 때 여섯 사람은 어디에 있었을까요?','post',
+      '건물마다 증언한 사람들의 명패를 놓아요.',
+      '자기 자리와 남이 대신 말해 준 자리를 구별해요.','같은 지붕 아래 있던 두 사람 중 한 사람만 그때 일을 말했다.'],
+    '10.3.memo':['유리 아래','상처와 로프에 쓰인 도구는 같나요?','layers',
+      '바닥부터 쌓아 신음의 주인을 찾아요.',
+      '파편과 함께 들리는 얼룩은 어느 쪽인가요? 날의 흠도 견줘요.','유리가 피를 덮은 뒤에도 신음이 났다. 등실에는 다른 사람이 있었다.'],
     '15.3.route':['끊긴 짚새끼','무엇에 묶어야 어느 선로를 가로지를까요?','twine',
       '왼쪽 기둥에서 오른쪽 쇠붙이로 줄을 긋고 가운데 고리를 옮겨요.',
       '팽팽한 줄과 매듭 사이에 틈이 있나요? 묶은 자리에 짚이 걸릴 턱도 필요해요.','선로 위에 끊긴 두 끝이 이어졌다.'],
@@ -201,9 +201,9 @@ G.Wave2Puzzles=(()=>{
   const dashed=(pts)=>'<g stroke-dasharray="5 5">'+thread(pts,2,blue)+'</g>';
   const region=(x,n,extent=320)=>clamp(Math.floor(x*n/extent),0,n-1);
   const sequence=['피','유리','액체'];
-  const people=['도모','가자','미도','아키','미타','사노'];
+  const people=['도모다','가자마','미도리','아키','미타무라','사노'];
   const buildings=['등실','북','중앙','남','무전실','창고'];
-  const doors=['시벨','체스','부인','벽장','에이','녹색'];
+  const doors=['시벨라','체스터','부인','벽장','에이다','베이즈'];
   const anchors=[[46,23],[46,165],[46,103]],bolts=[[269,89],[269,50],[269,155]];
   const point=(x,y,pts)=>nearest(pts,x,y).i;
   const shelf=[40,120,200,280];
@@ -214,7 +214,7 @@ G.Wave2Puzzles=(()=>{
   const bills=[5,10,50];
   const cost=7;
   const roomAt=i=>[53+(i%3)*107,31+Math.floor(i/3)*61];
-  const labelAt=i=>[27+i*53,150];
+  const labelAt=i=>[[27,81,135,183,240,296][i],150];
   const findRoom=(x,y)=>region(x,3)+(y>=61?3:0);
   function getScript(c){
     const txt=c.stage.items?.angou?.look||'';
@@ -229,7 +229,7 @@ G.Wave2Puzzles=(()=>{
       case 'latch':return a<0&&b<0?'':(a<0||b<0?'열쇠와 빗장을 모두 맞춰요.':(m.push??92)<90?(b===0?'위 판자가 버텨요.':'위 판자가 휘어요.'):a===2&&b===1?'문 전체가 밀려요.':'아래 판자가 휘어요.');
       case 'reach':return a<0||d<0?'':d===2?'발판을 쓰지 않음':d===1?'긴 사다리를 놓은 가정':!st.seen?.lighter?'사다리의 길이는 아직 몰라요.':'창턱과 발판 차이 '+([9,14.5,20][a]-8)+'피트';
       case 'change':return a<0?'':bills[a]<cost?(cost-bills[a])+'전 모자람':(bills[a]-cost-(m.taken||0))+'전 남음';
-      case 'layers':return '';
+      case 'layers':return b>=0?'쌓인 층을 끌어 순서를 바꿀 수 있어요.':m.stack?.length?'층을 짚으면 맨 위부터 걷어 내요.':'아래 재료를 짚어 차례로 쌓아요.';
       case 'script':return m.at==null?'':groups[m.at]+' · '+(m.at%15+1)+'번째 묶음';
       case 'post':return m.card!=null?['도모다','가자마','미도리','아키','미타무라','사노'][m.card]+'의 위치를 짚어요.':i.some(n=>n>=0)?'명패를 놓은 건물 '+new Set(i.filter(n=>n>=0)).size+'곳':'';
       case 'twine':return a<0||b<0||d<0?'':Math.abs((anchors[a][1]+bolts[b][1])/2-[54,96,139][d])<12?'줄이 고리에 걸쳐요.':'고리까지 줄이 휘어요.';
@@ -356,20 +356,20 @@ G.Wave2Puzzles=(()=>{
       case 'snow':{
         const head=d===1?44:274;
         return rect(0,76,320,116,'#e4e5de','none')+
-          each(6,i=>group(26+53*i,9,rect(-21,1,42,53,a===i?blue:'#886042',ink,1)+rect(-16,6,32,41,'none',honey)+word(0,26,doors[i],parchment)+dot(15,42,3,gold)))+
+          each(6,i=>group(26+53*i,9,rect(-25,1,50,53,a===i?blue:'#886042',ink,1)+line('M-19 8H19M-19 44H9',honey,1)+word(0,25,doors[i],parchment)+dot(15,42,3,gold)))+
           each(3,i=>rect(5+i*5,87+10*i,68-10*i,11,wash)+rect(246+i*5,87+10*i,68-10*i,11,wash))+
           word(40,78,'현관')+word(280,78,'발코니')+word(160,178,'거리')+
           (d<0?dashed([[42,128],[278,128]]):
             each(10,i=>{
               const u=i/9,x=d===1?head+232*(1-u):head-232*(1-u);
               const y=d===2?166-40*Math.sin(Math.PI*u):134;
-              return group(x,y+(i%2?7:-7),rect(-7,-4,12,8,copper,ink,4)+rect(7,-3,4,6,blue,ink,1),d===1?0:180);
+              return group(x,y+(i%2?7:-7),rect(-7,-4,12,8,copper,ink,4)+rect(7,-3,4,6,blue,ink,1),d===1?180:d===2?-30*Math.cos(Math.PI*u):0);
             }));
       }
       case 'mantel':{
         const lift=m.lift||0,face=[[208,85],[251,122],[257,65]][d]||[236,78];
         const pane=81+lift,origin=[[195,125],[89,80],[289,37],[305,125]][a];
-        return rect(17,15,142,161,'#926540')+each(12,i=>rect(24+i%4*33,21+Math.floor(i/4)*21,28,18,wash)+dot(38+i%4*33,30+Math.floor(i/4)*21,5,copper))+
+        return rect(17,15,142,161,'#926540')+each(4,i=>rect(24+i*33,50,28,18,wash)+dot(38+i*33,59,5,copper))+word(26,26,'총',parchment)+each(4,i=>tag(65+i*50,26,['손','통로','창밖','문간'][i],a===i,48))+
           rect(26,77,140,30,ink)+line('M42 169V131Q86 86 131 131V169',ink,4,'#573c28')+
           rect(284,6,30,55,blue)+line('M299 7V61M285 34H313',wash,2)+
           (e>=0?dashed([[100,90],[[248,168],[77,166],[299,29]][e]]):'')+
@@ -383,15 +383,15 @@ G.Wave2Puzzles=(()=>{
             dot(d===0?-53:d===1?-35:8,d===0?13:d===1?30:54,4,wash)+
             line('M-10 -10Q5 -16 11 -6L7 10L-5 12L-9 10L-10 5L-14 4Z',ink,1,wash)+
             line('M-14 -8Q-3 -20 9 -12Q17 -7 9 6L3 7L1 -5L-10 -3Z',ink,1,ink)+dot(-7,0,1.5,ink),d===0?-17:0)+'</g>')+
-          word(92,150,'맨틀',parchment)+word(226,29,'렉스');
+          word(92,150,'맨틀',parchment)+word(293,174,'렉스');
       }
       case 'post':{
         return each(6,i=>{
           const [x,y]=roomAt(i),ids=idx.map((n,j)=>n===i?j:-1).filter(j=>j>=0);
-          const span=Math.min(40,88/Math.max(1,ids.length));
+          const span=86/Math.max(1,ids.length);
           return group(x,y,rect(-48,-22,96,48,wash,ink)+line('M-48 -22L0 -29L48 -22',teal,3)+word(0,-9,buildings[i])+
-            ids.map((j,h)=>rect((h-(ids.length-1)/2)*span-span/2,2,span,21,blue,ink,3)+word((h-(ids.length-1)/2)*span,13,ids.length>2?j+1:people[j],parchment)).join(''));
-        })+each(6,j=>group(...labelAt(j),rect(-22,-21,44,43,m.card===j?gold:idx[j]>=0?blue:parchment,ink,4)+word(0,0,people[j],idx[j]>=0&&m.card!==j?parchment:ink)+word(0,28,j+1)));
+            ids.map((j,h)=>rect((h-(ids.length-1)/2)*span-span/2,2,span,21,blue,ink,3)+word((h-(ids.length-1)/2)*span,13,ids.length>1?j+1:people[j],parchment)).join(''));
+        })+each(6,j=>group(...labelAt(j),rect(-[26,26,26,20,35,20][j],-21,[52,52,52,40,70,40][j],43,m.card===j?gold:idx[j]>=0?blue:parchment,ink,4)+word(0,0,people[j],idx[j]>=0&&m.card!==j?parchment:ink)+word(0,28,j+1)));
       }
       case 'layers':{
         const stack=asLayer(v[1])||m.stack||[];
@@ -647,7 +647,7 @@ G.Wave2Puzzles=(()=>{
         (spot>=0?thread([[171,36],[145,83],falls[spot]],4,copper):'')+
         (spot>=0&&door>=0?dashed([falls[spot],exits[door]]):'')+
         falls.map(([x,y],i)=>tag(x,y,['침대','탁자','화장대','문 옆'][i],i===spot,i===2?72:62)).join('')+
-        exits.map(([x,y],i)=>tag(x,y,['복도','드레싱룸','발코니','창'][i],i===door,[52,84,72,34][i])).join('')+
+        exits.map(([x,y],i)=>tag(x,y,['복도','드레싱룸','프렌치 문','창'][i],i===door,[52,84,76,34][i])).join('')+
         line('M24 167H176',honey,2)+each(5,j=>line('M'+(52+j*29)+' 164v9',ink,2))+
         dot(24,146,10,blue)+line('M24 156V169',blue,9)+
         (distance==null?word(100,147,'두 사람'):dot(52+distance*29,146,10,copper)+line('M'+(52+distance*29)+' 156V169',copper,9))+
@@ -655,7 +655,7 @@ G.Wave2Puzzles=(()=>{
       miss:distance===0?'이렇게 가까웠다면 옷감에 어떤 흔적이 남을까요? 불이 들어온 때도 짚어요.':'총구가 이만큼 떨어져 있다면 옷이 그을릴까요? 문간이 밝아진 때도 살펴요.',
       info:'거리 '+(v[3]||'—')+' · 점등 '+(v[1]||'—'),
       controls:()=>panel(0,'쓰러진 위치',v[0],['침대','탁자','화장대','문 옆'],spot)+
-        panel(2,'나간 자리',v[2],['복도','드레싱룸','발코니','창'],door)+
+        panel(2,'나간 자리',v[2],['복도','드레싱룸','프렌치 도어','창'],door)+
         panel(3,'두 사람의 거리',v[3],['바짝 붙이기','한 걸음','두 걸음','세 걸음','방 건너'],distance)+
         panel(1,'전등 켜기',v[1],['총성 전','총성 뒤'],when)
     };
@@ -671,7 +671,7 @@ G.Wave2Puzzles=(()=>{
     const dust=[0,3,6][idx[2]]??-1;
     function move(i,j){
       if(i<2){
-        if(j===placed[1-i])v[1-i]=null;
+        if(j===placed[1-i])v[1-i]=v[i]||null;
         pick(i,j);m.ticket=j;
       }else if(i===2)pick(2,j);
       else m.ticket=j;
@@ -704,9 +704,9 @@ G.Wave2Puzzles=(()=>{
           return rect(x-23,133,46,55,n===active?'#f0ce82':placed.includes(n)?'#c1d0bc':parchment,ink,4)+
             word(x,148,n+1)+rope(x-17,171,scraps[n][0]*5.5,scraps[n][1],n===active?copper:teal);
         }),
-      miss:placed.every(i=>i>=0)&&scraps[placed[0]][1]===scraps[placed[1]][1]?'자투리의 굵기가 같아요. 탑과 우물에 매달렸던 줄도 굵기가 같았나요?':'자투리의 먼지를 살펴요. 자른 끝과 감친 끝을 구별했나요?',
-      info:active<0?(known?'한 타래 30m · 실측 26m':'줄자로 재면 눈금에 길이가 나타나요.'):
-        (active+1)+'번 · '+scraps[active][0]+'m · '+scraps[active][1]+'mm · '+scraps[active].slice(2).join(' · '),
+      miss:placed.every(i=>i>=0)&&scraps[placed[0]][1]===scraps[placed[1]][1]?'자투리의 굵기가 같아요. 현장에서 잰 두 줄도 굵기가 같았나요?':'자투리의 먼지를 살펴요. 자른 끝과 감친 끝을 구별했나요?',
+      info:active<0?(known?'한 타래 30 m · 실측 26 m':'줄자로 재면 눈금에 길이가 나타나요.'):
+        (active+1)+'번 · '+(known?'합계 '+(26+scraps[active][0]):scraps[active][0])+' m · '+scraps[active][1]+' mm · '+scraps[active].slice(2).join(' · '),
       controls:()=>[0,1].map(i=>panel(i,i?'가는 끈':'굵은 밧줄',v[i]&&v[i]+'번',scraps.map((_,j)=>(j+1)+'번 옮기기'),placed[i])).join('')+
         panel(2,'먼지가 쌓인 기간',v[2],['방금','며칠','수개월'],idx[2])
     };
@@ -718,7 +718,7 @@ G.Wave2Puzzles=(()=>{
   function hoist({v,idx,m,pick,meaning}){
     const tilt=[2,0,1][idx[0]]??-1;
     const event=m.phase??-1,travel=idx[0]===0&&event>=1?26:0;
-    const depth=event>=2?30:travel;
+    const depth=event>=2&&travel?30:travel;
     const handle=71+42*([-1,0,1][tilt]||0);
     const xAt=j=>[183,220,257,294][j];
     const title=['절단','파손','풀기','바닥'];
@@ -747,7 +747,7 @@ G.Wave2Puzzles=(()=>{
         line('M65 21V49l9 6',event===2?parchment:teal,3)+
         group(35,108-2.6*travel,line('M-16 4L-7 -10L13 -7L18 9H-17Z',ink,2,'#b1a184'))+
         rect(91,29+depth*2.6,24,15,'#909689',ink)+
-        (event>=1&&travel?word(43,80,depth===30?'바닥':'4m',parchment):'')+
+        (event>=1&&travel?word(43,80,depth===30?'바닥':'4 m',parchment):'')+
         line('M8 168H133',honey,3)+word(29,148,'바위')+word(113,148,'추')+
         (tilt<0?word(71,175,'저울'):rim(handle,168))+
         each(4,j=>word(xAt(j),14,title[j]))+
@@ -757,8 +757,8 @@ G.Wave2Puzzles=(()=>{
             each(4,j=>dot(xAt(j),y,order[i]===j?10:4,order[i]===j?copper:parchment));
         })+line('M183 164H294',blue,3)+each(4,j=>dot(xAt(j),164,event===j?11:5,event===j?blue:parchment))+
         word(154,164,'재생'),
-      miss:idx[0]===0?'추가 움직인 뒤 어디서 멈출까요? 불이 꺼진 순간부터 소리까지 짚어 보세요.':'이 저울에서는 추가 바위를 들어 올리지 못해요. 밧줄을 끊으면 어느 쪽이 움직일까요?',
-      info:event<0?'추 원통 30m · 실 26m':title[event]+' · '+(event===0?'윈치 해제':event===1&&travel?'바위가 올라옴':event>=2?'실이 풀림':'실이 멈춤'),
+      miss:'저울을 그대로 두고 파손과 풀기 때의 추 높이를 견줘요. 어느 순간에 바닥이 울릴까요?',
+      info:event<0?'추가 든 통 30 m · 끈 26 m':title[event]+' · '+(event===0?'윈치 해제':event===1&&travel?'바위가 올라옴':event>=2?'끈이 풀림':'끈이 멈춤'),
       controls:()=>panel(0,'무거운 쪽',v[0],['바위 쪽','수평','추 쪽'],tilt)+
         order.map((j,i)=>panel(i+1,['빛이 멎음','소등과 유리','땅울림'][i],v[i+1],title,j)).join('')+
         meaning(4,'마지막에 등실에 남은 이')+panel(5,'다시 재생',title[event],title,event)
@@ -1094,14 +1094,15 @@ G.Wave2Puzzles=(()=>{
       register(s,4,clock==null?null:clock<6?0:clock>=60?2:1);
       register(s,3,place==null?null:place<3?0:place<=6?1:2);
     };
-    return bench(s,[knob('시간',0,66,n=>seconds(n*10),5),knob('위치',0,9,n=>n<3?'문':n<=6?'침대':'창')],read,
+    return bench(s,[knob('간격',0,66,n=>seconds(n*10),6),knob('쏜 곳',0,9,n=>n<3?'문':n<=6?'침대':'창')],read,
       ([clock,place])=>bg()+dot(57,54,40,parchment)+each(12,i=>group(57,54,line('M0 -36v6',honey,2),' '+30*i))+
-        group(57,54,line('M0 0V-31',copper,3),clock*60)+group(57,54,line('M0 0V-20',ink,4),clock)+dot(57,54)+
+        (clock==null?word(57,54,'간격'):group(57,54,line('M0 0V-31',copper,3),clock*60)+group(57,54,line('M0 0V-20',ink,4),clock)+dot(57,54))+
         rect(120,22,22,56,ink)+rect(177,12,65,49,'#c9bfa5')+rect(182,17,19,38,parchment)+rect(276,18,28,39,'#c4d4d1')+
         line('M122 84H292',honey,3)+(place==null?'':dot(122+place*18.8,84,9,copper)),
-      ([clock])=>clock==null?'총성 사이':seconds(clock*10)+' / '+(s.v[3]||'발을 멈춘 곳'),
-      ([clock])=>clock>20?'걸음을 늦춘 시간까지 연기에 포함했나요?':'이 시간 안에 문을 열고 침대까지 닿나요? 실험 때 시계를 떠올려요.',
-      ()=>s.meaning(0,'열쇠')+s.meaning(1,'전등')+s.meaning(2,'줄리아의 자세'),!s.m.values||s.m.values[0]===20);
+      ([clock])=>(clock==null?'10초 단위로 조정':seconds(clock*10))+' / '+(s.v[3]||'쏜 곳을 짚어요.'),
+      ([clock])=>clock==null?'체스터의 걸음을 재어 봐요.':'재연도 '+seconds(clock*10)+'였나요? 잠옷과 베개에 남은 자국도 견줘요.',
+      ()=>s.meaning(0,'문을 연 손')+s.meaning(1,'불을 켠 손')+s.meaning(2,'줄리아의 자세'),!s.m.values||s.m.values[0]===20,
+      {trace(x,y,start,drag,put){if(start.x>108)put(1,slideTo(x,122,169,10))}});
   }
 
   // The bookmark is a real entered page, including intermediate numbers.
@@ -1112,6 +1113,10 @@ G.Wave2Puzzles=(()=>{
       (m.leaves??={})[i]=digits.slice();m.leaves[i][row]=n;
       const d=m.leaves[i];
       v[i]=!ready(d[0],d[1],d[2])?null:+d.join('')?Number(d.join(''))+'쪽':'없음';
+      if(v[i]&&digits[row]==null){
+        const next=[1,2,3].map(step=>(i+step)%4).find(j=>!v[j]);
+        if(next!=null)m.leaf=next;
+      }
     }
     function move(row,j){
       if(row===3)m.leaf=j;
@@ -1138,18 +1143,18 @@ G.Wave2Puzzles=(()=>{
     return {
       move,trace(x,y,start,drag){
         const j=region(x-131,3,177);
-        if(start.y<75){if(start.x<160)move(0,region(start.x,2,160));if(drag&&y>=80&&start.x>=80&&start.x<160)move(1,0)}
-        else if(x>130)move(1,j);
+        if(start.y<75){if(start.x<160)move(0,region(start.x,2,160));if(drag&&start.x<160&&x>=131&&x<=308&&y>=105)move(1,j)}
+        else if(x>=131&&x<=308&&y>=105)move(1,j);
       },
       art:()=>bg()+word(239,33,'계단')+each(2,j=>ticket(45+78*j,36,things[j],seen===j,71))+
         line('M13 91h294',honey,2)+line('M18 129L54 100L73 107L94 101L125 126L105 143L96 133L96 182H40V133L31 145Z',ink,2,blue)+
         line('M70 109V179',gold,2)+word(69,155,bundle<0?'제복':things[bundle],parchment)+
         each(3,j=>ticket(160+58*j,140,things[j+1],j+1===bundle,53))+
-        (seen===1&&bundle===1?line('M121 56Q158 91 94 126',copper,3):''),
+        (seen>=0&&bundle>=0?line('M'+(45+78*seen)+' 56L'+(160+58*(bundle-1))+' 118',copper,3):''),
       controls:()=>panel(0,'창에 보인 것',v[3],things.slice(0,2),seen)+panel(1,'윗도리에 싼 것',v[5],things.slice(1),idx[5])+
         meaning(0,'신음')+meaning(1,'피리 소리')+meaning(2,'유리의 액체')+meaning(4,'뛰어든 사람'),
-      info:ready(v[3],v[5])?(seen===1&&bundle===1?'계단까지 같은 물체':'서로 다른 물체'):'창에서 계단으로',
-      miss:seen===1&&bundle===1?'계단까지 이어졌어요. 이번에는 소리의 출처를 대조해요.':'다른 물체로 바뀌었다면 윗도리를 벗기 전까지 무엇을 들고 있었을까요?'};
+      info:'창 · '+(things[seen]||'—')+' / 제복 · '+(things[bundle]||'—'),
+      miss:'창에서 계단까지 무엇이 이어졌나요? 윗도리를 벗은 때와 소리가 난 때를 견줘요.'};
   }
 
   function ticketPunch({v,m,idx,pick,meaning}){
@@ -1523,23 +1528,33 @@ G.Wave2Puzzles=(()=>{
           if(sy<72)pick(0,region(x,6));
           else if(y>=166)pick(2,2);
           else if(drag)pick(2,x>sx?0:1);
-          else cycle(2);
+          else pick(2,x>=160?0:1);
           break;
         case 'mantel':
-          if(sx>=185){if(drag)pick(2,y>115?1:x>249?2:0);else cycle(2)}
-          else if(sy<67)cycle(0);
-          else if(!drag)cycle(1);
+          if(sy<46&&sx>=40&&sx<240)pick(0,region(x-40,4,200));
+          else if(sx>=185)pick(2,y>115?1:x>249?2:0);
+          else if(sy<67)return;
+          else if(!drag){m.lift=x>106?72:0;pick(1,m.lift?1:0)}
           else {m.lift=clamp(Math.round(x-83),0,73);pick(1,m.lift>23?1:0)}
           break;
         case 'post':{
-          const j=sy>=127?region(sx,6):m.card;
+          const j=sy>=127?nearest(people.map((_,n)=>labelAt(n)),sx,sy).i:m.card;
           if(j==null)return;
           if(y<127){pick(j,findRoom(x,y));m.card=null}
           else m.card=m.card===j?null:j;
           break;
         }
         case 'layers':
-          layer(sy>123?region(sx,3):-1);break;
+          if(drag&&sy<115&&y<115){
+            const stack=(asLayer(v[1])||m.stack||[]).slice();
+            const from=Math.round((91-sy)/34),to=clamp(Math.round((91-y)/34),0,stack.length-1);
+            if(stack[from]!=null&&from!==to){
+              stack.splice(to,0,stack.splice(from,1)[0]);m.stack=stack;
+              const text=stack.map(j=>sequence[j]).join('→');
+              v[1]=options(1).includes(text)?text:null;
+            }
+          }else layer(sy>123?region(sx,3):-1);
+          break;
         case 'twine':{
           const slot=u=>u<101?0:u>209?1:2;
           const place=(u,t)=>{
@@ -1580,7 +1595,7 @@ G.Wave2Puzzles=(()=>{
       latch:['열쇠','위 빗장','다른 길'],reach:['창턱 높이','붙잡을 곳','사다리'],
       mantel:['총의 위치','방아쇠','자세','소리','들여온 쪽'],
       snow:['들은 문','덧신 도착','발자국','신분'],
-      layers:['도구','쌓인 순서','로프의 단면','신음'],
+      layers:['상처를 낸 것','바닥부터 쌓인 순서','로프를 끊은 것','신음의 주인'],
       twine:['기둥','쇠붙이','묶인 자리'],wafer:['모양과 얼룩','열매','잎가루'],
       script:['글자 종류','묶음 수','글자 순서']
     };
@@ -1591,8 +1606,8 @@ G.Wave2Puzzles=(()=>{
       hinge:{0:['침대','옷장','선반','서랍장'],1:['닫기','절반 열기','커튼까지']},
       latch:{0:['안쪽','바깥쪽','비우기'],1:['빗장 밀기','빗장 빼기']},
       reach:{0:['낮은 눈금','가운데','높은 눈금'],2:['짧게 세우기','길게 세우기','치우기']},
-      snow:{0:options(0),2:['오른쪽으로','왼쪽으로','왕복']},
-      mantel:{1:['패널 닫기','패널 당기기'],2:['패널 쪽','의자 쪽','문 쪽']},
+      snow:{0:options(0),2:['발코니로','현관으로','거리로']},
+      mantel:{1:['손으로 당기기','패널로 당기기'],2:['패널 쪽','의자 쪽','문 쪽']},
       twine:{0:options(0),1:options(1),2:['위','가운데','아래']},
       wafer:{0:['겹치기','비껴 놓기']},
       change:{0:['5전','10전','50전']}
@@ -1840,7 +1855,7 @@ G.Wave2Puzzles=(()=>{
     '06.8.heard':['그녀라는 말을 듣기 직전의 이야기를 떠올려요.','화를 낸 쪽과 걱정한 쪽이 같은가요?','대화를 들을 만큼 가까운 자리였나요?'],
     '06.12.judge':['문이 부서지는 순간부터 순서를 짚어요.','마지막에 찾아간 방의 증언과 맞나요?','그날 밤 잠드는 데 영향을 줄 물건이 있었나요?','그 시각까지 방에 들어간 사람은 누구였나요?','맨 처음 방을 볼 수 있었나요?','현장에 남지 않아도 되는 물건인지 생각해요.','글을 쓴 사람이 직접 본 내용을 구분해요.'],
     '09.4.chester':['책을 내려놓을 틈이 있었나요?','의자와 책이 놓인 상태를 다시 봐요.','발자국 무늬가 같아도 같은 물건일까요?','소유자와 그날 신은 사람을 구별해요.'],
-    '09.7.reader':['그 문이 열리기 전에 열쇠가 누구 손에 있었나요?','밤에 썼다면 무엇이 남을까요?','그 시간에 그만큼 읽을 수 있을까요?','책장에 꽂힌 판본의 언어도 맞나요?','손으로 옮겨 숨길 수 있는 크기인가요?','책이 그 사람의 실제 행동과 맞나요?'],
+    '09.7.reader':['열쇠의 홈과 자물쇠에 같은 자국이 있나요?','커튼과 램프의 상태로 그 빛이 가능할까요?','하룻밤이면 팔걸이의 접시가 얼마나 찰까요?','먼지 없는 판본의 언어도 맞나요?','지구본 밑에 들어갈 크기인가요?','책을 읽은 이와 책에 나온 증상을 보인 이를 구별했나요?'],
     '09.8.two':['그 틈으로 소리가 통했을까요?','누가 어느 소리를 들었는지 나눠요.','복도를 지났다면 다른 방에서도 들렸을까요?','불이 들어온 방과 실제로 누른 시점을 구별해요.','바퀴와 침대 사이 자국을 다시 봐요.','서재 앞에서 목격한 사람이 얼굴도 봤나요?'],
     '09.9.final':['그 조항의 예외를 다시 읽어요.','남이 이미 알고 있던 사실도 감추려 했을까요?','늘 그 잔을 다루던 손인가요?','남은 사람이 향할 길을 짚어요.'],
     '15.6.poison':['처음 걸을 때와 나중에 떨기 시작한 때를 나눠요.','줄을 놓았을 때 달라지는 일을 생각해요.'],
